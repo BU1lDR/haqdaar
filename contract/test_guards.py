@@ -10,6 +10,7 @@ import pytest
 
 from contract import models
 from contract.citations import cite
+from contract.docinfo import DOC_INFO
 from contract.models import Balance, Case, CaseResult, Citation, Condition, Note, Text, Threshold
 from contract.test_contract import _acct, _branch, _case, _condition, _doc, _item, _note, _plan, _refuses
 
@@ -123,6 +124,21 @@ def test_the_two_inline_vocabularies_are_pinned_and_every_value_is_documented():
     for model, field, values in inline:
         assert get_args(model.model_fields[field].annotation) == values, field
         assert all(f"`{v}`" in readme for v in values), field
+
+
+def test_the_readme_document_keys_table_shows_every_label_in_both_languages_as_the_code_has_it():
+    readme = (HERE / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n## Document keys\n", 1)[1].split("\n## ", 1)[0]
+    assert "hi_reviewed" in section  # says the Hindi is a draft until the reviewer flips the flag
+    head, rule, *rows = [line for line in section.splitlines() if line.startswith("|")]
+    assert head == "| Key | Plain label | Hindi label (draft, not yet reviewed) |"
+    assert rule == "|---|---|---|"
+    cells = [[c.strip() for c in row.strip("|").split("|")] for row in rows]
+    assert {len(c) for c in cells} == {3}
+    assert [c[0].strip("`") for c in cells] == list(get_args(models.DocKey))  # every key once, in vocabulary order
+    for key, en, hi in cells:
+        label = DOC_INFO[key.strip("`")].label
+        assert (en, hi) == (label.en, label.hi), key
 
 
 CLOSED = [  # every field typed by a vocabulary, with the builder that takes it as a keyword
