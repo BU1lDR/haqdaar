@@ -1,0 +1,23 @@
+{
+  "accounts": [
+    {
+      "id": "icici-fd",
+      "bank": "icici",
+      "kind": "term_deposit",
+      "holders": "single",
+      "survivorship": "unknown",
+      "other_holder_alive": "unknown",
+      "nominee": "no",
+      "balance": {
+        "low": 20000000,
+        "high": 20000000
+      }
+    }
+  ],
+  "claimant_role": "legal_heir",
+  "will": "no",
+  "will_probated": "unknown",
+  "dispute": "no",
+  "restraining_order": "no",
+  "out_of_scope": []
+}

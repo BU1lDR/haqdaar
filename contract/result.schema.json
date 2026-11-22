@@ -1,0 +1,455 @@
+{
+  "$defs": {
+    "AccountPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "account_id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+          "title": "Account Id",
+          "type": "string"
+        },
+        "bank": {
+          "enum": [
+            "sbi",
+            "hdfc",
+            "icici"
+          ],
+          "title": "Bank",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "savings",
+            "term_deposit",
+            "recurring_deposit"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Threshold"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "branches": {
+          "items": {
+            "$ref": "#/$defs/Branch"
+          },
+          "title": "Branches",
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "title": "Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "account_id",
+        "bank",
+        "kind"
+      ],
+      "title": "AccountPlan",
+      "type": "object"
+    },
+    "Branch": {
+      "additionalProperties": false,
+      "properties": {
+        "route": {
+          "enum": [
+            "nominee_or_survivor",
+            "legal_heir_up_to_limit",
+            "legal_heir_above_limit",
+            "will_with_probate",
+            "will_without_probate",
+            "disputed_or_restrained"
+          ],
+          "title": "Route",
+          "type": "string"
+        },
+        "conditions": {
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "title": "Conditions",
+          "type": "array"
+        },
+        "checklist": {
+          "items": {
+            "$ref": "#/$defs/ChecklistItem"
+          },
+          "minItems": 1,
+          "title": "Checklist",
+          "type": "array"
+        },
+        "alternatives": {
+          "items": {
+            "items": {
+              "$ref": "#/$defs/ChecklistItem"
+            },
+            "type": "array"
+          },
+          "title": "Alternatives",
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "minItems": 1,
+          "title": "Citations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "route",
+        "checklist",
+        "citations"
+      ],
+      "title": "Branch",
+      "type": "object"
+    },
+    "ChecklistItem": {
+      "additionalProperties": false,
+      "properties": {
+        "need": {
+          "enum": [
+            "required",
+            "if_applicable",
+            "bank_may_ask"
+          ],
+          "title": "Need",
+          "type": "string"
+        },
+        "docs": {
+          "items": {
+            "$ref": "#/$defs/Doc"
+          },
+          "minItems": 1,
+          "title": "Docs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "need",
+        "docs"
+      ],
+      "title": "ChecklistItem",
+      "type": "object"
+    },
+    "Citation": {
+      "additionalProperties": false,
+      "description": "Built only by contract.citations.cite(), never typed by hand; the tests compare it with the corpus.",
+      "properties": {
+        "passage_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "title": "Passage Id",
+          "type": "string"
+        },
+        "source": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+          "title": "Source",
+          "type": "string"
+        },
+        "source_title": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Source Title",
+          "type": "string"
+        },
+        "locator": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Locator",
+          "type": "string"
+        },
+        "as_of": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}(-\\d{2}){0,2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "As Of"
+        }
+      },
+      "required": [
+        "passage_id",
+        "source",
+        "source_title",
+        "locator"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
+    "Condition": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "met",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "text": {
+          "$ref": "#/$defs/Text"
+        },
+        "facts": {
+          "items": {
+            "pattern": "^(/[a-z0-9_]+)+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Facts",
+          "type": "array"
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "minItems": 1,
+          "title": "Citations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "status",
+        "text",
+        "facts",
+        "citations"
+      ],
+      "title": "Condition",
+      "type": "object"
+    },
+    "Doc": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "enum": [
+            "claim_form",
+            "death_proof",
+            "ovd",
+            "indemnity_bond",
+            "surety_bond",
+            "disclaimer",
+            "legal_heir_certificate",
+            "independent_declaration",
+            "succession_certificate",
+            "probate",
+            "letter_of_administration",
+            "court_order",
+            "will_copy",
+            "acknowledgement_receipt"
+          ],
+          "title": "Key",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "form": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Form"
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "minItems": 1,
+          "title": "Citations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "name",
+        "citations"
+      ],
+      "title": "Doc",
+      "type": "object"
+    },
+    "Note": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "threshold_boundary",
+            "threshold_not_stated",
+            "aggregation_unstated",
+            "sources_differ",
+            "not_stated",
+            "claim_on_hold",
+            "nominee_trustee",
+            "nominee_any_amount",
+            "term_deposit_premature",
+            "joint_term_deposit_consent",
+            "document_formality",
+            "out_of_scope",
+            "bank_policy_governs"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "text": {
+          "$ref": "#/$defs/Text"
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "title": "Citations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "text"
+      ],
+      "title": "Note",
+      "type": "object"
+    },
+    "Text": {
+      "additionalProperties": false,
+      "properties": {
+        "en": {
+          "maxLength": 800,
+          "minLength": 1,
+          "title": "En",
+          "type": "string"
+        },
+        "hi": {
+          "anyOf": [
+            {
+              "maxLength": 800,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hi"
+        }
+      },
+      "required": [
+        "en"
+      ],
+      "title": "Text",
+      "type": "object"
+    },
+    "Threshold": {
+      "additionalProperties": false,
+      "properties": {
+        "inr": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Inr",
+          "type": "integer"
+        },
+        "basis": {
+          "enum": [
+            "bank_stated",
+            "rbi_floor"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "text": {
+          "$ref": "#/$defs/Text"
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "minItems": 1,
+          "title": "Citations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "inr",
+        "basis",
+        "text",
+        "citations"
+      ],
+      "title": "Threshold",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {
+      "default": "1",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "corpus_retrieved": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "title": "Corpus Retrieved",
+      "type": "string"
+    },
+    "plans": {
+      "items": {
+        "$ref": "#/$defs/AccountPlan"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Plans",
+      "type": "array"
+    },
+    "notes": {
+      "items": {
+        "$ref": "#/$defs/Note"
+      },
+      "title": "Notes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "corpus_retrieved",
+    "plans"
+  ],
+  "title": "CaseResult",
+  "type": "object"
+}

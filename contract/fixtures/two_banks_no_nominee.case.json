@@ -1,0 +1,36 @@
+{
+  "accounts": [
+    {
+      "id": "sbi-savings",
+      "bank": "sbi",
+      "kind": "savings",
+      "holders": "single",
+      "survivorship": "unknown",
+      "other_holder_alive": "unknown",
+      "nominee": "no",
+      "balance": {
+        "low": 0,
+        "high": null
+      }
+    },
+    {
+      "id": "hdfc-savings",
+      "bank": "hdfc",
+      "kind": "savings",
+      "holders": "single",
+      "survivorship": "unknown",
+      "other_holder_alive": "unknown",
+      "nominee": "no",
+      "balance": {
+        "low": 0,
+        "high": null
+      }
+    }
+  ],
+  "claimant_role": "legal_heir",
+  "will": "no",
+  "will_probated": "unknown",
+  "dispute": "no",
+  "restraining_order": "no",
+  "out_of_scope": []
+}

@@ -1,0 +1,47 @@
+"""Citations are built only from the corpus, never typed by hand."""
+import re
+
+import pytest
+from pydantic import ValidationError
+
+from contract.citations import cite, collect, corpus_retrieved, passage_text
+from contract.models import ChecklistItem, Citation, Doc, Note, Text
+
+
+def test_cite_builds_a_citation_from_the_corpus():
+    c = cite("rbi.288")
+    assert (c.passage_id, c.source, c.locator, c.as_of) == ("rbi.288", "rbi-170md-web-page", "para 288", "2026-10-01")
+    assert c.source_title.startswith("Reserve Bank of India")
+
+
+def test_a_source_with_no_date_gives_as_of_none():
+    assert cite("icici.annex2.set1").as_of is None
+
+
+def test_cite_rejects_an_unknown_passage_id():
+    with pytest.raises(KeyError):
+        cite("rbi.99999")
+
+
+def test_passage_text_is_the_verbatim_text():
+    assert "Bond of indemnity" in passage_text("rbi.288")
+
+
+def test_corpus_retrieved_is_an_iso_date():
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", corpus_retrieved())
+
+
+def test_collect_finds_citations_through_nested_models_and_lists():
+    a, b = cite("rbi.288"), cite("rbi.290")
+    item = ChecklistItem(need="required", docs=[Doc(key="claim_form", name="Claim form", citations=[a])])
+    note = Note(kind="not_stated", text=Text(en="x"), citations=[b])
+    assert collect([item, note]) == [a, b]
+
+
+def test_a_citation_rejects_a_malformed_as_of():
+    base = cite("rbi.288").model_dump()
+    for ok in ("2026", "2026-04", "2026-04-18", None):
+        Citation(**{**base, "as_of": ok})
+    for bad in ("21 Nov 2026", "2026-4-18", "2026-04-18T00:00"):
+        with pytest.raises(ValidationError):
+            Citation(**{**base, "as_of": bad})

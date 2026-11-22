@@ -1,0 +1,194 @@
+{
+  "$defs": {
+    "Account": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "bank": {
+          "enum": [
+            "sbi",
+            "hdfc",
+            "icici"
+          ],
+          "title": "Bank",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "savings",
+            "term_deposit",
+            "recurring_deposit"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "holders": {
+          "default": "unknown",
+          "enum": [
+            "single",
+            "joint",
+            "unknown"
+          ],
+          "title": "Holders",
+          "type": "string"
+        },
+        "survivorship": {
+          "default": "unknown",
+          "enum": [
+            "yes",
+            "no",
+            "unknown"
+          ],
+          "title": "Survivorship",
+          "type": "string"
+        },
+        "other_holder_alive": {
+          "default": "unknown",
+          "enum": [
+            "yes",
+            "no",
+            "unknown"
+          ],
+          "title": "Other Holder Alive",
+          "type": "string"
+        },
+        "nominee": {
+          "default": "unknown",
+          "enum": [
+            "yes",
+            "no",
+            "unknown"
+          ],
+          "title": "Nominee",
+          "type": "string"
+        },
+        "balance": {
+          "$ref": "#/$defs/Balance"
+        }
+      },
+      "required": [
+        "id",
+        "bank",
+        "kind"
+      ],
+      "title": "Account",
+      "type": "object"
+    },
+    "Balance": {
+      "additionalProperties": false,
+      "description": "An interval in whole rupees. low rounds down, high rounds up; high None means unbounded (unknown).",
+      "properties": {
+        "low": {
+          "default": 0,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Low",
+          "type": "integer"
+        },
+        "high": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "High"
+        }
+      },
+      "title": "Balance",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "accounts": {
+      "items": {
+        "$ref": "#/$defs/Account"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Accounts",
+      "type": "array"
+    },
+    "claimant_role": {
+      "default": "unknown",
+      "enum": [
+        "nominee",
+        "surviving_holder",
+        "legal_heir",
+        "unknown"
+      ],
+      "title": "Claimant Role",
+      "type": "string"
+    },
+    "will": {
+      "default": "unknown",
+      "enum": [
+        "yes",
+        "no",
+        "unknown"
+      ],
+      "title": "Will",
+      "type": "string"
+    },
+    "will_probated": {
+      "default": "unknown",
+      "enum": [
+        "yes",
+        "no",
+        "unknown"
+      ],
+      "title": "Will Probated",
+      "type": "string"
+    },
+    "dispute": {
+      "default": "unknown",
+      "enum": [
+        "yes",
+        "no",
+        "unknown"
+      ],
+      "title": "Dispute",
+      "type": "string"
+    },
+    "restraining_order": {
+      "default": "unknown",
+      "enum": [
+        "yes",
+        "no",
+        "unknown"
+      ],
+      "title": "Restraining Order",
+      "type": "string"
+    },
+    "out_of_scope": {
+      "items": {
+        "enum": [
+          "current_account",
+          "locker",
+          "safe_custody",
+          "loan",
+          "other"
+        ],
+        "type": "string"
+      },
+      "maxItems": 5,
+      "title": "Out Of Scope",
+      "type": "array"
+    }
+  },
+  "required": [
+    "accounts"
+  ],
+  "title": "Case",
+  "type": "object"
+}

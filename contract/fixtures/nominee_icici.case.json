@@ -1,0 +1,23 @@
+{
+  "accounts": [
+    {
+      "id": "icici-savings",
+      "bank": "icici",
+      "kind": "savings",
+      "holders": "single",
+      "survivorship": "unknown",
+      "other_holder_alive": "unknown",
+      "nominee": "yes",
+      "balance": {
+        "low": 400000,
+        "high": 600000
+      }
+    }
+  ],
+  "claimant_role": "nominee",
+  "will": "unknown",
+  "will_probated": "unknown",
+  "dispute": "unknown",
+  "restraining_order": "unknown",
+  "out_of_scope": []
+}

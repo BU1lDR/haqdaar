@@ -1,0 +1,233 @@
+{
+  "contract_version": "1",
+  "corpus_retrieved": "2026-11-21",
+  "plans": [
+    {
+      "account_id": "icici-savings",
+      "bank": "icici",
+      "kind": "savings",
+      "threshold": null,
+      "branches": [
+        {
+          "route": "nominee_or_survivor",
+          "conditions": [
+            {
+              "key": "nominee_registered",
+              "status": "met",
+              "text": {
+                "en": "A nominee is registered on the account",
+                "hi": "खाते में नामांकित व्यक्ति दर्ज है"
+              },
+              "facts": [
+                "/accounts/0/nominee"
+              ],
+              "citations": [
+                {
+                  "passage_id": "icici.policy.3.1.1.a.i-iii",
+                  "source": "icici-policy",
+                  "source_title": "ICICI Bank, Customer Service Policy - Deceased Depositors Policy along with Nomination Rules",
+                  "locator": "para 3.1.1(a)(i) to (iii), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: with nomination or survivorship, who is paid",
+                  "as_of": "2026-04-18"
+                }
+              ]
+            },
+            {
+              "key": "claimant_is_nominee",
+              "status": "met",
+              "text": {
+                "en": "The claimant is the registered nominee",
+                "hi": "दावेदार पंजीकृत नामांकित व्यक्ति है"
+              },
+              "facts": [
+                "/claimant_role"
+              ],
+              "citations": [
+                {
+                  "passage_id": "icici.policy.3.1.1.a.i-iii",
+                  "source": "icici-policy",
+                  "source_title": "ICICI Bank, Customer Service Policy - Deceased Depositors Policy along with Nomination Rules",
+                  "locator": "para 3.1.1(a)(i) to (iii), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: with nomination or survivorship, who is paid",
+                  "as_of": "2026-04-18"
+                }
+              ]
+            },
+            {
+              "key": "no_restraining_order",
+              "status": "unknown",
+              "text": {
+                "en": "No court order restrains the payment as on the date of settlement",
+                "hi": "निपटान की तारीख को भुगतान पर रोक लगाने वाला कोई अदालती आदेश नहीं है"
+              },
+              "facts": [
+                "/restraining_order"
+              ],
+              "citations": [
+                {
+                  "passage_id": "rbi.284",
+                  "source": "rbi-170md-web-page",
+                  "source_title": "Reserve Bank of India (Commercial Banks - Responsible Business Conduct) Directions, 2025, RBI/2025-26/170 (Updated as on October 1, 2026)",
+                  "locator": "para 284",
+                  "as_of": "2026-10-01"
+                }
+              ]
+            }
+          ],
+          "checklist": [
+            {
+              "need": "required",
+              "docs": [
+                {
+                  "key": "claim_form",
+                  "name": "Claim form duly signed by the nominee(s)",
+                  "form": "Annex 1",
+                  "citations": [
+                    {
+                      "passage_id": "icici.policy.3.1.1.a.docs",
+                      "source": "icici-policy",
+                      "source_title": "ICICI Bank, Customer Service Policy - Deceased Depositors Policy along with Nomination Rules",
+                      "locator": "para 3.1.1(a), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: with nomination or survivorship, documents where a nominee is registered",
+                      "as_of": "2026-04-18"
+                    },
+                    {
+                      "passage_id": "icici.annex1.title",
+                      "source": "icici-annex-1",
+                      "source_title": "ICICI Bank, Annex 1 (claim form for accounts with nominee / survivorship clause)",
+                      "locator": "Annex 1, title",
+                      "as_of": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "need": "required",
+              "docs": [
+                {
+                  "key": "death_proof",
+                  "name": "Death certificate of the deceased depositor(s)",
+                  "form": null,
+                  "citations": [
+                    {
+                      "passage_id": "icici.policy.3.1.1.a.docs",
+                      "source": "icici-policy",
+                      "source_title": "ICICI Bank, Customer Service Policy - Deceased Depositors Policy along with Nomination Rules",
+                      "locator": "para 3.1.1(a), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: with nomination or survivorship, documents where a nominee is registered",
+                      "as_of": "2026-04-18"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "need": "required",
+              "docs": [
+                {
+                  "key": "ovd",
+                  "name": "Officially Valid Document of the nominee/ survivor",
+                  "form": null,
+                  "citations": [
+                    {
+                      "passage_id": "icici.policy.3.1.1.a.docs",
+                      "source": "icici-policy",
+                      "source_title": "ICICI Bank, Customer Service Policy - Deceased Depositors Policy along with Nomination Rules",
+                      "locator": "para 3.1.1(a), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: with nomination or survivorship, documents where a nominee is registered",
+                      "as_of": "2026-04-18"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "need": "required",
+              "docs": [
+                {
+                  "key": "acknowledgement_receipt",
+                  "name": "Acknowledgement Receipt for deposit accounts",
+                  "form": "Annex 10",
+                  "citations": [
+                    {
+                      "passage_id": "icici.policy.3.1.1.a.docs",
+                      "source": "icici-policy",
+                      "source_title": "ICICI Bank, Customer Service Policy - Deceased Depositors Policy along with Nomination Rules",
+                      "locator": "para 3.1.1(a), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: with nomination or survivorship, documents where a nominee is registered",
+                      "as_of": "2026-04-18"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "alternatives": [],
+          "notes": [
+            {
+              "kind": "nominee_trustee",
+              "text": {
+                "en": "The nominee receives the payment as a trustee of the legal heirs, so the payment does not affect any right or claim a person may have against the nominee to the extent of the amount paid. The bank must make this clear to the nominee in writing.",
+                "hi": "नामांकित व्यक्ति को यह भुगतान कानूनी वारिसों के न्यासी (ट्रस्टी) के रूप में मिलता है, इसलिए भुगतान की गई राशि की सीमा तक नामांकित व्यक्ति के विरुद्ध किसी का जो भी अधिकार या दावा है, वह इससे प्रभावित नहीं होता। बैंक को यह बात नामांकित व्यक्ति को लिखित में स्पष्ट करनी होती है।"
+              },
+              "citations": [
+                {
+                  "passage_id": "rbi.284",
+                  "source": "rbi-170md-web-page",
+                  "source_title": "Reserve Bank of India (Commercial Banks - Responsible Business Conduct) Directions, 2025, RBI/2025-26/170 (Updated as on October 1, 2026)",
+                  "locator": "para 284",
+                  "as_of": "2026-10-01"
+                }
+              ]
+            },
+            {
+              "kind": "nominee_any_amount",
+              "text": {
+                "en": "The bank cannot insist on legal documents such as a Succession Certificate, Letter of Administration or Probate of Will, or ask for a bond of indemnity or surety from the nominee, the survivor or a third party, whatever the amount in the account.",
+                "hi": "बैंक नामांकित व्यक्ति या उत्तरजीवी से उत्तराधिकार प्रमाण पत्र, प्रशासन पत्र या वसीयत का प्रोबेट जैसे कानूनी दस्तावेज़ नहीं माँग सकता, और नामांकित व्यक्ति, उत्तरजीवी या किसी तीसरे व्यक्ति से क्षतिपूर्ति बंधपत्र या जमानत भी नहीं माँग सकता; खाते में चाहे जितनी भी राशि हो।"
+              },
+              "citations": [
+                {
+                  "passage_id": "rbi.286",
+                  "source": "rbi-170md-web-page",
+                  "source_title": "Reserve Bank of India (Commercial Banks - Responsible Business Conduct) Directions, 2025, RBI/2025-26/170 (Updated as on October 1, 2026)",
+                  "locator": "para 286",
+                  "as_of": "2026-10-01"
+                }
+              ]
+            }
+          ],
+          "citations": [
+            {
+              "passage_id": "icici.policy.3.1.1.a.i-iii",
+              "source": "icici-policy",
+              "source_title": "ICICI Bank, Customer Service Policy - Deceased Depositors Policy along with Nomination Rules",
+              "locator": "para 3.1.1(a)(i) to (iii), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: with nomination or survivorship, who is paid",
+              "as_of": "2026-04-18"
+            },
+            {
+              "passage_id": "rbi.286",
+              "source": "rbi-170md-web-page",
+              "source_title": "Reserve Bank of India (Commercial Banks - Responsible Business Conduct) Directions, 2025, RBI/2025-26/170 (Updated as on October 1, 2026)",
+              "locator": "para 286",
+              "as_of": "2026-10-01"
+            },
+            {
+              "passage_id": "icici.policy.3.1.1.a.docs",
+              "source": "icici-policy",
+              "source_title": "ICICI Bank, Customer Service Policy - Deceased Depositors Policy along with Nomination Rules",
+              "locator": "para 3.1.1(a), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: with nomination or survivorship, documents where a nominee is registered",
+              "as_of": "2026-04-18"
+            }
+          ]
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "notes": [
+    {
+      "kind": "bank_policy_governs",
+      "text": {
+        "en": "This is guidance drawn from the documents retrieved on the date shown. It is not legal advice, and the bank's current policy governs.",
+        "hi": "यह उस तारीख को प्राप्त दस्तावेज़ों पर आधारित मार्गदर्शन है, कानूनी सलाह नहीं है। बैंक की मौजूदा नीति ही अंतिम है।"
+      },
+      "citations": []
+    }
+  ]
+}
