@@ -192,14 +192,17 @@ change together.
    the branch. Fixture `icici_term_deposit_on_threshold` is this case. A branch is dropped only when the whole interval
    lies on the other side of the threshold: `high` below it drops the above-limit branch, `low` above it drops the
    up-to-limit branch. An interval with the threshold strictly inside it, such as an unknown balance (`{0, null}`),
-   shows both branches with no boundary note.
+   shows both branches with no boundary note. A limit that is only RBI's floor (HDFC, `basis: rbi_floor`) can be higher
+   than the floor, never lower: a balance wholly below the floor drops the above-limit branch as usual, but a balance at
+   or above it drops nothing and gets no `threshold_boundary` note, because the `threshold_not_stated` note already
+   sends the claimant to the branch.
 3. **Recurring deposits.** In scope as a generic deposit account: RBI 283(2) defines the depositor by "any type of
    deposit account". No passage in the corpus mentions recurring deposits, so the plan carries a `not_stated` note
    saying the documents say nothing specific about them.
 4. **What the threshold is compared against.** RBI 287 speaks of "the aggregate amount payable" and does not say what
    is added up. Balances are per account; the engine sums the accounts at one bank for the comparison, which reaches
    the above-limit route sooner, and says so in an `aggregation_unstated` note when a bank has two or more accounts
-   with balances. No fixture exercises this yet.
+   with balances. No fixture exercises this; `engine/test_engine.py` does.
 
 **RBI 290 can be read two ways.** Above the threshold it asks for a Succession Certificate with the documents at
 288(1) to (3), or for a Legal Heir Certificate or an affidavit by an independent person. It then says that "in such

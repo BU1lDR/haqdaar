@@ -1,0 +1,180 @@
+"""The rule engine: route(case) -> CaseResult. No model call.
+
+Every claim is data in data.py (passage ids, document lists, limits) or a text in texts.json; this file only decides
+which of it applies. A route is in a plan unless a fact the case states rules it out. A fact the case leaves unknown
+keeps the route in, shown as 'unknown'. Nothing is dropped silently: what the sources cannot yet answer raises Unsupported.
+"""
+import json
+from pathlib import Path
+
+from contract.citations import cite, corpus_retrieved
+from contract.models import AccountPlan, Branch, CaseResult, ChecklistItem, Condition, Doc, Note, Text, Threshold
+from engine.data import BALANCE_KEYS, BANKS, GATES, OUT_OF_SCOPE_WORDS
+
+TEXTS = json.loads(Path(__file__).with_name("texts.json").read_text(encoding="utf-8"))
+
+
+class Unsupported(ValueError):
+    """The case needs something the engine has no sourced answer for yet. The message says what, in plain English."""
+
+
+def _text(key, **fmt):
+    entry = TEXTS[key]
+    return Text(en=entry["en"].format(**fmt) if fmt else entry["en"], hi=entry.get("hi"))
+
+
+def _cites(ids, p="", r=""):
+    return [cite(i.format(p=p, r=r)) for i in ids]
+
+
+def _note(kind, text_id, ids, p=""):
+    return Note(kind=kind, text=_text(text_id), citations=_cites(ids, p))
+
+
+def _fact(case, pointer):
+    value = case
+    for part in pointer.strip("/").split("/"):
+        value = value[int(part)] if part.isdigit() else getattr(value, part)
+    return value
+
+
+def _items(entries, docs, p, r):
+    """Checklist items from (need, document id, ...) entries: several documents in one item means any one will do."""
+    return [ChecklistItem(need=need, docs=[Doc(key=docs[d][0], name=docs[d][1], form=docs[d][2],
+                                               citations=_cites(docs[d][3], p, r)) for d in ids])
+            for need, *ids in entries]
+
+
+def _gates(case, i, route):
+    """[(key, fact pointer, status)] in the route's order, or None when a fact the case states rules the route out."""
+    out = []
+    for key, pointer, wanted in GATES[route]:
+        pointer = pointer.format(i=i)
+        value = _fact(case, pointer)
+        if value not in (wanted, "unknown"):
+            return None
+        out.append((key, pointer, "met" if value == wanted else "unknown"))
+    return out
+
+
+def _range(case, bank):
+    """The balance range compared with the bank's limit: the accounts at this bank that no nominee will be paid for.
+    An account that may have a nominee adds its upper end only (RBI does not say which accounts are added up)."""
+    lo, hi = 0, 0
+    for a in case.accounts:
+        if a.bank != bank or a.nominee == "yes":
+            continue
+        lo += a.balance.low if a.nominee == "no" else 0
+        hi = None if hi is None or a.balance.high is None else hi + a.balance.high
+    return lo, hi
+
+
+def _side(lo, hi, limit, floor, has_boundary):
+    """(how the balance meets the limit, whether 'up to' stays, whether 'above' stays).
+
+    A limit that is only RBI's floor (HDFC) can be higher, never lower: below it 'up to' is certain, and nothing above
+    it is, so no boundary is claimed there; the not-stated note already sends the reader to the branch."""
+    if (lo, hi) == (0, None):
+        return "unknown", True, True
+    if hi is not None and hi < limit:
+        return "met", True, False
+    if not floor and lo > limit:
+        return "met", False, True
+    if floor:
+        return "floor", True, True
+    if has_boundary and limit in (lo, hi):
+        return "boundary", True, True
+    return "range", True, True
+
+
+def _unanswerable(case, account):
+    """What the sources in hand cannot answer yet, or None."""
+    if account.holders != "single":
+        return "joint accounts, and accounts whose holders are not known, need the survivor route, which is not built yet"
+    if case.claimant_role == "surviving_holder":
+        return "a surviving account holder as the claimant needs the survivor route, which is not built yet"
+    if case.claimant_role == "nominee" and account.nominee == "no":
+        return "the claimant is said to be the nominee, but this account has no nominee"
+    if account.nominee != "yes" and (case.will, case.dispute, case.restraining_order) != ("no", "no", "no"):
+        return "a will, a dispute or a court order, or any of these not being known, needs routes that are not built yet"
+    return None
+
+
+def _plan(case, i, account):
+    bank = BANKS[account.bank]
+    p, specs = bank["prefix"], bank["specs"]
+    why = _unanswerable(case, account)
+    if why:
+        raise Unsupported(f"{account.id}: {why}")
+
+    kept = {}
+    for route in GATES:
+        gates = _gates(case, i, route)
+        if gates is not None:
+            if route not in specs:
+                raise Unsupported(f"{account.id}: no sourced route '{route}' for {account.bank} yet")
+            kept[route] = gates
+
+    heir = [r for r in kept if r in BALANCE_KEYS]
+    limit, basis = bank["threshold"][:2]
+    how = "unknown"
+    if heir:
+        lo, hi = _range(case, account.bank)
+        how, up, above = _side(lo, hi, limit, basis == "rbi_floor", bank["boundary"] is not None)
+        keep = {"legal_heir_up_to_limit": up, "legal_heir_above_limit": above}
+        kept = {r: g for r, g in kept.items() if r not in keep or keep[r]}
+    if not kept:
+        raise Unsupported(f"{account.id}: no route is left open by the facts given")
+
+    branches = []
+    for route, gates in kept.items():
+        spec = specs[route]
+        conditions = [Condition(key=key, status=status, text=_text(spec["conds"][key][0]), facts=[pointer],
+                                citations=_cites(spec["conds"][key][1], p))
+                      for key, pointer, status in gates]
+        if route in BALANCE_KEYS:
+            side = "up" if route == "legal_heir_up_to_limit" else "above"
+            ids = {"floor": spec["balance_cites"] + (bank["not_stated"] or ((), ()))[1],
+                   "boundary": (bank["boundary"] or ((), (), ()))[2]}.get(how, spec["balance_cites"])
+            kind = bank["boundary"][0] if how == "boundary" else how
+            conditions.append(Condition(
+                key=BALANCE_KEYS[route], status="met" if how == "met" else "unknown", text=_text(f"cond.{side}.{kind}"),
+                facts=[f"/accounts/{i}/balance"], citations=_cites(ids)))
+        branches.append(Branch(
+            route=route, conditions=conditions,
+            checklist=_items(spec["checklist"], spec["docs"], p, spec["r"]),
+            alternatives=[_items(package, spec["docs"], p, spec["r"]) for package in spec["alternatives"]],
+            notes=[_note(kind, text_id, ids, p) for kind, text_id, ids in spec["notes"]],
+            citations=_cites(spec["cites"], p)))
+
+    notes = []
+    threshold = None
+    if heir:
+        threshold = Threshold(inr=limit, basis=basis, text=_text(bank["threshold"][2]), citations=_cites(bank["threshold"][3]))
+        if bank["not_stated"]:
+            notes.append(_note("threshold_not_stated", *bank["not_stated"]))
+        if how == "boundary":
+            notes.append(_note("threshold_boundary", *bank["boundary"][1:]))
+        counted = [a for a in case.accounts if a.bank == account.bank and a.nominee != "yes"]
+        if len(counted) >= 2 and any((a.balance.low, a.balance.high) != (0, None) for a in counted):
+            notes.append(_note("aggregation_unstated", "note.aggregation_unstated", ("rbi.287",)))
+    if account.kind == "term_deposit":
+        notes.append(_note("term_deposit_premature", *bank["premature"]))
+    if account.kind == "recurring_deposit":
+        notes.append(_note("not_stated", "note.recurring_deposit_not_stated", ("rbi.283",)))
+    return AccountPlan(account_id=account.id, bank=account.bank, kind=account.kind, threshold=threshold,
+                       branches=branches, notes=notes)
+
+
+def _join(words):
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def route(case):
+    """The plan for each account in the case, in the case's order, with the notes that apply to the whole case."""
+    plans = [_plan(case, i, a) for i, a in enumerate(case.accounts)]
+    notes = [_note("bank_policy_governs", "policy", ())]
+    if case.out_of_scope:
+        items = _join([OUT_OF_SCOPE_WORDS[w] for w in dict.fromkeys(case.out_of_scope)])
+        notes.append(Note(kind="out_of_scope", text=_text("note.out_of_scope", items=items)))
+    return CaseResult(corpus_retrieved=corpus_retrieved(), plans=plans, notes=notes)

@@ -1,0 +1,201 @@
+"""What the sources say, as data: document lists, limits and passage ids. ASCII only; the words people read are in texts.json.
+
+In a passage id, {p} is the bank's own prefix (SBI and HDFC print the same forms under their own ids) and {r} is the RBI
+paragraph the document list rests on. A document is (DocKey, the source's own name for it, form label or None, passage ids).
+A checklist item is (need, document ids...); several documents in one item means any one will do.
+"""
+
+SBI_HDFC_DOCS = {
+    "claim_form": ("claim_form", "Application Form for Settlement of Claim in Deposit Accounts", "Annex I-B",
+                   ("{p}.i-b.title", "{r}")),
+    "death_proof": ("death_proof", "Death certificate (of deceased customer)", None, ("{p}.i-b.6", "{r}")),
+    "ovd": ("ovd", "Officially Valid Document", None, ("{p}.i-b.6", "{r}")),
+    "indemnity": ("indemnity_bond", "Bond of indemnity signed by Claimant(s)", "Annex I-C",
+                  ("{p}.i-b.6", "{p}.i-c.title", "{r}")),
+    "surety": ("surety_bond", "Bond of indemnity/ surety signed by Third Party(ies)", "Annex I-C",
+               ("{p}.i-b.6", "{p}.i-c.title", "{p}.i-c.fn", "{r}")),
+    "disclaimer": ("disclaimer", "Letter of disclaimer/ no objection from non-claimant legal heir(s)", "Annex I-D",
+                   ("{p}.i-b.6", "{p}.i-d.title", "{r}")),
+    "lhc": ("legal_heir_certificate", "Legal Heir Certificate", None, ("{p}.i-b.6", "{r}")),
+    "declaration": ("independent_declaration",
+                    "Declaration/ Affidavit from an independent person regarding the legal heir(s) of the deceased "
+                    "customer", "Annex I-E", ("{p}.i-b.6", "{p}.i-e.title", "{r}")),
+    "succession": ("succession_certificate", "Succession Certificate", None, ("{p}.i-b.6", "{r}")),
+}
+
+_BI, _BII = "icici.policy.3.1.1.b.i", "icici.policy.3.1.1.b.ii"
+_NOM_DOCS, _NOM_ROUTE = "icici.policy.3.1.1.a.docs", "icici.policy.3.1.1.a.i-iii"
+
+ICICI_UP_DOCS = {  # policy 3.1.1(b)(i): amounts up to the limit
+    "claim_form": ("claim_form", "Claim form duly filled in and signed by the claimant(s)", "Annex 2",
+                   (_BI, "icici.annex2.title")),
+    "death_proof": ("death_proof", "Death certificate of the deceased depositor(s)", None, (_BI,)),
+    "ovd": ("ovd", "Officially Valid Document of the claimant(s)", None, (_BI,)),
+    "indemnity": ("indemnity_bond", "Bond of indemnity signed by the claimant(s)", "Annex 3",
+                  (_BI, "icici.annex3.title")),
+    "disclaimer": ("disclaimer", "Letter of disclaimer/ no objection from non-claimant legal heir(s)", "Annex 4",
+                   (_BI, "icici.annex4.title")),
+    "receipt": ("acknowledgement_receipt", "Acknowledgement Receipt for deposit accounts", "Annex 10", (_BI,)),
+    "lhc": ("legal_heir_certificate", "Legal Heir Certificate issued by a competent authority", None, (_BI,)),
+    "declaration": ("independent_declaration",
+                    "Declaration, regarding the legal heir(s) of the deceased depositor(s) by an independent person "
+                    "who is well known to the family and is not a party to the claim", "Annex 5",
+                    (_BI, "icici.annex5.title")),
+}
+
+ICICI_ABOVE_DOCS = {  # policy 3.1.1(b)(ii): amounts above the limit
+    "claim_form": ("claim_form", "Claim form duly filled in and signed by the claimant(s)", "Annex 2",
+                   (_BII, "icici.annex2.title")),
+    "death_proof": ("death_proof", "Death certificate of the deceased depositor(s)", None, (_BII,)),
+    "ovd": ("ovd", "Officially Valid Document of the claimant(s)", None, (_BII,)),
+    "receipt": ("acknowledgement_receipt", "Acknowledgement Receipt for deposit accounts", "Annex 10", (_BII,)),
+    "succession": ("succession_certificate", "Succession certificate", None, (_BII,)),
+    "letter": ("letter_of_administration", "Letter of Administration", None, (_BII,)),
+    "court_order": ("court_order", "Court order", None, (_BII,)),
+    "indemnity": ("indemnity_bond", "Bond of indemnity along with Surety", "Annex 3", (_BII, "icici.annex3.title")),
+    "disclaimer": ("disclaimer", "Letter of disclaimer/ no objection from non-claimant legal heir(s)", "Annex 4",
+                   (_BII, "icici.annex4.title")),
+    "lhc": ("legal_heir_certificate", "Legal Heir Certificate issued by a competent authority", None, (_BII,)),
+    "declaration": ("independent_declaration",
+                    "Declaration/ Affidavit, sworn before a Notary Public/ Judge/ Judicial Magistrate regarding the "
+                    "legal heir(s) of the deceased depositor, by an independent person", "Annex 5",
+                    (_BII, "icici.annex5.title")),
+}
+
+ICICI_NOMINEE_DOCS = {  # policy 3.1.1(a): the nominee or survivor
+    "claim_form": ("claim_form", "Claim form duly signed by the nominee(s)", "Annex 1",
+                   (_NOM_DOCS, "icici.annex1.title")),
+    "death_proof": ("death_proof", "Death certificate of the deceased depositor(s)", None, (_NOM_DOCS,)),
+    "ovd": ("ovd", "Officially Valid Document of the nominee/ survivor", None, (_NOM_DOCS,)),
+    "receipt": ("acknowledgement_receipt", "Acknowledgement Receipt for deposit accounts", "Annex 10", (_NOM_DOCS,)),
+}
+
+_STAMP = ("{p}.i-c.title", "{p}.i-d.title", "{p}.i-e.title", "{p}.i-e.fn")
+_ICICI_STAMP = ("icici.annex3.title", "icici.annex4.title", "icici.annex5.title")
+
+# What the sources say a legal heir's claim rests on (RBI para 287): condition key -> (text id, passage ids).
+HEIR_CONDS = {
+    "no_nomination": ("cond.no_nomination", ("rbi.287",)),
+    "no_will": ("cond.no_will", ("rbi.287",)),
+    "no_contest": ("cond.no_contest", ("rbi.287",)),
+    "no_restraining_order": ("cond.no_restraining_order", ("rbi.287",)),
+}
+
+# Per bank and route: the documents, the conditions (key -> text id, passage ids), checklist, alternatives (each a package
+# of items), notes (kind, text id, passage ids), branch citations and, for the two legal-heir routes, the passages the
+# balance condition cites. "r" fills {r}.
+SBI_HDFC_SPECS = {
+    "legal_heir_up_to_limit": {
+        "docs": SBI_HDFC_DOCS, "r": "rbi.288", "conds": HEIR_CONDS,
+        "checklist": [("required", "claim_form"), ("required", "death_proof"), ("required", "ovd"),
+                      ("required", "indemnity"), ("if_applicable", "disclaimer"), ("required", "lhc", "declaration")],
+        "alternatives": [],
+        "notes": [("document_formality", "note.formality_up", _STAMP)],
+        "cites": ("rbi.287", "rbi.288", "{p}.i-b.title"),
+        "balance_cites": ("rbi.287", "rbi.288"),
+    },
+    "legal_heir_above_limit": {
+        "docs": SBI_HDFC_DOCS, "r": "rbi.290", "conds": HEIR_CONDS,
+        "checklist": [("required", "claim_form"), ("required", "death_proof"), ("required", "ovd"),
+                      ("bank_may_ask", "surety")],
+        "alternatives": [[("required", "succession")],
+                         [("required", "indemnity"), ("if_applicable", "disclaimer"),
+                          ("required", "lhc", "declaration")]],
+        "notes": [("not_stated", "note.rbi290_two_readings", ("rbi.290",)),
+                  ("document_formality", "note.formality_above",
+                   ("{p}.i-e.fn", "{p}.i-c.title", "{p}.i-d.title", "{p}.i-e.title"))],
+        "cites": ("rbi.290", "{p}.i-b.title"),
+        "balance_cites": ("rbi.290",),
+    },
+}
+
+ICICI_SPECS = {
+    "nominee_or_survivor": {
+        "docs": ICICI_NOMINEE_DOCS, "r": "",
+        "conds": {"nominee_registered": ("cond.nominee.nominee_registered", (_NOM_ROUTE,)),
+                  "claimant_is_nominee": ("cond.nominee.claimant_is_nominee", (_NOM_ROUTE,)),
+                  "no_restraining_order": ("cond.nominee.no_restraining_order", ("rbi.284",))},
+        "checklist": [("required", "claim_form"), ("required", "death_proof"), ("required", "ovd"),
+                      ("required", "receipt")],
+        "alternatives": [],
+        "notes": [("nominee_trustee", "note.nominee_trustee", ("rbi.284",)),
+                  ("nominee_any_amount", "note.nominee_any_amount", ("rbi.286",))],
+        "cites": (_NOM_ROUTE, "rbi.286", _NOM_DOCS),
+    },
+    "legal_heir_up_to_limit": {
+        "docs": ICICI_UP_DOCS, "r": "", "conds": HEIR_CONDS,
+        "checklist": [("required", "claim_form"), ("required", "death_proof"), ("required", "ovd"),
+                      ("required", "indemnity"), ("if_applicable", "disclaimer"), ("required", "receipt"),
+                      ("required", "lhc", "declaration")],
+        "alternatives": [],
+        "notes": [("document_formality", "note.formality_icici", _ICICI_STAMP)],
+        "cites": (_BI, "rbi.287", "rbi.288"),
+        "balance_cites": (_BI, "rbi.287"),
+    },
+    "legal_heir_above_limit": {
+        "docs": ICICI_ABOVE_DOCS, "r": "", "conds": HEIR_CONDS,
+        "checklist": [("required", "claim_form"), ("required", "death_proof"), ("required", "ovd"),
+                      ("required", "receipt")],
+        "alternatives": [[("required", "succession", "letter", "court_order")],
+                         [("required", "indemnity"), ("if_applicable", "disclaimer"),
+                          ("required", "lhc", "declaration")]],
+        "notes": [("document_formality", "note.formality_icici", _ICICI_STAMP)],
+        "cites": (_BII, "rbi.290"),
+        "balance_cites": (_BII, "rbi.290"),
+    },
+}
+
+# threshold: (rupees, basis, text id, passage ids). "boundary": the condition text kind and the note shown when the balance
+# range has the limit as an end. "premature": the note on closing a term deposit early.
+BANKS = {
+    "sbi": {
+        "prefix": "sbi", "specs": SBI_HDFC_SPECS,
+        "threshold": (1_500_000, "bank_stated", "threshold.sbi", ("sbi.i-b.office-use", "rbi.283")),
+        "boundary": ("boundary_rbi", "note.rbi_threshold_boundary", ("rbi.287", "rbi.288", "rbi.290")),
+        "not_stated": None,
+        "premature": ("note.term_deposit_premature_rbi", ("rbi.296",)),
+    },
+    "hdfc": {
+        "prefix": "hdfc", "specs": SBI_HDFC_SPECS,
+        "threshold": (1_500_000, "rbi_floor", "threshold.hdfc", ("hdfc.policy.5.i.d", "rbi.283")),
+        "boundary": None,
+        "not_stated": ("note.hdfc_threshold_not_stated", ("hdfc.policy.5.i.d",)),
+        "premature": ("note.term_deposit_premature_rbi", ("rbi.296",)),
+    },
+    "icici": {
+        "prefix": "", "specs": ICICI_SPECS,
+        "threshold": (20_000_000, "bank_stated", "threshold.icici", ("icici.policy.3.1.1.b.threshold", _BI)),
+        "boundary": ("boundary", "note.icici_threshold_boundary", (_BI, _BII, "icici.annex3.surety-note")),
+        "not_stated": None,
+        "premature": ("note.term_deposit_premature_icici", ("rbi.296", "icici.policy.7.1.11")),
+    },
+}
+
+# The facts a route rests on: (condition key, where the fact sits in the case, the value that meets it). A known value
+# other than that one rules the route out; "unknown" keeps it, shown as unknown. Routes are in the order a plan shows them.
+_HEIR_GATES = (
+    ("no_nomination", "/accounts/{i}/nominee", "no"),
+    ("no_will", "/will", "no"),
+    ("no_contest", "/dispute", "no"),
+    ("no_restraining_order", "/restraining_order", "no"),
+)
+GATES = {
+    "nominee_or_survivor": (
+        ("nominee_registered", "/accounts/{i}/nominee", "yes"),
+        ("claimant_is_nominee", "/claimant_role", "nominee"),
+        ("no_restraining_order", "/restraining_order", "no"),
+    ),
+    "legal_heir_up_to_limit": _HEIR_GATES,
+    "legal_heir_above_limit": _HEIR_GATES,
+}
+
+# The two routes that depend on the balance, and the key of the condition that says so.
+BALANCE_KEYS = {
+    "legal_heir_up_to_limit": "balance_up_to_threshold",
+    "legal_heir_above_limit": "balance_above_threshold",
+}
+
+OUT_OF_SCOPE_WORDS = {
+    "current_account": "current accounts", "locker": "lockers", "safe_custody": "articles in safe custody",
+    "loan": "loans", "other": "other products",
+}

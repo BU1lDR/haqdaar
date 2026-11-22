@@ -1,0 +1,223 @@
+"""The rule engine: no model call, only the case and the dated sources.
+
+Run from the repo root: python -m pytest contract engine
+"""
+import re
+from collections import Counter
+
+import pytest
+
+from contract.citations import passage_text
+from contract.fixtures import FIXTURES
+from contract.models import Account, Balance, Case
+from contract.test_fixtures import FACT_OF, NUMBER, POSSESSIVE, QUOTED, _amounts, _citation_lists, _claims, _resolve, _squash
+from contract.walk import iter_branches
+from engine import Unsupported, route
+from engine.rules import TEXTS
+
+UP, ABOVE = "legal_heir_up_to_limit", "legal_heir_above_limit"
+
+
+def acct(bank, id=None, kind="savings", nominee="no", low=0, high=None, holders="single"):
+    return Account(id=id or f"{bank}-{kind}", bank=bank, kind=kind, holders=holders, nominee=nominee,
+                   balance=Balance(low=low, high=high))
+
+
+def make(*accounts, **facts):
+    base = {"claimant_role": "legal_heir", "will": "no", "dispute": "no", "restraining_order": "no"}
+    return Case(accounts=list(accounts), **{**base, **facts})
+
+
+GRID = {  # cases that between them make the engine say every text it has
+    "sbi_unknown": make(acct("sbi")),
+    "sbi_small": make(acct("sbi", low=100_000, high=100_000)),
+    "sbi_large": make(acct("sbi", low=2_000_000, high=3_000_000)),
+    "sbi_on_limit": make(acct("sbi", low=1_500_000, high=1_500_000)),
+    "sbi_range": make(acct("sbi", low=1_000_000, high=2_000_000)),
+    "hdfc_floor": make(acct("hdfc", low=3_000_000, high=3_000_000)),
+    "hdfc_small": make(acct("hdfc", low=100_000, high=100_000)),
+    "icici_range": make(acct("icici", low=10_000_000, high=30_000_000)),
+    "icici_small": make(acct("icici", low=100_000, high=200_000)),
+    "icici_large": make(acct("icici", low=30_000_000, high=40_000_000)),
+    "two_sbi_and_hdfc": make(acct("sbi", id="s1", low=900_000, high=900_000), acct("sbi", id="s2", low=900_000, high=900_000),
+                             acct("hdfc", low=3_000_000, high=3_000_000)),
+    "term_deposits": make(acct("sbi", kind="term_deposit"), acct("hdfc", kind="term_deposit"),
+                          acct("icici", kind="term_deposit")),
+    "recurring_deposits": make(acct("hdfc", kind="recurring_deposit"), acct("icici", kind="recurring_deposit")),
+    "everything_out_of_scope": make(acct("sbi"), out_of_scope=["locker", "current_account", "loan", "safe_custody", "other"]),
+}
+
+
+def _problems(case, result):
+    """What is wrong with a result, by the same claim checks that hold the fixtures (contract/test_fixtures.py)."""
+    found, facts = [], case.model_dump()
+    index = {a.id: i for i, a in enumerate(case.accounts)}
+    for text, citations in _claims(result):
+        source = " ".join(passage_text(c.passage_id) + " " + c.locator for c in citations)
+        quoted = _squash(" ".join(passage_text(c.passage_id) for c in citations))
+        if text.hi and Counter(NUMBER.findall(text.hi)) != Counter(NUMBER.findall(text.en)):
+            found.append(("hindi numbers", text.en))
+        if not _amounts(text.en) <= _amounts(source):
+            found.append(("amount", text.en))
+        for s in (text.en, text.hi or ""):
+            if not set(NUMBER.findall(s)) <= set(NUMBER.findall(source)):
+                found.append(("number", s))
+            if POSSESSIVE.sub("", s).count("'") % 2:
+                found.append(("quotation marks", s))
+            for phrase in QUOTED.findall(s):
+                if phrase != phrase.strip() or not re.search(r"(?<!\w)" + re.escape(_squash(phrase)) + r"(?!\w)", quoted):
+                    found.append(("quote", phrase))
+    for citations in _citation_lists(result):
+        ids = [c.passage_id for c in citations]
+        if len(ids) != len(set(ids)):
+            found.append(("duplicate citation", ids))
+    for plan, branch in iter_branches(result):
+        for c in branch.conditions:
+            if list(c.facts) != [FACT_OF[c.key].format(i=index[plan.account_id])]:
+                found.append(("fact", plan.account_id, c.key))
+            elif c.status == "met" and "unknown" in [_resolve(facts, p) for p in c.facts]:
+                found.append(("met on an unknown fact", c.key))
+    return found
+
+
+@pytest.mark.parametrize("name", FIXTURES)
+def test_route_gives_the_fixture_result_for_the_fixture_case(name):
+    case, want = FIXTURES[name]
+    assert route(case) == want
+
+
+@pytest.mark.parametrize("name", GRID)
+def test_every_claim_the_engine_makes_is_the_sources_own(name):
+    assert _problems(GRID[name], route(GRID[name])) == []
+
+
+def test_the_grid_makes_the_engine_say_every_text_it_has():
+    said = {t.en for r in [f[1] for f in FIXTURES.values()] + [route(c) for c in GRID.values()] for t, _ in _claims(r)}
+    for key, entry in TEXTS.items():
+        head = entry["en"].split("{items}")[0]
+        assert any(s.startswith(head) if "{items}" in entry["en"] else s == entry["en"] for s in said), key
+
+
+@pytest.mark.parametrize("bank, low, high, routes, status, kind", [
+    ("sbi", 0, None, [UP, ABOVE], "unknown", "unknown"),
+    ("sbi", 100_000, 100_000, [UP], "met", "met"),
+    ("sbi", 0, 1_499_999, [UP], "met", "met"),
+    ("sbi", 0, 1_500_000, [UP, ABOVE], "unknown", "boundary_rbi"),
+    ("sbi", 1_500_000, 1_500_000, [UP, ABOVE], "unknown", "boundary_rbi"),
+    ("sbi", 1_500_000, None, [UP, ABOVE], "unknown", "boundary_rbi"),
+    ("sbi", 1_000_000, 2_000_000, [UP, ABOVE], "unknown", "range"),
+    ("sbi", 1_500_001, None, [ABOVE], "met", "met"),
+    ("hdfc", 100_000, 100_000, [UP], "met", "met"),
+    ("hdfc", 3_000_000, 3_000_000, [UP, ABOVE], "unknown", "floor"),
+    ("hdfc", 1_500_000, 1_500_000, [UP, ABOVE], "unknown", "floor"),
+    ("icici", 5_000_000, 6_000_000, [UP], "met", "met"),
+    ("icici", 30_000_000, 40_000_000, [ABOVE], "met", "met"),
+    ("icici", 20_000_000, 20_000_000, [UP, ABOVE], "unknown", "boundary"),
+    ("icici", 10_000_000, 30_000_000, [UP, ABOVE], "unknown", "range"),
+])
+def test_the_balance_decides_which_legal_heir_routes_stay_and_how_it_is_put(bank, low, high, routes, status, kind):
+    plan = route(make(acct(bank, low=low, high=high))).plans[0]
+    assert [b.route for b in plan.branches] == routes
+    for branch in plan.branches:
+        side = "up" if branch.route == UP else "above"
+        balance = [c for c in branch.conditions if c.key.startswith("balance_")]
+        assert [(c.status, c.text.en) for c in balance] == [(status, TEXTS[f"cond.{side}.{kind}"]["en"])]
+    assert ("threshold_boundary" in [n.kind for n in plan.notes]) is kind.startswith("boundary")
+    assert ("threshold_not_stated" in [n.kind for n in plan.notes]) is (bank == "hdfc")
+
+
+@pytest.mark.parametrize("bank, low, high, up, above", [
+    ("hdfc", 3_000_000, 3_000_000, ["rbi.287", "rbi.288", "hdfc.policy.5.i.d"], ["rbi.290", "hdfc.policy.5.i.d"]),
+    ("sbi", 1_500_000, 1_500_000, ["rbi.287", "rbi.288", "rbi.290"], ["rbi.287", "rbi.288", "rbi.290"]),
+    ("sbi", 1_000_000, 2_000_000, ["rbi.287", "rbi.288"], ["rbi.290"]),
+    ("icici", 10_000_000, 30_000_000, ["icici.policy.3.1.1.b.i", "rbi.287"], ["icici.policy.3.1.1.b.ii", "rbi.290"]),
+])
+def test_the_balance_condition_cites_the_passages_that_decide_it(bank, low, high, up, above):
+    plan = route(make(acct(bank, low=low, high=high))).plans[0]
+    ids = {b.route: [c.passage_id for x in b.conditions if x.key.startswith("balance_") for c in x.citations]
+           for b in plan.branches}
+    assert ids == {UP: up, ABOVE: above}
+
+
+def test_balances_at_one_bank_are_added_up_and_the_note_says_so():
+    result = route(make(acct("sbi", id="s1", low=900_000, high=900_000), acct("sbi", id="s2", low=900_000, high=900_000),
+                        acct("hdfc", low=900_000, high=900_000)))
+    s1, s2, hdfc = result.plans
+    for plan in (s1, s2):  # 1,800,000 together: above the limit, though each is below it
+        assert [b.route for b in plan.branches] == [ABOVE]
+        assert [n.kind for n in plan.notes] == ["aggregation_unstated"]
+        assert [c.passage_id for c in plan.notes[0].citations] == ["rbi.287"]
+    assert [b.route for b in hdfc.branches] == [UP]  # another bank's account is not added in
+    assert "aggregation_unstated" not in [n.kind for n in hdfc.notes]
+
+
+def test_an_account_whose_nominee_will_be_paid_is_left_out_of_the_sum_and_one_that_might_have_one_counts_at_most():
+    # claimant unknown: the nominee account takes the nominee route, the other account the legal-heir routes
+    left_out = route(make(acct("icici", id="a", nominee="yes", low=40_000_000, high=40_000_000),
+                          acct("icici", id="b", low=900_000, high=900_000), claimant_role="unknown"))
+    assert [[b.route for b in p.branches] for p in left_out.plans] == [["nominee_or_survivor"], [UP]]
+    assert "aggregation_unstated" not in [n.kind for p in left_out.plans for n in p.notes]
+    might = route(make(acct("icici", id="a", nominee="unknown", low=40_000_000, high=40_000_000),
+                       acct("icici", id="b", low=900_000, high=900_000)))
+    for plan in might.plans:  # 900,000 for certain, 40,900,000 at most: either side of the limit is possible
+        assert [b.route for b in plan.branches] == [UP, ABOVE]
+        assert {c.status for b in plan.branches for c in b.conditions if c.key.startswith("balance_")} == {"unknown"}
+        assert [n.kind for n in plan.notes] == ["aggregation_unstated"]
+
+
+def test_no_note_about_adding_accounts_up_when_no_balance_is_stated():
+    plans = route(make(acct("sbi", id="s1"), acct("sbi", id="s2"))).plans
+    assert [[n.kind for n in p.notes] for p in plans] == [[], []]
+
+
+def test_a_term_deposit_carries_the_premature_closure_note_and_a_recurring_deposit_says_the_sources_are_silent():
+    plans = {p.account_id: p for p in route(make(
+        acct("sbi", kind="term_deposit"), acct("icici", kind="term_deposit"),
+        acct("hdfc", kind="recurring_deposit"), acct("sbi", id="sbi-plain"))).plans}
+    notes = {k: [(n.kind, [c.passage_id for c in n.citations]) for n in p.notes] for k, p in plans.items()}
+    assert notes["sbi-term_deposit"] == [("term_deposit_premature", ["rbi.296"])]
+    assert notes["icici-term_deposit"] == [("term_deposit_premature", ["rbi.296", "icici.policy.7.1.11"])]
+    assert notes["hdfc-recurring_deposit"] == [("threshold_not_stated", ["hdfc.policy.5.i.d"]), ("not_stated", ["rbi.283"])]
+    assert notes["sbi-plain"] == []
+
+
+def test_what_the_guidance_leaves_out_is_said_once_after_the_banks_policy_note():
+    def said(*words):
+        return [(n.kind, n.text.en) for n in route(make(acct("sbi"), out_of_scope=list(words))).notes]
+    head = "This guidance covers savings accounts, term deposits and recurring deposits only. It does not cover "
+    tail = ". Ask the bank about those."
+    assert said() == [("bank_policy_governs", TEXTS["policy"]["en"])]
+    assert said("locker")[1:] == [("out_of_scope", head + "lockers" + tail)]
+    assert said("current_account", "locker")[1:] == [("out_of_scope", head + "current accounts and lockers" + tail)]
+    assert said("current_account", "locker", "loan")[1:] == [
+        ("out_of_scope", head + "current accounts, lockers and loans" + tail)]
+    assert said("locker", "locker")[1:] == said("locker")[1:]
+    assert route(make(acct("sbi"), out_of_scope=["locker"])).notes[1].citations == []
+
+
+@pytest.mark.parametrize("facts, word", [
+    ({"holders": "joint"}, "joint"),
+    ({"holders": "unknown"}, "joint"),
+    ({"claimant_role": "surviving_holder"}, "surviving"),
+    ({"claimant_role": "nominee"}, "no nominee"),
+    ({"will": "yes"}, "will"),
+    ({"will": "unknown"}, "will"),
+    ({"dispute": "yes"}, "dispute"),
+    ({"dispute": "unknown"}, "dispute"),
+    ({"restraining_order": "yes"}, "court order"),
+    ({"restraining_order": "unknown"}, "court order"),
+])
+def test_what_the_sources_in_hand_cannot_answer_yet_is_refused_in_plain_words(facts, word):
+    account = {"holders": facts["holders"]} if "holders" in facts else {}
+    case = {k: v for k, v in facts.items() if k != "holders"}
+    with pytest.raises(Unsupported, match=word):
+        route(make(acct("sbi", **account), **case))
+
+
+def test_a_refusal_names_the_account_and_no_route_is_a_refusal_too():
+    with pytest.raises(Unsupported, match="sbi-savings"):
+        route(make(acct("sbi", holders="joint")))
+    with pytest.raises(Unsupported, match="no route is left"):  # a nominee is on record but the claimant is a legal heir
+        route(make(acct("icici", nominee="yes")))
+    with pytest.raises(Unsupported, match="no sourced route"):  # SBI and HDFC nominee claims are not built yet
+        route(make(acct("sbi", nominee="yes"), claimant_role="nominee"))
