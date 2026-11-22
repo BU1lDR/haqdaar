@@ -170,6 +170,25 @@ def test_no_note_about_adding_accounts_up_when_no_balance_is_stated():
     assert [[n.kind for n in p.notes] for p in plans] == [[], []]
 
 
+def test_an_account_that_may_have_a_nominee_adds_its_upper_end_to_the_sum_and_never_its_lower_end():
+    # b is 20,000,000 for certain; a is at most 1 more. The sum runs 20,000,000 to 20,000,001: the limit is its low end.
+    plan = route(make(acct("icici", id="a", nominee="unknown", low=0, high=1),
+                      acct("icici", id="b", low=20_000_000, high=20_000_000))).plans[0]
+    assert [b.route for b in plan.branches] == [UP, ABOVE]
+    assert [n.kind for n in plan.notes] == ["threshold_boundary", "aggregation_unstated"]
+
+
+def test_a_balance_at_another_bank_is_never_added_in_whichever_bank_comes_first_in_the_alphabet():
+    plans = route(make(acct("sbi", low=100_000, high=100_000), acct("hdfc", low=100_000, high=100_000),
+                       acct("icici", low=40_000_000, high=40_000_000))).plans
+    assert [[b.route for b in p.branches] for p in plans] == [[UP], [UP], [ABOVE]]
+
+
+def test_two_accounts_whose_low_ends_are_zero_still_say_they_were_added_up_when_a_high_end_is_stated():
+    plans = route(make(acct("icici", id="a", low=0, high=500_000), acct("icici", id="b", low=0, high=500_000))).plans
+    assert [([b.route for b in p.branches], [n.kind for n in p.notes]) for p in plans] == [([UP], ["aggregation_unstated"])] * 2
+
+
 def test_a_term_deposit_carries_the_premature_closure_note_and_a_recurring_deposit_says_the_sources_are_silent():
     plans = {p.account_id: p for p in route(make(
         acct("sbi", kind="term_deposit"), acct("icici", kind="term_deposit"),
@@ -191,6 +210,10 @@ def test_what_the_guidance_leaves_out_is_said_once_after_the_banks_policy_note()
     assert said("current_account", "locker")[1:] == [("out_of_scope", head + "current accounts and lockers" + tail)]
     assert said("current_account", "locker", "loan")[1:] == [
         ("out_of_scope", head + "current accounts, lockers and loans" + tail)]
+    assert said("safe_custody")[1:] == [("out_of_scope", head + "articles in safe custody" + tail)]
+    assert said("other")[1:] == [("out_of_scope", head + "other products" + tail)]
+    assert said("current_account", "locker", "safe_custody", "loan", "other")[1:] == [
+        ("out_of_scope", head + "current accounts, lockers, articles in safe custody, loans and other products" + tail)]
     assert said("locker", "locker")[1:] == said("locker")[1:]
     assert route(make(acct("sbi"), out_of_scope=["locker"])).notes[1].citations == []
 
