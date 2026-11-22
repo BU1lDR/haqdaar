@@ -1,0 +1,126 @@
+/* Styles for <voice-input>. The control paints its own background, so its colours hold on any page.
+   Every colour is one of the --vi-* values below; a host page that overrides them is responsible for their contrast.
+   extras/voice/test_static.py computes the WCAG ratios from these values: text 4.5:1, control edges and focus ring 3:1. */
+voice-input {
+  --vi-bg: #ffffff;
+  --vi-text: #1a1a1a;
+  --vi-muted: #4d4d4d;
+  --vi-border: #757575;
+  --vi-primary-bg: #0b5cad;
+  --vi-primary-text: #ffffff;
+  --vi-focus: #b45309;
+  --vi-error-bg: #fdecec;
+  --vi-error-text: #8a1c1c;
+
+  display: block;
+  box-sizing: border-box;
+  max-width: 40rem;
+  padding: 1rem;
+  border: 1px solid var(--vi-border);
+  border-radius: 0.5rem;
+  background: var(--vi-bg);
+  color: var(--vi-text);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+voice-input *,
+voice-input *::before,
+voice-input *::after {
+  box-sizing: border-box;
+}
+
+/* An author display rule would otherwise beat the browser's own [hidden] rule. */
+voice-input[hidden],
+voice-input [hidden] {
+  display: none !important;
+}
+
+voice-input :focus-visible {
+  outline: 3px solid var(--vi-focus);
+  outline-offset: 2px;
+}
+
+.vi-title {
+  margin: 0 0 0.5rem;
+  font-weight: 700;
+}
+
+.vi-status {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--vi-border);
+}
+
+.vi-status.vi-error {
+  border-left-color: var(--vi-error-text);
+  background: var(--vi-error-bg);
+  color: var(--vi-error-text);
+}
+
+.vi-notice {
+  margin: 0 0 0.75rem;
+  color: var(--vi-muted);
+}
+
+.vi-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+}
+
+.vi-timer {
+  font-variant-numeric: tabular-nums;
+}
+
+.vi-label {
+  display: block;
+  margin: 0 0 0.25rem;
+}
+
+voice-input button,
+voice-input select,
+voice-input textarea {
+  font: inherit;
+  color: inherit;
+}
+
+voice-input select,
+voice-input textarea {
+  padding: 0.5rem;
+  border: 1px solid var(--vi-border);
+  border-radius: 0.375rem;
+  background: var(--vi-bg);
+}
+
+voice-input textarea {
+  display: block;
+  width: 100%;
+  margin: 0 0 0.75rem;
+  resize: vertical;
+}
+
+.vi-btn {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--vi-border);
+  border-radius: 0.375rem;
+  background: var(--vi-bg);
+  cursor: pointer;
+}
+
+.vi-btn.vi-primary {
+  border-color: var(--vi-primary-bg);
+  background: var(--vi-primary-bg);
+  color: var(--vi-primary-text);
+}
+
+/* Disabled controls are exempt from the contrast rules; they are drawn dashed and plain so they do not look pressable. */
+.vi-btn:disabled,
+.vi-btn.vi-primary:disabled {
+  border: 1px dashed var(--vi-border);
+  background: var(--vi-bg);
+  color: var(--vi-muted);
+  cursor: not-allowed;
+}

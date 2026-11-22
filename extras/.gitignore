@@ -1,0 +1,3 @@
+# Runtime state of the voice spend ledger, in case its path points inside the repo
+voice_ledger.json
+*.tmp

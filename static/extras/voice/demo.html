@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voice input demo</title>
+  <link rel="stylesheet" href="demo.css">
+  <link rel="stylesheet" href="voice-input.css">
+  <script type="module" src="voice-input.js"></script>
+  <script type="module" src="demo.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Voice input demo</h1>
+    <p>
+      This page runs on your own machine. Your recording goes only to the local demo server, which ignores what you say
+      and answers with one fixed sample sentence per language.
+    </p>
+    <voice-input></voice-input>
+    <h2>Text the page received</h2>
+    <p id="received" class="demo-received">Nothing yet.</p>
+  </main>
+</body>
+</html>

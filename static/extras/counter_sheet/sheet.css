@@ -1,0 +1,82 @@
+/* The counter sheet's print stylesheet: A4, black on white, system fonts, no images, no scripts.
+   Nothing is told by colour alone: what differs is shown by weight, italics and solid or dashed borders, so a sheet
+   printed in black and white says the same as the one on screen. */
+@page { size: A4; margin: 15mm; }
+
+:root { color-scheme: light; }
+
+html {
+  /* Latin first, then the Devanagari fonts each system ships: Windows, Linux and Android, Apple. */
+  font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans", Arial, "Nirmala UI", "Mangal", "Noto Sans Devanagari", "Kohinoor Devanagari", sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.5;
+  color: #000;
+  background: #fff;
+}
+
+body { margin: 0; overflow-wrap: break-word; }
+
+@media screen {
+  body { max-width: 190mm; margin: 0 auto; padding: 6mm 8mm; }
+  .sheet { margin-bottom: 8mm; padding-bottom: 6mm; border-bottom: 0.3mm solid #000; }
+}
+
+/* Every account starts on a page of its own, so each sheet can be handed over separately. */
+.sheet + .sheet { page-break-before: always; break-before: page; }
+
+h1 { margin: 0 0 2mm; font-size: 16pt; }
+h2 { margin: 0 0 3mm; padding-bottom: 1mm; border-bottom: 0.5mm solid #000; font-size: 14pt; }
+h3 { margin: 5mm 0 2mm; font-size: 12pt; }
+h4 { margin: 3mm 0 1mm; font-size: 10.5pt; }
+h2, h3, h4 { page-break-after: avoid; break-after: avoid; }
+p, li { orphans: 3; widows: 3; }
+
+.doc-head p { margin: 0 0 4mm; }
+.acct-id { font-size: 0.8em; font-weight: 400; }
+
+ul, ol { margin: 0; padding-left: 5mm; }
+ul.conditions, ul.checklist, ul.package-list, ol.clause-list { padding-left: 0; list-style: none; }
+ul.notes { list-style: disc; }
+ul.any-list { margin: 1mm 0 0 7mm; list-style: disc; }
+li { margin: 0 0 1.2mm; }
+
+/* Words that say whose figure a limit is, whether a condition is settled, and how sure a document is. */
+.draft-notice { margin: 0 0 3mm; padding: 1.5mm 3mm; border: 0.5mm dashed #000; font-weight: 700; }
+.no-hi { font-size: 0.85em; font-style: italic; }
+
+.threshold { margin: 2mm 0; padding: 1.5mm 3mm; border-left: 1mm solid #000; break-inside: avoid; }
+.basis { margin-right: 1mm; font-weight: 700; }
+.basis.rbi_floor { font-style: italic; }
+
+.branch { margin: 4mm 0; padding-bottom: 2mm; border-top: 0.3mm solid #000; }
+.branch h3 { margin-top: 2mm; }
+.based-on { margin: 0 0 2mm; font-size: 0.9em; }
+
+.condition { break-inside: avoid; }
+.status { margin-right: 1mm; padding: 0 1mm; border: 0.3mm solid #000; font-weight: 700; }
+.condition.unknown .status { border-style: dashed; }
+
+.item { break-inside: avoid; }
+.box { display: inline-block; width: 3.4mm; height: 3.4mm; margin-right: 1mm; border: 0.35mm solid #000; vertical-align: -0.6mm; }
+.need { margin-right: 1mm; padding: 0 1mm; border: 0.25mm solid #000; font-size: 0.85em; white-space: nowrap; }
+.item.required .need { font-weight: 700; }
+.item.bank_may_ask .need { border-style: dashed; font-style: italic; }
+.doc-name { font-weight: 700; }
+
+.package { margin: 0 0 2mm; padding: 1.5mm 3mm; border: 0.3mm solid #000; break-inside: avoid; }
+.package-name { margin: 0 0 1mm; font-weight: 700; }
+
+.note { break-inside: avoid; }
+
+.cites { font-size: 0.8em; white-space: nowrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.clauses { margin-top: 5mm; }
+.clause { margin: 0 0 3mm; }
+.cite-head { margin: 0 0 1mm; font-size: 0.9em; page-break-after: avoid; break-after: avoid; }
+.cite-no { font-weight: 700; }
+/* The document's own words, line breaks kept as they were. */
+.cite-text { margin: 0 0 0 4mm; padding-left: 3mm; border-left: 0.5mm solid #000; font-size: 0.88em; white-space: pre-line; overflow-wrap: anywhere; }
+
+.notice-policy { margin-top: 5mm; padding: 2mm 3mm; border: 0.5mm solid #000; font-weight: 700; break-inside: avoid; }
+.notice-policy p { margin: 0; }
