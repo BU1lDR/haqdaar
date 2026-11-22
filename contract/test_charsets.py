@@ -78,7 +78,7 @@ def _with(date, i, c):
     return date[:i] + c + date[i + 1:]
 
 
-def test_a_date_takes_the_digits_0_to_9_in_every_place_and_no_other_digit():
+def test_a_date_takes_a_digit_0_to_9_in_each_digit_place_a_hyphen_between_and_nothing_else():
     # the shape is checked, not the calendar: "2025-96-18" passes
     plans = [_plan()]
     dates = (
@@ -86,11 +86,14 @@ def test_a_date_takes_the_digits_0_to_9_in_every_place_and_no_other_digit():
         ("2026-11-21", lambda s: CaseResult(corpus_retrieved=s, plans=plans)),
     )
     for date, make in dates:
-        for i in (0, 1, 2, 3, 5, 6, 8, 9):
-            for d in DIGIT:
-                make(_with(date, i, d))
+        for i in range(len(date)):
+            fits = "-" if date[i] == "-" else DIGIT
+            for c in ALPHABET:
+                assert _refuses(make, s=_with(date, i, c)) is (c not in fits), (i, ascii(c))
             for d in NON_ASCII_DIGITS:
                 assert _refuses(make, s=_with(date, i, d)), (i, ascii(d))
+        for c in ALPHABET:
+            assert _refuses(make, s=date + c) and _refuses(make, s=c + date), ascii(c)
 
 
 # What a plain text refuses: markup, and every character that is not visible or shares a line with the next.
