@@ -276,23 +276,22 @@ def test_routes_come_in_the_order_nominee_legal_heir_then_contested():
     assert [b.route for b in plan.branches] == [NOMINEE, UP, ABOVE, DISPUTE]
 
 
-@pytest.mark.parametrize("bank, cites, proof", [
-    ("sbi", ["rbi.293", "sbi.i-b.note2"], ["rbi.293"]),
-    ("hdfc", ["rbi.293", "hdfc.i-b.note2"], ["rbi.293"]),
-    ("icici", ["icici.policy.3.1.1.d", "rbi.293"], ["icici.policy.3.1.1.d"]),
+@pytest.mark.parametrize("bank, cites, papers, proof", [
+    ("sbi", ["rbi.293", "sbi.i-b.note2"], ["probate", "court_order"], ["sbi.i-b.note2"]),
+    ("hdfc", ["rbi.293", "hdfc.i-b.note2"], ["probate", "court_order"], ["hdfc.i-b.note2"]),
+    ("icici", ["icici.policy.3.1.1.d", "rbi.293"],
+     ["probate", "succession_certificate", "letter_of_administration", "court_order"], ["icici.policy.3.1.1.d"]),
 ])
-def test_the_contested_claim_checklist_is_the_banks_own_list_with_one_of_the_courts_papers(bank, cites, proof):
+def test_the_contested_claim_checklist_is_the_banks_own_list_with_one_of_the_courts_papers(bank, cites, papers, proof):
     branch = route(make(acct(bank), dispute="yes")).plans[0].branches[0]
     keys = [(item.need, [d.key for d in item.docs]) for item in branch.checklist]
-    papers = ["probate", "letter_of_administration", "succession_certificate", "court_order"]
-    papers.sort(key=lambda k: ["probate", "succession_certificate", "letter_of_administration", "court_order"].index(k)
-                if bank == "icici" else 0)
     want = [("required", ["claim_form"]), ("required", ["death_proof"]), ("required", ["ovd"]), ("required", papers)]
     assert keys == want + ([("required", ["acknowledgement_receipt"])] if bank == "icici" else [])
     one_of = [d for item in branch.checklist for d in item.docs if d.key in papers]
-    assert [[c.passage_id for c in d.citations] for d in one_of] == [proof] * 4
+    assert [[c.passage_id for c in d.citations] for d in one_of] == [proof] * len(papers)
     assert [c.passage_id for c in branch.citations] == cites
-    assert branch.alternatives == [] and branch.notes == []
+    assert branch.alternatives == []
+    assert [n.kind for n in branch.notes] == ([] if bank == "icici" else ["sources_differ"])
 
 
 def test_the_icici_contested_claim_checklist_names_each_paper_and_form_as_the_bank_does():
@@ -306,6 +305,22 @@ def test_the_icici_contested_claim_checklist_names_each_paper_and_form_as_the_ba
          ("Court order", None)],
         [("Acknowledgement Receipt for deposit accounts", "Annex 10")],
     ]
+
+
+@pytest.mark.parametrize("bank", ["sbi", "hdfc"])
+def test_the_sbi_and_hdfc_contested_claim_checklist_names_the_two_papers_the_bank_names(bank):
+    branch = route(make(acct(bank), dispute="yes")).plans[0].branches[0]
+    assert [[(d.name, d.form) for d in item.docs] for item in branch.checklist[3:]] == [
+        [("Probate of the Will", None), ("Order/ Decree from Competent Court", None)],
+    ]
+
+
+@pytest.mark.parametrize("bank", ["sbi", "hdfc"])
+def test_a_note_says_rbi_names_more_contested_claim_papers_than_the_bank_does_with_both_citations(bank):
+    # README decision 1: the checklist shows the bank's version, a sources_differ note states what RBI says
+    note, = route(make(acct(bank), dispute="yes")).plans[0].branches[0].notes
+    assert (note.kind, note.text.en) == ("sources_differ", TEXTS["note.dispute_papers_differ"]["en"])
+    assert [c.passage_id for c in note.citations] == ["rbi.293", f"{bank}.i-b.note2"]
 
 
 def test_when_the_sources_give_no_route_the_plan_says_so_and_the_other_accounts_are_still_answered():

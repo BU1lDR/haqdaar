@@ -23,12 +23,10 @@ SBI_HDFC_DOCS = {
     "succession": ("succession_certificate", "Succession Certificate", None, ("{p}.i-b.6", "{r}")),
 }
 
-_PROOF = {  # what a contested claim is settled on (RBI para 293); any one of the four will do
-    "probate": ("probate", "Probate of Will", None, ("rbi.293",)),
-    "letter": ("letter_of_administration", "Letter of Administration", None, ("rbi.293",)),
-    "succession": ("succession_certificate", "Succession Certificate", None, ("rbi.293",)),
-    "court_order": ("court_order", "Court order / decree", None, ("rbi.293",)),
-}
+_PROOF = {  # what a contested claim is settled on in the bank's own words (Annex I-B note 2); any one of the two
+    "probate": ("probate", "Probate of the Will", None, ("{p}.i-b.note2",)),
+    "court_order": ("court_order", "Order/ Decree from Competent Court", None, ("{p}.i-b.note2",)),
+}  # RBI para 293 also names a Letter of Administration and a Succession Certificate: see the sources_differ note below
 
 _BI, _BII = "icici.policy.3.1.1.b.i", "icici.policy.3.1.1.b.ii"
 _NOM_DOCS, _NOM_ROUTE = "icici.policy.3.1.1.a.docs", "icici.policy.3.1.1.a.i-iii"
@@ -133,9 +131,9 @@ SBI_HDFC_SPECS = {
                   "contest": ("cond.dispute.contest", ("rbi.293", "{p}.i-b.note2")),
                   "court_order": ("cond.dispute.court_order", ("rbi.293",))},
         "checklist": [("required", "claim_form"), ("required", "death_proof"), ("required", "ovd"),
-                      ("required", "probate", "letter", "succession", "court_order")],
+                      ("required", "probate", "court_order")],
         "alternatives": [],
-        "notes": [],
+        "notes": [("sources_differ", "note.dispute_papers_differ", ("rbi.293", "{p}.i-b.note2"))],
         "cites": ("rbi.293", "{p}.i-b.note2"),
     },
 }

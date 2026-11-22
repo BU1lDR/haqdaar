@@ -146,5 +146,8 @@
  },
  "note.no_route": {
   "en": "The sources retrieved give no route and no list of documents for this combination of facts. Confirm with the branch."
+ },
+ "note.dispute_papers_differ": {
+  "en": "RBI lists these papers for a contested claim: Probate of Will, Letter of Administration, Succession Certificate or a Court order / decree. The bank document names only a Court order / decree and Probate of the Will, so the list above follows the bank. If you hold a Letter of Administration or a Succession Certificate, raise it with the branch."
  }
 }
