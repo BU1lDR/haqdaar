@@ -103,6 +103,12 @@ CaseResult
 | `will_without_probate` | The bank may act on a Will without probate at its discretion (292) |
 | `disputed_or_restrained` | A contest or a court order: probate, Succession Certificate or a court order; payment waits while a restraining order is in force (293) |
 
+- `disputed_or_restrained` rests on one of two facts, which are alternatives: `contest` (a dispute among the heirs or
+  among the beneficiaries of a Will) and `court_order` (a court order restraining payment). The route stays while
+  either is not ruled out, and lists each one that is not: `met` on a known yes, `unknown` otherwise. While a restraining
+  order is in force the plan also carries a `claim_on_hold` note. A plan the sources give no route for has no branch and
+  a `not_stated` note.
+
 ## Document keys
 
 `DocKey` is the shared key row 7 groups by. A bank's own name for a document is `Doc.name`; the plain label is

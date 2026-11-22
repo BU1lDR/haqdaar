@@ -23,6 +23,13 @@ SBI_HDFC_DOCS = {
     "succession": ("succession_certificate", "Succession Certificate", None, ("{p}.i-b.6", "{r}")),
 }
 
+_PROOF = {  # what a contested claim is settled on (RBI para 293); any one of the four will do
+    "probate": ("probate", "Probate of Will", None, ("rbi.293",)),
+    "letter": ("letter_of_administration", "Letter of Administration", None, ("rbi.293",)),
+    "succession": ("succession_certificate", "Succession Certificate", None, ("rbi.293",)),
+    "court_order": ("court_order", "Court order / decree", None, ("rbi.293",)),
+}
+
 _BI, _BII = "icici.policy.3.1.1.b.i", "icici.policy.3.1.1.b.ii"
 _NOM_DOCS, _NOM_ROUTE = "icici.policy.3.1.1.a.docs", "icici.policy.3.1.1.a.i-iii"
 
@@ -70,6 +77,19 @@ ICICI_NOMINEE_DOCS = {  # policy 3.1.1(a): the nominee or survivor
     "receipt": ("acknowledgement_receipt", "Acknowledgement Receipt for deposit accounts", "Annex 10", (_NOM_DOCS,)),
 }
 
+_D = "icici.policy.3.1.1.d"
+ICICI_DISPUTE_DOCS = {  # policy 3.1.1(d): a dispute among the heirs, or a court order restraining payment
+    "claim_form": ("claim_form", "Claim form duly filled in and signed by the claimant(s)", "Annex 2",
+                   (_D, "icici.annex2.title")),
+    "death_proof": ("death_proof", "Death certificate of the deceased depositor(s)", None, (_D,)),
+    "ovd": ("ovd", "Officially Valid Document of the claimant(s)", None, (_D,)),
+    "probate": ("probate", "Probate WILL", None, (_D,)),
+    "succession": ("succession_certificate", "Succession certificate", None, (_D,)),
+    "letter": ("letter_of_administration", "Letter of Administration", None, (_D,)),
+    "court_order": ("court_order", "Court order", None, (_D,)),
+    "receipt": ("acknowledgement_receipt", "Acknowledgement Receipt for deposit accounts", "Annex 10", (_D,)),
+}
+
 _STAMP = ("{p}.i-c.title", "{p}.i-d.title", "{p}.i-e.title", "{p}.i-e.fn")
 _ICICI_STAMP = ("icici.annex3.title", "icici.annex4.title", "icici.annex5.title")
 
@@ -107,6 +127,17 @@ SBI_HDFC_SPECS = {
         "cites": ("rbi.290", "{p}.i-b.title"),
         "balance_cites": ("rbi.290",),
     },
+    "disputed_or_restrained": {
+        "docs": {**SBI_HDFC_DOCS, **_PROOF}, "r": "rbi.288",
+        "conds": {"no_nomination": ("cond.no_nomination", ("rbi.286",)),
+                  "contest": ("cond.dispute.contest", ("rbi.293", "{p}.i-b.note2")),
+                  "court_order": ("cond.dispute.court_order", ("rbi.293",))},
+        "checklist": [("required", "claim_form"), ("required", "death_proof"), ("required", "ovd"),
+                      ("required", "probate", "letter", "succession", "court_order")],
+        "alternatives": [],
+        "notes": [],
+        "cites": ("rbi.293", "{p}.i-b.note2"),
+    },
 }
 
 ICICI_SPECS = {
@@ -142,6 +173,17 @@ ICICI_SPECS = {
         "notes": [("document_formality", "note.formality_icici", _ICICI_STAMP)],
         "cites": (_BII, "rbi.290"),
         "balance_cites": (_BII, "rbi.290"),
+    },
+    "disputed_or_restrained": {
+        "docs": ICICI_DISPUTE_DOCS, "r": "",
+        "conds": {"no_nomination": ("cond.no_nomination", ("rbi.286",)),
+                  "contest": ("cond.dispute.contest", (_D,)),
+                  "court_order": ("cond.dispute.court_order", (_D,))},
+        "checklist": [("required", "claim_form"), ("required", "death_proof"), ("required", "ovd"),
+                      ("required", "probate", "succession", "letter", "court_order"), ("required", "receipt")],
+        "alternatives": [],
+        "notes": [],
+        "cites": (_D, "rbi.293"),
     },
 }
 
@@ -187,7 +229,11 @@ GATES = {
     ),
     "legal_heir_up_to_limit": _HEIR_GATES,
     "legal_heir_above_limit": _HEIR_GATES,
+    "disputed_or_restrained": (("no_nomination", "/accounts/{i}/nominee", "no"),),
 }
+# A route that needs only one of several facts: (condition key, where the fact sits). Every one the case does not rule
+# out (the value is not "no") is shown, "met" on a "yes" and "unknown" otherwise; the route goes when none is left.
+ANY_OF = {"disputed_or_restrained": (("contest", "/dispute"), ("court_order", "/restraining_order"))}
 
 # The two routes that depend on the balance, and the key of the condition that says so.
 BALANCE_KEYS = {

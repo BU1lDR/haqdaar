@@ -9,7 +9,7 @@ from pathlib import Path
 
 from contract.citations import cite, corpus_retrieved
 from contract.models import AccountPlan, Branch, CaseResult, ChecklistItem, Condition, Doc, Note, Text, Threshold
-from engine.data import BALANCE_KEYS, BANKS, GATES, OUT_OF_SCOPE_WORDS
+from engine.data import ANY_OF, BALANCE_KEYS, BANKS, GATES, OUT_OF_SCOPE_WORDS
 
 TEXTS = json.loads(Path(__file__).with_name("texts.json").read_text(encoding="utf-8"))
 
@@ -46,7 +46,8 @@ def _items(entries, docs, p, r):
 
 
 def _gates(case, i, route):
-    """[(key, fact pointer, status)] in the route's order, or None when a fact the case states rules the route out."""
+    """[(key, fact pointer, status)] in the route's order, or None when a fact the case states rules the route out.
+    A route with ANY_OF facts also needs one of them to be not ruled out, and shows each one that is not."""
     out = []
     for key, pointer, wanted in GATES[route]:
         pointer = pointer.format(i=i)
@@ -54,7 +55,11 @@ def _gates(case, i, route):
         if value not in (wanted, "unknown"):
             return None
         out.append((key, pointer, "met" if value == wanted else "unknown"))
-    return out
+    either = [(key, pointer, "met" if _fact(case, pointer) == "yes" else "unknown")
+              for key, pointer in ANY_OF.get(route, ()) if _fact(case, pointer) != "no"]
+    if route in ANY_OF and not either:
+        return None
+    return out + either
 
 
 def _range(case, bank):
@@ -95,8 +100,8 @@ def _unanswerable(case, account):
         return "a surviving account holder as the claimant needs the survivor route, which is not built yet"
     if case.claimant_role == "nominee" and account.nominee == "no":
         return "the claimant is said to be the nominee, but this account has no nominee"
-    if account.nominee != "yes" and (case.will, case.dispute, case.restraining_order) != ("no", "no", "no"):
-        return "a will, a dispute or a court order, or any of these not being known, needs routes that are not built yet"
+    if account.nominee != "yes" and case.will != "no":
+        return "a will, or a will that may exist, needs routes that are not built yet"
     return None
 
 
@@ -123,8 +128,6 @@ def _plan(case, i, account):
         how, up, above = _side(lo, hi, limit, basis == "rbi_floor", bank["boundary"] is not None)
         keep = {"legal_heir_up_to_limit": up, "legal_heir_above_limit": above}
         kept = {r: g for r, g in kept.items() if r not in keep or keep[r]}
-    if not kept:
-        raise Unsupported(f"{account.id}: no route is left open by the facts given")
 
     branches = []
     for route, gates in kept.items():
@@ -148,6 +151,8 @@ def _plan(case, i, account):
             citations=_cites(spec["cites"], p)))
 
     notes = []
+    if case.restraining_order == "yes":
+        notes.append(_note("claim_on_hold", "note.claim_on_hold", ("rbi.293",)))
     threshold = None
     if heir:
         threshold = Threshold(inr=limit, basis=basis, text=_text(bank["threshold"][2]), citations=_cites(bank["threshold"][3]))
@@ -158,6 +163,8 @@ def _plan(case, i, account):
         counted = [a for a in case.accounts if a.bank == account.bank and a.nominee != "yes"]
         if len(counted) >= 2 and any((a.balance.low, a.balance.high) != (0, None) for a in counted):
             notes.append(_note("aggregation_unstated", "note.aggregation_unstated", ("rbi.287",)))
+    if not branches:
+        notes.append(Note(kind="not_stated", text=_text("note.no_route")))
     if account.kind == "term_deposit":
         notes.append(_note("term_deposit_premature", *bank["premature"]))
     if account.kind == "recurring_deposit":

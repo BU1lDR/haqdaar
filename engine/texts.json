@@ -134,5 +134,17 @@
  },
  "note.out_of_scope": {
   "en": "This guidance covers savings accounts, term deposits and recurring deposits only. It does not cover {items}. Ask the bank about those."
+ },
+ "cond.dispute.contest": {
+  "en": "The claim is contested, or the legal heirs or the beneficiaries named in a will are in dispute"
+ },
+ "cond.dispute.court_order": {
+  "en": "A court order restrains the bank from making the payment"
+ },
+ "note.claim_on_hold": {
+  "en": "A court order restraining payment is in force, so the bank will not entertain the claim until that order ends. The claim is then considered on the basis of a later court order."
+ },
+ "note.no_route": {
+  "en": "The sources retrieved give no route and no list of documents for this combination of facts. Confirm with the branch."
  }
 }

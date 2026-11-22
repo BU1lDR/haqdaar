@@ -10,12 +10,14 @@ import pytest
 from contract.citations import passage_text
 from contract.fixtures import FIXTURES
 from contract.models import Account, Balance, Case
-from contract.test_fixtures import FACT_OF, NUMBER, POSSESSIVE, QUOTED, _amounts, _citation_lists, _claims, _resolve, _squash
-from contract.walk import iter_branches
+from contract.test_fixtures import (FACT_OF, NUMBER, POSSESSIVE, QUOTED, _amounts, _annexes, _citation_lists, _claims,
+                                    _resolve, _squash)
+from contract.walk import iter_branches, iter_docs
 from engine import Unsupported, route
 from engine.rules import TEXTS
 
-UP, ABOVE = "legal_heir_up_to_limit", "legal_heir_above_limit"
+NOMINEE, UP, ABOVE, DISPUTE = ("nominee_or_survivor", "legal_heir_up_to_limit", "legal_heir_above_limit",
+                               "disputed_or_restrained")
 
 
 def acct(bank, id=None, kind="savings", nominee="no", low=0, high=None, holders="single"):
@@ -45,6 +47,10 @@ GRID = {  # cases that between them make the engine say every text it has
                           acct("icici", kind="term_deposit")),
     "recurring_deposits": make(acct("hdfc", kind="recurring_deposit"), acct("icici", kind="recurring_deposit")),
     "everything_out_of_scope": make(acct("sbi"), out_of_scope=["locker", "current_account", "loan", "safe_custody", "other"]),
+    "sbi_dispute": make(acct("sbi", low=100_000, high=100_000), dispute="yes"),
+    "hdfc_dispute_unknown": make(acct("hdfc"), dispute="unknown", restraining_order="unknown"),
+    "icici_court_order": make(acct("icici"), restraining_order="yes"),
+    "nominee_no_route": make(acct("icici", kind="term_deposit", nominee="yes"), restraining_order="yes"),
 }
 
 
@@ -71,6 +77,16 @@ def _problems(case, result):
         ids = [c.passage_id for c in citations]
         if len(ids) != len(set(ids)):
             found.append(("duplicate citation", ids))
+    for *_, doc in iter_docs(result):
+        if not any(_squash(doc.name) in _squash(passage_text(c.passage_id)) for c in doc.citations):
+            found.append(("doc name", doc.name))
+        if doc.form:
+            label = re.compile(r"(?<!\w)" + re.escape(doc.form) + r"(?!\w)")
+            if not any(label.search(passage_text(c.passage_id) + " " + c.locator) for c in doc.citations):
+                found.append(("doc form", doc.form))
+            annexes = _annexes(doc.citations)
+            if annexes and doc.form not in {f"Annex {a}" for a in annexes}:
+                found.append(("doc annex", doc.name, doc.form))
     for plan, branch in iter_branches(result):
         for c in branch.conditions:
             if list(c.facts) != [FACT_OF[c.key].format(i=index[plan.account_id])]:
@@ -218,6 +234,86 @@ def test_what_the_guidance_leaves_out_is_said_once_after_the_banks_policy_note()
     assert route(make(acct("sbi"), out_of_scope=["locker"])).notes[1].citations == []
 
 
+@pytest.mark.parametrize("facts, want", [
+    ({"dispute": "yes", "restraining_order": "no"}, [("no_nomination", "met"), ("contest", "met")]),
+    ({"dispute": "no", "restraining_order": "yes"}, [("no_nomination", "met"), ("court_order", "met")]),
+    ({"dispute": "yes", "restraining_order": "yes"}, [("no_nomination", "met"), ("contest", "met"), ("court_order", "met")]),
+    ({"dispute": "yes", "restraining_order": "unknown"},
+     [("no_nomination", "met"), ("contest", "met"), ("court_order", "unknown")]),
+    ({"dispute": "unknown", "restraining_order": "no"}, [("no_nomination", "met"), ("contest", "unknown")]),
+    ({"dispute": "no", "restraining_order": "unknown"}, [("no_nomination", "met"), ("court_order", "unknown")]),
+    ({"dispute": "unknown", "restraining_order": "unknown"},
+     [("no_nomination", "met"), ("contest", "unknown"), ("court_order", "unknown")]),
+])
+def test_the_contested_claim_route_stays_on_any_one_alternative_the_case_does_not_rule_out(facts, want):
+    branches = [b for b in route(make(acct("sbi"), **facts)).plans[0].branches if b.route == DISPUTE]
+    assert [[(c.key, c.status) for c in b.conditions] for b in branches] == [want]
+
+
+def test_the_contested_claim_route_is_dropped_when_there_is_neither_a_dispute_nor_a_court_order():
+    for bank in ("sbi", "hdfc", "icici"):
+        assert DISPUTE not in [b.route for b in route(make(acct(bank))).plans[0].branches]
+
+
+@pytest.mark.parametrize("bank", ["sbi", "hdfc", "icici"])
+def test_a_dispute_leaves_the_contested_claim_route_alone_and_with_it_no_limit(bank):
+    plan = route(make(acct(bank, low=100_000, high=100_000), dispute="yes")).plans[0]
+    assert [b.route for b in plan.branches] == [DISPUTE]
+    assert plan.threshold is None
+    assert plan.notes == []
+
+
+@pytest.mark.parametrize("bank", ["sbi", "hdfc", "icici"])
+def test_a_restraining_order_puts_the_claim_on_hold_at_every_bank(bank):
+    plan = route(make(acct(bank), restraining_order="yes")).plans[0]
+    assert [b.route for b in plan.branches] == [DISPUTE]
+    assert [(n.kind, [c.passage_id for c in n.citations], n.text.en) for n in plan.notes] == [
+        ("claim_on_hold", ["rbi.293"], TEXTS["note.claim_on_hold"]["en"])]
+
+
+def test_routes_come_in_the_order_nominee_legal_heir_then_contested():
+    plan = route(make(acct("icici", nominee="unknown"), claimant_role="unknown", dispute="unknown")).plans[0]
+    assert [b.route for b in plan.branches] == [NOMINEE, UP, ABOVE, DISPUTE]
+
+
+@pytest.mark.parametrize("bank, cites, proof", [
+    ("sbi", ["rbi.293", "sbi.i-b.note2"], ["rbi.293"]),
+    ("hdfc", ["rbi.293", "hdfc.i-b.note2"], ["rbi.293"]),
+    ("icici", ["icici.policy.3.1.1.d", "rbi.293"], ["icici.policy.3.1.1.d"]),
+])
+def test_the_contested_claim_checklist_is_the_banks_own_list_with_one_of_the_courts_papers(bank, cites, proof):
+    branch = route(make(acct(bank), dispute="yes")).plans[0].branches[0]
+    keys = [(item.need, [d.key for d in item.docs]) for item in branch.checklist]
+    papers = ["probate", "letter_of_administration", "succession_certificate", "court_order"]
+    papers.sort(key=lambda k: ["probate", "succession_certificate", "letter_of_administration", "court_order"].index(k)
+                if bank == "icici" else 0)
+    want = [("required", ["claim_form"]), ("required", ["death_proof"]), ("required", ["ovd"]), ("required", papers)]
+    assert keys == want + ([("required", ["acknowledgement_receipt"])] if bank == "icici" else [])
+    one_of = [d for item in branch.checklist for d in item.docs if d.key in papers]
+    assert [[c.passage_id for c in d.citations] for d in one_of] == [proof] * 4
+    assert [c.passage_id for c in branch.citations] == cites
+    assert branch.alternatives == [] and branch.notes == []
+
+
+def test_when_the_sources_give_no_route_the_plan_says_so_and_the_other_accounts_are_still_answered():
+    nominee, other = route(make(acct("icici", nominee="yes"), acct("sbi", id="s"))).plans
+    assert nominee.branches == []
+    assert [(n.kind, n.citations, n.text.en) for n in nominee.notes] == [("not_stated", [], TEXTS["note.no_route"]["en"])]
+    assert [b.route for b in other.branches] == [UP, ABOVE]
+
+
+def test_the_notes_of_a_plan_come_in_a_fixed_order():
+    plan = route(make(acct("icici", kind="term_deposit", nominee="yes"), restraining_order="yes")).plans[0]
+    assert plan.branches == []
+    assert [n.kind for n in plan.notes] == ["claim_on_hold", "not_stated", "term_deposit_premature"]
+
+
+def test_a_nominee_on_record_keeps_the_nominee_route_and_gets_no_contested_claim_route():
+    # the sources do not say what a dispute among the heirs does to the nominees claim
+    plan = route(make(acct("icici", nominee="yes"), claimant_role="nominee", dispute="yes")).plans[0]
+    assert [b.route for b in plan.branches] == [NOMINEE]
+
+
 @pytest.mark.parametrize("facts, word", [
     ({"holders": "joint"}, "joint"),
     ({"holders": "unknown"}, "joint"),
@@ -225,10 +321,6 @@ def test_what_the_guidance_leaves_out_is_said_once_after_the_banks_policy_note()
     ({"claimant_role": "nominee"}, "no nominee"),
     ({"will": "yes"}, "will"),
     ({"will": "unknown"}, "will"),
-    ({"dispute": "yes"}, "dispute"),
-    ({"dispute": "unknown"}, "dispute"),
-    ({"restraining_order": "yes"}, "court order"),
-    ({"restraining_order": "unknown"}, "court order"),
 ])
 def test_what_the_sources_in_hand_cannot_answer_yet_is_refused_in_plain_words(facts, word):
     account = {"holders": facts["holders"]} if "holders" in facts else {}
@@ -237,10 +329,8 @@ def test_what_the_sources_in_hand_cannot_answer_yet_is_refused_in_plain_words(fa
         route(make(acct("sbi", **account), **case))
 
 
-def test_a_refusal_names_the_account_and_no_route_is_a_refusal_too():
+def test_a_refusal_names_the_account_and_a_route_that_is_not_sourced_yet_is_a_refusal_too():
     with pytest.raises(Unsupported, match="sbi-savings"):
         route(make(acct("sbi", holders="joint")))
-    with pytest.raises(Unsupported, match="no route is left"):  # a nominee is on record but the claimant is a legal heir
-        route(make(acct("icici", nominee="yes")))
     with pytest.raises(Unsupported, match="no sourced route"):  # SBI and HDFC nominee claims are not built yet
         route(make(acct("sbi", nominee="yes"), claimant_role="nominee"))
