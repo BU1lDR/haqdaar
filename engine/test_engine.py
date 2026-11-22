@@ -295,6 +295,19 @@ def test_the_contested_claim_checklist_is_the_banks_own_list_with_one_of_the_cou
     assert branch.alternatives == [] and branch.notes == []
 
 
+def test_the_icici_contested_claim_checklist_names_each_paper_and_form_as_the_bank_does():
+    # the claim check only needs a name to occur in a cited passage, and 'Annex 2' does
+    branch = route(make(acct("icici"), dispute="yes")).plans[0].branches[0]
+    assert [[(d.name, d.form) for d in item.docs] for item in branch.checklist] == [
+        [("Claim form duly filled in and signed by the claimant(s)", "Annex 2")],
+        [("Death certificate of the deceased depositor(s)", None)],
+        [("Officially Valid Document of the claimant(s)", None)],
+        [("Probate WILL", None), ("Succession certificate", None), ("Letter of Administration", None),
+         ("Court order", None)],
+        [("Acknowledgement Receipt for deposit accounts", "Annex 10")],
+    ]
+
+
 def test_when_the_sources_give_no_route_the_plan_says_so_and_the_other_accounts_are_still_answered():
     nominee, other = route(make(acct("icici", nominee="yes"), acct("sbi", id="s"))).plans
     assert nominee.branches == []
