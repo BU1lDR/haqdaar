@@ -3,7 +3,7 @@
 A shape changes only with a CONTRACT_VERSION bump (see contract/README.md).
 Every fact in a Case defaults to "unknown": the intake asks only for what is missing.
 """
-import re
+import unicodedata
 from collections.abc import Callable
 from typing import Annotated, Literal
 
@@ -89,19 +89,27 @@ NoteKind = Literal[
 ]
 _UNCITED_NOTES = {"bank_policy_governs", "out_of_scope", "not_stated"}  # every other kind is a claim about a source
 
-_NOT_PLAIN = re.compile(r"[<>\x00-\x1f\x7f०-९]")
+# ponytail: a character that only looks blank or numeric but is no control, format or separator character (Hangul
+# filler, braille blank, a lone combining mark, one half) passes; refusing look-alikes one by one would refuse real
+# text too. Upgrade: an allow-list of scripts, if a real input ever needs one.
+_JOINERS = "\u200c\u200d"  # zero-width non-joiner and joiner: the only invisible characters allowed; Hindi conjuncts need them
+_NO_JOINERS = str.maketrans("", "", _JOINERS)
+_INVISIBLE = {"Cc", "Cf", "Zl", "Zp"}  # control, format (zero-width, bidirectional, tag), line and paragraph separator
 
 
 def _plain(s: str) -> str:
-    if not s.strip():
+    if not s.translate(_NO_JOINERS).strip():
         raise ValueError("must not be blank")
-    if _NOT_PLAIN.search(s):
-        raise ValueError("plain single-line text only: no <, >, control characters or Devanagari digits")
+    for c in s:
+        k = unicodedata.category(c)
+        if c in "<>" or (k in _INVISIBLE and c not in _JOINERS) or (k == "Nd" and not c.isascii()):
+            raise ValueError("plain text only: no <, >, control or invisible characters, or digits other than 0-9")
     return s
 
 
-# Anything a person reads is plain text, so a screen that forgets to escape it still cannot be turned into markup,
-# and Hindi keeps ASCII digits so the tests can check every number against its source.
+# Anything a person reads is plain text: one line, no markup, no invisible character that could hide or reorder it, and
+# ASCII digits only. So a screen that forgets to escape still cannot be turned into markup, and the tests can check
+# every number against its source.
 Plain = Annotated[str, Field(min_length=1, max_length=800), AfterValidator(_plain)]
 Name = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_plain)]
 Pointer = Annotated[str, Field(pattern=r"^(/[a-z0-9_]+)+$")]  # a JSON pointer into the Case
@@ -121,7 +129,7 @@ class Citation(_Model):
     source: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,63}$")
     source_title: Title
     locator: Title
-    as_of: str | None = Field(default=None, pattern=r"^\d{4}(-\d{2}){0,2}$")  # the source's own date; None when it has none
+    as_of: str | None = Field(default=None, pattern=r"^[0-9]{4}(-[0-9]{2}){0,2}$")  # the source's own date; None when it has none
 
 
 class Doc(_Model):
@@ -200,7 +208,7 @@ class AccountPlan(_Model):
 
 class CaseResult(_Model):
     contract_version: str = CONTRACT_VERSION
-    corpus_retrieved: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    corpus_retrieved: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
     plans: list[AccountPlan] = Field(min_length=1, max_length=12)
     notes: list[Note] = Field(default_factory=list)
 

@@ -28,7 +28,7 @@ def test_passage_text_is_the_verbatim_text():
 
 
 def test_corpus_retrieved_is_an_iso_date():
-    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", corpus_retrieved())
+    assert re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", corpus_retrieved())  # \d would take any script's digits
 
 
 def test_collect_finds_citations_through_nested_models_and_lists():

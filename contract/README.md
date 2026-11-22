@@ -83,11 +83,15 @@ CaseResult
 - Every `Text` has `en` and may have `hi`. When `hi` is null, show `en` and say the Hindi is not available. All the
   Hindi in this folder is an author draft that nobody has reviewed (`DocInfo.hi_reviewed` is false for all fourteen).
   Do not present it as checked.
-- Render every string as text, never as HTML. The models reject `<`, `>`, control characters and Devanagari digits in
-  every string a person reads: a `Text`, a `Doc.name`, a `Doc.form`, and a citation's `source_title` and `locator`. A
-  screen that forgets to escape still cannot be turned into markup.
-- A citation is a pointer: source, locator, the source's own date. `as_of` is null for sources that carry none; show
-  `corpus_retrieved` instead. A citation is not the passage text.
+- Render every string as text, never as HTML. In every string a person reads (a `Text`, a `Doc.name`, a `Doc.form`, and
+  a citation's `source_title` and `locator`) the models reject: `<` and `>`; control characters, a newline and a tab
+  among them; invisible characters that could hide or reorder what a reader sees (zero-width, bidirectional, soft
+  hyphen, byte order mark, tag, and the line and paragraph separators); any digit but 0-9 (Devanagari, Arabic-Indic and
+  fullwidth digits are refused); and a string that shows nothing. The zero-width non-joiner and joiner stay, because
+  Hindi conjuncts need them. A screen that forgets to escape still cannot be turned into markup.
+- A citation is a pointer: source, locator, the source's own date. `as_of` (a year, a year and month, or a full date) is
+  null for sources that carry none; show `corpus_retrieved` instead. Both dates take the digits 0-9 only. A citation is
+  not the passage text.
 - The fixtures use three of the six routes. Screens handle all six:
 
 | Route | Rule behind it (RBI paragraph, in `corpus/passages.json` as `rbi.<number>`) |
@@ -226,6 +230,9 @@ Page slots: named containers in the host page. Each extra element gets the prope
 
 `CONTRACT_VERSION` is "1". A change to an existing shape or vocabulary (a field, a `Route`, a `DocKey`, a `NoteKind`)
 bumps it, and a `CaseResult` made for another version is refused. A new model beside the existing ones does not bump it.
+Neither does a stricter check on the same shape (a character a text may no longer hold, a digit a date may no longer
+use): no field or vocabulary changes, a screen that reads results sees no difference, and only the engine that makes
+them can see one refused.
 
 ## Running the tests
 
@@ -247,5 +254,8 @@ The fixtures read `corpus/passages.json`. Its sources, and what was left out of 
 - The tests check every number, quoted phrase, document name and form in a claim against the passages that claim
   cites. They cannot check that a cited passage supports the sentence it is attached to; that is checked by reading,
   so a wrong citation on a sentence with no number and no quotation would pass them.
+- Plain text is checked by character category, not by what a reader sees. A character that only looks blank or numeric
+  but is no control, format or separator character (the Hangul filler, the braille blank, a lone combining mark, a
+  vulgar fraction) passes. A date is checked for its shape, not the calendar: `2025-96-18` passes.
 - It is guidance drawn from documents retrieved on the date in `corpus_retrieved`, not legal advice, and the bank's
   current policy governs.

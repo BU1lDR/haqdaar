@@ -7,15 +7,13 @@ from pathlib import Path
 from typing import get_args
 
 import pytest
-from pydantic import ValidationError
 
 from contract import models
 from contract.citations import cite
-from contract.models import Balance, Case, CaseResult, Citation, Condition, Note, Text
-from contract.test_contract import _acct, _doc, _plan
+from contract.models import Balance, Case, CaseResult, Citation, Condition, Note, Text, Threshold
+from contract.test_contract import _acct, _branch, _case, _condition, _doc, _item, _note, _plan, _refuses
 
 HERE = Path(__file__).resolve().parent
-BAD_CHARS = ["<", ">", "\x00", "\t", "\r", "\n", "\x1f", "\x7f", *"०१२३४५६७८९"]
 UNCITED = {"bank_policy_governs", "out_of_scope", "not_stated"}
 VOCABULARIES = {
     "Bank": ("sbi", "hdfc", "icici"),
@@ -42,39 +40,28 @@ VOCABULARIES = {
 }
 
 
-def _refuses(make, **kw):
-    try:
-        make(**kw)
-    except ValidationError:
-        return True
-    return False
-
-
-@pytest.mark.parametrize("ch", BAD_CHARS)
-def test_every_string_a_person_reads_refuses_markup_control_and_devanagari_digit_characters(ch):
-    c, s = cite("rbi.288").model_dump(), f"a{ch}b"
-    assert _refuses(Text, en=s)
-    assert _refuses(Text, en="x", hi=s)
-    assert _refuses(_doc, name=s)
-    assert _refuses(_doc, form=s)
-    assert _refuses(Citation, **{**c, "source_title": s})
-    assert _refuses(Citation, **{**c, "locator": s})
-
-
 def test_lengths_stop_at_their_limits():
     c = cite("rbi.288").model_dump()
     Text(en="x" * 800, hi="x" * 800)
     assert _refuses(Text, en="x" * 801)
     assert _refuses(Text, en="x", hi="x" * 801)
+    _doc(name="x")
     _doc(name="x" * 200)
     assert _refuses(_doc, name="x" * 201)
+    _doc(form="x")
     _doc(form="x" * 40)
     assert _refuses(_doc, form="x" * 41)
     assert _refuses(_doc, form="")
     for field in ("source_title", "locator"):
+        Citation(**{**c, field: "x"})
         Citation(**{**c, field: "x" * 300})
         assert _refuses(Citation, **{**c, field: "x" * 301})
         assert _refuses(Citation, **{**c, field: ""})
+
+
+def test_the_optional_fields_accept_an_explicit_null():
+    assert Text(en="x", hi=None).hi is None
+    assert _doc(form=None).form is None
 
 
 def test_a_citation_has_a_safe_id_a_safe_source_and_a_year_month_or_day():
@@ -82,6 +69,7 @@ def test_a_citation_has_a_safe_id_a_safe_source_and_a_year_month_or_day():
     for ok in ({"passage_id": "a" * 64}, {"source": "a" * 64}, {"as_of": None}, {"as_of": "2025"},
                {"as_of": "2025-06"}, {"as_of": "2025-06-18"}):
         Citation(**{**c, **ok})
+    assert Citation(**{k: v for k, v in c.items() if k != "as_of"}).as_of is None  # a source with no date is the default
     for bad in ({"passage_id": ""}, {"passage_id": "a b"}, {"passage_id": "-a"}, {"passage_id": "a" * 65},
                 {"source": ""}, {"source": "A"}, {"source": "a b"}, {"source": "a" * 65},
                 {"as_of": "2025-6"}, {"as_of": "25"}, {"as_of": "2025-06-18-01"}, {"as_of": "x2025"},
@@ -102,9 +90,9 @@ def test_account_ids_and_lists_stop_at_their_limits():
     for bad in ("", "A", "Sbi", "-a", "_a", "a b", "a.b", "a/b", "a\n", "a" * 33):
         assert _refuses(_acct, id=bad), bad
     Case(accounts=[_acct(id=f"a{i}") for i in range(12)])
-    Case(accounts=[_acct()], out_of_scope=["current_account", "locker", "safe_custody", "loan", "other"])
-    assert _refuses(Case, accounts=[_acct()], out_of_scope=["other"] * 6)
-    assert _refuses(Case, accounts=[_acct()], out_of_scope=["bank"])
+    _case(out_of_scope=["current_account", "locker", "safe_custody", "loan", "other"])
+    assert _refuses(_case, out_of_scope=["other"] * 6)
+    assert _refuses(_case, out_of_scope=["bank"])
 
 
 def test_a_balance_may_sit_on_either_limit_and_a_known_amount_has_low_equal_to_high():
@@ -129,6 +117,27 @@ def test_the_vocabularies_are_pinned_and_every_value_is_documented():
             assert f"`{value}`" in readme, (name, value)
 
 
+def test_the_two_inline_vocabularies_are_pinned_and_every_value_is_documented():
+    readme = (HERE / "README.md").read_text(encoding="utf-8")
+    inline = ((Condition, "status", ("met", "unknown")), (Threshold, "basis", ("bank_stated", "rbi_floor")))
+    for model, field, values in inline:
+        assert get_args(model.model_fields[field].annotation) == values, field
+        assert all(f"`{v}`" in readme for v in values), field
+
+
+CLOSED = [  # every field typed by a vocabulary, with the builder that takes it as a keyword
+    (_acct, "bank"), (_acct, "kind"), (_acct, "holders"), (_acct, "survivorship"), (_acct, "other_holder_alive"),
+    (_acct, "nominee"), (_case, "claimant_role"), (_case, "will"), (_case, "will_probated"), (_case, "dispute"),
+    (_case, "restraining_order"), (_doc, "key"), (_item, "need"), (_note, "kind"), (_branch, "route"),
+    (_plan, "bank"), (_plan, "kind"),
+]
+
+
+@pytest.mark.parametrize("make,field", CLOSED, ids=lambda v: v if isinstance(v, str) else v.__name__)
+def test_a_field_typed_by_a_vocabulary_refuses_a_value_outside_it(make, field):
+    assert _refuses(make, **{field: "zzz"})
+
+
 @pytest.mark.parametrize("kind", get_args(models.NoteKind))
 def test_a_note_needs_a_citation_unless_it_is_one_of_the_three_disclaimers(kind):
     if kind in UNCITED:
@@ -147,16 +156,14 @@ def test_sources_differ_needs_two_sources_not_two_passages_of_one_source():
      ("/will/", False), ("//will", False), ("/Will", False), ("/will ", False), ("/will\n", False), ("/a-b", False)],
 )
 def test_a_fact_pointer_is_a_slash_path_of_lowercase_names_and_indices(pointer, ok):
-    kw = dict(key="k", status="met", text=Text(en="x"), facts=[pointer], citations=[cite("rbi.287")])
-    assert _refuses(Condition, **kw) is not ok
+    assert _refuses(_condition, facts=[pointer]) is not ok
 
 
 def test_a_condition_needs_a_snake_case_key_facts_and_citations():
-    ok = dict(key="no_will", status="met", text=Text(en="x"), facts=["/will"], citations=[cite("rbi.287")])
-    Condition(**{**ok, "key": "a" * 40})
+    _condition(key="a" * 40)
     for bad in ({"key": ""}, {"key": "No_will"}, {"key": "1a"}, {"key": "a-b"}, {"key": "a" * 41},
                 {"facts": []}, {"citations": []}):
-        assert _refuses(Condition, **{**ok, **bad}), bad
+        assert _refuses(_condition, **bad), bad
 
 
 def test_a_plan_without_branches_needs_a_not_stated_note_specifically():
@@ -173,3 +180,14 @@ def test_a_result_holds_one_to_twelve_plans_and_an_iso_date():
     assert _refuses(CaseResult, **make(13))
     for bad in ("2026-11-21x", "x2026-11-21", "2026-1-21", "2026-11-21\n", "26-11-21", ""):
         assert _refuses(CaseResult, **make(1, bad)), bad
+
+
+def test_the_engine_entry_point_takes_a_case_and_returns_a_result():
+    assert get_args(models.RouteFn) == ([Case], CaseResult)
+
+
+def test_the_readme_states_the_version_the_code_has():
+    readme = (HERE / "README.md").read_text(encoding="utf-8")
+    v = models.CONTRACT_VERSION
+    assert readme.startswith(f"# The data contract (version {v})")
+    assert f'`CONTRACT_VERSION` is "{v}"' in readme

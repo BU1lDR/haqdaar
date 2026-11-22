@@ -84,6 +84,33 @@ def _plan(**kw):
     return AccountPlan(**{**base, **kw})
 
 
+def _case(**kw):
+    return Case(accounts=[_acct()], **kw)
+
+
+def _note(**kw):
+    return Note(**{**dict(kind="not_stated", text=Text(en="x"), citations=[cite("rbi.287")]), **kw})
+
+
+def _condition(**kw):
+    base = dict(key="k", status="met", text=Text(en="x"), facts=["/will"], citations=[cite("rbi.287")])
+    return Condition(**{**base, **kw})
+
+
+def _threshold(**kw):
+    base = dict(inr=1, basis="bank_stated", text=Text(en="x"), citations=[cite("rbi.287")])
+    return Threshold(**{**base, **kw})
+
+
+def _refuses(make, **kw):
+    """True when make(**kw) raises a ValidationError: the one question every guard test asks."""
+    try:
+        make(**kw)
+    except ValidationError:
+        return True
+    return False
+
+
 def test_text_is_plain_and_english_is_required():
     assert Text(en="x").hi is None
     assert Text(en="x", hi="दावा फॉर्म").hi == "दावा फॉर्म"  # real Devanagari passes
@@ -184,8 +211,10 @@ def test_a_branch_needs_a_citation_and_a_checklist():
 
 
 def test_a_result_from_another_contract_version_is_refused():
-    with pytest.raises(ValidationError):
-        CaseResult(contract_version="0", corpus_retrieved="2026-11-21", plans=[_plan()])
+    # "2" and "10" sort above "1" as text, "0" and "" below it: refusal must not depend on which side the other version falls
+    for other in ("0", "2", "10", ""):
+        assert _refuses(CaseResult, contract_version=other, corpus_retrieved="2026-11-21", plans=[_plan()]), other
+    CaseResult(contract_version=CONTRACT_VERSION, corpus_retrieved="2026-11-21", plans=[_plan()])
 
 
 def test_every_document_key_has_a_label_and_nothing_else_does():
