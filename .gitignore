@@ -1,0 +1,16 @@
+# Secrets: never commit real values (see .env.example)
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Downloaded originals of source documents (untrusted input; redistribution terms unchecked)
+corpus/raw/
+
+# Local logs
+*.log

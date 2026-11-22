@@ -1,0 +1,1380 @@
+{
+ "retrieved": "2026-11-21",
+ "extractor": "pdftotext version 4.06 [www.xpdfreader.com]",
+ "sources": {
+  "rbi-170md-web-page": {
+   "title": "Reserve Bank of India (Commercial Banks - Responsible Business Conduct) Directions, 2025, RBI/2025-26/170 (Updated as on October 1, 2026)",
+   "asOf": "2026-10-01",
+   "asOfBasis": "printed on the page: Updated as on October 1, 2026 (issued November 28, 2025)",
+   "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13140",
+   "file": "corpus/raw/rbi-170md-web-page/page.html",
+   "sha256": "8e5a2c2185f047b604be6499722f53367f494621d4dce51b662f2b2a9269973b"
+  },
+  "sbi-forms": {
+   "title": "State Bank of India, Revised Deceased Claim Forms for Deposits and Safe Deposit Lockers (Annex I-A to I-E)",
+   "asOf": "2025-12-18",
+   "asOfBasis": "date in the file name; the PDF was created 2025-11-21",
+   "url": "https://sbi.bank.in/documents/16012/22770835/18122025_Revised+Deceased+Claim+Forms+for+Deposits+and+Safe+Deposit+Lockers.pdf/719e7408-ed57-a359-2c33-ccb12ba6d362?t=1766040111244",
+   "file": "corpus/raw/sbi-deceased-claim-forms/sbi-revised-deceased-claim-forms-18122025.pdf",
+   "sha256": "6699991bf2ddd4c06dbf02e5f39636fd02ccc178c344bb4b01df174e73b9cf4d"
+  },
+  "hdfc-policy": {
+   "title": "HDFC Bank, Comprehensive Deposit Policy",
+   "asOf": "2025-06",
+   "asOfBasis": "page footer: June 2025; the PDF was created 2025-07-05",
+   "url": "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/interest-rates/Comprehensive_Deposit_Policy.pdf",
+   "file": "corpus/raw/hdfc-comprehensive-deposit-policy/Comprehensive_Deposit_Policy.pdf",
+   "sha256": "a11d9e320cc553d22762948a9893458cd61080c3d3f92fc5068dbadc1e034af8"
+  },
+  "hdfc-i-a": {
+   "title": "HDFC Bank, Annex I-A (claim form: nomination or joint account with survivorship clause)",
+   "asOf": null,
+   "asOfBasis": "undated; the PDF was created 2026-03-12",
+   "url": "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/pdf/forms-centre/personal-banking/death-claim-settlement/annexure-i-a-cases-with-nomination-or-joint-account-with-survivorship-clause.pdf",
+   "file": "corpus/raw/hdfc-death-claim-settlement-forms/annexure-i-a-cases-with-nomination-or-joint-account-with-survivorship-clause.pdf",
+   "sha256": "9f90ecffc87985256f6464b09e1f5dde8004fdd931b8e21346b7b77cd48552d1"
+  },
+  "hdfc-i-b": {
+   "title": "HDFC Bank, Annex I-B (claim form: cases other than nomination or joint account with survivorship clause)",
+   "asOf": null,
+   "asOfBasis": "undated; the PDF was created 2026-03-12",
+   "url": "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/pdf/forms-centre/personal-banking/death-claim-settlement/annexure-i-b-cases-other-than-nomination-or-joint-account-with-survivorship-clause.pdf",
+   "file": "corpus/raw/hdfc-death-claim-settlement-forms/annexure-i-b-cases-other-than-nomination-or-joint-account-with-survivorship-clause.pdf",
+   "sha256": "aa85ee1b783633daa31f2461cf758d1c5ad597b5149fe18cd5a822b20f28f3fd"
+  },
+  "hdfc-i-c": {
+   "title": "HDFC Bank, Annex I-C (bond of indemnity / surety)",
+   "asOf": null,
+   "asOfBasis": "undated; the PDF was created 2026-03-12",
+   "url": "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/pdf/forms-centre/personal-banking/death-claim-settlement/annexure-i-c-bond-of-indemnity-surety.pdf",
+   "file": "corpus/raw/hdfc-death-claim-settlement-forms/annexure-i-c-bond-of-indemnity-surety.pdf",
+   "sha256": "2b532ef6d0a8b989f72cfa6e66890a57206b0cd2ff9069e3b7007f808aee57ef"
+  },
+  "hdfc-i-d": {
+   "title": "HDFC Bank, Annex I-D (letter of disclaimer / no objection)",
+   "asOf": null,
+   "asOfBasis": "undated; the PDF was created 2026-03-12",
+   "url": "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/pdf/forms-centre/personal-banking/death-claim-settlement/annexure-i-d-letter-of-disclaimer-no-objection.pdf",
+   "file": "corpus/raw/hdfc-death-claim-settlement-forms/annexure-i-d-letter-of-disclaimer-no-objection.pdf",
+   "sha256": "0d40cb93c9768fde7851aa308e7266b33fd4e180c53a8e2e01618af953361f31"
+  },
+  "hdfc-i-e": {
+   "title": "HDFC Bank, Annex I-E (declaration / affidavit)",
+   "asOf": null,
+   "asOfBasis": "undated; the PDF was created 2026-03-12",
+   "url": "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/pdf/forms-centre/personal-banking/death-claim-settlement/annexure-i-e-declaration-affidavit.pdf",
+   "file": "corpus/raw/hdfc-death-claim-settlement-forms/annexure-i-e-declaration-affidavit.pdf",
+   "sha256": "7242efbaa5fd27cc884ca45ac058aea47bec6f111a1e9b91583e647bd2ba1b3e"
+  },
+  "icici-policy": {
+   "title": "ICICI Bank, Customer Service Policy - Deceased Depositors Policy along with Nomination Rules",
+   "asOf": "2026-04-18",
+   "asOfBasis": "first line of the PDF: Annexure A approved by board on April 18, 2026; the PDF was created 2026-06-09",
+   "url": "https://www.icici.bank.in/content/dam/icicibank/india/managed-assets/docs/pdf/deceased-depositors-policy.pdf",
+   "file": "corpus/raw/icici-deceased-depositors-policy/deceased-depositors-policy.pdf",
+   "sha256": "12c2bb24a11b10401df34b80ed4ee3bc423ec9d38be02c0e0f70e824980ab7fb"
+  },
+  "icici-annex-1": {
+   "title": "ICICI Bank, Annex 1 (claim form for accounts with nominee / survivorship clause)",
+   "asOf": null,
+   "asOfBasis": "undated; the PDF was created 2026-03-30",
+   "url": "https://www.icici.bank.in/content/dam/icicibank/india/managed-assets/docs/pdf/annex-1-claim-form-for-accounts-with-nominee-or-survivorship-clause-deposit-accounts-and_locker.pdf",
+   "file": "corpus/raw/icici-deceased-claim-annexes/annex-1-claim-form-for-accounts-with-nominee-or-survivorship-clause-deposit-accounts-and_locker.pdf",
+   "sha256": "b3ca5ab1d94d2d4c2ceef8bdeacb8849edb98337a02f5750783543a0914adc0e"
+  },
+  "icici-annex-2": {
+   "title": "ICICI Bank, Annex 2 (claim form for accounts without nominee and survivorship clause)",
+   "asOf": null,
+   "asOfBasis": "undated; the PDF was created 2026-10-26 and modified 2026-11-03",
+   "url": "https://www.icici.bank.in/content/dam/icicibank/india/managed-assets/docs/pdf/annex-2-claim-form-for-accounts-without-nominee-and-survivorship_clause.pdf",
+   "file": "corpus/raw/icici-deceased-claim-annexes/annex-2-claim-form-for-accounts-without-nominee-and-survivorship_clause.pdf",
+   "sha256": "84c5b4fee03c8ed3a9bada3a19dbfa3c98a7fdf7a57a76ab5848c73ad9f01958"
+  },
+  "icici-annex-3-surety": {
+   "title": "ICICI Bank, Annex 3 (bond of indemnity and surety for deposit accounts)",
+   "asOf": null,
+   "asOfBasis": "undated; the PDF was created 2026-04-15",
+   "url": "https://www.icici.bank.in/content/dam/icicibank/india/managed-assets/docs/pdf/annex-3-bond-of-indemnity-and-surety-for-deposit_accounts.pdf",
+   "file": "corpus/raw/icici-deceased-claim-annexes/annex-3-bond-of-indemnity-and-surety-for-deposit_accounts.pdf",
+   "sha256": "4e065457616700ad08776f20e711e2276d58eb718cf5a4b3422b3bd062daadb6"
+  },
+  "icici-annex-4": {
+   "title": "ICICI Bank, Annex 4 (letter of disclaimer / no objection)",
+   "asOf": null,
+   "asOfBasis": "undated; the PDF was created 2026-03-30",
+   "url": "https://www.icici.bank.in/content/dam/icicibank/india/managed-assets/docs/pdf/annex-4-letter-of-disclaimer-no_objection.pdf",
+   "file": "corpus/raw/icici-deceased-claim-annexes/annex-4-letter-of-disclaimer-no_objection.pdf",
+   "sha256": "4f60561563156073c01c06c5e1a6b8f4e1f67fb20b84284fbf14073f25bb5cd5"
+  },
+  "icici-annex-5": {
+   "title": "ICICI Bank, Annex 5 (declaration / affidavit)",
+   "asOf": null,
+   "asOfBasis": "undated; the PDF was created 2026-03-30",
+   "url": "https://www.icici.bank.in/content/dam/icicibank/india/managed-assets/docs/pdf/annex-5-declaration_affidavit.pdf",
+   "file": "corpus/raw/icici-deceased-claim-annexes/annex-5-declaration_affidavit.pdf",
+   "sha256": "b6a2e2c747a04ef65c2220228a9cc19b37ad60d6f550baa83d31d0a410e862a7"
+  },
+  "icici-annex-16": {
+   "title": "ICICI Bank, Annex 16 (NOC from legal heir for premature withdrawal of FD)",
+   "asOf": null,
+   "asOfBasis": "undated; the PDF was created 2024-06-25 (older than the policy, which does not cite Annex 16 by number)",
+   "url": "https://www.icici.bank.in/content/dam/icicibank/india/managed-assets/docs/pdf/annex-16-noc-from-legal-heir-for-premature-withdrawal-of_fd.pdf",
+   "file": "corpus/raw/icici-deceased-claim-annexes/annex-16-noc-from-legal-heir-for-premature-withdrawal-of_fd.pdf",
+   "sha256": "922303f288d6f955750b2c1eb89bbee076d801a2377820165c7d59b58940f62d"
+  }
+ },
+ "passages": [
+  {
+   "id": "rbi.4.1",
+   "source": "rbi-170md-web-page",
+   "locator": "para 4(1)",
+   "path": [
+    "C. Definitions"
+   ],
+   "text": "(1) Accounts with survivorship clause means joint deposit accounts styled as ‘either or survivor’, or ‘anyone or survivor’, or ‘former or survivor’ or ‘latter or survivor’ or any other such clause."
+  },
+  {
+   "id": "rbi.4.2",
+   "source": "rbi-170md-web-page",
+   "locator": "para 4(2)",
+   "path": [
+    "C. Definitions"
+   ],
+   "text": "(2) Apostille means a certificate that authenticates the origin of a public document (e.g., a birth, marriage or death certificate, a judgment, an extract of a register or a notarial attestation). Apostilles can only be issued for documents issued in one country party to the Hague Apostille Convention and that are to be used in another country which is also a party to the Convention. In India, such attestations are done by Ministry of External Affairs."
+  },
+  {
+   "id": "rbi.4.5",
+   "source": "rbi-170md-web-page",
+   "locator": "para 4(5)",
+   "path": [
+    "C. Definitions"
+   ],
+   "text": "(5) Bank Rate means the rate published by Reserve Bank in terms of Section 49 of the Reserve Bank of India Act, 1934."
+  },
+  {
+   "id": "rbi.178",
+   "source": "rbi-170md-web-page",
+   "locator": "para 178",
+   "path": [
+    "A. Opening / Operation of Deposit Accounts",
+    "A.3 Term deposit account",
+    "A.3.4 Repayment of term deposits"
+   ],
+   "text": "The signatures of both the depositors need not be obtained for payment of maturity proceeds of term deposit accounts that are opened with operating instructions ‘Either or Survivor’. However, the signatures of both the depositors may have to be obtained, in case the deposit is to be paid before maturity. If the operating instruction is ‘Either or Survivor’ and one of the depositors expires before the maturity, no pre-payment of the term deposit may be allowed without the concurrence of the legal heirs of the deceased joint holder. This, however, would not stand in the way of making payment to the survivor on maturity."
+  },
+  {
+   "id": "rbi.179",
+   "source": "rbi-170md-web-page",
+   "locator": "para 179",
+   "path": [
+    "A. Opening / Operation of Deposit Accounts",
+    "A.3 Term deposit account",
+    "A.3.4 Repayment of term deposits"
+   ],
+   "text": "In case the mandate is ‘Former or Survivor’, the ‘Former’ alone can operate / withdraw the matured amount of the term deposit, when both the depositors are alive. However, the signature of both the depositors may have to be obtained, in case the deposit is to be paid before maturity. If the ‘Former’ expires before the maturity of the term deposit, the ‘Survivor’ can withdraw the deposit on maturity. Premature withdrawal would however require the consent of both the parties, when both of them are alive, and that of the surviving depositor and the legal heirs of the deceased in case of death of one of the depositors."
+  },
+  {
+   "id": "rbi.180",
+   "source": "rbi-170md-web-page",
+   "locator": "para 180",
+   "path": [
+    "A. Opening / Operation of Deposit Accounts",
+    "A.3 Term deposit account",
+    "A.3.4 Repayment of term deposits"
+   ],
+   "text": "If the joint depositors prefer to allow premature withdrawal of term deposits also in accordance with the mandate of ‘Either or Survivor’ or ‘Former or Survivor’, as the case may be, it would be open to the bank to do so, provided it has taken a specific joint mandate from the depositors for the said purpose. In other words, in case of term deposits with ‘Either or Survivor’ or ‘Former or Survivor’ mandate, the bank is permitted to allow premature withdrawal of the deposit by the surviving joint depositor on the death of the other, only if, there is a joint mandate from the joint depositors to this effect."
+  },
+  {
+   "id": "rbi.264",
+   "source": "rbi-170md-web-page",
+   "locator": "para 264",
+   "path": [
+    "D. Nomination Facility in Deposit Accounts, Safe Deposit Lockers and Articles kept in Safe Custody"
+   ],
+   "text": "The Government of India has notified the Banking Laws (Amendment) Act, 2025 which inter-alia has amended the Sections 45ZA, 45ZC and 45ZE of the Banking Regulation Act, 1949 (the Act). The Banking Companies (Nomination) Rules, 2025 (the Rules) have also been notified which along with amended provisions of the Act came into force from November 1, 2025. Accordingly, these Directions are issued to banks to implement the nomination facility and shall be read with sections 45ZA to 45ZG of the Banking Regulation Act, 1949 and the Nomination Rules framed thereunder. These Directions shall be applicable from November 1, 2025."
+  },
+  {
+   "id": "rbi.266",
+   "source": "rbi-170md-web-page",
+   "locator": "para 266",
+   "path": [
+    "D. Nomination Facility in Deposit Accounts, Safe Deposit Lockers and Articles kept in Safe Custody",
+    "D.1 Nomination Facility"
+   ],
+   "text": "A bank shall be guided by the provisions of sections 45ZC to 45ZG of the Act and the Rules in the matter of nomination in safe deposit lockers and articles kept in safe custody.\nExplanation: For the purpose of these Directions, it is clarified that if an individual is maintaining an account for her / his proprietorship business, it will be deemed as that individual’s account and the nomination facility shall be offered in such accounts."
+  },
+  {
+   "id": "rbi.270",
+   "source": "rbi-170md-web-page",
+   "locator": "para 270",
+   "path": [
+    "D. Nomination Facility in Deposit Accounts, Safe Deposit Lockers and Articles kept in Safe Custody",
+    "D.3 Incidental matters"
+   ],
+   "text": "In case of simultaneous nomination, if any nominee dies prior to receiving the deposit from a bank, the nomination in respect of such nominee alone shall become ineffective. Accordingly, a bank shall settle the claims of the amount of deposit made in favour of such nominee in accordance with provisions applicable for accounts without nominee clause as contained in paragraphs 287 to 294 of these Directions."
+  },
+  {
+   "id": "rbi.271",
+   "source": "rbi-170md-web-page",
+   "locator": "para 271",
+   "path": [
+    "D. Nomination Facility in Deposit Accounts, Safe Deposit Lockers and Articles kept in Safe Custody",
+    "D.3 Incidental matters"
+   ],
+   "text": "A bank cannot claim a valid discharge under the provisions of the Act if payments are made to individuals based on nomination made under any other law for specified purposes."
+  },
+  {
+   "id": "rbi.282",
+   "source": "rbi-170md-web-page",
+   "locator": "para 282",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks"
+   ],
+   "text": "The Directions in this section shall be applicable from April 1, 2026. These Directions shall not be applicable in case of Government savings schemes administered by banks such as Senior Citizen Savings Scheme (SCSS), Public Provident Fund (PPF), etc. Settlement of claims in such cases shall be as per the provisions of the respective schemes."
+  },
+  {
+   "id": "rbi.283",
+   "source": "rbi-170md-web-page",
+   "locator": "para 283",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks"
+   ],
+   "text": "For the limited purpose of Directions in this section, unless the context otherwise requires, the following definitions shall apply:\n(1) ‘Customer’ refers to a person who may be a depositor or a locker hirer or has placed articles in safe custody with a bank.\n(2) ‘Depositor’ refers to an individual(s) who has any type of deposit account with a bank such as savings account, current account, term deposit account, etc.\n(3) ‘Threshold limit’ means ₹15 lakh or such higher limit as may be fixed by the bank."
+  },
+  {
+   "id": "rbi.284",
+   "source": "rbi-170md-web-page",
+   "locator": "para 284",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.1 Settlement of Claims in respect of Deceased Depositors",
+    "E.1.1 Deposit accounts with nominee / survivorship clause"
+   ],
+   "text": "A deposit account where a depositor had made nomination in terms of the provisions of the Banking Regulation Act, 1949 or where the account was opened with survivorship clause, the payment of the outstanding balance upon the death of the depositor(s) to the nominee(s) / survivor(s) shall be considered a valid discharge of a bank’s liability, provided:\n(1) the bank has exercised due care and caution in establishing the identity of the nominee(s) / survivor(s) and the deceased status of the account holder(s) by obtaining appropriate documentary evidence (physical or equivalent e-document);\n(2) there is no order from the competent court in the knowledge of the bank, as on the date of settlement / payment, restraining the nominee(s) / survivor(s) from receiving payment or the bank from making the payment from the account of the deceased depositor(s); and\n(3) it has been made clear in writing to the nominee(s) / survivor(s) that they would be receiving the payment from the bank as a trustee of the legal heirs of the deceased depositor(s), i.e., such payment to them shall not affect the right or claim which any person may have against the nominee(s) / survivor(s) to the extent of the payment made to them."
+  },
+  {
+   "id": "rbi.285",
+   "source": "rbi-170md-web-page",
+   "locator": "para 285",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.1 Settlement of Claims in respect of Deceased Depositors",
+    "E.1.1 Deposit accounts with nominee / survivorship clause"
+   ],
+   "text": "In the case of a joint deposit account with or without survivorship clause, the nominee's right arises only after the death of all the depositors."
+  },
+  {
+   "id": "rbi.286",
+   "source": "rbi-170md-web-page",
+   "locator": "para 286",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.1 Settlement of Claims in respect of Deceased Depositors",
+    "E.1.1 Deposit accounts with nominee / survivorship clause"
+   ],
+   "text": "Payment made to the nominee(s) / survivor(s), subject to the foregoing conditions, shall constitute a full and valid discharge of the bank's liability. Therefore, in such cases, while making payment to the nominee(s) / survivor(s) of the deceased depositor(s), the bank shall not insist on production of legal documents such as Succession Certificate, Letter of Administration, Probate of Will, etc., or seek any bond of indemnity / surety from the nominee(s) / survivor(s) / third-party, irrespective of the amount standing to the credit of the deceased account holder(s). The bank shall require submission of the following documents in such cases:\n(1) Claim form, as given in Annex V, duly signed by the nominee(s) / survivor(s);\n(2) Death certificate of the deceased depositor(s); and\n(3) Officially Valid Document of the nominee / survivor towards verifying her / his identity and address."
+  },
+  {
+   "id": "rbi.287",
+   "source": "rbi-170md-web-page",
+   "locator": "para 287",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.1 Settlement of Claims in respect of Deceased Depositors",
+    "E.1.2 Deposit accounts without nominee / survivorship clause",
+    "E.1.2.1 Simplified procedure"
+   ],
+   "text": "Keeping in view the imperative need to avoid inconvenience and undue hardship to the legal heir(s) / claimant(s), a bank shall follow a simplified procedure for settlement of claims in respect of deposit accounts where the aggregate amount payable, including accrued interest, as on the date of the application is less than the threshold limit, provided\n(1) a deceased depositor(s) had not made any nomination or in case of a joint account, the account was without nominee / survivorship clause,\n(2) there is no Will left behind by the deceased depositor(s),\n(3) there is no contesting claim, and\n(4) there is no order from a competent court in the knowledge of the bank, restraining the claimant(s) from receiving nor the bank from making the payment."
+  },
+  {
+   "id": "rbi.288",
+   "source": "rbi-170md-web-page",
+   "locator": "para 288",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.1 Settlement of Claims in respect of Deceased Depositors",
+    "E.1.2 Deposit accounts without nominee / survivorship clause",
+    "E.1.2.1 Simplified procedure",
+    "E.1.2.1.1 Claim amount up to the threshold limit"
+   ],
+   "text": "A bank shall settle the claim up to the threshold limit based on:\n(1) Claim form, as given in Annex VI, duly filled in and signed by the claimant(s) other than those who have signed the letter of disclaimer/ no objection;\n(2) Death certificate of the deceased depositor(s);\n(3) Officially Valid Document of the claimant(s) towards verifying her / his identity and address;\n(4) Bond of indemnity, as given in Annex VII, signed by the claimant(s);\n(5) Letter of disclaimer / no objection, as given in Annex VIII, from non-claimant legal heir(s), if applicable; and\n(6) Legal Heir Certificate issued by a competent authority;\nOR\n(7) Declaration, as given in Annex IX, regarding the legal heir(s) of the deceased depositor(s) by an independent person who is well known to the family of the deceased, is not a party to the claim and is acceptable to the bank."
+  },
+  {
+   "id": "rbi.289",
+   "source": "rbi-170md-web-page",
+   "locator": "para 289",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.1 Settlement of Claims in respect of Deceased Depositors",
+    "E.1.2 Deposit accounts without nominee / survivorship clause",
+    "E.1.2.1 Simplified procedure",
+    "E.1.2.1.1 Claim amount up to the threshold limit"
+   ],
+   "text": "No bond of surety from a third-party shall be obtained in case of claims up to the threshold limit."
+  },
+  {
+   "id": "rbi.290",
+   "source": "rbi-170md-web-page",
+   "locator": "para 290",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.1 Settlement of Claims in respect of Deceased Depositors",
+    "E.1.2 Deposit accounts without nominee / survivorship clause",
+    "E.1.2.1 Simplified procedure",
+    "E.1.2.1.2 Claim amount above the threshold limit"
+   ],
+   "text": "In cases where claim amount is above the threshold limit, a bank shall settle the claim based on:\n(i) Succession Certificate and documents mentioned at paragraphs 288 (1) to (3) above;\nOR\n(ii) Legal Heir Certificate issued by a competent authority or Affidavit, as given in Annex IX, sworn before a Notary Public / Judge / Judicial Magistrate regarding the legal heir(s) of the deceased depositor, by an independent person who is well known to the family of the deceased, is not a party to the claim and is acceptable to the bank.\nIn such cases, the bank shall call for the documents at paragraphs 288(1) to 288(5) above. The bank may also call for a bond of surety, as given in Annex VII, from third-party individuals (which may include non-claimant legal heir(s)) who are acceptable to the bank and good for the claim amount."
+  },
+  {
+   "id": "rbi.291",
+   "source": "rbi-170md-web-page",
+   "locator": "para 291",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.1 Settlement of Claims in respect of Deceased Depositors",
+    "E.1.2 Deposit accounts without nominee / survivorship clause",
+    "E.1.2.2 Settlement of claims not falling under the simplified procedure",
+    "E.1.2.2.1 Claims involving ‘Will’ without any dispute"
+   ],
+   "text": "A bank shall settle claims involving ‘Will’ left behind by a deceased depositor on the basis of Probate of Will / Letter of Administration, as applicable, in addition to documents mentioned at paragraphs 288(1) to 288(3) above. In cases where a person other than a legal heir is named as a beneficiary in the Will, applicable documents shall also be obtained from her / him."
+  },
+  {
+   "id": "rbi.292",
+   "source": "rbi-170md-web-page",
+   "locator": "para 292",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.1 Settlement of Claims in respect of Deceased Depositors",
+    "E.1.2 Deposit accounts without nominee / survivorship clause",
+    "E.1.2.2 Settlement of claims not falling under the simplified procedure",
+    "E.1.2.2.1 Claims involving ‘Will’ without any dispute"
+   ],
+   "text": "However, the bank is free to exercise discretion and act as per ‘Will’ of the deceased without requiring production of the probate of such Will, provided the same is not inconsistent with applicable laws, there is no dispute regarding the Will amongst the legal heir(s) and / or beneficiaries named in the Will and the bank is otherwise satisfied as to the genuineness of the Will. In such cases, the bank shall additionally call for the documents mentioned at paragraphs 288(4) and 288(5) above."
+  },
+  {
+   "id": "rbi.293",
+   "source": "rbi-170md-web-page",
+   "locator": "para 293",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.1 Settlement of Claims in respect of Deceased Depositors",
+    "E.1.2 Deposit accounts without nominee / survivorship clause",
+    "E.1.2.2 Settlement of claims not falling under the simplified procedure",
+    "E.1.2.2.2 Cases involving contesting claims/ dispute"
+   ],
+   "text": "In case of contesting claims or dispute amongst the legal heir(s) and / or the beneficiaries named in the Will of the deceased depositor, a bank shall settle claims on the basis of Probate of Will or Letter of Administration or Succession Certificate or Court order / decree, as applicable, and the documents mentioned at paragraphs 288(1) to 288(3) above. Further, where there is an order from a Court restraining a bank from making the payment, the claim shall not be entertained during the period the order is in force. The settlement of claim shall be considered based on subsequent Court order to that effect."
+  },
+  {
+   "id": "rbi.294",
+   "source": "rbi-170md-web-page",
+   "locator": "para 294",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.1 Settlement of Claims in respect of Deceased Depositors",
+    "E.1.2 Deposit accounts without nominee / survivorship clause",
+    "E.1.2.2 Settlement of claims not falling under the simplified procedure",
+    "E.1.2.2.2 Cases involving contesting claims/ dispute"
+   ],
+   "text": "No bond of surety shall be insisted from a third party in cases falling under either paragraph E.1.2.2.1 or E.1.2.2.2 above."
+  },
+  {
+   "id": "rbi.295",
+   "source": "rbi-170md-web-page",
+   "locator": "para 295",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.1 Settlement of Claims in respect of Deceased Depositors",
+    "E.1.3 Treatment of credits in the name of a deceased depositor post settlement"
+   ],
+   "text": "Post settlement of the deposit account(s), in case any credit is received in the name of a deceased depositor, the bank shall return the same to the remitter with the remark 'Account holder deceased' and intimate the nominee(s) / survivor(s) / legal heir(s)."
+  },
+  {
+   "id": "rbi.296",
+   "source": "rbi-170md-web-page",
+   "locator": "para 296",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.1 Settlement of Claims in respect of Deceased Depositors",
+    "E.1.4 Premature termination of term deposit accounts in case of depositor’s death"
+   ],
+   "text": "A bank shall incorporate a clause in the account opening form itself to the effect that in the event of death of the depositor, premature termination of term deposits would be allowed without any penal charge, even if the deposit is within the lock-in-period."
+  },
+  {
+   "id": "rbi.297",
+   "source": "rbi-170md-web-page",
+   "locator": "para 297",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.1 Settlement of Claims in respect of Deceased Depositors",
+    "E.1.4 Premature termination of term deposit accounts in case of depositor’s death"
+   ],
+   "text": "Premature termination of term deposits opened jointly, with or without survivorship clause, shall require the consent of the surviving depositors and the legal heir(s) of the deceased joint holder, in case of death of one of the depositors. However, in case of joint accounts with survivorship clause, if a specific mandate is furnished by all the depositors jointly to the bank, either at the time of placing the term deposit or anytime subsequently during the tenure of the deposit, then premature withdrawal option shall be allowed to the survivor(s) on the death of any of the depositors, without seeking the concurrence of the legal heir(s) of the deceased joint deposit holder."
+  },
+  {
+   "id": "rbi.298",
+   "source": "rbi-170md-web-page",
+   "locator": "para 298",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.1 Settlement of Claims in respect of Deceased Depositors",
+    "E.1.5 Settlement of claims in respect of missing persons"
+   ],
+   "text": "The nominee(s) / legal heir(s) of a missing person shall be required to get an order from the competent court under the provisions of Sections 110 or 111 of the Bharatiya Sakshya Adhiniyam, 2023. The claim in respect of such missing person shall be settled as per the procedure applicable for settlement of claims in respect of a deceased customer. In such cases, a copy of the court order declaring the civil death of the account holder shall be obtained in lieu of the death certificate. However, to avoid inconvenience and undue hardship to the common person where the aggregate amount payable, including accrued interest, as on the date of the application is less than ₹1 lakh or such higher amount as may be fixed by the bank, a copy of the First Information Report (FIR) and non-traceable report issued by police authorities shall be obtained in lieu of death certificate or an order from a competent court declaring the civil death of the account holder for settling the claim."
+  },
+  {
+   "id": "rbi.315",
+   "source": "rbi-170md-web-page",
+   "locator": "para 315",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.3 Standardisation of procedure for submission of claims"
+   ],
+   "text": "A bank shall use the standardised forms for receiving the claims and other documents as per the formats provided in Annex V to Annex XII."
+  },
+  {
+   "id": "rbi.316",
+   "source": "rbi-170md-web-page",
+   "locator": "para 316",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.3 Standardisation of procedure for submission of claims"
+   ],
+   "text": "The standardised forms and other documents required for settlement of claims with respect to the deposit accounts / safe deposit locker / articles in safe custody kept by a deceased customer shall be made available in all the branches as well as on the bank’s website for the convenience of the claimant(s). Further, the bank shall also display on its website, the list of documents to be submitted by a claimant and the procedure to be followed for settlement of claims in various scenarios."
+  },
+  {
+   "id": "rbi.317",
+   "source": "rbi-170md-web-page",
+   "locator": "para 317",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.3 Standardisation of procedure for submission of claims"
+   ],
+   "text": "A claimant shall be allowed to lodge the claim at any of the branches against acknowledgment. In case all required documents for processing of the claim have been submitted by the claimant, a bank shall also issue a confirmation in this regard. However, in case of any pending or incomplete / incorrect documents, the bank shall intimate the claimant about the list of such documents while acknowledging the receipt of claim. On subsequent submission of all the required documents, the bank shall issue a confirmation to the claimant that all required documents have been received for processing of the claim."
+  },
+  {
+   "id": "rbi.318",
+   "source": "rbi-170md-web-page",
+   "locator": "para 318",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.3 Standardisation of procedure for submission of claims"
+   ],
+   "text": "A bank may provide the facility for online lodgement of such claims. Upon a claimant uploading the claim form along with the required documents, the bank shall send acknowledgement / confirmation through appropriate channels and also make available the provision for online tracking of the status of the claim. In such cases, if the bank requires the claimant to produce original documents for submission / verification, the same shall be allowed to be done at any of its branches."
+  },
+  {
+   "id": "rbi.319",
+   "source": "rbi-170md-web-page",
+   "locator": "para 319",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.4 Time limit for settlement of claims"
+   ],
+   "text": "A bank shall settle a claim in respect of deposit accounts of a deceased customer within a period not exceeding 15 calendar days from the date of receipt of all the required documents associated with the claim."
+  },
+  {
+   "id": "rbi.321",
+   "source": "rbi-170md-web-page",
+   "locator": "para 321",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.5 Compensation for delay in settlement of claims"
+   ],
+   "text": "If any deposit related claim is not settled within the timeframe stipulated at paragraph 319 above, then a bank shall communicate the reasons for such delay to the claimant(s). Further, in cases of delay attributable to the bank, compensation shall be paid by the bank in the form of interest, at a rate not less than the prevailing Bank Rate + 4 per cent per annum, on the settlement amount due for the period of delay. The reference date for reckoning the amount due and the prevailing Bank Rate shall be the date of receipt of all required documents from the claimant."
+  },
+  {
+   "id": "rbi.323",
+   "source": "rbi-170md-web-page",
+   "locator": "para 323",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.6 Settlement of claims in respect of deposit accounts of a sole proprietary concern"
+   ],
+   "text": "Nomination facility is also available in respect of deposits held in the name of a sole proprietary concern. Accordingly, a bank shall follow the procedure for settlement of claims in respect of such accounts as has been prescribed above for the accounts with / without nominee / survivorship clause, as applicable."
+  },
+  {
+   "id": "rbi.324",
+   "source": "rbi-170md-web-page",
+   "locator": "para 324",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.7 Modes for Certification of ‘proof of death’ document issued outside India"
+   ],
+   "text": "In cases involving death of a customer outside India, ‘proof of death’ document is issued by an authority outside the country. In such cases, a bank shall accept the original certified copy of the document issued for ‘proof of death’, certified in the country of its issuance in any one of the following modes:\n(1) Authorised officials of overseas branches of Scheduled Commercial Banks registered in India; or\n(2) Branches of overseas banks with whom Indian banks have correspondent banking relationships; or\n(3) A court magistrate or judge or notary public; or\n(4) Consularised by Indian Embassy / Consulate General in the country of issuance; or\n(5) Apostilled."
+  },
+  {
+   "id": "rbi.325",
+   "source": "rbi-170md-web-page",
+   "locator": "para 325",
+   "path": [
+    "E. Settlement of Claims in respect of Deceased Customers of Banks",
+    "E.8 Customer awareness and publicity"
+   ],
+   "text": "A bank shall continue to spread awareness among its customers about the benefits of the nomination facility / survivorship clause and give wide publicity to these facilities along with the procedure for settlement of claims."
+  },
+  {
+   "id": "sbi.i-a.title",
+   "source": "sbi-forms",
+   "locator": "Annex I-A, title",
+   "text": "Annex I-A Application Form for Settlement of Claim in Deposit Accounts/ Release of Contents of Safe Deposit Lockers/ Return of Articles in Safe Custody kept by Deceased Customer (cases with Nomination or Joint Account with survivorship clause)"
+  },
+  {
+   "id": "sbi.i-a.decl",
+   "source": "sbi-forms",
+   "locator": "Annex I-A, opening declaration",
+   "text": "Claim as *Nominee/ Survivor for Payment of Balances in the *Deposit Accounts/ Release of Contents of Safe Deposit Lockers/ Return of Articles in Safe Custody kept by Shri/ Smt./ Kum. ____ (Name of *Deceased/ Missing Customer) I/ We ____ (Nominee(s)/ Survivor(s)) hereby declare that I am/ we are the *Nominee(s)/ Survivor(s)/ appointed as Guardian of a Minor Nominee/ Survivor in the *Deposit Accounts/ Safe Deposit Lockers/ Articles in Safe Custody kept by Shri/ Smt./ Kum. ____ (Name of Deceased/ Missing Customer) who *expired on ____/ is missing/ not traceable since ____."
+  },
+  {
+   "id": "sbi.i-a.2",
+   "source": "sbi-forms",
+   "locator": "Annex I-A, para 2 (information about the deceased)",
+   "text": "2. I/ We furnish below the required information about the deceased customer: (a) Date and Place of Death ____ (b) Details of Death Certificate No. ____ dated____ Authority____ (copy enclosed). (Original to be produced for verification) (c) Age (as on the date of death) : ____ Yrs. (d) Marital Status (as on the date of death) : Married / Unmarried/ Widow(er) (e) Address: ____ City/ District: ____ PIN: ____ State: ____ Country: ____"
+  },
+  {
+   "id": "sbi.i-a.5",
+   "source": "sbi-forms",
+   "locator": "Annex I-A, para 5 (undertakings)",
+   "text": "5. I/ We undertake that (i) I/ We shall hold/ receive the aforesaid amount/ articles in a fiduciary capacity as a trustee of the rightful beneficiary(ies) and any settlement made to me/ us shall not affect their rights. (ii) The aforesaid *accounts/ safe deposit locker/ safe custody articles are not the subject matter of any dispute and that there is no Court order restraining me/ us from claiming or the bank from settling the claim in my/ our favour or otherwise. (iii) I/ We authorise the bank to exercise its right to lien and set-off and accordingly, to deduct the outstanding dues which are payable to the bank in relation to credit facilities availed by the Deceased or any other dues payable to the bank, from the balance held by the Deceased in the aforementioned account(s)."
+  },
+  {
+   "id": "sbi.i-a.6",
+   "source": "sbi-forms",
+   "locator": "Annex I-A, para 6 (documents attached)",
+   "text": "6. I/ We have attached the following documents for the purpose of settlement of my/ our claim: ☐ *Death certificate (of deceased customer)/ First Information Report (FIR) and the non-traceable report issued by police authorities (in case of missing person) ☐ Officially Valid Document1 in support of the identity and address of the Nominee(s)/ Survivor(s) making the claim."
+  },
+  {
+   "id": "sbi.i-a.fn1",
+   "source": "sbi-forms",
+   "locator": "Annex I-A, footnote 1 (officially valid document)",
+   "text": "1 “Officially Valid Document” (OVD) means the passport, the driving licence, proof of possession of Aadhaar number, the Voter’s Identity Card issued by the Election Commission of India, job card issued by NREGA duly signed by an officer of the State Government and letter issued by the National Population Register containing details of name and address."
+  },
+  {
+   "id": "sbi.i-a.fn2",
+   "source": "sbi-forms",
+   "locator": "Annex I-A, footnote 2 (thumb impression)",
+   "text": "2 In case a claimant is unable to sign, he/ she may place the thumb impression in the presence of a witness known to the bank."
+  },
+  {
+   "id": "sbi.i-b.title",
+   "source": "sbi-forms",
+   "locator": "Annex I-B, title",
+   "text": "Annex I-B Application Form for Settlement of Claim in Deposit Accounts/ Release of Contents of Safe Deposit Lockers/ Return of Articles in Safe Custody kept by Deceased Customer (cases other than Nomination or Joint Account with survivorship clause)"
+  },
+  {
+   "id": "sbi.i-b.decl",
+   "source": "sbi-forms",
+   "locator": "Annex I-B, opening declaration",
+   "text": "Claim for Payment of Balances in the *Deposit Accounts/ Release of Contents of Safe Deposit Locker/ Return of Articles in Safe Custody kept by Shri/ Smt./ Kum. ____ (Name of Deceased/ Missing Customer) I/ We ____ (Claimant(s)) hereby declare that I am/ we are the claimant(s) in the *Deposit Accounts/ Safe Deposit Locker/ Articles in Safe Custody kept by Shri/ Smt./ Kum. ____ (Name of Deceased/ Missing Customer) who *expired on ____/ is missing/ not traceable since ____."
+  },
+  {
+   "id": "sbi.i-b.2",
+   "source": "sbi-forms",
+   "locator": "Annex I-B, para 2 (information about the deceased and the legal heirs)",
+   "text": "2. I/ We furnish below the required information about the deceased customer: (a) Date and Place of Death ____ (b) Details of Death Certificate No. ____ dated____ Authority____ (copy enclosed). (Original to be produced for verification) (c) Age ____ Yrs. (d) Marital Status : Married / Unmarried/ Widow(er) (e) Address: ____ City/ District: ____ PIN: ____ State: ____ Country: ____ (f) Religion: ____ Mention which law of succession is applicable ____ (Hindu, Mohammedan, etc.) (g) Name, Relation & Age of the legal heir(s) of the deceased: Sr. Name & Address Age Relation Mobile Number & Whether signing Letter No. Email Address of Disclaimer/ No 1 Objection (Yes/ No) 2 3 4 (h) In case of minor legal heir(s), details of Natural Guardian/ Legal Guardian: Sr. Name of the Date of Name Relationship Address Mobile Number and of the Email address of the No. Minor Legal Birth of the with Minor Guardian Guardian Heir Guardian 1 2",
+   "note": "Tables (g) and (h) of the form are flattened into running text."
+  },
+  {
+   "id": "sbi.i-b.4.1",
+   "source": "sbi-forms",
+   "locator": "Annex I-B, para 4.1 (undertakings)",
+   "text": "4.1 I/ We undertake that (i) I/ We shall hold/ receive the aforesaid amount/ payment in a fiduciary capacity as a trustee of the rightful beneficiary(ies) and any settlement made to me/ us shall not affect their rights. (ii) The aforesaid *accounts/ safe deposit lockers/ safe custody articles are not the subject matter of any dispute and that there is no Court order restraining me/ us from claiming or the bank from settling the claim in my/ our favour or otherwise. (iii) I/ We authorise the bank to exercise its right to lien and set-off and accordingly, to deduct the outstanding dues which are payable to the bank in relation to credit facilities availed by the Deceased customer or any other dues payable to the bank, from the balance held by the Deceased customer in the aforementioned account(s). (iv) To indemnify and hold the bank harmless against any claims, suits, legal proceedings by any legal heirs, executors, administrators, legal representatives, arising out of/ in connection with the settlement of this deceased claim in accordance to this request letter."
+  },
+  {
+   "id": "sbi.i-b.4.2",
+   "source": "sbi-forms",
+   "locator": "Annex I-B, para 4.2 (declaration about a Will)",
+   "text": "4.2 I/ We declare that (Select the applicable option) there is no Will left behind by the Deceased to the best of my/ our knowledge and belief. The Will submitted by me/ us is the last Will left behind by the Deceased and the same is not the subject matter of any dispute.",
+   "note": "The tick-boxes of the form are not in the extracted text; each line is a separate option."
+  },
+  {
+   "id": "sbi.i-b.4.3",
+   "source": "sbi-forms",
+   "locator": "Annex I-B, para 4.3 (basis of the claim)",
+   "text": "4.3 I/ We lodge my/ our claim for the above *balance with accrued interest/ safe deposit locker/ articles in safe custody of the above-named deceased in terms of: (Select the applicable option) Will of Late Shri/ Smt/ Kum. ____ dated ____ (copy enclosed). The Will has neither been Probated nor has any Letter of Administration been obtained with respect to the same. Will of Late Shri/ Smt/ Kum. ____ dated ____ and a probate granted by the court of ____ located at ____ vide order dated ____ (copy enclosed). Letter of Administration No. ____ dated ____ issued by ____ at ____ (copy enclosed). Succession Certificate dated ____ granted by the Court of ____ located at ____ vide order dated ____ (copy enclosed). Court decree dated ____ issued by the Court of ____ located at ____ (copy enclosed). Legal Heir Certificate granted by ____ at ____ vide order dated ____ (copy enclosed). Declaration/ Affidavit from an independent person regarding the legal heir(s) of the deceased depositor (copy enclosed).",
+   "note": "The tick-boxes of the form are not in the extracted text; each line is a separate option."
+  },
+  {
+   "id": "sbi.i-b.6",
+   "source": "sbi-forms",
+   "locator": "Annex I-B, para 6 (documents attached)",
+   "text": "6. I/We have attached the following documents for the purpose of settlement of my/ our claim (select the applicable documents): ☐ *Death certificate (of deceased customer)/ First Information Report (FIR) and the non-traceable report issued by police authorities (in case of missing person) ☐ Officially Valid Document3 in support of the identity and address of the Claimant(s) making the claim. ☐ Will/ Probate of Will ☐ Letter of Administration ☐ Succession Certificate ☐ Court Decree/ order ☐ Legal Heir Certificate ☐ Declaration/ Affidavit from an independent person regarding the legal heir(s) of the deceased customer ☐ Bond of indemnity signed by Claimant(s) ☐ Bond of indemnity/ surety signed by Third Party(ies) ☐ Letter of disclaimer/ no objection from non-claimant legal heir(s)"
+  },
+  {
+   "id": "sbi.i-b.fn3",
+   "source": "sbi-forms",
+   "locator": "Annex I-B, footnote 3 (officially valid document)",
+   "text": "3 “Officially Valid Document” (OVD) means the passport, the driving licence, proof of possession of Aadhaar number, the Voter’s Identity Card issued by the Election Commission of India, job card issued by NREGA duly signed by an officer of the State Government and letter issued by the National Population Register containing details of name and address."
+  },
+  {
+   "id": "sbi.i-b.note1",
+   "source": "sbi-forms",
+   "locator": "Annex I-B, note 1 (legal document may be called for)",
+   "text": "Note :1. ____ Bank is not responsible for any delay in disposal of the claim due to lack of full particulars furnished in this application and may insist on calling for a Legal Document in case there are disputes among legal heirs and all of them do not join in indemnifying the bank, or give Letter of Disclaimer/ No Objection, or where the bank has reasonable doubt about the genuineness of the claimant(s) being the only heirs of the deceased customer. The bank shall duly advise the claimant(s) in such cases."
+  },
+  {
+   "id": "sbi.i-b.note2",
+   "source": "sbi-forms",
+   "locator": "Annex I-B, note 2 (multiple claims or disputes)",
+   "text": "2. In case the bank receives multiple claims from legal heirs of the deceased or in cases where there are inter se disputes amongst the legal heirs or a third party produces Will of the deceased, the bank shall not settle the claim unless the concerned party produces an Order/ Decree from Competent Court or Probate of the Will (as may be applicable), till such time the claim shall be kept on hold/ pending."
+  },
+  {
+   "id": "sbi.i-b.office-use",
+   "source": "sbi-forms",
+   "locator": "Annex I-B, 'For office use' recommendation block",
+   "text": "I have made necessary inquiries about the claim made by the claimants & satisfied that the claim can be settled. The sureties are waived (Amounts up to ₹15,00,000/-)* / Surety/ies offered are acceptable as per Bank’s extant instructions.*All the necessary documents have been obtained. The claim may be paid to the claimants. *(Strike out if not applicable)",
+   "note": "From the bank's office-use block of the form, not the claimant's part."
+  },
+  {
+   "id": "sbi.i-b.fn4",
+   "source": "sbi-forms",
+   "locator": "Annex I-B, footnote 4 (thumb impression)",
+   "text": "4 In case a claimant is unable to sign, he/ she may place the thumb impression in the presence of a witness known to the bank."
+  },
+  {
+   "id": "sbi.i-c.title",
+   "source": "sbi-forms",
+   "locator": "Annex I-C, title",
+   "text": "Annex I-C BOND OF INDEMNITY/ SURETY* (To be duly stamped as per the Stamp Act applicable to the State) (For Settlement of Claim in Deposit Accounts of Deceased Customer without production of Legal Documents)"
+  },
+  {
+   "id": "sbi.i-c.consideration",
+   "source": "sbi-forms",
+   "locator": "Annex I-C, opening clause",
+   "text": "IN CONSIDERATION of your paying or agreeing to pay us, (Mention here the name of the claimant(s)) 1. ____ 2. ____ 3. ____ 4. ____ the sum of Rupees ____ standing at the **credit of following deposit accounts with your bank in the name of Shri/ Smt./ Kum. ____ ____ since deceased, without production of a Court Order or Probate of Will or Letter of Administration or a Succession Certificate to his/ her estate:"
+  },
+  {
+   "id": "sbi.i-c.indemnity",
+   "source": "sbi-forms",
+   "locator": "Annex I-C, indemnity clause",
+   "text": "We, ____, do hereby for (Mention here the Name of the **claimant(s)/ surety(ies)) ourselves and our heirs, legal representatives, executors and administrators, jointly and severally UNDERTAKE AND AGREE to indemnify you, the bank, its officers/ Directors, and its successors and assignees against all claims, demands, proceedings, losses, damages, charges and expenses which may be raised against or incurred by you by reasons or in consequence of your having agreed to pay/ or paying the said sum to the claimant(s) as aforesaid."
+  },
+  {
+   "id": "sbi.i-c.fn",
+   "source": "sbi-forms",
+   "locator": "Annex I-C, footnote * (surety)",
+   "text": "* Surety is applicable only in case of claims above the threshold limit."
+  },
+  {
+   "id": "sbi.i-d.title",
+   "source": "sbi-forms",
+   "locator": "Annex I-D, title",
+   "text": "Annex I-D LETTER OF DISCLAIMER/ NO OBJECTION (To be duly stamped as per the Stamp Act applicable to the State)"
+  },
+  {
+   "id": "sbi.i-d.operative",
+   "source": "sbi-forms",
+   "locator": "Annex I-D, para 2 (disclaimer)",
+   "text": "2. With reference to the above account(s)/ safe deposit locker/ safe custody articles, I/ We, the legal heirs of Shri/ Smt./ Kum. ____ (Name of deceased customer), have to advise that we have no interest in the above deposits/ assets and as such we have no objection to your paying the *balance amount in the above account(s)/ releasing the contents in safe deposit locker/ returning the safe custody articles lying with you in the name of the aforesaid Shri/ Smt./ Kum. ____ (Name of the deceased customer) to Shri/ Smt./ Kum.: 1. ____ 2. ____ 3. ____ 4. ____ Such payment of the *balance in the above account(s)/ release of the contents in safe deposit locker/ return of the safe custody articles would be completely binding on us and we will not question the bank’s action in doing so. I/ We undertake to bind ourselves, our heirs and legal representatives not to revoke the declaration made herein."
+  },
+  {
+   "id": "sbi.i-e.title",
+   "source": "sbi-forms",
+   "locator": "Annex I-E, title",
+   "text": "Annex I-E DECLARATION/ AFFIDAVIT (To be duly stamped as per the Stamp Act applicable to the State)"
+  },
+  {
+   "id": "sbi.i-e.1",
+   "source": "sbi-forms",
+   "locator": "Annex I-E, paras 1 to 3 (declarant and legal heirs)",
+   "text": "I, ____ S/D/O ____ residing at ____ do hereby make oath*/ solemnly affirm and say as follows: That Shri/ Smt. /Kum. ____ (Name of the deceased customer) hereinafter, referred to as “the deceased” died intestate on ____ at ____. 2. That I know the deceased and his/ her family since the last ____ years. 3. That at the time of his/ her death, the deceased left surviving him/ her the following persons who according to the law by which they are governed, are the only legal heirs of the deceased entitled to succeed to the estate of the deceased on an intestate succession:"
+  },
+  {
+   "id": "sbi.i-e.4",
+   "source": "sbi-forms",
+   "locator": "Annex I-E, paras 4 to 6 (independent declarant)",
+   "text": "4. That I am not related in any manner whatsoever to the deceased or any of the above- mentioned persons nor have I any claim or interest of whatsoever nature in the estate of the deceased. 5. That I am informed, and I verily believe that the deceased has left certain *deposits/ safe deposit locker/ articles in safe custody with the ____ Bank ____ branch, to which the above-mentioned persons are entitled to claim. 6. That I am making this solemn declaration sincerely and conscientiously believing the same to be true and with full knowledge that it is on the strength of this declaration that the ____ Bank ____ branch, has agreed at my request to make payment of the amount of the deposits and *deliver the articles in safe deposit locker/ safe custody to the above mentioned persons without requiring production of a grant of legal document to the estate of the deceased from a competent Court by them."
+  },
+  {
+   "id": "sbi.i-e.fn",
+   "source": "sbi-forms",
+   "locator": "Annex I-E, footnote ** (sworn affidavit)",
+   "text": "** The declaration is required to be sworn as an affidavit before a Notary Public/ Judge/ Magistrate only if the claim amount is above the threshold limit."
+  },
+  {
+   "id": "hdfc.policy.3.i.a",
+   "source": "hdfc-policy",
+   "locator": "para 3(i)(a) (operation of a joint account)",
+   "text": "a. The Joint Account opened by more than one individual can be operated by single individual or by more than one individual as either or survivor, Former or Survivor, anyone or survivor or jointly. The mandate for operating the account can be modified with the consent of all account holders."
+  },
+  {
+   "id": "hdfc.policy.3.i.b",
+   "source": "hdfc-policy",
+   "locator": "para 3(i)(b) (mandates for a joint account)",
+   "text": "b. The joint account holders can give any of the following mandates for the disposal of balance in the above accounts: I. Either or Survivor: If the account is held by two individuals say, A & B, the final balance along with interest, if applicable, will be paid to survivor on death of anyone of the account holders. II. Anyone or Survivor/s: If the account is held by more than two individuals say, A, B and C, the final balance along with interest, if applicable, will be paid to the survivor on death of any two account holders. III. Former or Survivor: If the account is in the name of two individuals say, A & B, the final balance along with interest, if applicable, will be paid to the former i.e. On date of maturity. In case of death of A, the amount will be paid to B."
+  },
+  {
+   "id": "hdfc.policy.3.ii",
+   "source": "hdfc-policy",
+   "locator": "para 3(ii) (nomination facility)",
+   "text": "The Bank recommends that all depositors avail nomination facility. The nominee, in the event of death of all depositors, would receive the balance outstanding in the account as a trustee of legal heirs. The depositor will be informed of the advantages of the nomination facility while opening a deposit account. a. Bank offers nomination facility in deposit accounts, safe deposit lockers, articles in safe custody etc. Nomination facility is available on all deposit accounts opened by the individuals. Nomination is also available to a sole proprietary concern account. b. Nomination can be made in favour of one individual only. Nomination can be made in favour of a minor also subject to other major individual being named appointee(s) during the minority period. c. Persons of the Queer community can be added as a nominee in the bank account d. Nomination so made can be cancelled or changed by the account holder/s any time. Nomination can be modified by the consent of account holder/s."
+  },
+  {
+   "id": "hdfc.policy.3.iii",
+   "source": "hdfc-policy",
+   "locator": "para 3(iii) (addition or deletion of the names of joint account holders)",
+   "text": "The first holder cannot be deleted from any account, except in case of Death of Holder.",
+   "note": "Only this sentence of para 3(iii) is kept; the paragraph's other sentences do not mention death."
+  },
+  {
+   "id": "hdfc.policy.5.i.a",
+   "source": "hdfc-policy",
+   "locator": "para 5(i)(a) (deceased account: single depositor)",
+   "text": "a. In case of single depositor, the balance outstanding in the account of the deceased depositor will be transferred to the account of/ paid to the nominee after the Bank is satisfied about the identity of the nominee, etc. if no nominee is registered then the balance will be paid to Legal heir (s)"
+  },
+  {
+   "id": "hdfc.policy.5.i.b",
+   "source": "hdfc-policy",
+   "locator": "para 5(i)(b) (deceased account: joint account operated jointly)",
+   "text": "b. In a joint deposit account, operated jointly, in the event of death of one of the account holders, the Bank is required to make payment jointly to the legal heirs of the deceased person and the surviving depositor(s). On death of all depositors, outstanding balance will be paid to the Nominee, if nominee is not registered, it will be paid to the Legal heirs of all the depositors."
+  },
+  {
+   "id": "hdfc.policy.5.i.c",
+   "source": "hdfc-policy",
+   "locator": "para 5(i)(c) (deceased account: joint account with a survivor mandate)",
+   "text": "c. In a joint deposit account, with mandate for disposal of the balance in the account is either or survivor/ former or survivor / anyone or survivor, in the event of death of depositor(s), the outstanding balance will be paid to the Survivor. On death of all the depositor, it will be paid to the Nominee, if nominee is not registered, it will be paid to the Legal heirs of all the depositors"
+  },
+  {
+   "id": "hdfc.policy.5.i.d",
+   "source": "hdfc-policy",
+   "locator": "para 5(i)(d) (deceased account: no nomination and no dispute)",
+   "text": "d. In the absence of nomination and when there are no disputes among the claimants, the Bank will pay the amount outstanding in the account of deceased person against joint application and indemnity by all legal heirs or the person mandated by the legal heirs to receive the payment on their behalf without insisting on legal documents up to the limit approved by the bank's board. This is to ensure that the common depositors are not put into hardship on account of delays in completing legal formalities."
+  },
+  {
+   "id": "hdfc.policy.5.i.e",
+   "source": "hdfc-policy",
+   "locator": "para 5(i)(e) (deceased account: premature termination of a term deposit)",
+   "text": "e. In case of death of the primary holder of the term deposit prior to the maturity date, premature termination of the deposit would be allowed as per the terms of contract subject to necessary verifications and submission of proof of death of the depositor. Such premature withdrawals will not attract any penal charge."
+  },
+  {
+   "id": "hdfc.policy.5.i.f",
+   "source": "hdfc-policy",
+   "locator": "para 5(i)(f) (deceased account: splitting a term deposit)",
+   "text": "f. In case of splitting of the amount of term deposit at the request from the claimant/s of deceased depositors or Joint account holders, no penalty for premature withdrawal of the term deposit shall be levied if the period and aggregate amount of the deposit do not undergo any change"
+  },
+  {
+   "id": "hdfc.policy.5.i.h",
+   "source": "hdfc-policy",
+   "locator": "para 5(i)(h) (deceased account: joint fixed deposit with a survivorship clause)",
+   "text": "h. In case of joint Fixed Deposits with a survivorship clause, the Bank shall be discharged by paying the Fixed Deposit proceeds prematurely to survivor/s on request, in the event of death of one or more Joint depositor."
+  },
+  {
+   "id": "hdfc.policy.5.ii",
+   "source": "hdfc-policy",
+   "locator": "para 5(ii) (settlement of missing persons claims)",
+   "text": "As per Indian Evidence Act, 1872 (section 107 and 108) presumption of death can be raised only after a lapse of seven years from the date of person reported as “missing”. As such, nominee / legal heirs have to raise an express presumption of death of the customer, under section 107 / 108 of the Indian Evidence Act before a competent court. If the court presumes that he / she is dead, then the claim in respect of a missing person can be settled with consultation of Legal department of Bank."
+  },
+  {
+   "id": "hdfc.policy.5.iii.a",
+   "source": "hdfc-policy",
+   "locator": "para 5(iii)(a) (interest on a term deposit in a deceased account)",
+   "text": "a. In the event of death of the depositor before the date of maturity of deposit and amount of the deposit is claimed after the date of maturity, the Bank shall pay interest at the contracted rate till the date of maturity. From the date of maturity to the date of payment, the Bank shall pay savings interest at the applicable rate on the date of maturity. However, in the case of death of the depositor after the date of maturity of the deposit, the bank shall pay interest at savings deposit rate as (on the date of maturity) from the date of maturity till the date of payment."
+  },
+  {
+   "id": "hdfc.policy.5.iii.b",
+   "source": "hdfc-policy",
+   "locator": "para 5(iii)(b) (tax deducted at source on that interest)",
+   "text": "b. Tax would be deducted at source from interest payable on term deposits in deceased account at prevailing rate as per guidelines defined in income tax Act, 1961 and amended from time to time."
+  },
+  {
+   "id": "hdfc.policy.9.B",
+   "source": "hdfc-policy",
+   "locator": "para 9(B) (premature liquidation of NRE / NRO / FCNR term deposits: no penalty)",
+   "text": "No penalty shall be levied for premature withdrawal of NRE /FCNR term deposits. Since no penalty is levied by Bank for premature withdrawal of NRE /FCNR deposits, no penalties with be levied in respect of the following scenarios: • Penalty for premature withdrawal of NRE deposit for conversion into FCNR (B) deposit • Penalty for premature withdrawal of FCNR deposit for conversion into NRE deposit • Penalty for premature withdrawal of FCNR deposit when the depositors return to India for permanent settlement • Penalty for premature withdrawal of NRE / FCNR deposit for conversion into Resident Foreign Currency (RFC) Account • Penalty for premature withdrawal of FCNR deposit for splitting of the amount at the request from the claimant/s • Penalty for premature withdrawal of NRE / FCNR deposit where depositor desires transfer of business from one bank branch to another bank branch on account of takeover of bank branches • Penalty to recover the swap cost in case of premature withdrawal of FCNR(B) deposits",
+   "note": "The policy's contents list numbers this section 9; its heading in the body (\"NON- RESIDENT DEPOSITS\") has no number."
+  },
+  {
+   "id": "hdfc.policy.9.E",
+   "source": "hdfc-policy",
+   "locator": "para 9(E) (interest on an NRE / NRO term deposit in a deceased account)",
+   "text": "In case the claimants of an NRE term deposit account of a deceased depositor are residents, the deposit on maturity shall be treated as a domestic rupee term deposit and interest shall be paid for the subsequent period at a rate applicable to a domestic term deposit of similar maturity.",
+   "note": "The policy's contents list numbers this section 9; its heading in the body (\"NON- RESIDENT DEPOSITS\") has no number."
+  },
+  {
+   "id": "hdfc.policy.9.H",
+   "source": "hdfc-policy",
+   "locator": "para 9(H) (interest on an FCNR deposit in a deceased account)",
+   "text": "Bank shall pay interest on the FCNR deposits standing in the name(s) of a deceased FCNR(B) as under: - 1. If paid on the maturity of the deposit, interest shall be paid at the contracted rate; 2. If the deposit is claimed before the maturity date, interest shall be paid not at the contracted rate but at the rate applicable to the period for which the deposit remained with the bank. No Penalty will be levied for premature liquidation of FCNR. 3. In case the depositor dies before the date of maturity of the deposit but the amount of the deposit is claimed after the date of maturity, interest shall be paid at the contracted rate till the date of maturity and simple interest at the applicable rate operative on the date of maturity for the period for which the deposit remained with the bank beyond the date of maturity. 4. In case of death of the depositor after the date of maturity of the deposit, the interest rate operative on the date of maturity in respect of savings deposits held under Resident Foreign Currency (RFC) Account Scheme shall be paid from the date of maturity till the date of payment. 5. In case the claimants are residents, the maturity proceeds shall be converted into Indian Rupees on the date of maturity and interest shall be paid for the subsequent period at the rate applicable to a domestic term deposit of similar maturity.",
+   "note": "The policy's contents list numbers this section 9; its heading in the body (\"NON- RESIDENT DEPOSITS\") has no number."
+  },
+  {
+   "id": "hdfc.i-a.title",
+   "source": "hdfc-i-a",
+   "locator": "Annex I-A, title",
+   "text": "Annex I-A Application Form for Settlement of Claim in Deposit Accounts/ Release of Contents of Safe Deposit Lockers/ Return of Articles in Safe Custody kept by Deceased Customer (cases with Nomination or Joint Account with survivorship clause)"
+  },
+  {
+   "id": "hdfc.i-a.decl",
+   "source": "hdfc-i-a",
+   "locator": "Annex I-A, opening declaration",
+   "text": "Claim as *Nominee/ Survivor for Payment of Balances in the *Deposit Accounts/ Release of Contents of Safe Deposit Lockers/ Return of Articles in Safe Custody kept by Shri/ Smt./ Kum. ____ (Name of *Deceased/ Missing Customer) I/ We ____ (Nominee(s)/ Survivor(s)) hereby declare that I am/ we are the *Nominee(s)/ Survivor(s)/ appointed as Guardian of a Minor Nominee/ Survivor in the *Deposit Accounts/ Safe Deposit Lockers/ Articles in Safe Custody kept by Shri/ Smt./ Kum. ____(Name of Deceased/ Missing Customer) who *expired on ____/ is missing/ not traceable since ____."
+  },
+  {
+   "id": "hdfc.i-a.2",
+   "source": "hdfc-i-a",
+   "locator": "Annex I-A, para 2 (information about the deceased)",
+   "text": "2. I/ We furnish below the required information about the deceased customer: (a) Date and Place of Death ____ (b) Details of Death Certificate No. ____ dated____ Authority____ (copy enclosed). (Original to be produced for verification) (c) Age (as on the date of death): ____ Years. (d) Marital Status (as on the date of death): Married / Unmarried/ Widow(er) (e) Address: ____ City/ District: ____ PIN: ____ State: ____ Country: ____"
+  },
+  {
+   "id": "hdfc.i-a.5",
+   "source": "hdfc-i-a",
+   "locator": "Annex I-A, para 5 (undertakings)",
+   "text": "5. I/ We undertake that (i) I/ We shall hold/ receive the aforesaid amount/ articles in a fiduciary capacity as a trustee of the rightful beneficiary(ies) and any settlement made to me/ us shall not affect their rights. (ii) The aforesaid *accounts/ safe deposit locker/ safe custody articles are not the subject matter of any dispute and that there is no Court order restraining me/ us from claiming or the bank from settling the claim in my/ our favour or otherwise. (iii) I/ We authorise the bank to exercise its right to lien and set-off and accordingly, to deduct the outstanding dues which are payable to the bank in relation to credit facilities availed by the Deceased or any other dues payable to the bank, from the balance held by the Deceased in the aforementioned account(s)."
+  },
+  {
+   "id": "hdfc.i-a.6",
+   "source": "hdfc-i-a",
+   "locator": "Annex I-A, para 6 (documents attached)",
+   "text": "6. I/ We have attached the following documents for the purpose of settlement of my/ our claim: ☐ *Death certificate (of deceased customer)/ First Information Report (FIR) and the non-traceable report issued by police authorities (in case of missing person) ☐ Officially Valid Document1 in support of the identity and address of the Nominee(s)/ Survivor(s) making the claim."
+  },
+  {
+   "id": "hdfc.i-a.fn1",
+   "source": "hdfc-i-a",
+   "locator": "Annex I-A, footnote 1 (officially valid document)",
+   "text": "1 “Officially Valid Document” (OVD) means the passport, the driving licence, proof of possession of Aadhaar number, the Voter's Identity Card issued by the Election Commission of India, job card issued by NREGA duly signed by an officer of the State Government and letter issued by the National Population Register containing details of name and address."
+  },
+  {
+   "id": "hdfc.i-a.fn2",
+   "source": "hdfc-i-a",
+   "locator": "Annex I-A, footnote 2 (thumb impression)",
+   "text": "2 In case a claimant is unable to sign, he/ she may place the thumb impression in the presence of a witness known to the bank."
+  },
+  {
+   "id": "hdfc.i-a.office-use",
+   "source": "hdfc-i-a",
+   "locator": "Annex I-A, 'For Official Use of the Bank' sanction block",
+   "text": "After proper scrutiny of the claim application, personal interview with the claimant(Nominee) and verification of the death certificate and declaration, I sanction the above claim as recommended by the Personal Banker.",
+   "note": "From the bank's office-use block of the form, not the claimant's part."
+  },
+  {
+   "id": "hdfc.i-b.title",
+   "source": "hdfc-i-b",
+   "locator": "Annex I-B, title",
+   "text": "Annex I-B Application Form for Settlement of Claim in Deposit Accounts/ Release of Contents of Safe Deposit Lockers/ Return of Articles in Safe Custody kept by Deceased Customer (cases other than Nomination or Joint Account with survivorship clause)"
+  },
+  {
+   "id": "hdfc.i-b.decl",
+   "source": "hdfc-i-b",
+   "locator": "Annex I-B, opening declaration",
+   "text": "Claim for Payment of Balances in the *Deposit Accounts/ Release of Contents of Safe Deposit Locker/ Return of Articles in Safe Custody kept by Shri/ Smt./ Kum. ____ (Name of Deceased/ Missing Customer) I/ We ____(Claimant(s)) hereby declare that I am/ we are the claimant(s) in the *Deposit Accounts/ Safe Deposit Locker/ Articles in Safe Custody kept by Shri/ Smt./ Kum. ____ (Name of Deceased/ Missing Customer) who *expired on ____/ is missing/ not traceable since ____."
+  },
+  {
+   "id": "hdfc.i-b.2",
+   "source": "hdfc-i-b",
+   "locator": "Annex I-B, para 2 (information about the deceased and the legal heirs)",
+   "text": "2. I/ We furnish below the required information about the deceased customer: (a) Date and Place of Death: ____ (b) Details of Death Certificate No. ____ dated____ Authority____ (copy enclosed). (Original to be produced for verification) (c) Age: ____ Years. (d) Marital Status: Married / Unmarried/ Widow(er) (e) Address:____ City/ District: ____ PIN: ____ State: ____ Country: ____ (f) Religion: ____ Mention which law of succession is applicable ____ (Hindu, Mohammedan, etc. (g) Name, Relation & Age of the legal heir(s) of the deceased: No. Name & Address Age Relation Mobile Number & Whether signing Letter of Email Address Disclaimer/ No Objection (Yes/ No) 1 2 3 4 (h) In case of minor legal heir(s), details of Natural Guardian/ Legal Guardian: Sr. Name of the Date of Name of Relationship Address of the Mobile Number and No. Minor Legal Birth the with Minor Guardian Email Heir Guardian address of the Guardian 1 2",
+   "note": "Tables (g) and (h) of the form are flattened into running text."
+  },
+  {
+   "id": "hdfc.i-b.4.1",
+   "source": "hdfc-i-b",
+   "locator": "Annex I-B, para 4.1 (undertakings)",
+   "text": "4.1 I/ We undertake that (i) I/ We shall hold/ receive the aforesaid amount/ payment in a fiduciary capacity as a trustee of the rightful beneficiary(ies) and any settlement made to me/ us shall not affect their rights. (ii) The aforesaid *accounts/ safe deposit lockers/ safe custody articles are not the subject matter of any dispute and that there is no Court order restraining me/ us from claiming or the bank from settling the claim in my/ our favour or otherwise. (iii) I/ We authorise the bank to exercise its right to lien and set-off and accordingly, to deduct the outstanding dues which are payable to the bank in relation to credit facilities availed by the Deceased customer or any other dues payable to the bank, from the balance held by the Deceased customer in the aforementioned account(s). (iv) To indemnify and hold the bank harmless against any claims, suits, legal proceedings by any legal heirs, executors, administrators, legal representatives, arising out of/ in connection with the settlement of this deceased claim in accordance to this request letter."
+  },
+  {
+   "id": "hdfc.i-b.4.2",
+   "source": "hdfc-i-b",
+   "locator": "Annex I-B, para 4.2 (declaration about a Will)",
+   "text": "4.2 I/ We declare that (Select the applicable option) There is no Will left behind by the Deceased to the best of my/ our knowledge and belief. The Will submitted by me/ us is the last Will left behind by the Deceased and the same is not the subject matter of any dispute.",
+   "note": "The tick-boxes of the form are not in the extracted text; each line is a separate option."
+  },
+  {
+   "id": "hdfc.i-b.4.3",
+   "source": "hdfc-i-b",
+   "locator": "Annex I-B, para 4.3 (basis of the claim)",
+   "text": "4.3 I/ We lodge my/ our claim for the above *balance with accrued interest/ safe deposit locker/ articles in safe custody of the above-named deceased in terms of: (Select the applicable option) Will of Late Shri/ Smt/ Kum. ____ dated ____ (copy enclosed). The Will has neither been Probated nor has any Letter of Administration been obtained with respect to the same. Will of Late Shri/ Smt/ Kum. ____ dated ____ and a probate granted by the court of ____ located at ____ vide order dated ____ (copy enclosed). Letter of Administration No. ____ dated ____ issued by ____ at ____ (copy enclosed). Succession Certificate dated ____ granted by the Court of ____ located at ____ vide order dated ____ (copy enclosed). Court decree dated ____ issued by the Court of ____ located at ____ (copy enclosed). Legal Heir Certificate granted by ____ at ____ vide order dated ____ (copy enclosed). Declaration/ Affidavit from an independent person regarding the legal heir(s) of the deceased depositor (copy enclosed).",
+   "note": "The tick-boxes of the form are not in the extracted text; each line is a separate option."
+  },
+  {
+   "id": "hdfc.i-b.6",
+   "source": "hdfc-i-b",
+   "locator": "Annex I-B, para 6 (documents attached)",
+   "text": "6. I/ We have attached the following documents for the purpose of settlement of my/ our claim (select the applicable documents): ☐ *Death certificate (of deceased customer)/ First Information Report (FIR) and the non-traceable report issued by police authorities (in case of missing person) ☐ Officially Valid Document1 in support of the identity and address of the Claimant(s) making the claim. ☐ Will/ Probate of Will ☐ Letter of Administration ☐ Succession Certificate ☐ Court Decree/ order ☐ Legal Heir Certificate ☐ Declaration/ Affidavit from an independent person regarding the legal heir(s) of the deceased customer ☐ Bond of indemnity signed by Claimant(s) ☐ Bond of indemnity/ surety signed by Third Party(ies) ☐ Letter of disclaimer/ no objection from non-claimant legal heir(s)"
+  },
+  {
+   "id": "hdfc.i-b.fn1",
+   "source": "hdfc-i-b",
+   "locator": "Annex I-B, footnote 1 (officially valid document)",
+   "text": "1 “Officially Valid Document” (OVD) means the passport, the driving licence, proof of possession of Aadhaar number, the Voter's Identity Card issued by the Election Commission of India, job card issued by NREGA duly signed by an officer of the State Government and letter issued by the National Population Register containing details of name and address."
+  },
+  {
+   "id": "hdfc.i-b.note1",
+   "source": "hdfc-i-b",
+   "locator": "Annex I-B, note 1 (legal document may be called for)",
+   "text": "Note :1. ____ Bank is not responsible for any delay in disposal of the claim due to lack of full particulars furnished in this application and may insist on calling for a Legal Document in case there are disputes among legal heirs and all of them do not join in indemnifying the bank, or give Letter of Disclaimer/ No Objection, or where the bank has reasonable doubt about the genuineness of the claimant(s) being the only heirs of the deceased customer. The bank shall duly advise the claimant(s) in such cases."
+  },
+  {
+   "id": "hdfc.i-b.note2",
+   "source": "hdfc-i-b",
+   "locator": "Annex I-B, note 2 (multiple claims or disputes)",
+   "text": "2. In case the bank receives multiple claims from legal heirs of the deceased or in cases where there are inter se disputes amongst the legal heirs or a third party produces Will of the deceased, the bank shall not settle the claim unless the concerned party produces an Order/ Decree from Competent Court or Probate of the Will (as may be applicable), till such time the claim shall be kept on hold/ pending."
+  },
+  {
+   "id": "hdfc.i-b.fn4",
+   "source": "hdfc-i-b",
+   "locator": "Annex I-B, footnote 4 (thumb impression)",
+   "text": "4. In case a claimant is unable to sign, he/ she may place the thumb impression in the presence of a witness known to the bank."
+  },
+  {
+   "id": "hdfc.i-b.office-use",
+   "source": "hdfc-i-b",
+   "locator": "Annex I-B, 'For Official Use of the Bank' sanction block",
+   "text": "After proper scrutiny of the claim application, personal interview with the claimant (Nominee) and verification of the death certificate and declaration, I sanction the above claim as recommended by the Personal Banker.",
+   "note": "From the bank's office-use block of the form, not the claimant's part."
+  },
+  {
+   "id": "hdfc.i-c.title",
+   "source": "hdfc-i-c",
+   "locator": "Annex I-C, title",
+   "text": "Annex I-C BOND OF INDEMNITY/ SURETY* (To be duly stamped as per the Stamp Act applicable to the State) (For Settlement of Claim in Deposit Accounts of Deceased Customer without production of Legal Documents)"
+  },
+  {
+   "id": "hdfc.i-c.consideration",
+   "source": "hdfc-i-c",
+   "locator": "Annex I-C, opening clause",
+   "text": "IN CONSIDERATION of your paying or agreeing to pay us, (Mention here the name of the claimant(s)) 1. ____ 2. ____ 3. ____ 4. ____ 5. the sum of Rupees ____ standing at the **credit of following deposit accounts with your bank in the name of Shri/ Smt./ Kum. ____ since deceased, without production of a Court Order or Probate of Will or Letter of Administration or a Succession Certificate to his/ her estate:"
+  },
+  {
+   "id": "hdfc.i-c.indemnity",
+   "source": "hdfc-i-c",
+   "locator": "Annex I-C, indemnity clause",
+   "text": "We, ____, do hereby for (Mention here the Name of the **claimant(s)/ surety(ies)) ourselves and our heirs, legal representatives, executors and administrators, jointly and severally UNDERTAKE AND AGREE to indemnify you, the bank, its officers/ Directors, and its successors and assignees against all claims, demands, proceedings, losses, damages, charges and expenses which may be raised against or incurred by you by reasons or in consequence of your having agreed to pay/ or paying the said sum to the claimant(s) as aforesaid."
+  },
+  {
+   "id": "hdfc.i-c.fn",
+   "source": "hdfc-i-c",
+   "locator": "Annex I-C, footnote * (surety)",
+   "text": "* Surety is applicable only in case of claims above the threshold limit."
+  },
+  {
+   "id": "hdfc.i-d.title",
+   "source": "hdfc-i-d",
+   "locator": "Annex I-D, title",
+   "text": "Annex I-D LETTER OF DISCLAIMER/ NO OBJECTION (To be duly stamped as per the Stamp Act applicable to the State)"
+  },
+  {
+   "id": "hdfc.i-d.operative",
+   "source": "hdfc-i-d",
+   "locator": "Annex I-D, para 2 (disclaimer)",
+   "text": "2. With reference to the above account(s)/ safe deposit locker/ safe custody articles, I/ We, the legal heirs of Shri/ Smt./ Kum. ____ (Name of deceased customer), have to advise that we have no interest in the above deposits/ assets and as such we have no objection to your paying the *balance amount in the above account(s)/ releasing the contents in safe deposit locker/ returning the safe custody articles lying with you in the name of the aforesaid Shri/ Smt./ Kum. ____(Name of the deceased customer) to Shri/ Smt./ Kum.: 1. ____ 2. ____ 3. ____ 4. ____ Such payment of the *balance in the above account(s)/ release of the contents in safe deposit locker/ return of the safe custody articles would be completely binding on us and we will not question the bank’s action in doing so. I/ We undertake to bind ourselves, our heirs and legal representatives not to revoke the declaration made herein."
+  },
+  {
+   "id": "hdfc.i-e.title",
+   "source": "hdfc-i-e",
+   "locator": "Annex I-E, title",
+   "text": "Annex I-E DECLARATION/ AFFIDAVIT (To be duly stamped as per the Stamp Act applicable to the State)"
+  },
+  {
+   "id": "hdfc.i-e.1",
+   "source": "hdfc-i-e",
+   "locator": "Annex I-E, paras 1 to 3 (declarant and legal heirs)",
+   "text": "I, ____ S/D/O ____ residing at ____ do hereby make oath*/solemnly affirm and say as follows: That Shri/ Smt. /Kum. ____ (Name of the deceased customer) hereinafter, referred to as “the deceased” died intestate on ____at ____. 2. That I know the deceased and his/ her family since the last ____ years. 3. That at the time of his/ her death, the deceased left surviving him/ her the following persons who according to the law by which they are governed, are the only legal heirs of the deceased entitled to succeed to the estate of the deceased on an intestate succession:"
+  },
+  {
+   "id": "hdfc.i-e.4",
+   "source": "hdfc-i-e",
+   "locator": "Annex I-E, paras 4 to 6 (independent declarant)",
+   "text": "4. That I am not related in any manner whatsoever to the deceased or any of the above-mentioned persons nor have I any claim or interest of whatsoever nature in the estate of the deceased. 5. That I am informed, and I verily believe that the deceased has left certain *deposits/ safe deposit locker/ articles in safe custody with the ____ Bank ____ branch, to which the above-mentioned persons are entitled to claim. 6. That I am making this solemn declaration sincerely and conscientiously believing the same to be true and with full knowledge that it is on the strength of this declaration that the ____ Bank ____ branch, has agreed at my request to make payment of the amount of the deposits and *deliver the articles in safe deposit locker/ safe custody to the above mentioned persons without requiring production of a grant of legal document to the estate of the deceased from a competent Court by them."
+  },
+  {
+   "id": "hdfc.i-e.fn",
+   "source": "hdfc-i-e",
+   "locator": "Annex I-E, footnote ** (sworn affidavit)",
+   "text": "** The declaration is required to be sworn as an affidavit before a Notary Public/ Judge/ Magistrate only if the claim amount is above the threshold limit."
+  },
+  {
+   "id": "icici.policy.title",
+   "source": "icici-policy",
+   "locator": "Policy title and board approval date",
+   "text": "Annexure A approved by board on April 18, 2026 Customer Service Policy - Deceased Depositors Policy along with Nomination Rules"
+  },
+  {
+   "id": "icici.policy.1",
+   "source": "icici-policy",
+   "locator": "para 1 (introduction)",
+   "text": "The deceased claim settlement process of the Bank outlines the guiding principles on settlement of claims in respect of deposits, safe deposit articles or contents of lockers. Reserve Bank of India (Commercial Banks - Responsible Business Conduct) Directions, 2025 Dated November 28, 2025 states that, Banks should provide a harmonized framework and standardise the documentation for settlement of claims in respect of deposit accounts, safe deposit locker and articles in safe deposit of a deceased customer to minimise the difficulties faced by the nominees and legal heirs. The guidelines further states that “In cases where nomination is not registered, Banks to adopt a simplified procedure for settlement of the claims up to a threshold limit. Therefore, the Deceased Depositors Policy (“the policy”) along with Nomination Rules are being modified based on the latest RBI guidelines."
+  },
+  {
+   "id": "icici.policy.2.1.a",
+   "source": "icici-policy",
+   "locator": "para 2, item 1 (nomination facility): availability and number of nominees",
+   "text": "Nomination facility is available on all deposit accounts opened by individuals including joint deposit accounts opened with or without 'Either or Survivor' mandate. Nomination is also available to a sole proprietary concern account. i. Nomination can be made in favour of up to four individuals where customers are provided an option to choose between Successive nomination or simultaneous nomination for Deposit Accounts. Simultaneous nomination is not applicable for safe custody/safe deposit locker."
+  },
+  {
+   "id": "icici.policy.2.1.b",
+   "source": "icici-policy",
+   "locator": "para 2, item 1 (nomination facility): nomination form, witnesses, changing a nomination, minor nominee",
+   "text": "ii. Form for Nomination, cancellation and variation of Nomination needs to be submitted in respect to the Bank Deposits as per sections 45ZA, 45ZB and 45ZG and articles in safe custody/safety lockers as per section 45ZC to 45ZG of the Act and Rules of Banking Regulation Act, 1949 and rules 2 to 4 of the Banking Companies (Nomination) Rules, 2025. Attestation by two witnesses is required only if the form carries thumb impression of the account holder. Attestation by witness is not required in case the form is signed by the account holder(s). iii. Nomination can be cancelled or modified by the account holder/s at any time. iv. Nomination can be made in favour of a minor also with an appointed guardian."
+  },
+  {
+   "id": "icici.policy.2.1.c",
+   "source": "icici-policy",
+   "locator": "para 2, item 1 (nomination facility): the nominee as trustee of the legal heirs, who can be a nominee",
+   "text": "The Bank recommends that all depositors avail nomination facility. The nominee would receive the balance outstanding in the account as a trustee of legal heirs incase of death of the account holder. Only individuals can be assigned as nominees, non-individuals, including HUFs, partnership firms, body corporates, trusts, societies, etc., cannot be nominees for an account."
+  },
+  {
+   "id": "icici.policy.2.dc.a",
+   "source": "icici-policy",
+   "locator": "para 2, item 2 (settlement of claims), acceptance of death certificate: issued in India",
+   "text": "a) Death Certificates issued by Municipal Authorities/Tahsildar/ Registrar of Births and Deaths are accepted as proof of death within India."
+  },
+  {
+   "id": "icici.policy.2.dc.b",
+   "source": "icici-policy",
+   "locator": "para 2, item 2 (settlement of claims), acceptance of death certificate: issued abroad",
+   "text": "b) Death certificate issued abroad: In cases where death has taken place outside India, death certificate issued by government department of the country where the death has occurred is required to be obtained. Such death certificate needs to be attested/certified /notarised by: (i) Authorised officials of overseas branches of Scheduled commercial Banks registered in India; or (ii) Branches of overseas banks with whom Indian Banks have correspondent banking relationships; or (iii) A Court Magistrate or Judge or Notary Public; or (iv) Consularised by Indian Embassy/ Consulate General in the Country of issuance; or (v) Apostilled as per the relevant conventions and treaties"
+  },
+  {
+   "id": "icici.policy.3.1.1.a.i-iii",
+   "source": "icici-policy",
+   "locator": "para 3.1.1(a)(i) to (iii), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: with nomination or survivorship, who is paid",
+   "text": "i) In case of accounts where the depositor has registered a nominee (successively/ simultaneously), the settlement will be carried out to the nominee. ii) A joint account opened as “Either or Survivor” or “Anyone or Survivor” or “Former or Survivor” or “Latter or Survivor” and in the event of death of one (or more but not all) of the depositors, the balance outstanding will be paid to surviving depositor. iii) In the event of death of both/all the joint depositors, the balance outstanding will be paid to the nominee(s)."
+  },
+  {
+   "id": "icici.policy.3.1.1.a.iv",
+   "source": "icici-policy",
+   "locator": "para 3.1.1(a)(iv), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: with nomination or survivorship, premature closure of a joint term deposit",
+   "text": "iv) For Term Deposit - In the event of death of one (or more but not all) of the depositors and there is a joint mandate for premature closure of FD opted by them either at the time of placing fixed deposit or subsequently during the tenure of the deposit, in such cases, the Bank allows premature withdrawal of fixed deposits by the surviving depositor without seeking the concurrence of the legal heirs of the deceased joint deposit holder. However, in absence of such a joint mandate, consent of the legal heirs of the deceased is required to settle the FD in favour of the surviving depositor."
+  },
+  {
+   "id": "icici.policy.3.1.1.a.v-vi",
+   "source": "icici-policy",
+   "locator": "para 3.1.1(a)(v) and (vi), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: with nomination or survivorship, NRE, foreign currency and SNRR accounts",
+   "text": "v) For NRE/Foreign currency account - In the event of death of the account holder if a resident nominee request to remit funds outside India for meeting the liabilities, such cases shall be forwarded to the Reserve Bank for consideration. For foreign currency account held outside India, in case the claimants are residents, deposits need to be closed, and the maturity proceeds shall be converted into Indian Rupees. vi) Special Non-Resident Rupee Account (SNRR account) - The amount payable to a non-resident nominee of a SNRR deceased customer account in India, shall be credited to NRO / NRE account of the nominee."
+  },
+  {
+   "id": "icici.policy.3.1.1.a.nominees",
+   "source": "icici-policy",
+   "locator": "para 3.1.1(a), paragraph after (vi), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: simultaneous and successive nominees",
+   "text": "In case of simultaneous nomination, the claim will be settled as per the proportion allocated to the nominee/s by the deceased account holder, on verification of his/her identity and proof of death of depositor. If any nominee dies prior to the death of the account holder, then the claim of amount made in favour of such nominee shall follow the process of without nomination. In case of successive nomination, the nominee lower in the priority order shall become effective only after the death of the nominee in the higher order."
+  },
+  {
+   "id": "icici.policy.3.1.1.a.docs",
+   "source": "icici-policy",
+   "locator": "para 3.1.1(a), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: with nomination or survivorship, documents where a nominee is registered",
+   "text": "For settlement where nominee is registered in the account a) Claim form duly signed by the nominee(s)- Annex 1 b) Death certificate of the deceased depositor(s) (Mandatory) / nominee/s (if applicable) c) Officially Valid Document of the nominee/ survivor d) Acknowledgement Receipt for deposit accounts - Annex 10"
+  },
+  {
+   "id": "icici.policy.3.1.1.b.threshold",
+   "source": "icici-policy",
+   "locator": "para 3.1.1(b), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: without nomination or survivorship, the bank's threshold limit",
+   "text": "Bank has fixed a threshold limit of ₹ 2 crores, where the settlement of claims would be carried out basis simplified documents"
+  },
+  {
+   "id": "icici.policy.3.1.1.b.i",
+   "source": "icici-policy",
+   "locator": "para 3.1.1(b)(i), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: without nomination or survivorship, settlement amount up to ₹ 2 crores, documents",
+   "text": "i) For settlement amount up to ₹ 2 crores: a) Claim form duly filled in and signed by the claimant(s)-Annex 2 b) Death certificate of the deceased depositor(s) c) Officially Valid Document of the claimant(s) d) Bond of indemnity signed by the claimant(s)- Annex 3 e) Letter of disclaimer/ no objection from non-claimant legal heir(s), if applicable- Annex 4 f) Acknowledgement Receipt for deposit accounts - Annex 10 g) Legal Heir Certificate issued by a competent authority. OR Declaration, regarding the legal heir(s) of the deceased depositor(s) by an independent person who is well known to the family and is not a party to the claim - Annex 5 Note: No bond of Surety from third - party is required in case the claim amount is upto the threshold limit"
+  },
+  {
+   "id": "icici.policy.3.1.1.b.ii",
+   "source": "icici-policy",
+   "locator": "para 3.1.1(b)(ii), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: without nomination or survivorship, settlement amount above ₹ 2 crores, documents (two alternative lists)",
+   "text": "ii) For settlement amount above ₹ 2 crores: a) Claim form duly filled in and signed by the claimant(s)-Annex 2 b) Death certificate of the deceased depositor(s) c) Officially Valid Document of the claimant(s) d) Succession certificate / Letter of Administration / Court order e) Acknowledgement Receipt for deposit accounts - Annex 10 OR a) Claim form duly filled in and signed by the claimant(s)-Annex 2 b) Death certificate of the deceased depositor(s) c) Officially Valid Document of the claimant(s) d) Bond of indemnity along with Surety- Annex 3 e) Letter of disclaimer/ no objection from non-claimant legal heir(s), if applicable- Annex 4 f) Acknowledgement Receipt for deposit accounts - Annex 10 g) i) Legal Heir Certificate issued by a competent authority OR ii)Declaration/ Affidavit, sworn before a Notary Public/ Judge/ Judicial Magistrate regarding the legal heir(s) of the deceased depositor, by an independent person who is well known to the family of the deceased, is not a party to the claim Annex 5"
+  },
+  {
+   "id": "icici.policy.3.1.1.c",
+   "source": "icici-policy",
+   "locator": "para 3.1.1(c), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: settlement basis a Will without dispute, documents",
+   "text": "a) Claim form duly filled in and signed by the claimant(s)-Annex 2 , b) WILL copy c) Death certificate of the deceased depositor(s); d) Officially Valid Document of the claimant(s) e) Bond of indemnity signed by the claimant(s)- Annex 3 f) Letter of disclaimer/ no objection from non-claimant legal heir(s), if applicable- Annex 4 g) Acknowledgement Receipt for deposit accounts - Annex 10"
+  },
+  {
+   "id": "icici.policy.3.1.1.d",
+   "source": "icici-policy",
+   "locator": "para 3.1.1(d), accounts with mode of operation as Single / Either or Survivor / Former or Survivor / Anyone or Survivors: settlement of cases involving dispute or contested claims",
+   "text": "In case there is a dispute among the legal heirs and/or beneficiaries named in the Will, the bank shall process the settlement on the basis of Probate of Will, Letter of Administration, Succession certificate, or court order/decree, along with documents mentioned below. Further if the court has issued an order restraining the bank from making the payment the claim shall not be processed as long as such order remains in force and the claim can be settled only on receipt of Court order permitting the settlement. a) Claim form duly filled in and signed by the claimant(s)-Annex 2 b) Death certificate of the deceased depositor(s) c) Officially Valid Document of the claimant(s) d) Probate WILL / Succession certificate / Letter of Administration / Court order e) Acknowledgement Receipt for deposit accounts - Annex 10 Note: No Bond of Surety is required for settlement where Will is provided."
+  },
+  {
+   "id": "icici.policy.6",
+   "source": "icici-policy",
+   "locator": "para 6 (settlement of claims in respect of missing persons)",
+   "text": "Branches may receive requests for settlements of claims in respect of persons reported missing from their nominees / legal heirs. As per the provisions of section 110 or 111 of the Bharatiya Sakshya Adhiniyam, 2023, presumption of death can be made only after a lapse of seven years from the date of a person being reported missing, i.e. the date when the FIR / non-traceable report was lodged. Bank has set the threshold limit as Rs 1.0 million. Below the threshold limit, after a lapse of seven years from the date of a person being reported missing, i.e. the date when the FIR / non-traceable report was lodged, nominee / legal heir has to essentially submit the FIR and the non-traceable report issued by police authorities for settlement of claims in lieu of death certificate or order from competent court, along with the documents similar to those required for deceased claim settlement. For any settlement beyond the threshold limit, the claimant would be required to submit the court order (presuming the death of the missing account holder) along with other documents required to be obtained for with or without nomination respectively."
+  },
+  {
+   "id": "icici.policy.7.1.1-2",
+   "source": "icici-policy",
+   "locator": "para 7.1 (term deposits), bullets 1 and 2: interest rate, no penal interest on premature closure",
+   "text": "• In the event of death of the depositor before the date of maturity of deposit and the claim is submitted before the maturity date, the Bank shall pay interest at the contracted rate. • In the event of death of the depositor and death intimation was made before the date of maturity of deposit however the claim is submitted post the date of maturity, the Bank shall pay interest at the contracted rate till the date of maturity and from the date of maturity to the date of settlement of claim, the Bank shall pay simple interest applicable on the saving bank account. No penal interest is charged on premature closure of deposits."
+  },
+  {
+   "id": "icici.policy.7.1.3",
+   "source": "icici-policy",
+   "locator": "para 7.1 (term deposits), bullet 3: tax deducted at source",
+   "text": "• Tax would be deducted at source from interest payable on term deposits in deceased account at prevailing rate as per guidelines defined in income tax Act, 1961 and amended from time to time."
+  },
+  {
+   "id": "icici.policy.7.1.4",
+   "source": "icici-policy",
+   "locator": "para 7.1 (term deposits), bullet 4: claim submitted after maturity for an earlier deceased customer",
+   "text": "• Claim submitted post maturity of deposit of earlier deceased customer, shall attract rate of interest as applicable to savings account or the contracted rate of interest on the matured TD, whichever is lower."
+  },
+  {
+   "id": "icici.policy.7.1.5",
+   "source": "icici-policy",
+   "locator": "para 7.1 (term deposits), bullet 5: splitting a term deposit",
+   "text": "• Penalty on Premature Withdrawal of Domestic Term Deposit - In case of splitting of the amount of term deposit at the request from the claimant(s) of deceased depositors or joint account holders, no penalty for premature withdrawal of the term deposit shall be levied if the period and aggregate amount of the deposit do not undergo any change"
+  },
+  {
+   "id": "icici.policy.7.1.6-7",
+   "source": "icici-policy",
+   "locator": "para 7.1 (term deposits), bullets 6 and 7: NRE and FCNR term deposits",
+   "text": "• In case the claimant(s) of an NRE term deposit account of a deceased depositor are residents, the deposit on maturity shall be treated as a domestic rupee term deposit and interest shall be paid for the subsequent period at a rate applicable to a domestic term deposit of similar maturity. • In case of Foreign Currency (Non-Resident) Accounts (FCNR) term deposit interest on maturity shall be paid at a contracted rate. If the deposit is claimed before the maturity date, interest shall be paid not at the contracted rate but at the rate applicable to the period for which the deposit remained with the bank and without charging penalty for pre-payment."
+  },
+  {
+   "id": "icici.policy.7.1.8",
+   "source": "icici-policy",
+   "locator": "para 7.1 (term deposits), bullet 8: depositor dies before maturity, deposit claimed after maturity",
+   "text": "• In case the depositor dies before the date of maturity of the deposit, but the amount of the deposit is claimed after the date of maturity, interest shall be paid at the contracted rate till the date of maturity and simple interest at the applicable rate operative on the date of maturity for the period for which the deposit remained with the bank beyond the date of maturity."
+  },
+  {
+   "id": "icici.policy.7.1.9-10",
+   "source": "icici-policy",
+   "locator": "para 7.1 (term deposits), bullets 9 and 10: RFC Account Scheme, conversion of maturity proceeds into rupees",
+   "text": "• In case of death of the depositor after the date of maturity of the deposit, the interest rate operative on the date of maturity in respect of savings deposit held under RFC Account Scheme shall be paid from the date of maturity till the date of payment. • In case the claimants are residents, the maturity proceeds shall be converted into Indian Rupees on the date of maturity and interest shall be paid for the subsequent period at the rate applicable to a domestic term deposit of similar maturity."
+  },
+  {
+   "id": "icici.policy.7.1.11",
+   "source": "icici-policy",
+   "locator": "para 7.1 (term deposits), bullet 11: no penalty on premature withdrawal on account of deceased claim settlement",
+   "text": "• There is no Penalty on Premature withdrawal of Fixed Deposit on account of deceased claim settlement."
+  },
+  {
+   "id": "icici.policy.7.2",
+   "source": "icici-policy",
+   "locator": "para 7.2 (savings account): interest",
+   "text": "The savings account interest rate fixed by the Bank will be paid to claimant."
+  },
+  {
+   "id": "icici.policy.7.4",
+   "source": "icici-policy",
+   "locator": "para 7.4 (staff savings account): additional interest",
+   "text": "The additional interest will be paid on deposit account which belongs to the spouse of a deceased member or a deceased retired member of the bank’s staff; and Children (including minor) are not eligible for additional interest admissible to deceased member of the bank’s staff."
+  },
+  {
+   "id": "icici.policy.8.a",
+   "source": "icici-policy",
+   "locator": "para 8 (treatment of flows in the name of the deceased depositor): estate account",
+   "text": "In case of a resident/domestic account, if the claimant(s) are expecting to receive funds in the name of deceased holder, they can inform the Bank that new ‘Estate’ account need to be opened to facilitate such credits. The account will be titled as ‘Estate of the Deceased’ and will be used only for processing credits favouring deceased holder. No intermittent withdrawal will be permitted from estate account. In case, the Probated Will allows debits / withdrawals and an appointment of executor / administrator, then account will be opened with executor/administrator as authorized signatory/ies and any debits will be permitted as stated in Probated Will."
+  },
+  {
+   "id": "icici.policy.8.b",
+   "source": "icici-policy",
+   "locator": "para 8 (treatment of flows in the name of the deceased depositor): credits received after settlement",
+   "text": "Post settlement of the deposit account(s), in case any credit is received in the name of a deceased depositor, the bank shall return the same to the remitter with the remark 'Account holder deceased' and intimate the nominee(s)/ survivor(s)/ legal heir(s)."
+  },
+  {
+   "id": "icici.policy.9",
+   "source": "icici-policy",
+   "locator": "para 9 (time norms for settlement of claims)",
+   "text": "Bank will settle the claims in respect of deceased depositors accounts/ safe deposit lockers/ articles in safe custody and release payments to survivor (s)/ nominee within a period not exceeding 15 calendar days from the date of receipt of the claim subject to the production of death certificate and requisite documents as prescribed by the Bank updated in Form Centre section"
+  },
+  {
+   "id": "icici.policy.10",
+   "source": "icici-policy",
+   "locator": "para 10 (compensation for delay in deceased claim settlement): deposit accounts",
+   "text": "Banks to settle the deceased claim with respect to deposits accounts (Saving, current, term deposit etc.) within 15 calendar days from the date of receipt of all the required documents associated with the claim. In cases where the claim is not settled within the stipulated timeframe for reasons primarily attribtable to the banks, post receipt of all required documents, then compensation shall be paid at an interest rate of “prevailing Bank Rate + 4% per annum”, on the settlement amount from the date of receipt of required documents."
+  },
+  {
+   "id": "icici.policy.11",
+   "source": "icici-policy",
+   "locator": "para 11 (claim forms available in branches and on the bank's website)",
+   "text": "Standardise forms and all other relevant documents are available in branches to the nominee/claimant/legal heir(s) for settlement of claims. Scenario wise claim forms for settlement of the deceased accounts and locker are available on the Bank’s website under Form Center - Deceased claim section so that claimants of the deceased depositor can access and download the forms without having to visit the branch for obtaining such forms."
+  },
+  {
+   "id": "icici.policy.note",
+   "source": "icici-policy",
+   "locator": "closing note (schemes the policy does not apply to)",
+   "text": "Note: These guidelines do not apply to government savings programs, such as Public Provident Fund (PPF), Senior Citizen Savings Scheme (SCSS) etc. Claims for such accounts will be settled in accordance with the terms of the relevant schemes"
+  },
+  {
+   "id": "icici.annex1.title",
+   "source": "icici-annex-1",
+   "locator": "Annex 1, title",
+   "text": "Annex 1- Claim form for Accounts with nominee / survivorship clause Application Form for Settlement of Claim in Deposit Accounts/ Release of Contents of Safe Deposit Lockers/ Return of Articles in Safe Custody kept by Deceased Customer (cases with Nomination or Joint Account with survivorship clause)"
+  },
+  {
+   "id": "icici.annex1.decl",
+   "source": "icici-annex-1",
+   "locator": "Annex 1, opening declaration",
+   "text": "Claim as *Nominee/ Survivor for Payment of Balances in the *Deposit Accounts/ Release of Contents of Safe Deposit Lockers/ Return of Articles in Safe Custody kept by Shri/ Smt./ Kum. ____(Name of *Deceased/ Missing Customer) I/ We (Nominee(s)/ Survivor(s)) hereby declare that I am/ we are the *Nominee(s)/ Survivor(s)/ appointed as Guardian of a Minor Nominee/ Survivor in the *Deposit Accounts/ Safe Deposit Lockers/ Articles in Safe Custody kept by Shri/ Smt./ Kum. ____(Name of Deceased / Missing Customer) who *expired on / is missing / not traceable since ."
+  },
+  {
+   "id": "icici.annex1.1",
+   "source": "icici-annex-1",
+   "locator": "Annex 1, para 1 (information about the deceased)",
+   "text": "1. I/ We furnish below the required information about the deceased customer: (a) Date and Place of Death (b) Details of Death Certificate No. dated Authority (copy enclosed). (Original to be produced for verification) (c) Age (as on the date of death) : Yrs. (d) Marital Status (as on the date of death) : Married / Unmarried/ Widow(er) (e) Address: City/ District: PIN: State: Country:"
+  },
+  {
+   "id": "icici.annex1.3",
+   "source": "icici-annex-1",
+   "locator": "Annex 1, para 3 (undertakings)",
+   "text": "3. I/ We undertake that (i) I/ We shall hold/ receive the aforesaid amount/ articles in a fiduciary capacity as a trustee of the rightful beneficiary(ies) and any settlement made to me/ us shall not affect their rights. (ii) The aforesaid *accounts/ safe deposit locker/ safe custody articles are not the subject matter of any dispute and that there is no Court order restraining me/ us from claiming or the bank from settling the claim in my/ our favour or otherwise. (iii) I/ We authorise the bank to exercise its right to lien and set-off and accordingly, to deduct the outstanding dues which are payable to the bank in relation to credit facilities availed by the Deceased or any other dues payable to the bank, from the balance held by the Deceased in the aforementioned account(s)."
+  },
+  {
+   "id": "icici.annex1.4",
+   "source": "icici-annex-1",
+   "locator": "Annex 1, para 4 (documents attached)",
+   "text": "4. I/ We have attached the following documents for the purpose of settlement of my/ our claim: ☐ *Death certificate (of deceased customer)/ First Information Report (FIR) and the non- traceable report issued by police authorities (in case of missing person) ☐ Officially Valid Document in support of the identity and address of the Nominee(s)/ Survivor(s) making the claim."
+  },
+  {
+   "id": "icici.annex1.ovd",
+   "source": "icici-annex-1",
+   "locator": "Annex 1, note on officially valid documents",
+   "text": "Note: “Officially Valid Document” (OVD) means the passport, the driving licence, proof of possession of Aadhaar number, the Voter's Identity Card issued by the Election Commission of India, job card issued by NREGA duly signed by an officer of the State Government and letter issued by the National Population Register containing details of name and address."
+  },
+  {
+   "id": "icici.annex1.thumb",
+   "source": "icici-annex-1",
+   "locator": "Annex 1, note on thumb impression",
+   "text": "Note: In case a claimant is unable to sign, he/ she may place the thumb impression in the presence of a witness known to the bank."
+  },
+  {
+   "id": "icici.annex1.office-use",
+   "source": "icici-annex-1",
+   "locator": "Annex 1, 'For Office Use' verification block",
+   "text": "I have verified the claim request received from nominee(s) /survivor(s) in relation to the estate of deceased of Late Mr./Mrs/Master/Miss ____ and have made necessary enquiries about claim and is satisfied that claim can be settled. All necessary documents have been obtained. The claim may be paid to the applicant(s).",
+   "note": "From the bank's office-use block of the form, not the claimant's part."
+  },
+  {
+   "id": "icici.annex2.title",
+   "source": "icici-annex-2",
+   "locator": "Annex 2, title and when it applies",
+   "text": "Annex 2 - Application Form For Deceased Claim Settlement /Missing Person (This Form Is Applicable For Claims Of Single/Joint Accounts Without Nomination) *Single Account With No Nominee Registered *Joint Account Where All Account Holders Are Deceased And No Nominee Is Registered"
+  },
+  {
+   "id": "icici.annex2.set1",
+   "source": "icici-annex-2",
+   "locator": "Annex 2, Set 1 (documents for all cases)",
+   "text": "Set 1 : Mandatory Documents To Be Provided By Claimant (Applicable For All Cases) Death certificate OR Non- Treaceable Report (For missing Person) Identity proof of claimant(s) AND Address proof of claimant(s) Any one of the “Officially Valid Document” [OVD] of the Claimant accepted for Identity and Address proof separately Passport Proof of possession of Aadhaar Number Driving Licence Voter's Card Job card issued by NREGA (Issued by the Election Commission of India) (Duly signed by an officer of the State Government and letter issued by the National Population Register containing details of name and address)",
+   "note": "Laid out as boxes in the form; the text is in reading order, so which items belong together may differ from the page."
+  },
+  {
+   "id": "icici.annex2.set2.a",
+   "source": "icici-annex-2",
+   "locator": "Annex 2, Set 2 A (with a Will)",
+   "text": "Set 2 : Scenario Wise Additional Documents Required To Be Provided By Claimant A) With Will Copy of Will Bond of Indemnity (Annex 3) Disclaimer/Noc (if applicable) (Annex 4) OR Probate/ Succession Certificate/Letter of Administration/Court Order/ (if applicable)",
+   "note": "Laid out as boxes in the form; the text is in reading order, so which items belong together may differ from the page."
+  },
+  {
+   "id": "icici.annex2.set2.b",
+   "source": "icici-annex-2",
+   "locator": "Annex 2, Set 2 B (without a Will, up to ₹2 crore)",
+   "text": "B) Without Will Settlement Amount is Upto ₹2 Crores Bond of Indemnity (Annex 3) Disclaimer/Noc (if applicable) (Annex 4) Declaration/Affidavit (Annex 5) OR Legal heir certificate",
+   "note": "Laid out as boxes in the form; the text is in reading order, so which items belong together may differ from the page."
+  },
+  {
+   "id": "icici.annex2.set2.c",
+   "source": "icici-annex-2",
+   "locator": "Annex 2, Set 2 C (without a Will, above ₹2 crore)",
+   "text": "C) Without Will Settlement Amount is Above ₹2 Crores Succession Certificate Letter of Administration Any one Court Order OR Bond of Indemnity (along with surety) (Annex 3) Disclaimer/Noc (if applicable) (Annex 4) Declaration/Affidavit (Annex 5) OR Legal heir certificate",
+   "note": "Laid out as boxes in the form; the text is in reading order, so which items belong together may differ from the page."
+  },
+  {
+   "id": "icici.annex2.5.1",
+   "source": "icici-annex-2",
+   "locator": "Annex 2, para 5.1 (declaration and undertaking)",
+   "text": "5.1 Declaration and Undertaking I/ We declare that [Select the applicable option] There is no Will left behind by the Deceased to the best of my/ our knowledge and belief. The Will submitted by me/ us is the last Will left behind by the Deceased and the same is not the subject matter of any dispute I/We undertake that (i) I/ We shall hold/ receive the aforesaid amount/ articles in a fiduciary capacity as a trustee of the rightful beneficiary(ies) and any settlement made to me/ us shall not affect their rights. (ii) The aforesaid *accounts/ safe deposit locker/ safe custody articles are not the subject matter of any dispute and that there is no Court order restraining me/ us from claiming or the bank from settling the claim in my/ our favour or otherwise. (iii) I/ We authorize the bank to exercise its right to lien and set-off and accordingly, to deduct the outstanding dues which are payable to the bank in relation to credit facilities availed by the Deceased or any other dues payable to the bank, from the balance held by the Deceased in the aforementioned account(s). (iv) To indemnify and hold the bank harmless against any claims, suits, legal proceedings by any legal heirs, executors, administrators, legal representatives, arising out of/ in connection with the settlement of this deceased claim in accordance to this request letter (v) The facts stated above are true and correct to the best of my/our knowledge and belief",
+   "note": "The tick-boxes of the form are not in the extracted text; each line is a separate option."
+  },
+  {
+   "id": "icici.annex2.thumb",
+   "source": "icici-annex-2",
+   "locator": "Annex 2, note on thumb impression",
+   "text": "(Note : In case a Claimant unable to sign, he/she may place the thumb impression in the presence of a witness known to the Bank)"
+  },
+  {
+   "id": "icici.annex2.note1",
+   "source": "icici-annex-2",
+   "locator": "Annex 2, note 1 (legal document may be called for)",
+   "text": "Note 1: Bank is not responsible for any delay in disposal of the claim due to lack of full particulars furnished in this application and may insist on calling for a Legal Document in case there are disputes among legal heirs and all of them do not join in indemnifying the bank, or give Letter of Disclaimer/ No Objection, or where the bank has reasonable doubt about the genuineness of the claimant(s) being the only heirs of the deceased customer. The bank shall duly advise the claimant(s) in such cases."
+  },
+  {
+   "id": "icici.annex2.note2",
+   "source": "icici-annex-2",
+   "locator": "Annex 2, note 2 (multiple claims or disputes)",
+   "text": "Note 2: In case the bank receives multiple claims from legal heirs of the deceased or in cases where there are inter se disputes amongst the legal heirs or a third party produces Will of the deceased, the bank shall not settle the claim unless the concerned party produces an Order / Decree from Competent Court or Probate of the Will (as may be applicable), till such time the claim shall be kept on hold / pending."
+  },
+  {
+   "id": "icici.annex3.title",
+   "source": "icici-annex-3-surety",
+   "locator": "Annex 3, title",
+   "text": "Annex 3 - Bond of indemnity / Surety for Deposit accounts BOND OF INDEMNITY/ SURETY* (To be duly stamped as per the Stamp Act applicable to the State) (For Settlement of Claim in Deposit Accounts of Deceased Customer without production of Legal Documents)"
+  },
+  {
+   "id": "icici.annex3.consideration",
+   "source": "icici-annex-3-surety",
+   "locator": "Annex 3, opening clause",
+   "text": "IN CONSIDERATION of your paying or agreeing to pay us, (Mention here the name of the claimant(s)) 1. 2. 3. 4. the sum of Rupees standing at the **credit of following deposit accounts with your bank in the name of Shri/ Smt./ Kum. ____since deceased, without production of a Court Order or Probate of Will or Letter of Administration or a Succession Certificate to his/ her estate:"
+  },
+  {
+   "id": "icici.annex3.indemnity",
+   "source": "icici-annex-3-surety",
+   "locator": "Annex 3, indemnity clause",
+   "text": "We, , do hereby for (Mention here the Name of the **claimant(s)/ surety(ies)) ourselves and our heirs, legal representatives, executors and administrators, jointly and severally UNDERTAKE AND AGREE to indemnify you, the bank, its officers/ Directors, and its successors and assignees against all claims, demands, proceedings, losses, damages, charges and expenses which may be raised against or incurred by you by reasons or in consequence of your having agreed to pay/ or paying the said sum to the claimant(s) as aforesaid."
+  },
+  {
+   "id": "icici.annex3.surety-note",
+   "source": "icici-annex-3-surety",
+   "locator": "Annex 3, note on when surety applies",
+   "text": "Surety is applicable for cases where the settlement amount is above the threshold limit (2 Crore and above)"
+  },
+  {
+   "id": "icici.annex3.surety-fn",
+   "source": "icici-annex-3-surety",
+   "locator": "Annex 3, footnote * (surety)",
+   "text": "* Surety is applicable only in case of claims above the threshold limit."
+  },
+  {
+   "id": "icici.annex4.title",
+   "source": "icici-annex-4",
+   "locator": "Annex 4, title",
+   "text": "Annex 4 - Letter of disclaimer / No objection (To be duly stamped as per the Stamp Act applicable to the State)"
+  },
+  {
+   "id": "icici.annex4.operative",
+   "source": "icici-annex-4",
+   "locator": "Annex 4, para 2 (disclaimer)",
+   "text": "2. With reference to the above account(s)/ safe deposit locker/ safe custody articles, I/ We, the legal heirs of Shri/ Smt./ Kum. (Name of deceased customer), have to advise that we have no interest in the above deposits/ assets and as such we have no objection to your paying the *balance amount in the above account(s)/ releasing the contents in safe deposit locker/ returning the safe custody articles lying with you in the name of the aforesaid Shri/ Smt./ Kum. ____(Name of the deceased customer) to Shri/ Smt./ Kum.: 1. 2. 3. 4. Such payment of the *balance in the above account(s)/ release of the contents in safe deposit locker/ return of the safe custody articles would be completely binding on us and we will not question the bank’s action in doing so. I/ We undertake to bind ourselves, our heirs and legal representatives, not to revoke the declaration made herein."
+  },
+  {
+   "id": "icici.annex5.title",
+   "source": "icici-annex-5",
+   "locator": "Annex 5, title",
+   "text": "Annex 5 - Declaration / Affidavit (To be duly stamped as per the Stamp Act applicable to the State)"
+  },
+  {
+   "id": "icici.annex5.1",
+   "source": "icici-annex-5",
+   "locator": "Annex 5, paras 1 to 3 (declarant and legal heirs)",
+   "text": "I, S/D/O residing at do hereby make oath*/solemnly affirm and say as follows: That Shri/ Smt. /Kum. (Name of the deceased customer) hereinafter, referred to as “the deceased” died intestate on at . 2. That I know the deceased and his/ her family since the last years. 3. That at the time of his/ her death, the deceased left surviving him/ her the following persons who according to the law by which they are governed, are the only legal heirs of the deceased entitled to succeed to the estate of the deceased on an intestate succession:"
+  },
+  {
+   "id": "icici.annex5.4",
+   "source": "icici-annex-5",
+   "locator": "Annex 5, paras 4 to 6 (independent declarant)",
+   "text": "4. That I am not related in any manner whatsoever to the deceased or any of the above- mentioned persons nor have I any claim or interest of whatsoever nature in the estate of the deceased. 5. That I am informed, and I verily believe that the deceased has left certain *deposits/ safe deposit locker/ articles in safe custody with the Bank branch, to which the above-mentioned persons are entitled to claim. 6. That I am making this solemn declaration sincerely and conscientiously believing the same to be true and with full knowledge that it is on the strength of this declaration that the ____Bank branch, has agreed at my request to make payment of the amount of the deposits and *deliver the articles in safe deposit locker/ safe custody to the above mentioned persons without requiring production of a grant of legal document to the estate of the deceased from a competent Court by them."
+  },
+  {
+   "id": "icici.annex5.fn",
+   "source": "icici-annex-5",
+   "locator": "Annex 5, footnote ** (sworn affidavit)",
+   "text": "** The declaration is required to be sworn as an affidavit before a Notary Public/ Judge/ Magistrate only if the claim amount is above the threshold limit."
+  },
+  {
+   "id": "icici.annex16.title",
+   "source": "icici-annex-16",
+   "locator": "Annexure 16, title and use",
+   "text": "Annexure 16-NOC from legal heirs for premature closure of Term Deposits by Surviving holder [To be stamped as per applicable stamp duty for Undertaking + Indemnity] To be used for FD(s) with Survivorship Mandate i.e. accounts with Either or Survivor (“E or S”) or Former or Survivor (“F or S\"), where one holder is deceased."
+  },
+  {
+   "id": "icici.annex16.noc",
+   "source": "icici-annex-16",
+   "locator": "Annexure 16, no objection and confirmation of the legal heirs",
+   "text": "With reference to the above mentioned Term Deposit account (s), I/We the following legal heirs of the late Shri/Smt. ____have to advise that we have no objection to ICICI Bank (Name of the deceased customer as per Bank records) permitting premature closure of the Term Deposit by the surviving Term Deposit holder(s). I/We hereby confirm that at the time of his/her death, the deceased left the following persons surviving him/her who, according to the law by which they are governed, are the only legal heirs of the deceased entitled to succeed to the estate of the deceased: (Details of all legal heirs of the deceased account holder including the nominee; if nominee is also one of the legal heir) S. No Name of the legal heir Age (in years) Relationship with deceased"
+  },
+  {
+   "id": "icici.annex16.undertaking",
+   "source": "icici-annex-16",
+   "locator": "Annexure 16, understanding, undertaking and indemnity",
+   "text": "I/We also understand that due to me/us permitting the premature closure of the Term Deposit (s) it is possible that funds meant for the deceased will be paid to the surviving Deposit holder(s). In this regard we undertake to not raise any dispute/claim/proceeding against ICICI Bank with respect to such funds. I/We also hereby confirm that believing the information herein to be true and having full knowledge that it is on the strength of this declaration that the ICICI Bank, ____ branch, has agreed to the request of the surviving Deposit holder(s), to permit the premature closure of the Term Deposit(s) in the name of the surviving Deposit holder(s). Further, in consideration of ICICI Bank permitting me/us to prematurely withdraw the term deposits on the basis of this no-objection provided by me/us, I/we hereby undertake to indemnify, defend and hold harmless ICICI Bank, its Affiliates, their respective officers, directors, personnel, representatives and successors, at all times, from and against any and all direct, indirect, consequential liability/ claims /loss (including but not limited to liabilities, judgments, damages, losses, claims, costs and expenses, including attorney’s fees and expenses) or any other losses that may occur/ accrue to the Bank due to the Bank acting on the representations made by me/us in this letter submitted by me/us or any other instructions in relation to and / or arising out of this letter. The provision of indemnity as stated herein shall be effective during the operation of the Account and shall survive the closure of the account."
+  }
+ ]
+}
