@@ -14,11 +14,12 @@ def _branch(route, checklist, alternatives=()):
 
 def _result():
     a = AccountPlan(account_id="a", bank="sbi", kind="savings", branches=[
-        _branch("legal_heir_up_to_limit", [_item("claim_form"), _item("death_proof")]),
+        _branch("legal_heir_up_to_limit", [_item("claim_form"), _item("death_proof", "ovd")]),
         _branch(
             "legal_heir_above_limit",
             [_item("claim_form")],
-            [[_item("succession_certificate")], [_item("legal_heir_certificate", "independent_declaration")]],
+            [[_item("succession_certificate"), _item("indemnity_bond")],
+             [_item("legal_heir_certificate", "independent_declaration")]],
         ),
     ])
     b = AccountPlan(account_id="b", bank="hdfc", kind="savings", branches=[
@@ -39,8 +40,10 @@ def test_iter_docs_gives_the_common_checklist_first_then_each_package_by_index()
     assert got == [
         ("a", "legal_heir_up_to_limit", None, "claim_form"),
         ("a", "legal_heir_up_to_limit", None, "death_proof"),
+        ("a", "legal_heir_up_to_limit", None, "ovd"),
         ("a", "legal_heir_above_limit", None, "claim_form"),
         ("a", "legal_heir_above_limit", 0, "succession_certificate"),
+        ("a", "legal_heir_above_limit", 0, "indemnity_bond"),
         ("a", "legal_heir_above_limit", 1, "legal_heir_certificate"),
         ("a", "legal_heir_above_limit", 1, "independent_declaration"),
         ("b", "legal_heir_up_to_limit", None, "claim_form"),

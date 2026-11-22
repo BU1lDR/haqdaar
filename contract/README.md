@@ -151,19 +151,29 @@ A note is a statement about the case or its sources. Kinds marked "cited" must c
 
 ## The checks every claim text passes
 
-A `Threshold`, `Condition` or `Note` text is a claim about a source. `test_fixtures.py` holds each fixture to three
-checks against the passages that claim cites. The engine's output is held to the same ones.
+A `Threshold`, `Condition` or `Note` text is a claim about a source. `test_fixtures.py` holds each fixture to the
+checks below against the passages that claim cites. The engine's output is held to the same ones.
 
 1. Every number (`\d+(?:,\d+)*`), in English and in Hindi, occurs in a cited passage or its locator. Never write a
-   converted figure ("20,000,000" for "2 Crore"). A note that cites nothing holds no digits.
-2. Every phrase in single quotes is the cited passages' own words (whitespace ignored), in English and in Hindi. A
-   translation is never put in quotes: a Hindi sentence is either a paraphrase without quotes or quotes the English
+   converted figure ("20,000,000" for "2 Crore"). A note that cites nothing holds no digits. The Hindi holds the same
+   numbers as its English, each as often.
+2. Every rupee amount in the English (a rupee sign and a number, or a number with "lakh" or "crore") is, counted in
+   rupees, an amount that a cited passage or its locator also gives in one of those two forms. "2 crores" does not
+   pass for a source that says "2 lakh".
+3. Every phrase in single quotes is the cited passages' own words (whitespace ignored, whole words only, no space just
+   inside the quotes), in English and in Hindi. Quotation marks come in pairs (a possessive such as SBI's is not one).
+   A translation is never put in quotes: a Hindi sentence is either a paraphrase without quotes or quotes the English
    words.
-3. A `Doc.name` is the source's own words inside one of its cited passages, and a `Doc.form` is a whole token in a cited
-   passage or its locator.
+4. A `Doc.name` is the source's own words inside one of its cited passages, and a `Doc.form` is a whole token in a cited
+   passage or its locator. Where a document with a form cites an annex's own passage, the form is that annex.
+5. No list of citations names a passage twice.
+6. A condition's `facts` is the one part of the case that its key is about (`no_nomination` is the nominee of the
+   plan's own account, `no_will` is the will). `Condition.key` is a free string, so that table lives in the tests.
 
-Also tested: every citation equals what `cite()` builds from the corpus, and the committed JSON equals what the code
-generates.
+Also tested: every citation equals what `cite()` builds from the corpus; the committed JSON equals what the code
+generates, in the nine files the generator makes, two-space indented, UTF-8, LF, with a final newline; `--write` removes
+only stale `*.json` files in `fixtures/`, and a command line without exactly `--write` writes nothing; the on-threshold
+fixture's balance is its threshold.
 
 ## The decisions
 
@@ -249,7 +259,11 @@ The fixtures read `corpus/passages.json`. Its sources, and what was left out of 
 
 - Three cases, three of six routes. The engine's own tests and the evaluation add the rest.
 - The Hindi is a draft. The fixtures' texts and the document labels are for the Hindi reviewer to check, and nothing
-  shows them as reviewed.
+  shows them as reviewed. The tests hold the Hindi to the English's digits, not to its units or its meaning: a wrong
+  unit word in the Hindi passes.
+- The checklists are hand-written. The tests check that each document's name and form are in its sources, not that no
+  document is missing or misplaced. The engine's tests will compare its output with the fixtures; until they exist,
+  reading is the check.
 - The fixtures are invented: no real person, account or amount appears.
 - The tests check every number, quoted phrase, document name and form in a claim against the passages that claim
   cites. They cannot check that a cited passage supports the sentence it is attached to; that is checked by reading,

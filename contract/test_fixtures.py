@@ -2,8 +2,8 @@
 
 Run from the repo root: python -m pytest contract
 """
-import json
 import re
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -16,11 +16,40 @@ from contract.walk import iter_branches, iter_docs
 HERE = Path(__file__).resolve().parent
 NUMBER = re.compile(r"\d+(?:,\d+)*")
 QUOTED = re.compile(r"(?<!\w)'([^']+)'(?!\w)")  # 'like this'; the lookarounds leave apostrophes (SBI's) alone
+POSSESSIVE = re.compile(r"(?<=\w)'(?=\w)")  # the apostrophe in SBI's is not a quotation mark
+ANNEX_ID = re.compile(r"[a-z]+\.(?:annex(\d+)|([ivx]+-[a-z]))\.")  # icici.annex4.title, sbi.i-b.title
+AMOUNT = re.compile(  # a rupee figure: the rupee sign (\u20b9) and a number, or a number and lakh or crore
+    r"\u20b9\s?(\d[\d,]*)(?:\s?(lakh|crores?))?|(?<![\d,])(\d[\d,]*)\s?(lakh|crores?)", re.I)
+UNIT = {"lakh": 10**5, "crore": 10**7, "crores": 10**7}
+FACT_OF = {  # the part of the case each condition key is about; {i} is the index of the plan's own account
+    "no_nomination": "/accounts/{i}/nominee",
+    "nominee_registered": "/accounts/{i}/nominee",
+    "balance_up_to_threshold": "/accounts/{i}/balance",
+    "balance_above_threshold": "/accounts/{i}/balance",
+    "no_will": "/will",
+    "no_contest": "/dispute",
+    "no_restraining_order": "/restraining_order",
+    "claimant_is_nominee": "/claimant_role",
+}
 NAMES = list(FIXTURES)
 
 
 def _squash(s):
     return " ".join(s.split())
+
+
+def _amounts(s):
+    """The rupee figures in s, each as a number of rupees, so '2 crores' and '20000000' agree."""
+    found = set()
+    for m in AMOUNT.finditer(s):
+        number, unit = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+        found.add(int(number.replace(",", "")) * UNIT.get((unit or "").lower(), 1))
+    return found
+
+
+def _annexes(citations):
+    """The designations ('3', 'I-B') of the annexes that a list of citations names."""
+    return {m.group(1) or m.group(2).upper() for c in citations if (m := ANNEX_ID.match(c.passage_id))}
 
 
 def _notes(result):
@@ -41,6 +70,13 @@ def _claims(result):
     for _, branch in iter_branches(result):
         for c in branch.conditions:
             yield c.text, c.citations
+
+
+def _citation_lists(result):
+    """Every list of citations in a result: on claims, on documents and on branches."""
+    yield from (citations for _, citations in _claims(result))
+    yield from (doc.citations for *_, doc in iter_docs(result))
+    yield from (branch.citations for _, branch in iter_branches(result))
 
 
 def _resolve(obj, pointer):
@@ -79,11 +115,41 @@ def test_every_doc_name_and_form_is_the_sources_own_words(name):
 
 
 @pytest.mark.parametrize("name", NAMES)
+def test_a_documents_form_is_the_annex_its_citations_name(name):
+    named = 0
+    for *_, doc in iter_docs(FIXTURES[name][1]):
+        annexes = _annexes(doc.citations)
+        if doc.form and annexes:  # a document may also cite an annex without being that form (a death certificate)
+            named += 1
+            assert doc.form in {f"Annex {a}" for a in annexes}, (doc.name, doc.form)
+    assert named  # a check that finds nothing to check proves nothing
+
+
+@pytest.mark.parametrize("name", NAMES)
 def test_every_number_in_a_claim_is_in_the_passages_that_claim_cites(name):
     for text, citations in _claims(FIXTURES[name][1]):
         allowed = set(NUMBER.findall(" ".join(passage_text(c.passage_id) + " " + c.locator for c in citations)))
         for s in (text.en, text.hi):
             assert set(NUMBER.findall(s)) <= allowed, s
+
+
+def test_a_claims_hindi_draft_holds_the_same_numbers_as_its_english():
+    numbers = 0
+    for name in NAMES:
+        for text, _ in _claims(FIXTURES[name][1]):
+            numbers += len(NUMBER.findall(text.en))
+            assert Counter(NUMBER.findall(text.hi)) == Counter(NUMBER.findall(text.en)), (name, text.en)
+    assert numbers
+
+
+def test_every_rupee_amount_in_a_claim_is_one_the_cited_passages_state():
+    amounts = 0
+    for name in NAMES:
+        for text, citations in _claims(FIXTURES[name][1]):
+            source = " ".join(passage_text(c.passage_id) + " " + c.locator for c in citations)
+            amounts += len(_amounts(text.en))
+            assert _amounts(text.en) <= _amounts(source), (name, text.en)  # the unit counts: 2 lakh is not 2 crores
+    assert amounts
 
 
 def test_every_quoted_phrase_in_a_claim_is_the_sources_own_words():
@@ -92,10 +158,22 @@ def test_every_quoted_phrase_in_a_claim_is_the_sources_own_words():
         for text, citations in _claims(FIXTURES[name][1]):
             source = _squash(" ".join(passage_text(c.passage_id) for c in citations))
             for s in (text.en, text.hi):
+                assert POSSESSIVE.sub("", s).count("'") % 2 == 0, (name, s)  # every quotation mark has its partner
                 for phrase in QUOTED.findall(s):
                     quoted += 1
-                    assert _squash(phrase) in source, (name, phrase)
-    assert quoted  # a check that finds nothing to check proves nothing
+                    assert phrase == phrase.strip(), (name, phrase)
+                    whole_words = r"(?<!\w)" + re.escape(_squash(phrase)) + r"(?!\w)"  # not a clipped piece of a word
+                    assert re.search(whole_words, source), (name, phrase)
+    assert quoted
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_no_list_of_citations_names_a_passage_twice(name):
+    lists = list(_citation_lists(FIXTURES[name][1]))
+    assert lists
+    for citations in lists:
+        ids = [c.passage_id for c in citations]
+        assert len(ids) == len(set(ids)), ids
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -115,6 +193,22 @@ def test_condition_facts_point_into_the_case_and_a_met_condition_rests_on_known_
         values = [_resolve(facts, pointer) for pointer in c.facts]
         if c.status == "met":
             assert "unknown" not in values, c.key
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_each_condition_rests_on_the_fact_its_key_names_in_the_plans_own_account(name):
+    case, result = FIXTURES[name]
+    index = {a.id: i for i, a in enumerate(case.accounts)}
+    conditions = [(plan, c) for plan, branch in iter_branches(result) for c in branch.conditions]
+    assert conditions
+    for plan, c in conditions:
+        assert list(c.facts) == [FACT_OF[c.key].format(i=index[plan.account_id])], (plan.account_id, c.key)
+
+
+def test_the_on_threshold_case_has_the_banks_limit_as_its_balance():
+    case, result = FIXTURES["icici_term_deposit_on_threshold"]
+    balance = case.accounts[0].balance
+    assert balance.low == balance.high == result.plans[0].threshold.inr
 
 
 def test_each_fixture_gives_the_routes_its_facts_leave_open():
@@ -192,8 +286,8 @@ def test_fixture_route_refuses_a_case_it_has_no_fixture_for():
 
 def test_the_committed_json_is_what_the_code_generates():
     want = generated_files()
-    for rel, text in want.items():
-        assert json.loads((HERE / rel).read_text(encoding="utf-8")) == json.loads(text), rel
+    for rel, text in want.items():  # read_text turns the CRLF of a Windows checkout into LF
+        assert (HERE / rel).read_text(encoding="utf-8") == text, rel
     have = {p.relative_to(HERE).as_posix() for p in (HERE / "fixtures").glob("*.json")}
     assert have == {rel for rel in want if rel.startswith("fixtures/")}
 

@@ -4,8 +4,8 @@ import re
 import pytest
 from pydantic import ValidationError
 
-from contract.citations import cite, collect, corpus_retrieved, passage_text
-from contract.models import ChecklistItem, Citation, Doc, Note, Text
+from contract.citations import _load, cite, collect, corpus_retrieved, passage_text
+from contract.models import Branch, ChecklistItem, Citation, Doc, Note, Text
 
 
 def test_cite_builds_a_citation_from_the_corpus():
@@ -36,6 +36,27 @@ def test_collect_finds_citations_through_nested_models_and_lists():
     item = ChecklistItem(need="required", docs=[Doc(key="claim_form", name="Claim form", citations=[a])])
     note = Note(kind="not_stated", text=Text(en="x"), citations=[b])
     assert collect([item, note]) == [a, b]
+
+
+def test_collect_takes_a_tuple_as_it_takes_a_list():
+    a, b = cite("rbi.288"), cite("rbi.290")
+    assert collect((a, b)) == [a, b]
+    assert collect([(a,), (b,)]) == [a, b]
+
+
+def test_collect_goes_through_one_model_in_field_order():
+    a, b, c = cite("rbi.288"), cite("rbi.290"), cite("icici.annex2.set1")
+    item = ChecklistItem(need="required", docs=[Doc(key="claim_form", name="Claim form", citations=[a])])
+    note = Note(kind="not_stated", text=Text(en="x"), citations=[b])
+    branch = Branch(route="legal_heir_up_to_limit", checklist=[item], notes=[note], citations=[c])
+    assert list(Branch.model_fields) == ["route", "conditions", "checklist", "alternatives", "notes", "citations"]
+    assert collect(branch) == [a, b, c]
+
+
+def test_every_source_states_its_date_or_null():
+    # cite() reads it with .get, which agrees with a plain lookup only while no source leaves the key out
+    sources = _load()[1]
+    assert sources and all("asOf" in s for s in sources.values())
 
 
 def test_a_citation_rejects_a_malformed_as_of():
