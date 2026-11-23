@@ -244,6 +244,13 @@ def test_a_body_one_byte_over_the_cap_is_refused_unread():
     assert r.status_code == 413 and seen == []
 
 
+def test_a_body_refused_for_its_announced_size_is_not_logged_as_a_failure(caplog):
+    # Starlette sends its own 413 and then raises to unwind the app: the catch-all must let that through, not report it
+    with caplog.at_level(logging.ERROR, logger="app"):
+        r = api().post("/api/route", content=b" " * (main.MAX_BODY + 1), headers=JSON)
+    assert r.status_code == 413 and caplog.records == []
+
+
 def test_a_body_over_the_cap_that_arrives_in_chunks_is_refused_in_the_plain_shape():
     case, result = FIXTURES["nominee_icici"]
     route, seen = spy(result)

@@ -3,6 +3,7 @@ import logging
 from pathlib import Path
 
 from fastapi.responses import JSONResponse
+from starlette.middleware.body_limit import _RequestBodyLimitResponseSent  # private to the pinned Starlette: a rename fails here, loudly
 
 log = logging.getLogger("app")
 
@@ -51,6 +52,8 @@ class CatchAll:
 
         try:
             await self.app(scope, receive, watch)
+        except _RequestBodyLimitResponseSent:  # Starlette has sent its own 413 and is unwinding the app: not a failure
+            raise
         except Exception as e:  # not BaseException: a cancellation or an exit is not a failure of the application
             log_failure(e)
             if not started:  # once the answer has begun there is nothing more to say; the server closes the connection
