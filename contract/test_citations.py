@@ -1,10 +1,12 @@
 """Citations are built only from the corpus, never typed by hand."""
+import json
 import re
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
-from contract.citations import _load, cite, collect, corpus_retrieved, passage_text
+from contract.citations import _load, cite, collect, corpus_retrieved, passage_ids, passage_text
 from contract.models import Branch, ChecklistItem, Citation, Doc, Note, Text
 
 
@@ -25,6 +27,11 @@ def test_cite_rejects_an_unknown_passage_id():
 
 def test_passage_text_is_the_verbatim_text():
     assert "Bond of indemnity" in passage_text("rbi.288")
+
+
+def test_passage_ids_are_every_passage_of_the_corpus_file_in_its_order():
+    raw = json.loads((Path(__file__).resolve().parent.parent / "corpus" / "passages.json").read_text(encoding="utf-8"))
+    assert passage_ids() == [p["id"] for p in raw["passages"]]  # read apart from _load, so a wrong order or a gap shows
 
 
 def test_corpus_retrieved_is_an_iso_date():

@@ -20,6 +20,11 @@ def corpus_retrieved() -> str:
     return _load()[0]
 
 
+def passage_ids() -> list[str]:
+    """Every passage id, in the order of the corpus file. A new list each time."""
+    return list(_load()[2])
+
+
 def passage_text(passage_id: str) -> str:
     return _load()[2][passage_id]["text"]
 
