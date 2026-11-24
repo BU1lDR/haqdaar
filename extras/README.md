@@ -6,11 +6,12 @@ Each extra exports a `router` (a FastAPI `APIRouter`) and a `FLAG` (the environm
 
 | Flag | Feature | State |
 |---|---|---|
-| `FEATURE_VOICE` | Voice input: a short recording becomes text the user can correct before it is used | Back end and browser control done and tested against a fake transcriber. The live speech-to-text call is a stub that never connects |
+| `FEATURE_VOICE` | Voice input: a short recording becomes text the user can correct before it is used | Back end and browser control done and tested against a fake transcriber. The live speech-to-text client is written and tested only against a stand-in server on this machine; it has never made a real call (no key, no go-ahead), and nothing live is switched on without the owner's key (see "Live speech-to-text") |
 | `FEATURE_COUNTER_SHEET` | Counter sheet: a printable document of the claim route for one case, one sheet per account, to hand over at the bank counter | Done and tested, including in a real browser. Accepted as built at 2 to 5 A4 pages per account (see "Page count") |
 | `FEATURE_WHATIF` | What-if panel: flip one answer of a case and see which routes and documents would be added or dropped | Done and tested, including in a real browser. It has no route of its own: the page asks the app's own routing for each changed case (see "What-if panel"). Not yet mounted in the main page |
+| `FEATURE_GATHER` | Gathering list: every document the whole plan asks for, listed once, with the name and form each bank uses for it | Done and tested, including in a real browser. It has no route of its own: it reads the result the page already has (see "Gathering list"). Not yet mounted in the main page |
 
-Not built yet, each with its own flag: `FEATURE_GATHER`, `FEATURE_COPILOT`.
+One more, with its own flag, is half built: `FEATURE_COPILOT`, the case copilot. Its back end is done and tested against a scripted stand-in model (see "Case copilot"); its page element, demo page and demo-server wiring are not written, and it has never run against a real model.
 
 Extras import only from `contract/` (and from the shared `extras/limiter.py`). They never import the rule engine and never encode a bank or RBI rule: every statement on a page comes from the `CaseResult` they are handed.
 
@@ -20,7 +21,7 @@ Extras import only from `contract/` (and from the shared `extras/limiter.py`). T
 python -m extras.demo_server
 ```
 
-Run it from the repository root. It serves on `127.0.0.1:8765`, prints the three demo URLs (voice, counter sheet link, what-if panel), keeps its spend ledger in a temporary folder, and uses a fake transcriber (one fixed invented sentence per language) and the three stored sample cases from `contract/fixtures.py`. The Hindi sample sentence is invented and unreviewed. Nothing leaves the machine.
+Run it from the repository root. It serves on `127.0.0.1:8765`, prints the four demo URLs (voice, counter sheet link, what-if panel, gathering list), keeps its spend ledger in a temporary folder, and uses a fake transcriber (one fixed invented sentence per language) and the three stored sample cases from `contract/fixtures.py`. The Hindi sample sentence is invented and unreviewed. Nothing leaves the machine.
 
 ## Counter sheet
 
@@ -217,6 +218,80 @@ Each change was checked to apply once and to leave a file that still parses. The
 | `whatif/web_tests/`, `whatif/browser_tests/` | The Node tests and the real-browser test |
 | `whatif/test_web.py`, `test_static.py`, `test_browser.py` | pytest: runs the Node tests, checks the shipped files, runs the browser test |
 
+## Gathering list
+
+`<gather-list>` (`static/extras/gather/gather-list.js`, with `gather-list.css`) goes in the page slot `result-toolbar`, beside the counter-sheet link. It reads the `CaseResult` the page already has and lists every document the whole plan asks for, each document once, under the contract's own plain name for it ("Claim form", "Death certificate" and so on). Under each document it shows, for every account that lists it, the name and form that bank uses for it, and how much the plan needs it:
+
+| Words on the page | What the result says |
+|---|---|
+| Required on every route | a required item that is a single document, outside any package, on every route of that account |
+| Required on some routes only | the same, on some routes of that account but not all |
+| Part of a choice; see your plan | required, but as one of several documents (any one will do) or inside a package of alternatives |
+| If it applies to you | the checklist item's need is `if_applicable` |
+| The bank may ask for this | the checklist item's need is `bank_may_ask` |
+
+One document can carry more than one of these at one account (a plain requirement on one route and part of a package on another), and the same document can be required at one bank and a choice at another. With several accounts the documents go under two headings: "Listed for every account" (the document key is listed at every account) and "Listed for only some accounts". With one account there are no headings and no account names. An account that lists no document is named with a note: "No documents are listed for this account. That does not mean none are needed; confirm with the branch." A result can hold an account with no route (a plan with no branches); it has nothing to list, and the note must not read as "nothing is needed". Documents come in the order a walk of the result meets them (accounts in plan order, routes in order, each route's checklist before its packages); they are not sorted by importance.
+
+The list never says that one copy of a document works at every bank. "Every account" means the same document key appears in every plan; each bank's own name and form for it sit beside it, and a notice on the list says "This is guidance, not legal advice, and the bank's current policy governs." (the closing sentence of the counter sheet's notice; `test_wording.py` keeps the two the same).
+
+The list makes no request, calls no model, fires no event and keeps nothing in the browser. It has no rule of its own: every name, form and need comes from the result.
+
+### How a page uses it
+
+| What | How |
+|---|---|
+| Give it a result | Set `list.result` (the `CaseResult`). The list is hidden until the result has at least one account. A result with no accounts, or anything that is not a result, hides it and empties it |
+| The case | The slots hand every extra a `case`; this list ignores it |
+| Language | The `lang` attribute: `hi` is Hindi, anything else is English. The words inside carry their own `lang`, whatever the page around them is |
+| Open and close | One toggle button (`aria-expanded`, `aria-controls`). It starts closed. It keeps its state and its focus through a new result, a new language, and a spell with no result |
+| Events | None |
+
+A page must load `/static/extras/gather/gather-list.js` and `gather-list.css`; the script imports `gather.js` and `strings.js` from the same folder. Its content security policy needs `script-src 'self'` and `style-src 'self'` and nothing else for the list. There is no route to mount: `extras.gather.FLAG` names the flag and `extras.gather.router` is empty.
+
+### Evidence
+
+| Concern | Where it is tested |
+|---|---|
+| The grouping: documents by shared key, common or some, the five tags and their order, each bank's names and forms kept once, order of the walk, odd data skipped without a throw, a frozen result read and never written, the three stored sample results, and two of them put together | `gather/web_tests/gather.test.mjs` (35 tests) |
+| The words: every document, bank and kind of account the contract has is named and nothing else, the document names are the contract's own, shared words are the what-if panel's own, every Hindi text is Devanagari and not the English again, one line of plain text each, `say` and the account heading | `gather/web_tests/strings.test.mjs` (21 tests) |
+| The notice ends as the counter sheet's notice does, in both languages | `gather/test_wording.py` (2 tests; shown to fail when either side is changed) |
+| The 56 Node tests run under pytest | `gather/test_web.py` |
+| The shipped files: the exact set of files, names the demo server will serve, nothing reaches outside the page, no call that writes markup, no storage, no network call, imports only from the list's own folder, nothing inline on the demo page, colours only from the palette with contrast pairs (4.5 to 1 for text, 3 to 1 for the focus ring), the focus ring never removed, `hidden` always wins | `gather/test_static.py` (32 tests) |
+| The flag name and the empty router | `gather/test_init.py` |
+| In a real browser: the demo page opens on its first sample with the list closed; keyboard-only open, close and back; nothing or garbage given leaves it hidden and empty; open and close by click with `aria-expanded`; every sample, in both languages, shows exactly what the grouping says as plain list markup; the first sample read line by line in English, in Hindi and in a language the list does not have (which gets English); one account, several accounts, an account with nothing to list (the note's own words are pinned by hand in both languages); a document with no name, form or known need; state and focus kept through a new result, a new language and a gap; a result set before the element was defined; the result reads back as it was given and as nothing once cleared; an element taken out of the page and put back keeps its toggle, its id and its open state; text written inside the element before it connects is replaced by the list; a case given with the result is ignored and the result is never written to; no event fired; two lists on one page; markup and names every object has are shown as text and run nothing; the demo page's picker and language box; the toggle is at least 44 px high, a closed list takes up no room, every piece of text is at least 4.5 to 1 against its background and the focus ring at least 3 to 1, in both languages | `gather/test_browser.py` (runs `gather/browser_tests/browser.test.mjs`, 21 tests) |
+| The demo server serves the page and its files | `test_demo_server.py` |
+| The grouping against what the real engine returns (extras never import the engine, so this was a scratch script outside the repository; no network) | 20,000 random cases went through `engine.route`: 2,691 gave a result and 17,309 raised `Unsupported`. The 2,691 results hold 3,531 accounts (2,047 results with one account, 644 with several). For each, the list's grouping was compared with a second, independent walk of the result: 0 differences. No exception, the result was never written to, no document was listed twice, every document key had words in both languages, and every listed document had a need and its bank's words. 13 of the contract's 14 document keys came up. The random cases are not a sample of real use |
+
+Mutation checks (a scratch script that changes one line of the code and expects a test to fail), kept outside the repository. "Caught" means the test run failed:
+
+| Target | Result |
+|---|---|
+| `gather.js` and `strings.js` | 36 of 36 caught by the Node tests |
+| `gather-list.js` | 77 of 77 caught by the browser test and the shipped-file test. On the first run 74 were caught and 3 survived: the result getter giving nothing, the list rebuilt on every attach, and the list appended to the host instead of put in place of what was there. Each survivor got a new browser test and was then caught on a single re-run; the full set of 77 was run again after that: 77 caught, 0 survived, 0 not applied |
+
+Each change was checked to apply once and the file was restored and compared by hash after each. The mutation checks were run after the tests existed; they are the evidence that the tests can fail, not a red phase. For the element itself, the browser test was run red first (the element did not exist) and the shipped file was written from it; an earlier draft of the element, written before its test, was moved out of the repository and not shipped.
+
+### Known limits
+
+- It is not on the main page yet. A page has to place it in `result-toolbar` and set `result`.
+- It has only been run on the demo page, whose stand-in host picks one of three stored sample results. It has not been run against `POST /api/route` in a real page.
+- The Hindi is an unreviewed author draft (`static/extras/gather/strings.js`), and unlike the counter sheet the list does not say so on screen.
+- "Listed for every account" means the same document key; it is not a claim that the banks accept the same paper. The list can only be as good as the document keys the result gives it: it does not check that two banks' papers are really interchangeable.
+- Many accounts have nothing to list. In the scratch run against the real engine, 1,643 of the 3,531 accounts in the results that came back were plans with no routes (the contract allows that only with a `not_stated` note: the sources are silent), and each of those listed no document. The random cases over-produce combinations the engine has no answer for, so this is not a rate of real use. For such an account the list says "No documents are listed for this account. That does not mean none are needed; confirm with the branch."; it does not know why the plan is empty.
+- Browser tests ran in Edge, headless, on one machine. The layout at narrow widths and in other browsers is untested.
+
+### Files
+
+| File | Job |
+|---|---|
+| `gather/__init__.py` | `FLAG` and the exported (empty) `router` |
+| `static/extras/gather/gather-list.js`, `.css` | The `<gather-list>` element |
+| `static/extras/gather/gather.js` | The grouping, as a pure function (`gatherList`, `bankWords`) |
+| `static/extras/gather/strings.js` | The list's words in English and Hindi |
+| `static/extras/gather/demo.html`, `.js`, `.css` | The standalone demo page and its stand-in for the case page |
+| `gather/web_tests/`, `gather/browser_tests/` | The Node tests and the real-browser test |
+| `gather/test_web.py`, `test_static.py`, `test_browser.py`, `test_init.py`, `test_wording.py` | pytest: runs the Node tests, checks the shipped files, runs the browser test, checks the flag, pins the notice to the counter sheet's |
+
 ## Voice input control
 
 `<voice-input>` (`static/extras/voice/voice-input.js`, with `voice-input.css`) goes in the page slot `intake-input`. The user agrees to a notice, records up to 60 seconds, reviews and corrects the transcript, and presses "Use this text"; the element then fires a bubbling, composed `voice-transcript` event with `{text}`, and the host page decides what to do with it. `static/extras/voice/demo.html` runs it on its own.
@@ -303,8 +378,13 @@ The first check that fails answers. Nothing is read from the body, booked or tra
 | `VOICE_STATUS_PER_MIN` | `60` | 1 to 1000 | Status requests per client per minute |
 | `VOICE_TIMEOUT_S` | `30` | 1 to 120 | Seconds to wait for the speech service |
 | `VOICE_TRUSTED_PROXY_HOPS` | `0` | 0 to 5 | How many proxies in front of the app may be believed about the client address (counted from the right of `X-Forwarded-For`). `0` ignores the header |
+| `SPEECH_API_URL` | none | an `https` address, or an `http` address on this machine (tests only); plain ASCII, no user name or password in it | The full address one clip is posted to |
+| `SPEECH_MODEL` | none | non-empty text | The speech model to ask for |
+| `SPEECH_API_KEY` | none | plain ASCII, no spaces | The key for the speech-to-text API. Server side only: never in the repo, a page, a log or a message |
 
 An unusable setting keeps voice off and logs the setting's name, never its value.
+
+The voice routes exist only when the flag is on **and** `VOICE_LEDGER_PATH` and all three `SPEECH_*` settings are in the process environment when `extras.voice` is imported (five settings in all). With the flag on and none of the three `SPEECH_*` settings set, the router is empty and the log says no transcriber is wired. With only some of them set, or one unusable, the router is empty and the log names the setting, never its value. With the flag off nothing is read and nothing is logged, even if a `SPEECH_*` setting is left over. Making the client opens no connection.
 
 ### Spend ledger
 
@@ -337,6 +417,12 @@ An unusable setting keeps voice off and logs the setting's name, never its value
 | A slow or failing speech service cannot hang the answer or leak detail | `test_routes.py`: `test_a_slow_call_times_out_and_the_booking_stands` and the upstream tests |
 | Unusable speech-service output is refused | `test_routes.py`: tests on non-text results, the 5,000-character limit and `clean` |
 | No test can reach the network | `conftest.py` makes any connection to a non-local address fail the test |
+| The live client sends what the docs describe, and only to a safe address | `test_live_transcriber.py` (101 tests, all against a stand-in server on this machine): the body parts, the headers, a new boundary for every request, Hindi and English, silence, and the checks on the address, key, model and timeout |
+| The live client fails safe | the same file: one POST and no retry on every error status, no redirect followed, no proxy setting read from the environment, a reply cut off at 256 KB (one byte over is refused), a silent or trickling service given up on, errors that repeat no address, key or reply text, nothing logged and the key not in its text form |
+| `402` means the budget is used up | `test_a_payment_required_answer_means_the_budget_is_used_up` pins the mapping. The mapping is an **unverified guess** (see "Live speech-to-text") |
+| The wiring from the environment | `test_init.py`: no routes with the flag off, or with the flag on and no speech setting, or with one missing (the log names it); nothing logged with the flag off even when a speech setting is left over; both routes with the flag, the ledger path and the three speech settings |
+
+Mutation check of the live client and its wiring (outside the repository): 63 mutants (the address, key, model and timeout checks, the body and headers, the error mapping, the reply limits, the settings and the wiring), 63 caught, 0 survived, and the two changed files were restored byte for byte afterwards. No test or mutant looks at closing the error reply.
 
 ### Known limits
 
@@ -348,17 +434,27 @@ An unusable setting keeps voice off and logs the setting's name, never its value
 - There is no timeout in the app for a client that sends its body very slowly. The host's proxy should enforce one.
 - A speech call that hangs is answered after `VOICE_TIMEOUT_S`, but its worker thread runs until the call itself ends. How many can pile up is bounded only by the rate limits and the timeout.
 - A leaked key for the speech service would bypass the ledger. The key must live only in the host's secret store, never in the repo, a log, a page or a message.
-- Once the live call is wired, the audio goes to a third-party speech-to-text API. The privacy page must say so, and what that API keeps and for how long is unverified.
+- With the live client switched on, the audio goes to a third-party speech-to-text API. The privacy page must say so. What that API keeps and for how long, whether it may train on audio, and what its terms allow for a public app that other people use are all unverified: read them before the first live call.
+- The live client has never made a real call. Its request shape comes from the provider's reference docs as read on 2026-11-24 and is unverified against the live service (see "Live speech-to-text").
 - The page that mounts this router must keep debug mode off and the automatic API docs page off in production.
 - Hinglish (Hindi written in Latin letters) is untested for speech input. Hindi and English are the two languages the route accepts.
 
 ### Live speech-to-text
 
-`LiveTranscriber` in `voice/transcribe.py` is a stub that raises and never connects, and the exported `extras.voice.router` has no routes until a real transcriber is passed to `build`. This is on purpose: a router wired to a stub would book budget for a call that cannot happen. The request shape in the stub's docstring is **unverified**. Wiring the real call needs the provider's current docs and a separate API key, and the first live call needs the owner's go-ahead.
+`LiveTranscriber` in `voice/transcribe.py` is the real client. It uses the standard library only and sends one POST per clip. It accepts an `https` address, or an `http` address on this machine for tests, and nothing else. It never retries (the ledger books one worst-case clip per request, and whether a failed call is billed is not known), follows no redirect (a redirect would carry the key to whatever address the service named) and reads no proxy setting from the environment. A reply is cut off at 256 KB, and once a reply has started it must finish within `timeout_s` (20 seconds unless given; the same number is the wait for the service to answer or to send its next piece, and the route's own `VOICE_TIMEOUT_S` still frees the request). Its errors are fixed text: they never hold the address, the key or anything the service sent. Only `UpstreamError`, `BudgetExhausted` and `ValueError` (an unsupported language, or a clip that is not bytes) leave it.
+
+**It has never made a real call.** No key exists in this checkout and the owner has not given the go-ahead. It has been run only against a stand-in server on this machine. Its request shape comes from the provider's reference docs as read on 2026-11-24 (a condensed copy), so it is **unverified** against the live service. Two guesses are to be checked on the first live call:
+
+- HTTP `402` is read as "the budget is used up" and switches voice off for good. The docs list 400, 413, 429 and 500, not 402. A `402` that means something else also switches voice off, which fails closed. The ledger, not this mapping, is the real stop.
+- The ledger's price of $0.18 per hour of audio (see "Spend ledger").
+
+The exported `extras.voice.router` is built once, when the package is imported, from the process environment. It carries the routes only when the five settings above are all present. A page that mounts it as it is gets voice only with those five set:
 
 ```python
+from extras.voice import router                       # empty unless the flag and all five settings are in the environment
+# or, to wire a different transcriber (a fake in a test, say):
 from extras.voice import build
-router = build(os.environ, SomeTranscriber())   # empty router unless the flag, the settings and a transcriber are all present
+router = build(os.environ, SomeTranscriber())         # empty unless the flag, the ledger path and a transcriber are all present
 ```
 
 ### Files
@@ -369,11 +465,113 @@ router = build(os.environ, SomeTranscriber())   # empty router unless the flag, 
 | `voice/config.py` | Reads and validates the settings |
 | `voice/ledger.py` | Spend ledger |
 | `limiter.py` (in `extras/`, shared with the sheet) | Per-minute caps and the client address |
-| `voice/transcribe.py` | The transcriber interface, a fake for tests and the demo, the live stub |
+| `voice/transcribe.py` | The transcriber interface, a fake for tests and the demo, the live client (`LiveTranscriber`) and `from_env`, which makes it from the three `SPEECH_*` settings |
 | `voice/routes.py` | The two endpoints and the order of checks |
-| `voice/__init__.py` | `build(environ, transcriber)` and the exported `router` |
+| `voice/__init__.py` | `build(environ, transcriber)`, and the exported `router`, built once at import from the process environment (the live client is made only when the flag is on) |
 | `static/extras/voice/` | The `<voice-input>` element: `voice-input.js` and `.css`, `controller.js` (state machine), `recorder.js`, `wav.js`, `upload.js`, `messages.js`, and `demo.html`, `.js`, `.css` |
-| `demo_server.py` | Local demo server for the voice control, the counter sheet and the what-if panel (see "Try them without the main app") |
+| `demo_server.py` | Local demo server for the voice control, the counter sheet, the what-if panel and the gathering list (see "Try them without the main app") |
+
+## Case copilot
+
+`POST /api/copilot` takes a case, a question in English or Hindi and the earlier turns of the talk. A model reads the question and may call one tool, `route`, with the facts of the case the question changes ("what if there were a will?"). The rule engine answers for the changed case, and the reply holds the engine's own differences and citations next to the model's words.
+
+**Only the back end exists.** There is no page element, no demo page and no demo-server wiring yet, so the page's labels, notices and Hindi are not written or reviewed. The back end has been run only against `ScriptedModel`, a stand-in that returns fixed turns. It has never called a real model, and the adapter that does (it is the host's to write) does not exist yet.
+
+### Endpoint
+
+| Route | Request | Success reply |
+|---|---|---|
+| `POST /api/copilot` | `application/json`, no query string, at most 98,304 bytes: `case` (the contract's `Case`), `question` (at most 400 characters), `lang` (`en` or `hi`) and `history` (at most 6 entries, each `{"role": "user" or "assistant", "text": ...}` with at most 800 characters; the page sends the earlier turns back each time and the server keeps none) | `200` JSON, with `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`: `{"answered": false}`, or `{"answered": true, "scenarios": [...], "explanation": null or a string}` |
+
+- `scenarios` has one record for each successful tool call: `assumed` (each fact that really changed, with its old and new value), `diff` (how the routes and documents differ from the case as it stands) and `citations` (the passages behind the difference). It is the engine's data. The model writes none of it, so nothing it says can add a route, a document or a citation.
+- `explanation` is the model's closing words. They are returned only if `explain.guard` passes them: plain text on one line, at most 800 characters, no control or invisible character, and every figure written in digits is one that the person or the rule engine gave the model. Otherwise it is `null` and the page has the differences alone. The guard looks at digits only: a number written in words passes.
+- `answered: false` means no tool call succeeded (the question is not about the claim, or every call was refused). The reply carries no model text.
+
+### Errors
+
+Every error is `{"error": {"code": str, "message": str}}`, with the same three headers. Each message is fixed text and never contains a value from the request, the rules or the model. A page reads `error.code`.
+
+| Code | Status | When |
+|---|---|---|
+| `bad_request` | 400 | A query string, a content type other than JSON, a body that is not the request above (unknown fields, a bad `lang`, too many history entries, a control or invisible character, a blank question) |
+| `personal_data` | 422 | The question, a history entry or an account id has the shape of an account number (nine digits or more), an Aadhaar number, a mobile number or a PAN |
+| `too_large` | 413 | The body is over 98,304 bytes. It stops reading at the limit and does not buffer the rest |
+| `rate_limited` | 429 | Over the per-address limit, or over the shared limit for questions that reach the model. Has `Retry-After` |
+| `no_route` | 422 | The rule engine has no sourced answer for the case as it stands (the engine's own error class, given to `build`) |
+| `copilot_failed` | 500 | The route function or the model failed in a way that is not a timeout or an unavailable model, or the model returned something that is not a `Turn` |
+| `copilot_unavailable` | 503 | The model reported itself unavailable, or the question took longer than `COPILOT_TIMEOUT_S` |
+
+The personal-data check is a screen, not a guarantee: a name, or a number spelled out in words, passes it.
+
+### Order of checks
+
+1. The per-address limit counts every request, valid or not.
+2. The query string and the content type.
+3. The body, read in pieces up to the limit.
+4. The request schema, then the personal-data screen.
+5. The rule engine on the case as it stands (`no_route` or `copilot_failed` here, before any model spend).
+6. The shared limit, which counts only questions that get this far: it is the cap on how fast the model's bill can grow.
+7. The talk with the model: up to `COPILOT_MAX_STEPS` model turns and `COPILOT_MAX_TOOL_CALLS` tool calls, all inside `COPILOT_TIMEOUT_S`. A tool call that the model got wrong (a fact the tool does not have, an account that is not in the case, a changed case the rules have no answer for) goes back to the model as a short error that names places and never values; the question is not failed for it.
+
+### What the tool can and cannot change
+
+It can set `claimant_role`, `will`, `will_probated`, `dispute` and `restraining_order` on the case, and `holders`, `survivorship`, `other_holder_alive`, `nominee` and `balance` on an account that is in the case. Its schema has no field to add or drop an account, to change a bank, a kind or an account id, or to touch what is out of scope. A request for any of those is an error, never a changed case. The engine's result reaches the model in English only and without citations.
+
+### Settings (environment)
+
+| Variable | Default | Allowed | Meaning |
+|---|---|---|---|
+| `FEATURE_COPILOT` | off | `1` or `true`, any case | Turns the copilot on |
+| `COPILOT_PER_IP_PER_MIN` | 6 | 1 to 1000 | Requests per client address per minute |
+| `COPILOT_GLOBAL_PER_MIN` | 30 | 1 to 1000 | Questions per minute that reach the model, all visitors together |
+| `COPILOT_MAX_STEPS` | 4 | 1 to 8 | Model turns for one question |
+| `COPILOT_MAX_TOOL_CALLS` | 3 | 1 to 6 | Tool calls for one question, over all its turns |
+| `COPILOT_MAX_TOKENS` | 700 | 100 to 4000 | The most the model may write in one turn |
+| `COPILOT_TIMEOUT_S` | 40 | 1 to 120 | Seconds for the whole question |
+| `COPILOT_TRUSTED_PROXY_HOPS` | 0 | 0 to 5 | How many proxies in front of the app may be believed about the client address |
+
+A setting that is not a whole number in its range keeps the copilot off and logs an error that names the setting and never its value.
+
+### How core mounts it
+
+```python
+import engine
+from extras.copilot import build
+app.include_router(build(os.environ, engine.route, model, no_route=(engine.Unsupported,)))
+```
+
+`build` returns an empty router when the flag is off (silently), when the route function or the model is `None`, or when a setting is unusable (one logged error each). Arguments that cannot work at all (a route function that cannot be called, a model without `next_turn`, a `no_route` that is not an exception class or a tuple of them) raise at start-up instead of failing on the first question. The exported `extras.copilot.router` is empty on purpose.
+
+`model` has one blocking method, `next_turn(system, messages, tools, max_tokens) -> Turn`, described in `copilot/model.py` (`Turn`, `ToolCall`, `Message`, `ModelUnavailable` and the `ScriptedModel` used by the tests). The adapter for a real provider turns the tool definition into that provider's shape, decodes the arguments to an object, and raises `ModelUnavailable` when the provider cannot be reached.
+
+### Known limits
+
+- **The adapter needs its own client timeout, shorter than `COPILOT_TIMEOUT_S`.** The route runs the blocking call in a thread and stops waiting when the time is up, but a Python thread cannot be stopped from outside: a slow call goes on after its question has been answered with a 503. The copilot cannot bound it.
+- **The copilot has no spend ledger.** It has per-minute limits only. A limit on money, and a refusal when the budget is used up (raise `ModelUnavailable`), belong in the adapter. The two limiters are in memory: they start again from zero when the process restarts, and with several processes each has its own count.
+- The explicit deadline check in `routes.py` is redundant on the two Python versions tried (3.11.9 and 3.14.10): there `wait_for` raises before it starts the call once its time is spent. 3.12 and 3.13 were not tried, and nothing is claimed for them.
+- The numbers rule checks digits only. A figure in words, or a claim that has no figure in it, is not checked. Nothing checks that the model's words are true to the engine's answer beyond that, which is why the differences and citations are shown from the engine's data and the words are labelled as automated.
+- Hindi in the model's reply is the model's own. It is not reviewed and no test judges it.
+- There is no account, no session and no bot protection. Apart from the request schema and the body limit, the per-minute limits and the personal-data screen are what stand between a visitor and the model.
+
+### Evidence
+
+- `pytest extras/copilot` was 646 passed on 25 November. It covers the settings, the screen and the numbers rule, the tool's schema and arguments, the summary of an engine result and its diff, the router (every error, the order of checks, the limits, a model that is slow, absent or broken, a route function that is not what it should be), the build function and the model port.
+- `extras/copilot/test_parity.py` runs the same pairs of results through the summary and through the what-if panel's `diff.js` and requires the same differences. It is skipped, with the reason shown by `-rs`, when Node is not installed.
+- Mutation checks (one plausible bug applied at a time, the test files run, the file put back byte for byte): `tools.py` and `summary.py`, 119 mutants, none survived; `__init__.py`, 21 of 21 caught; `routes.py`, 153 mutants, 149 caught and 4 accepted as equivalent (the body limit plus or minus one, which any limit that holds the largest valid request satisfies, and the deadline check on the two Python versions above). Not checked this way: `screen.py`, `explain.py`, `model.py` and `config.py`, which passed on their first run, so their tests are unproven against a bug until they are.
+- Nothing has been run against a real model, so nothing here says how well one answers.
+
+### Files
+
+| File | Job |
+|---|---|
+| `copilot/config.py` | Reads and validates the settings |
+| `copilot/screen.py` | `clean` (one line of plain text or a refusal) and `personal_data` |
+| `copilot/explain.py` | `guard`: the numbers rule for the model's words |
+| `copilot/tools.py` | The one tool: its schema, its arguments and applying the changes to a case |
+| `copilot/summary.py` | The English view of a result for the model, and the difference between two results |
+| `copilot/model.py` | The model port, `ScriptedModel` and `ModelUnavailable` |
+| `copilot/routes.py` | The endpoint, the order of checks and the talk with the model |
+| `copilot/__init__.py` | `build(environ, route_fn, model, no_route)` and the empty exported `router` |
 
 ## Dependencies
 
@@ -401,11 +599,11 @@ From the repository root, with the root requirements installed:
 python -m pytest extras -q -rs
 ```
 
-`-rs` lists any skipped test with its reason. On the last full run (commit `2bc0a37` plus the what-if files) the extras suite was 818 passed with nothing skipped, in about 32 seconds, and `pytest contract engine` was 282 passed. The Node unit tests can also be run directly: `node --test extras/voice/web_tests/` was 104 passed and `node --test extras/whatif/web_tests/` was 86 passed (pytest runs both as well). The what-if files alone: `python -m pytest extras/whatif -q -rs` was 34 passed.
+`-rs` lists any skipped test with its reason. On the last full run (25 November, on commit `01606c1` plus the gathering-list files, the live speech client and the case copilot's back end) the extras suite was 1639 passed with nothing skipped and one warning (a deprecation notice from a library), in about 54 seconds, and `pytest contract engine` was 282 passed. The 1639 split as 646 under `extras/copilot`, 429 under `extras/voice`, 344 under `extras/counter_sheet`, 148 in the files at the top of `extras/`, 38 under `extras/gather` and 34 under `extras/whatif`. The copilot's two parity tests need Node and are skipped, with the reason shown by `-rs`, without it. The Node unit tests can also be run directly: `node --test extras/voice/web_tests/` was 104 passed, `node --test extras/whatif/web_tests/` was 86 passed and `node --test extras/gather/web_tests/` was 56 passed (pytest runs all three as well). The gathering list's 21 browser tests run only inside pytest. One extra alone: `python -m pytest extras/gather -q -rs` was 38 passed and `python -m pytest extras/whatif -q -rs` was 34 passed.
 
 | Variable | Effect |
 |---|---|
-| `VOICE_BROWSER` | Path of the Chrome-family browser all three browser tests (voice, counter sheet, what-if) should use. Without it, Edge or Chrome is looked for in the usual places. If Node or a browser is not found, the browser tests skip and `-rs` says why. Run them one at a time: each starts a browser and a local server |
+| `VOICE_BROWSER` | Path of the Chrome-family browser all four browser tests (voice, counter sheet, what-if, gathering list) should use. Without it, Edge or Chrome is looked for in the usual places. If Node or a browser is not found, the browser tests skip and `-rs` says why. Run them one at a time: each starts a browser and a local server |
 | `VOICE_BROWSER_SLOW` | `1` runs the voice control's 65-second hard-cap test, which is skipped otherwise |
 | `SHEET_PDF_DIR` | A folder in which the sheet's browser test keeps the PDFs it prints, for a look |
 
