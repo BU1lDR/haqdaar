@@ -1,0 +1,292 @@
+// Every sentence the page says, in English and in Hindi, as plain data. No DOM, so node can test it (web_tests/strings.test.mjs).
+// Names are dotted ("card.account"); the test checks the table against the card, the contract and the server's own error names,
+// so a text the page can be asked for but does not have fails there and not in front of a reader.
+
+export const LANGS = ["en", "hi"];
+export const LANG_NAMES = {en: "English", hi: "हिन्दी"}; // each in its own script, so a Hindi reader finds it
+
+// false until the person who reads Hindi has reviewed every Hindi line below; the page says so while it is false.
+export const HINDI_REVIEWED = false;
+
+// A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin and nothing else (the test enforces it).
+// {name} is filled by t(); a text and its Hindi form ask for the same names.
+export const STRINGS = {
+  // --- the page and what it always says ---
+  "app.title": {en: "Claim Navigator", hi: "क्लेम नेविगेटर"},
+  "app.purpose": {
+    en: "Find out which claim route and which documents each bank needs when the holder of a savings account or deposit has died.",
+    hi: "जानिए कि बचत खाते या जमा के धारक की मृत्यु के बाद हर बैंक में दावे का कौन-सा रास्ता और कौन-से दस्तावेज़ चाहिए।",
+  },
+  "app.scope": {
+    en: "Covers savings accounts and deposits at SBI, HDFC Bank and ICICI Bank. It does not cover lockers, loans, insurance or other assets.",
+    hi: "SBI, HDFC Bank और ICICI Bank के बचत खातों और जमा को शामिल करता है। लॉकर, ऋण, बीमा या दूसरी संपत्ति इसमें शामिल नहीं हैं।",
+  },
+  "app.how": {
+    en: "Routes and document lists come from fixed rules applied to RBI and bank documents. An AI model never decides them.",
+    hi: "रास्ते और दस्तावेज़ों की सूची RBI और बैंकों के दस्तावेज़ों पर लागू तय नियमों से बनती है। इन्हें कोई AI मॉडल तय नहीं करता।",
+  },
+  "app.nosave": {
+    en: "This page does not save your answers in your browser.",
+    hi: "यह पेज आपके जवाब आपके ब्राउज़र में सहेजता नहीं है।",
+  },
+  "app.notice.guide": {
+    en: "This is a guide, not legal advice. The bank's current policy governs.",
+    hi: "यह एक मार्गदर्शिका है, कानूनी सलाह नहीं। बैंक की मौजूदा नीति ही मान्य है।",
+  },
+  "app.notice.affiliation": {
+    en: "Not affiliated with any bank or the RBI. Bank names are used only to say which documents apply.",
+    hi: "इसका किसी बैंक या RBI से कोई संबंध नहीं है। बैंकों के नाम केवल यह बताने के लिए हैं कि कौन-से दस्तावेज़ लागू होते हैं।",
+  },
+  "app.notice.privacy": {
+    en: "Do not type names, account numbers, Aadhaar, PAN or phone numbers. You do not need them here.",
+    hi: "नाम, खाता संख्या, आधार, PAN या फोन नंबर न लिखें। यहाँ इनकी ज़रूरत नहीं है।",
+  },
+  "lang.label": {en: "Language", hi: "भाषा"},
+  "nav.skip": {en: "Skip to the main content", hi: "मुख्य सामग्री पर जाएँ"},
+  "hindi.unreviewed": {
+    en: "The Hindi text on this page has not been reviewed yet. If in doubt, read the English.",
+    hi: "इस पेज का हिंदी पाठ अभी जाँचा नहीं गया है। शंका हो तो अंग्रेज़ी देखें।",
+  },
+  "hindi.fallback": {
+    en: "Some of the text below is only available in English.",
+    hi: "नीचे का कुछ पाठ केवल अंग्रेज़ी में उपलब्ध है।",
+  },
+  "text.counter": {en: "{n} of {max} characters", hi: "{max} में से {n} अक्षर"},
+
+  // --- describing the situation ---
+  "intake.heading": {en: "Describe your situation", hi: "अपनी स्थिति बताइए"},
+  "intake.label": {en: "Write what happened in your own words", hi: "जो हुआ, उसे अपने शब्दों में लिखें"},
+  "intake.hint": {
+    en: "English, Hindi or Hinglish. Say which banks, what kind of accounts, and whether there is a nominee or a will.",
+    hi: "अंग्रेज़ी, हिंदी या हिंग्लिश में लिखें। बताएँ कि कौन-से बैंक हैं, खाते किस तरह के हैं, और नॉमिनी या वसीयत है या नहीं।",
+  },
+  "intake.read": {en: "Fill in the details from my text", hi: "मेरे लिखे से विवरण भरें"},
+  "intake.sample": {en: "Try an example", hi: "एक उदाहरण आज़माएँ"},
+  "intake.manual": {en: "Fill in the answers myself", hi: "जवाब खुद भरें"},
+  "intake.ai": {
+    en: "Your text is sent to a third-party AI service to be read. Leave out names, account numbers, Aadhaar, PAN and phone numbers.",
+    hi: "आपका लिखा पाठ पढ़ने के लिए एक बाहरी AI सेवा को भेजा जाता है। नाम, खाता संख्या, आधार, PAN और फोन नंबर न लिखें।",
+  },
+  "intake.off": {
+    en: "Reading text is switched off on this site. Fill in the answers yourself.",
+    hi: "इस साइट पर लिखा पाठ पढ़ना बंद है। जवाब खुद भरें।",
+  },
+  "intake.working": {en: "Reading your text", hi: "आपका पाठ पढ़ा जा रहा है"},
+  "sample.note": {
+    en: "This is an invented example, not a real family's case. Change the answers to match your own.",
+    hi: "यह एक काल्पनिक उदाहरण है, किसी असली परिवार का मामला नहीं। जवाब अपनी स्थिति के अनुसार बदलें।",
+  },
+  "notices.heading": {en: "Please check", hi: "कृपया जाँच लें"},
+  "notice.quote_not_found": {
+    en: "One answer could not be matched to your words. Check it.",
+    hi: "एक जवाब आपके शब्दों से मिलाया नहीं जा सका। उसे जाँच लें।",
+  },
+  "notice.bank_not_covered": {
+    en: "This page covers only SBI, HDFC Bank and ICICI Bank, so that account was left out.",
+    hi: "यह पेज केवल SBI, HDFC Bank और ICICI Bank को शामिल करता है, इसलिए वह खाता छोड़ दिया गया।",
+  },
+  "notice.balance_unreadable": {
+    en: "The amount could not be read. Enter it yourself or leave it empty.",
+    hi: "राशि पढ़ी नहीं जा सकी। उसे खुद भरें या खाली छोड़ दें।",
+  },
+  "notice.balance_approximate": {
+    en: "You gave an approximate amount, so a range around it was filled in. Check it.",
+    hi: "आपने अनुमानित राशि बताई थी, इसलिए उसके आसपास की एक सीमा भर दी गई है। उसे जाँच लें।",
+  },
+
+  // --- the details card ---
+  "card.heading": {en: "Check the details", hi: "विवरण जाँचें"},
+  "card.hint": {
+    en: "Correct anything that is wrong and answer what is left. If you are not sure, choose “Not sure”: the plan then shows it as an open question.",
+    hi: "जो गलत है उसे सुधारें और बाकी सवालों के जवाब दें। पक्का न हो तो “पक्का नहीं” चुनें: योजना में वह खुले सवाल के रूप में दिखेगा।",
+  },
+  "card.case": {en: "About the claim", hi: "दावे के बारे में"},
+  "card.account": {en: "Account {n}", hi: "खाता {n}"},
+  "card.add": {en: "Add another account", hi: "एक और खाता जोड़ें"},
+  "card.remove": {en: "Remove account {n}", hi: "खाता {n} हटाएँ"},
+  "card.balance": {en: "Amount in the account, in rupees", hi: "खाते में जमा राशि, रुपये में"},
+  "card.balance.from": {en: "At least", hi: "कम से कम"},
+  "card.balance.to": {en: "At most", hi: "अधिक से अधिक"},
+  "card.balance.hint": {
+    en: "Leave both empty if you do not know. For an exact amount, write the same number in both.",
+    hi: "पता न हो तो दोनों खाली छोड़ें। सही राशि पता हो तो दोनों में वही संख्या लिखें।",
+  },
+  "card.quote": {en: "You wrote:", hi: "आपने लिखा:"},
+  "card.missing": {en: "Needs an answer", hi: "जवाब चाहिए"},
+  "card.missing.accounts": {en: "Add at least one account.", hi: "कम से कम एक खाता जोड़ें।"},
+  "card.submit": {en: "Show my claim plan", hi: "मेरी दावा योजना दिखाएँ"},
+  "card.working": {en: "Working out your plan", hi: "योजना बनाई जा रही है"},
+  "card.reset": {en: "Clear everything and start again", hi: "सब कुछ मिटाकर फिर से शुरू करें"},
+  "choose.bank": {en: "Choose a bank", hi: "बैंक चुनें"},
+  "choose.kind": {en: "Choose the type of account", hi: "खाते का प्रकार चुनें"},
+
+  // --- the questions and their answers ---
+  "q.claimant_role": {en: "Who is making the claim?", hi: "दावा कौन कर रहा है?"},
+  "q.will": {en: "Did the person leave a will?", hi: "क्या दिवंगत व्यक्ति ने वसीयत छोड़ी थी?"},
+  "q.will_probated": {
+    en: "Has a court granted probate (formal approval) of the will?",
+    hi: "क्या अदालत ने वसीयत का प्रोबेट (औपचारिक मान्यता) दे दिया है?",
+  },
+  "q.dispute": {en: "Does anyone object to or dispute the claim?", hi: "क्या किसी को इस दावे पर आपत्ति या विवाद है?"},
+  "q.restraining_order": {
+    en: "Is there a court order that stops the bank from paying?",
+    hi: "क्या कोई अदालती आदेश बैंक को भुगतान करने से रोकता है?",
+  },
+  "q.out_of_scope": {
+    en: "Did the person also have any of these at the bank? This page does not cover them.",
+    hi: "क्या दिवंगत व्यक्ति का बैंक में इनमें से कुछ और भी था? यह पेज इन्हें शामिल नहीं करता।",
+  },
+  "q.bank": {en: "Bank", hi: "बैंक"},
+  "q.kind": {en: "Type of account", hi: "खाते का प्रकार"},
+  "q.holders": {en: "Was the account in one name or in joint names?", hi: "खाता एक नाम पर था या संयुक्त नाम पर?"},
+  "q.nominee": {en: "Is a nominee registered on the account?", hi: "क्या खाते में कोई नॉमिनी दर्ज है?"},
+  "q.survivorship": {
+    en: "Does the joint account have a survivor clause, such as “either or survivor”?",
+    hi: "क्या संयुक्त खाते में उत्तरजीवी की शर्त है, जैसे “कोई एक या उत्तरजीवी”?",
+  },
+  "q.other_holder_alive": {en: "Is another holder of the account still alive?", hi: "क्या खाते का कोई और धारक जीवित है?"},
+  "opt.yes": {en: "Yes", hi: "हाँ"},
+  "opt.no": {en: "No", hi: "नहीं"},
+  "opt.unknown": {en: "Not sure", hi: "पक्का नहीं"},
+  "opt.nominee": {en: "A nominee of the account", hi: "खाते का नॉमिनी"},
+  "opt.surviving_holder": {en: "A surviving holder of the account", hi: "खाते का जीवित धारक"},
+  "opt.legal_heir": {en: "A legal heir", hi: "कानूनी वारिस"},
+  "opt.current_account": {en: "Current account", hi: "चालू खाता"},
+  "opt.locker": {en: "Locker", hi: "लॉकर"},
+  "opt.safe_custody": {en: "Articles in safe custody", hi: "सुरक्षित अभिरक्षा में रखी वस्तुएँ"},
+  "opt.loan": {en: "Loan", hi: "ऋण"},
+  "opt.other": {en: "Something else", hi: "कुछ और"},
+  "opt.sbi": {en: "SBI", hi: "SBI"},
+  "opt.hdfc": {en: "HDFC Bank", hi: "HDFC Bank"},
+  "opt.icici": {en: "ICICI Bank", hi: "ICICI Bank"},
+  "opt.savings": {en: "Savings account", hi: "बचत खाता"},
+  "opt.term_deposit": {en: "Term deposit", hi: "सावधि जमा"},
+  "opt.recurring_deposit": {en: "Recurring deposit", hi: "आवर्ती जमा"},
+  "opt.single": {en: "One name", hi: "एक नाम"},
+  "opt.joint": {en: "Joint names", hi: "संयुक्त नाम"},
+  "kind.savings": {en: "savings account", hi: "बचत खाता"},
+  "kind.term_deposit": {en: "term deposit", hi: "सावधि जमा"},
+  "kind.recurring_deposit": {en: "recurring deposit", hi: "आवर्ती जमा"},
+
+  // --- the plan ---
+  "result.heading": {en: "Your claim plan", hi: "आपकी दावा योजना"},
+  "result.retrieved": {en: "Based on documents retrieved on {date}.", hi: "{date} को प्राप्त दस्तावेज़ों पर आधारित।"},
+  "result.several": {
+    en: "Where an answer is still open, more than one route is shown. Answer it in the details above to narrow it down.",
+    hi: "जहाँ कोई जवाब बाकी है, वहाँ एक से अधिक रास्ते दिखते हैं। ऊपर के विवरण में उसका जवाब भरें, तो रास्ता तय हो जाएगा।",
+  },
+  "plan.title": {en: "Account {n}: {bank}, {kind}", hi: "खाता {n}: {bank}, {kind}"},
+  "threshold.label": {en: "Limit for the simplified procedure", hi: "सरल प्रक्रिया की सीमा"},
+  "basis.bank_stated": {en: "Stated by the bank", hi: "बैंक ने बताई है"},
+  "basis.rbi_floor": {
+    en: "The lowest limit the RBI allows, not the bank's own figure",
+    hi: "RBI की अनुमत सबसे कम सीमा, बैंक की अपनी राशि नहीं",
+  },
+  "route.nominee_or_survivor": {en: "Claim by the nominee or the surviving holder", hi: "नॉमिनी या जीवित धारक द्वारा दावा"},
+  "route.legal_heir_up_to_limit": {en: "Claim by a legal heir, amount within the limit", hi: "कानूनी वारिस द्वारा दावा, राशि सीमा के भीतर"},
+  "route.legal_heir_above_limit": {en: "Claim by a legal heir, amount above the limit", hi: "कानूनी वारिस द्वारा दावा, राशि सीमा से ऊपर"},
+  "route.will_with_probate": {en: "Claim under a will, with probate", hi: "वसीयत के तहत दावा, प्रोबेट के साथ"},
+  "route.will_without_probate": {en: "Claim under a will, without probate", hi: "वसीयत के तहत दावा, बिना प्रोबेट के"},
+  "route.disputed_or_restrained": {
+    en: "Claim that is disputed or held by a court order",
+    hi: "विवादित दावा या अदालती आदेश से रुका हुआ दावा",
+  },
+  "branch.conditions": {en: "Conditions for this route", hi: "इस रास्ते की शर्तें"},
+  "branch.packages": {en: "Plus one of these sets of documents", hi: "इसके साथ इनमें से कोई एक दस्तावेज़ सेट"},
+  "branch.package": {en: "Set {n}", hi: "सेट {n}"},
+  "status.met": {en: "Matches your answers", hi: "आपके जवाबों से मेल खाता है"},
+  "status.unknown": {en: "Not known yet", hi: "अभी पता नहीं"},
+  "need.required": {en: "Documents you need", hi: "ज़रूरी दस्तावेज़"},
+  "need.if_applicable": {en: "Documents needed only in some situations", hi: "कुछ स्थितियों में ही ज़रूरी दस्तावेज़"},
+  "need.bank_may_ask": {en: "Documents the bank may also ask for", hi: "जो दस्तावेज़ बैंक और माँग सकता है"},
+  "checklist.any_one": {en: "Any one of these:", hi: "इनमें से कोई एक:"},
+  "doc.name": {en: "Bank's own name:", hi: "बैंक का अपना नाम:"},
+  "doc.form": {en: "Form:", hi: "फॉर्म:"},
+  "group.check": {en: "Check with the bank", hi: "बैंक से पूछ लें"},
+  "group.know": {en: "Good to know", hi: "जानने लायक"},
+  "group.policy": {en: "Bank policy", hi: "बैंक की नीति"},
+  "sources.heading": {en: "Sources", hi: "स्रोत"},
+  "ref.label": {en: "Source {n}", hi: "स्रोत {n}"},
+  "dated.as_of": {en: "as of {date}", hi: "{date} तक"},
+  "dated.retrieved": {en: "retrieved {date}", hi: "{date} को प्राप्त"},
+
+  // --- questions about the documents ---
+  "ask.heading": {en: "Ask about the documents", hi: "दस्तावेज़ों के बारे में पूछें"},
+  "ask.label": {en: "Your question", hi: "आपका सवाल"},
+  "ask.hint": {
+    en: "The answer is the passage from the RBI or bank document that matches your question, with its source. If the documents do not cover it, you are told so.",
+    hi: "जवाब में RBI या बैंक के दस्तावेज़ का वह अंश दिखाया जाता है जो आपके सवाल से मेल खाता है, स्रोत के साथ। दस्तावेज़ों में वह न हो तो यही बताया जाता है।",
+  },
+  "ask.send": {en: "Find the passage", hi: "अंश खोजें"},
+  "ask.working": {en: "Looking in the documents", hi: "दस्तावेज़ों में खोजा जा रहा है"},
+  "ask.found": {en: "From the documents:", hi: "दस्तावेज़ों से:"},
+  "ask.none": {
+    en: "The documents held here do not answer this. Ask the bank branch.",
+    hi: "यहाँ रखे दस्तावेज़ों में इसका जवाब नहीं है। बैंक की शाखा से पूछें।",
+  },
+  "ask.source": {en: "Source:", hi: "स्रोत:"},
+  "ask.ai": {
+    en: "Your question is sent to a third-party AI service to find the matching passage. Leave out names, account numbers, Aadhaar, PAN and phone numbers.",
+    hi: "आपका सवाल मेल खाता अंश खोजने के लिए एक बाहरी AI सेवा को भेजा जाता है। नाम, खाता संख्या, आधार, PAN और फोन नंबर न लिखें।",
+  },
+
+  // --- when the text is refused or something goes wrong ---
+  "reject.empty": {en: "There is nothing to read yet. Write something first.", hi: "अभी पढ़ने के लिए कुछ नहीं है। पहले कुछ लिखें।"},
+  "reject.too_long": {en: "That is too long. Use {max} characters or fewer.", hi: "यह बहुत लंबा है। {max} या उससे कम अक्षर लिखें।"},
+  "reject.long_number": {
+    en: "The text has a long number. Remove account numbers, Aadhaar and phone numbers, then try again.",
+    hi: "पाठ में लंबी संख्या है। खाता संख्या, आधार और फोन नंबर हटाकर फिर कोशिश करें।",
+  },
+  "reject.pan": {en: "The text looks like it has a PAN. Remove it, then try again.", hi: "पाठ में PAN जैसा कुछ दिख रहा है। उसे हटाकर फिर कोशिश करें।"},
+  "reject.email": {en: "The text has an email address. Remove it, then try again.", hi: "पाठ में ईमेल पता है। उसे हटाकर फिर कोशिश करें।"},
+  "error.heading": {en: "These items need your attention", hi: "इन बातों पर ध्यान दें"},
+  "error.amounts": {en: "Some amounts are not valid. Fix the items listed.", hi: "कुछ राशियाँ सही नहीं हैं। बताई गई बातें ठीक करें।"},
+  "amount.number": {
+    en: "Use digits only, for example 250000 or 2,50,000.",
+    hi: "केवल अंक लिखें, जैसे 250000 या 2,50,000।",
+  },
+  "amount.too_big": {en: "That amount is too large. Check the number of zeros.", hi: "यह राशि बहुत बड़ी है। शून्य की संख्या जाँचें।"},
+  "amount.order": {
+    en: "“At most” must not be less than “At least”.",
+    hi: "“अधिक से अधिक” राशि “कम से कम” राशि से कम नहीं होनी चाहिए।",
+  },
+  "error.reason": {en: "Reason, in English:", hi: "कारण, अंग्रेज़ी में:"},
+  "error.not_covered": {en: "This situation is not covered yet.", hi: "यह स्थिति अभी शामिल नहीं है।"},
+  "error.invalid_request": {
+    en: "The request was not in the expected form. Reload the page and try again.",
+    hi: "अनुरोध अपेक्षित रूप में नहीं था। पेज फिर से खोलकर कोशिश करें।",
+  },
+  "error.too_large": {en: "The request was too large. Shorten your text and try again.", hi: "अनुरोध बहुत बड़ा था। पाठ छोटा करके फिर कोशिश करें।"},
+  "error.not_found": {en: "That page does not exist.", hi: "यह पेज मौजूद नहीं है।"},
+  "error.method_not_allowed": {en: "That action is not allowed here.", hi: "यह कार्रवाई यहाँ मान्य नहीं है।"},
+  "error.incomplete": {
+    en: "Some details are still missing. Answer each item listed.",
+    hi: "कुछ विवरण अभी बाकी हैं। बताई गई हर बात का जवाब दें।",
+  },
+  "error.rejected": {en: "That text could not be used.", hi: "यह पाठ इस्तेमाल नहीं किया जा सका।"},
+  "error.intake_unavailable": {
+    en: "Reading text is switched off on this site. Fill in the answers yourself.",
+    hi: "इस साइट पर लिखा पाठ पढ़ना बंद है। जवाब खुद भरें।",
+  },
+  "error.intake_failed": {
+    en: "Your text could not be read this time. Try again, or fill in the answers yourself.",
+    hi: "आपका पाठ इस बार पढ़ा नहीं जा सका। फिर कोशिश करें, या जवाब खुद भरें।",
+  },
+  "error.ask_unavailable": {en: "Questions about the documents are switched off on this site.", hi: "इस साइट पर दस्तावेज़ों के बारे में सवाल पूछना बंद है।"},
+  "error.ask_failed": {en: "Your question could not be answered this time. Try again.", hi: "आपके सवाल का जवाब इस बार नहीं मिल सका। फिर कोशिश करें।"},
+  "error.server_error": {en: "Something went wrong on the server. Try again in a moment.", hi: "सर्वर पर कुछ गड़बड़ हो गई। थोड़ी देर बाद फिर कोशिश करें।"},
+  "error.network": {
+    en: "The site could not be reached. Check your connection and try again.",
+    hi: "साइट से संपर्क नहीं हो सका। अपना कनेक्शन जाँचकर फिर कोशिश करें।",
+  },
+  "error.generic": {en: "Something went wrong. Try again.", hi: "कुछ गड़बड़ हो गई। फिर कोशिश करें।"},
+};
+
+export const has = (key) => Object.hasOwn(STRINGS, key);
+
+// {name} in a text is filled from vars, in one pass, so a value that looks like a placeholder is left as it is. A value not
+// given stays visible as {name}, so a missing one shows in the page and in a test. Any language but "hi" reads as English.
+export function t(key, lang, vars = {}) {
+  if (!has(key)) throw new Error(`no page string "${key}"`);
+  return STRINGS[key][lang === "hi" ? "hi" : "en"].replace(/\{(\w+)\}/g, (m, k) => (Object.hasOwn(vars, k) ? String(vars[k]) : m));
+}

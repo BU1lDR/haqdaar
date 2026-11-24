@@ -13,16 +13,20 @@ import pytest
 from fastapi.testclient import TestClient
 
 import engine
+import qa
 from app import errors, main
 from app.main import create_app
+from contract.citations import passage_ids, passage_text
+from contract.docinfo import DOC_INFO
 from contract.fixtures import FIXTURES
-from contract.models import Case, CaseResult, OutOfScope
+from contract.models import Case, CaseResult, DocKey, OutOfScope
 from intake import Draft, extract, missing, to_case
 from intake.models import DraftAccount
 from intake.test_intake import acct, amt, fact, reply
 
 SECRET = "PRIVATE-WORDS-4111"  # something a user typed: it must never come back in an error or a log
 TEXT = "papa guzar gaye, SBI mein savings account hai, nominee nahi hai"
+QUESTION = "what is the limit for a simplified claim?"
 UNSUPPORTED = {"accounts": [{"id": "sbi-savings", "bank": "sbi", "kind": "savings"}]}  # holders unknown: no sourced route
 JSON = {"content-type": "application/json"}
 
@@ -46,9 +50,50 @@ def plain(r, status, slug, **extra):
 
 # --- features ----------------------------------------------------------------------------------------------------------
 
-def test_features_say_whether_text_intake_is_on():
-    assert api().get("/api/features").json() == {"intake": False}
-    assert api(client=lambda text: {}).get("/api/features").json() == {"intake": True}
+OFF = {"voice": False, "counter_sheet": False, "whatif": False, "gather": False, "copilot": False}
+VARIABLES = {"voice": "FEATURE_VOICE", "counter_sheet": "FEATURE_COUNTER_SHEET", "whatif": "FEATURE_WHATIF",
+             "gather": "FEATURE_GATHER", "copilot": "FEATURE_COPILOT"}
+
+
+def features(**kw):
+    return api(**kw).get("/api/features").json()
+
+
+def test_features_say_whether_text_intake_and_questions_are_on():
+    assert features(environ={}) == {**OFF, "intake": False, "ask": False}
+    assert features(client=lambda text: {}, environ={}) == {**OFF, "intake": True, "ask": False}
+    assert features(qa_client=lambda q, offered: {}, environ={}) == {**OFF, "intake": False, "ask": True}
+
+
+@pytest.mark.parametrize("name, variable", VARIABLES.items())
+def test_each_extra_is_switched_on_by_its_own_variable_and_no_other(name, variable):
+    assert features(environ={variable: "1"}) == {**OFF, name: True, "intake": False, "ask": False}
+
+
+@pytest.mark.parametrize("value, on", [("1", True), ("true", True), ("TRUE", True), (" True ", True), ("0", False),
+                                       ("false", False), ("", False), ("yes", False), ("on", False), ("2", False)])
+def test_an_extra_is_on_only_for_1_or_true_in_any_case(value, on):  # the rule the extras' own flag check uses
+    assert features(environ={"FEATURE_WHATIF": value})["whatif"] is on
+
+
+def test_the_switches_are_read_from_the_process_environment_unless_told_otherwise(monkeypatch):
+    for variable in VARIABLES.values():
+        monkeypatch.delenv(variable, raising=False)
+    monkeypatch.setenv("FEATURE_GATHER", "true")
+    assert features()["gather"] is True and features(environ={})["gather"] is False
+
+
+# --- /api/doc-info -----------------------------------------------------------------------------------------------------
+
+def test_doc_info_gives_every_document_key_its_plain_label_in_both_languages_and_says_the_hindi_is_unreviewed():
+    r = api().get("/api/doc-info")  # the page needs these labels and a .json file cannot be served from static/
+    assert r.status_code == 200
+    info = r.json()
+    assert set(info) == set(get_args(DocKey))
+    for key, item in info.items():
+        assert set(item) == {"label", "hi_reviewed"} and set(item["label"]) == {"en", "hi"}
+        assert item["label"]["en"] == DOC_INFO[key].label.en and item["label"]["hi"] == DOC_INFO[key].label.hi
+        assert item["hi_reviewed"] is False  # nobody has reviewed the Hindi yet
 
 
 # --- /api/route --------------------------------------------------------------------------------------------------------
@@ -113,9 +158,11 @@ def test_intake_says_so_when_no_model_is_set_up():
     plain(r, 503, "intake_unavailable")
 
 
-@pytest.mark.parametrize("text, reason", [
-    ("", "empty"), ("x" * 2001, "too_long"), ("account " + "7" * 12, "long_number"), ("ABCDE1234F hai", "pan"),
-    ("a@b hai", "email")])
+REFUSED = [("", "empty"), ("x" * 2001, "too_long"), ("account " + "7" * 12, "long_number"), ("ABCDE1234F hai", "pan"),
+           ("a@b hai", "email")]  # text that must not go to a model, and the reason given for each
+
+
+@pytest.mark.parametrize("text, reason", REFUSED)
 def test_text_that_must_not_go_to_the_model_is_refused_with_its_reason(text, reason):
     calls = []
     r = api(client=lambda t: calls.append(t)).post("/api/intake", json={"text": text})
@@ -135,6 +182,72 @@ def test_a_failing_model_service_is_a_502_that_leaks_neither_the_text_nor_a_trac
     with caplog.at_level(logging.ERROR, logger="app"):
         r = api(client=boom).post("/api/intake", json={"text": f"SBI mein account hai {SECRET}"})
     plain(r, 502, "intake_failed")
+    assert SECRET not in r.text and SECRET not in caplog.text and "Traceback" not in caplog.text
+    assert re.search(r"TimeoutError at test_app\.py:\d+", caplog.text)
+
+
+# --- /api/ask ----------------------------------------------------------------------------------------------------------
+
+def pointing_at(*ids):
+    return lambda question, offered: {"passage_ids": list(ids)}
+
+
+def test_ask_answers_with_the_documents_own_words_for_each_passage_the_model_pointed_at():
+    r = api(qa_client=pointing_at("rbi.288")).post("/api/ask", json={"question": QUESTION})
+    assert r.status_code == 200
+    assert r.json() == qa.answer(QUESTION, pointing_at("rbi.288")).model_dump(mode="json")
+    [shown] = r.json()["passages"]
+    assert (shown["citation"]["passage_id"], shown["text"]) == ("rbi.288", passage_text("rbi.288"))
+
+
+def test_ask_with_nothing_the_documents_answer_is_a_plain_200_with_no_passages():  # the refusal is not an error
+    r = api(qa_client=pointing_at()).post("/api/ask", json={"question": QUESTION})
+    assert (r.status_code, r.json()) == (200, {"passages": []})
+
+
+def test_ask_hands_the_client_the_question_and_every_passage_of_the_corpus():
+    seen = []
+
+    def client(question, offered):
+        seen.append((question, offered))
+        return {"passage_ids": []}
+
+    api(qa_client=client).post("/api/ask", json={"question": QUESTION})
+    assert seen == [(QUESTION, [(i, passage_text(i)) for i in passage_ids()])]
+
+
+def test_ask_says_so_when_no_model_is_set_up():
+    r = api().post("/api/ask", json={"question": QUESTION})
+    plain(r, 503, "ask_unavailable")
+
+
+def test_the_intake_model_does_not_answer_questions_nor_the_other_way_round():
+    assert api(client=lambda t: said_sbi()).post("/api/ask", json={"question": QUESTION}).status_code == 503
+    assert api(qa_client=pointing_at()).post("/api/intake", json={"text": TEXT}).status_code == 503
+
+
+@pytest.mark.parametrize("question, reason", REFUSED)
+def test_a_question_that_must_not_go_to_the_model_is_refused_with_its_reason(question, reason):
+    calls = []
+    r = api(qa_client=lambda q, offered: calls.append(q)).post("/api/ask", json={"question": question})
+    plain(r, 422, "rejected", reason=reason)
+    assert calls == [] and (not question or question not in r.text)
+
+
+@pytest.mark.parametrize("reply_", [{"nonsense": 1}, "not json", {"passage_ids": ["rbi.288"] * 9},
+                                    {"passage_ids": ["no.such.passage"]}], ids=["shape", "text", "too-many", "unknown-id"])
+def test_a_reply_that_stays_unusable_is_a_502_and_the_person_is_told_to_ask_again_later(reply_):
+    r = api(qa_client=lambda q, offered: reply_).post("/api/ask", json={"question": QUESTION})
+    plain(r, 502, "ask_failed")
+
+
+def test_a_failing_model_service_is_a_502_that_leaks_neither_the_question_nor_a_traceback(caplog):
+    def boom(question, offered):
+        raise TimeoutError(question)  # the exception's own message carries the user's words
+
+    with caplog.at_level(logging.ERROR, logger="app"):
+        r = api(qa_client=boom).post("/api/ask", json={"question": f"{QUESTION} {SECRET}"})
+    plain(r, 502, "ask_failed")
     assert SECRET not in r.text and SECRET not in caplog.text and "Traceback" not in caplog.text
     assert re.search(r"TimeoutError at test_app\.py:\d+", caplog.text)
 
@@ -160,13 +273,19 @@ BAD = [
     ("/api/intake", {"text": [SECRET]}),
     ("/api/intake", [SECRET]),
     ("/api/intake", SECRET),
+    ("/api/ask", {"question": QUESTION, "surprise": SECRET}),
+    ("/api/ask", {}),
+    ("/api/ask", {"question": 5}),
+    ("/api/ask", {"question": [SECRET]}),
+    ("/api/ask", [SECRET]),
+    ("/api/ask", SECRET),
 ]
 
 
 @pytest.mark.parametrize("path, body", BAD)
 def test_a_request_out_of_shape_is_a_422_that_does_not_echo_it(path, body):
     calls = []
-    r = api(client=lambda t: calls.append(t)).post(path, json=body)
+    r = api(client=lambda t: calls.append(t), qa_client=lambda q, offered: calls.append(q)).post(path, json=body)
     plain(r, 422, "invalid_request")
     assert SECRET not in r.text and calls == []
 
@@ -285,7 +404,9 @@ def test_the_largest_draft_the_app_itself_can_make_is_not_cut_off_by_the_cap():
     ("get", "/openapi.json", 404, "not_found"),
     ("post", "/api/route/", 404, "not_found"),  # no redirect to a host the client names
     ("get", "/api/route", 405, "method_not_allowed"),
+    ("get", "/api/ask", 405, "method_not_allowed"),
     ("post", "/api/features", 405, "method_not_allowed"),
+    ("post", "/api/doc-info", 405, "method_not_allowed"),
 ])
 def test_any_other_request_gets_the_same_plain_error(method, path, status, slug):
     r = getattr(TestClient(create_app(), follow_redirects=False), method)(path)
@@ -369,5 +490,6 @@ def test_the_catch_all_does_not_swallow_a_shutdown():  # cancellation and exit a
 def test_the_error_vocabulary_the_page_has_to_cover_is_fixed():
     # "not_covered" is the only other slug: its message is the engine's own text
     assert set(errors.MESSAGES) == {"invalid_request", "too_large", "not_found", "method_not_allowed", "incomplete",
-                                    "rejected", "intake_unavailable", "intake_failed", "server_error"}
+                                    "rejected", "intake_unavailable", "intake_failed", "ask_unavailable", "ask_failed",
+                                    "server_error"}
     assert all(m.isascii() and m.strip() for m in errors.MESSAGES.values())

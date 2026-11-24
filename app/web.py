@@ -1,0 +1,82 @@
+"""The page's files, and the headers every answer carries."""
+import re
+from pathlib import Path
+
+from fastapi import APIRouter, FastAPI, HTTPException
+from fastapi.responses import Response
+from starlette.datastructures import MutableHeaders
+
+STATIC = Path(__file__).resolve().parent.parent / "static"
+
+# Set by hand: this machine's own table maps .js to application/javascript, and another host's may differ again.
+TYPES = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8",
+         "svg": "image/svg+xml"}
+# Every name that can be served: lowercase, bounded, no dots but the one before the extension, no slashes but those
+# around the folder of an extra. Anything else is not looked up on disk at all.
+FILE = re.compile(r"(?:extras/(?P<extra>[a-z_]+)/)?(?P<stem>[a-z0-9-]{1,64})\.(?P<ext>html|js|css|svg)")
+
+# Every script, style, image, font and request comes from this server alone; the page is never framed; the microphone is
+# left at its default (this page only), what the page never uses is off.
+HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), geolocation=(), payment=(), usb=()",
+    "Cache-Control": "no-store",
+}
+
+
+class SecurityHeaders:
+    """Adds each header of HEADERS to every answer that does not carry it yet: a route may set its own (the counter sheet
+    has a stricter policy)."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        async def add(message):
+            if message["type"] == "http.response.start":
+                message.setdefault("headers", [])
+                headers = MutableHeaders(scope=message)
+                for name, value in HEADERS.items():
+                    headers.setdefault(name, value)
+            await send(message)
+
+        await self.app(scope, receive, add)
+
+
+class App(FastAPI):
+    """The headers go outside the whole stack, so even Starlette's own answer to an over-long body carries them."""
+
+    def build_middleware_stack(self):
+        return SecurityHeaders(super().build_middleware_stack())
+
+
+def pages(static_dir, on) -> APIRouter:
+    """`/` and `/static/...`. `on` is the dict of the extras' switches that /api/features reports, shared, not copied:
+    an extra's files open only while its flag is true, and a flag turned off later closes them at once."""
+    router = APIRouter()
+
+    def serve(name):
+        m = FILE.fullmatch(name)
+        if not m or m["stem"] == "demo" or (m["extra"] and not on.get(m["extra"])):  # an extra's own demo page is not ours to serve
+            raise HTTPException(404)
+        path = Path(static_dir) / name
+        if not path.is_file():  # a folder, a missing file, a device name on Windows
+            raise HTTPException(404)
+        # ponytail: whole file read per request and no ETag or 304: the files are small and must be re-checked anyway; add both if the page grows
+        return Response(path.read_bytes(), media_type=TYPES[m["ext"]], headers={"Cache-Control": "no-cache"})
+
+    @router.get("/")
+    def index():
+        return serve("index.html")
+
+    @router.get("/static/{name:path}")
+    def file(name: str):
+        return serve(name)
+
+    return router

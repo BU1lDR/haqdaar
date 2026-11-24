@@ -18,6 +18,8 @@ MESSAGES = {
     "rejected": "This text was not accepted for reading.",
     "intake_unavailable": "Reading text is switched off. Fill the card by hand.",
     "intake_failed": "The text could not be read. Fill the card by hand.",
+    "ask_unavailable": "Answering questions is switched off.",
+    "ask_failed": "The question could not be answered. Try again later.",
     "server_error": "Something went wrong on our side.",
 }
 

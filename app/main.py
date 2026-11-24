@@ -1,15 +1,24 @@
 """The endpoints. `route` and `client` are passed in, so a test (and later the extras) can stand in for the engine and the model."""
+import os
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
 import engine
+import qa
+from app import web
 from app.errors import CatchAll, error, log_failure
+from contract.docinfo import DOC_INFO
 from contract.models import Case, RouteFn
 from intake import Draft, Incomplete, Rejected, extract, missing, to_case
 
 MAX_BODY = 131_072  # bytes: about 2.5 times the widest card the page can send (a test builds that card)
+
+# The extras' switches (contract README, "Hooking an extra in"): the variable that turns each one on.
+SWITCHES = {"voice": "FEATURE_VOICE", "counter_sheet": "FEATURE_COUNTER_SHEET", "whatif": "FEATURE_WHATIF",
+            "gather": "FEATURE_GATHER", "copilot": "FEATURE_COPILOT"}
 
 # What FastAPI itself raises, as (status to send, slug): a body it cannot read, a body over the cap that arrived in chunks,
 # an unknown path, a wrong method.
@@ -22,15 +31,22 @@ class IntakeIn(BaseModel):
     text: str
 
 
-def create_app(route: RouteFn = engine.route, client=None) -> FastAPI:
-    """`client` None means no model is set up: /api/features says so and /api/intake answers 503.
-    The endpoints are plain functions, so FastAPI runs them in worker threads: `route` and `client` must be safe to call at
-    the same time."""
+class AskIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: str
+
+
+def create_app(route: RouteFn = engine.route, client=None, qa_client=None, environ=os.environ, static_dir=web.STATIC) -> FastAPI:
+    """`client` / `qa_client` None means no model is set up: /api/features says so and /api/intake / /api/ask answer 503.
+    The endpoints are plain functions, so FastAPI runs them in worker threads: `route`, `client` and `qa_client` must be
+    safe to call at the same time. `environ` holds the extras' switches, read once here; `static_dir` holds the page."""
+    on = {name: environ.get(var, "").strip().lower() in ("1", "true") for name, var in SWITCHES.items()}
     # No docs page, no redirects. A body is read as JSON only when sent as application/json (a cross-site form cannot send
     # that), and one over MAX_BODY is turned away unread.
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False,
+    app = web.App(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False,
                   strict_content_type=True, max_body_size=MAX_BODY)
     app.add_middleware(CatchAll)
+    app.include_router(web.pages(static_dir, on))
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):  # FastAPI's own reply echoes the input
@@ -45,7 +61,11 @@ def create_app(route: RouteFn = engine.route, client=None) -> FastAPI:
 
     @app.get("/api/features")
     def features():
-        return {"intake": client is not None}
+        return {**on, "intake": client is not None, "ask": qa_client is not None}
+
+    @app.get("/api/doc-info")
+    def doc_info():  # a .json file cannot be served from static/, so the page gets the document labels here
+        return JSONResponse({key: info.model_dump(mode="json") for key, info in DOC_INFO.items()})
 
     @app.post("/api/route")
     def post_route(case: Case):
@@ -73,5 +93,17 @@ def create_app(route: RouteFn = engine.route, client=None) -> FastAPI:
             log_failure(e)
             return error(502, "intake_failed")
         return JSONResponse({"draft": draft.model_dump(mode="json"), "missing": missing(draft)})
+
+    @app.post("/api/ask")
+    def post_ask(body: AskIn):  # an empty `passages` is the answer "the documents do not say", not an error
+        if qa_client is None:
+            return error(503, "ask_unavailable")
+        try:
+            return JSONResponse(qa.answer(body.question, qa_client).model_dump(mode="json"))
+        except Rejected as e:
+            return error(422, "rejected", reason=e.reason)
+        except Exception as e:  # the reply stayed unusable or the model's service failed
+            log_failure(e)
+            return error(502, "ask_failed")
 
     return app

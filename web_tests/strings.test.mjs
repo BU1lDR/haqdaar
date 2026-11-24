@@ -1,0 +1,230 @@
+// The page's text as plain data (static/strings.js): every sentence the page says, in English and in Hindi. No browser needed.
+// A page that asks for a text the table does not have fails here, before anyone sees a blank.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+import { HINDI_REVIEWED, LANGS, LANG_NAMES, STRINGS, has, t } from '../static/strings.js';
+import { ACCOUNT_FIELDS, CASE_FIELDS, blankValues, buildDraft } from '../static/card.js';
+import { NOTE_GROUPS } from '../static/view.js';
+
+const json = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
+const SCHEMA = json('contract/result.schema.json');
+
+const DEVANAGARI = /[ऀ-ॿ]/;
+const entries = Object.entries(STRINGS);
+const missing = (keys) => keys.filter((k) => !has(k));
+const need = (keys, what) => assert.deepEqual(missing(keys), [], `the page has no text for these ${what}`);
+const enumOf = (def, prop) => {
+  const list = SCHEMA.$defs[def]?.properties?.[prop]?.enum;
+  assert.ok(Array.isArray(list) && list.length > 0, `result.schema.json has no $defs.${def}.properties.${prop}.enum`);
+  return list;
+};
+
+// --- the table itself -------------------------------------------------------------------------------------------------------
+
+test('every text has an English and a Hindi form, and nothing else', () => {
+  assert.deepEqual(LANGS, ['en', 'hi']);
+  assert.ok(entries.length > 0, 'the table is empty');
+  for (const [key, text] of entries) {
+    assert.match(key, /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/, key);
+    assert.deepEqual(Object.keys(text).sort(), ['en', 'hi'], key);
+    for (const lang of LANGS) {
+      const s = text[lang];
+      assert.ok(typeof s === 'string' && s !== '' && s === s.trim(), `${key}.${lang} is not a trimmed, non-empty string`);
+    }
+  }
+});
+
+test('no text is written twice: a repeated key in the table silently replaces the first one', () => {
+  const source = readFileSync(new URL('../static/strings.js', import.meta.url), 'utf8');
+  const written = [...source.matchAll(/^ {2}"([^"]+)": \{/gm)].map((m) => m[1]); // app/test_page_strings.py reads the table the same way
+  assert.deepEqual(written.filter((k, i) => written.indexOf(k) !== i), [], 'these keys are written more than once');
+  assert.equal(written.length, entries.length, 'an entry is not written as   "key": {   or the table builds an entry another way');
+  // a key in any other spelling (single quotes, backticks, bare) is still a key, so a repeat written that way shows as one line too many
+  const anySpelling = [...source.matchAll(/^\s*["'`]?[\w.]+["'`]?\s*:\s*\{/gm)];
+  assert.equal(anySpelling.length, entries.length, 'a key is repeated in a spelling the check above does not read');
+});
+
+test('a text is plain: one line, no angle brackets, no control or invisible characters, ASCII digits only', () => {
+  for (const [key, text] of entries) {
+    for (const lang of LANGS) {
+      const s = text[lang];
+      assert.doesNotMatch(s, /[<>]/, `${key}.${lang}`);
+      assert.doesNotMatch(s.replace(/[\u200c\u200d]/g, ''), /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u, `${key}.${lang}`); // joiners are allowed
+      assert.doesNotMatch(s, /(?![0-9])\p{Nd}/u, `${key}.${lang}`);
+    }
+  }
+});
+
+// Bank names are written the same in both languages; these are the only other Latin words a Hindi text may hold.
+const SAME = new Set(['opt.sbi', 'opt.hdfc', 'opt.icici']);
+const LATIN = ['SBI', 'HDFC', 'ICICI', 'Bank', 'RBI', 'PAN', 'AI'];
+const withoutSlots = (s) => s.replace(/\{\w+\}/g, '');
+
+test('English text is Latin and Hindi text is Devanagari, apart from the few names the page keeps in Latin', () => {
+  for (const [key, { en, hi }] of entries) {
+    if (SAME.has(key)) {
+      assert.equal(hi, en, key);
+      continue;
+    }
+    assert.doesNotMatch(en, DEVANAGARI, `${key}.en`);
+    assert.match(hi, DEVANAGARI, `${key}.hi`);
+    assert.notEqual(hi, en, key);
+    const rest = LATIN.reduce((s, word) => s.replaceAll(word, ''), withoutSlots(hi));
+    assert.doesNotMatch(rest, /[A-Za-z]/, `${key}.hi holds Latin letters that are not a name the page keeps in Latin`);
+  }
+});
+
+const slots = (s) => [...new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
+
+test('both languages ask for the same placeholders, and no brace is left over', () => {
+  for (const [key, { en, hi }] of entries) {
+    assert.deepEqual(slots(hi), slots(en), key);
+    for (const s of [en, hi]) assert.doesNotMatch(withoutSlots(s), /[{}]/, key);
+  }
+});
+
+// Words that promise more than the page can keep: "guarantee", "100%", "always correct", "error-free", and the Hindi for each
+// (two spellings of "guarantee", both Hindi words for "percent", and "without error").
+const PROMISE = /guarantee|100\s?(%|percent)|hundred percent|(always|completely|fully) (correct|right|accurate)|error[- ]free|गारंटी|गारण्टी|प्रतिशत|फीसदी|त्रुटिहीन/i;
+
+test('the promise check catches the usual ways to promise too much', () => {
+  const promises = ['guaranteed', '100% right', '100 % right', '100 percent right', 'hundred percent sure', 'always correct', 'completely accurate', 'fully right', 'error-free', 'error free',
+    'गारंटी', 'गारण्टी', 'सौ प्रतिशत सही', '100 प्रतिशत सही', 'सौ फीसदी सही', 'शत-प्रतिशत', 'त्रुटिहीन'];
+  for (const s of promises) assert.match(s, PROMISE, s);
+});
+
+test('no text promises what the page cannot', () => {
+  for (const [key, text] of entries) {
+    for (const lang of LANGS) assert.doesNotMatch(text[lang], PROMISE, `${key}.${lang}`);
+  }
+});
+
+// What the page must always say, and what each label means. A pin is a word whose loss, or whose turning round ("governs" to
+// "may apply", a dropped "not"), would make the page say something else. Both sides are compared after NFC, so a pasted nukta
+// (ज़ as one letter or as two) does not matter. A Hindi line the reviewer rewrites fails here on purpose: check the meaning, then change the pin.
+const AI_NOTICE = [[/AI/, /sent/i, /third-party/i, /leave out/i, /account numbers/i], [/AI/, /बाहरी/, /भेजा/, /खाता/, /न लिखें/]];
+const MEANING = [
+  ['app.notice.guide', [/not legal advice/i, /current policy governs/], [/कानूनी सलाह नहीं/, /मौजूदा नीति ही मान्य है/]],
+  ['app.notice.affiliation', [/not affiliated/i, /RBI/], [/संबंध नहीं/, /RBI/]],
+  ['app.notice.privacy', [/do not type/i, /account number/i, /Aadhaar/, /PAN/, /phone/i, /do not need/i], [/न लिखें/, /खाता/, /आधार/, /PAN/, /फोन/, /ज़रूरत नहीं/]],
+  ['intake.ai', ...AI_NOTICE],
+  ['ask.ai', ...AI_NOTICE],
+  ['hindi.unreviewed', [/Hindi/, /has not been reviewed/], [/हिंदी/, /जाँचा नहीं/]],
+  ['hindi.fallback', [/\bonly\b/], [/केवल/]],
+  ['app.nosave', [/does not save/], [/सहेजता नहीं/]],
+  ['app.how', [/never decides/], [/तय नहीं करता/]],
+  ['basis.rbi_floor', [/not the bank/], [/बैंक की अपनी राशि नहीं/]],
+  ['basis.bank_stated', [/by the bank/], [/बैंक ने/]],
+  ['branch.packages', [/plus/i], [/इसके साथ/]],
+  ['checklist.any_one', [/any one/i], [/कोई एक/]],
+  ['need.required', [/you need/], [/ज़रूरी/]],
+  ['need.if_applicable', [/only in some situations/], [/कुछ स्थितियों में ही/]],
+  ['need.bank_may_ask', [/may also ask for/], [/माँग सकता है/]],
+  ['status.met', [/\bmatches\b/i], [/मेल खाता है/]],
+  ['status.unknown', [/not known/i], [/पता नहीं/]],
+  ['ask.none', [/do not answer/], [/जवाब नहीं है/]],
+  ['result.several', [/more than one route/], [/एक से अधिक रास्ते/]],
+  ['error.not_covered', [/not covered/], [/शामिल नहीं/]],
+  ['error.reason', [/in English/], [/अंग्रेज़ी में/]],
+  ['sample.note', [/invented/, /not a real/], [/काल्पनिक/]],
+];
+const nfc = (s) => s.normalize('NFC');
+const kept = (key, lang, p) => has(key) && new RegExp(nfc(p.source), p.flags).test(nfc(STRINGS[key][lang]));
+
+test('the notices and labels still say what the page rests on', () => {
+  const lost = [];
+  for (const [key, en, hi] of MEANING) {
+    for (const [lang, pins] of [['en', en], ['hi', hi]]) lost.push(...pins.filter((p) => !kept(key, lang, p)).map((p) => `${key}.${lang} ${p}`));
+  }
+  assert.deepEqual(lost, [], 'a text no longer holds a word its meaning rests on: check what it says now, then change the pin');
+});
+
+test('a text that quotes a label quotes it as the page shows it', () => {
+  const quoted = (s) => `“${s}”`;
+  const lost = [];
+  for (const lang of LANGS) {
+    for (const [key, label] of [['card.hint', 'opt.unknown'], ['amount.order', 'card.balance.to'], ['amount.order', 'card.balance.from']]) {
+      if (!STRINGS[key][lang].includes(quoted(STRINGS[label][lang]))) lost.push(`${key}.${lang} does not quote ${label}`);
+    }
+  }
+  assert.deepEqual(lost, []);
+});
+
+test('the character counter reads "n of max" in both languages', () => {
+  assert.match(t('text.counter', 'en', { n: 11, max: 22 }), /^11 of 22\b/);
+  assert.match(t('text.counter', 'hi', { n: 11, max: 22 }), /22 में से 11/);
+});
+
+// --- looking a text up --------------------------------------------------------------------------------------------------------
+
+test('t() picks the language, and falls back to English for any language it does not know', () => {
+  const { en, hi } = STRINGS['app.title'];
+  assert.equal(t('app.title', 'en'), en);
+  assert.equal(t('app.title', 'hi'), hi);
+  for (const odd of ['fr', '', undefined, null, 'HI', 'hi ']) assert.equal(t('app.title', odd), en, String(odd));
+});
+
+test('t() fills each {placeholder} once, in one pass, and never reads a value as a pattern', () => {
+  assert.equal(t('card.account', 'en', { n: 2 }), STRINGS['card.account'].en.replace('{n}', '2'));
+  assert.equal(t('card.account', 'hi', { n: 2 }), STRINGS['card.account'].hi.replace('{n}', '2'));
+  assert.ok(t('card.account', 'en', { n: 0 }).includes('0'), 'a zero fills like any other value');
+  // a value that looks like a placeholder is not filled a second time
+  assert.equal(t('plan.title', 'en', { n: '{bank}', bank: 'SBI', kind: 'savings' }), 'Account {bank}: SBI, savings');
+  assert.ok(t('card.account', 'en', { n: '$&' }).includes('$&'), 'a value goes in as written');
+  assert.ok(t('card.account', 'en').includes('{n}'), 'a value that was not given stays visible as {n}');
+});
+
+test('t() refuses a key the page does not have, including the names every object has', () => {
+  for (const key of ['no.such.key', 'constructor', '__proto__']) {
+    assert.throws(() => t(key, 'en'), { message: new RegExp(`no page string "${key}"`) }, key);
+  }
+});
+
+test('has() is true only for the page\'s own keys, never for the names every object has', () => {
+  assert.equal(has('app.title'), true);
+  for (const key of ['no.such.key', '', 'constructor', '__proto__', 'toString', 'hasOwnProperty']) assert.equal(has(key), false, key);
+});
+
+// --- everything the page can be asked to say has a text --------------------------------------------------------------------------
+
+test('every question and option the card shows has its text', () => {
+  const fields = [...CASE_FIELDS, ...ACCOUNT_FIELDS];
+  need(fields.map((f) => `q.${f.key}`), 'questions');
+  need([...new Set(fields.flatMap((f) => f.options))].map((o) => `opt.${o}`), 'options');
+  need(fields.filter((f) => f.control === 'select').map((f) => `choose.${f.key}`), 'selects');
+  need(ACCOUNT_FIELDS.find((f) => f.key === 'kind').options.map((o) => `kind.${o}`), 'kinds of account in a title');
+});
+
+test('every way an amount can be refused has its text', () => {
+  const slugs = new Set();
+  for (const [low, high] of [['1,5', ''], ['9'.repeat(14), ''], ['10', '5']]) {
+    const values = blankValues();
+    Object.assign(values.accounts[0], { low, high });
+    for (const e of buildDraft(values).errors) slugs.add(e.slug);
+  }
+  assert.deepEqual([...slugs].sort(), ['number', 'order', 'too_big'], 'card.js has a new kind of amount error, or these amounts no longer reach one');
+  need([...slugs].map((s) => `amount.${s}`), 'amount errors');
+});
+
+test('every route, document need, condition status, limit basis, note group and source date a result can show has its text', () => {
+  need(enumOf('Branch', 'route').map((r) => `route.${r}`), 'routes');
+  need(enumOf('ChecklistItem', 'need').map((n) => `need.${n}`), 'document needs');
+  need(enumOf('Condition', 'status').map((s) => `status.${s}`), 'condition statuses');
+  need(enumOf('Threshold', 'basis').map((b) => `basis.${b}`), 'limit bases');
+  need(Object.keys(NOTE_GROUPS).map((g) => `group.${g}`), 'note groups');
+  need(['dated.as_of', 'dated.retrieved'], 'source dates');
+});
+
+// --- the Hindi ----------------------------------------------------------------------------------------------------------------
+
+test('the Hindi is marked as not reviewed until the person who reads Hindi has reviewed every line', () => {
+  assert.equal(HINDI_REVIEWED, false, 'flip HINDI_REVIEWED, and this test, only after every Hindi text has been reviewed');
+});
+
+test('each language is named in its own script, outside the table of page text', () => {
+  assert.deepEqual(Object.keys(LANG_NAMES), LANGS);
+  assert.equal(LANG_NAMES.en, 'English');
+  assert.match(LANG_NAMES.hi, DEVANAGARI);
+});

@@ -1,0 +1,340 @@
+// The page's reading of a result, as plain data (static/view.js). No browser needed: a result goes in, a view comes out.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+import { NEEDS, NOTE_GROUPS, fmtDate, fmtInr, groupByNeed, pick, resultView } from '../static/view.js';
+
+const json = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
+const NAMES = ['two_banks_no_nominee', 'nominee_icici', 'icici_term_deposit_on_threshold'];
+const RESULTS = Object.fromEntries(NAMES.map((n) => [n, json(`contract/fixtures/${n}.result.json`)]));
+const DOCS = json('contract/doc_info.json');
+const SCHEMA = json('contract/result.schema.json');
+
+const RUPEE = '₹';
+const DEVANAGARI = /[ऀ-ॿ]/;
+const clone = (x) => structuredClone(x);
+const view = (name, lang = 'en', edit = () => {}) => {
+  const result = clone(RESULTS[name]);
+  edit(result);
+  return resultView(result, lang, DOCS);
+};
+const sorted = (list) => [...list].sort();
+const ascending = (list) => list.every((n, k) => k === 0 || list[k - 1] < n);
+const cite = (id) => ({ passage_id: id, source: 'test', source_title: `Title ${id}`, locator: id, as_of: null });
+
+// --- the small formatters ------------------------------------------------------------------------------------------
+
+test('an amount is written in rupees with lakh and crore grouping and plain digits', () => {
+  assert.equal(fmtInr(1500000), `${RUPEE}15,00,000`);
+  assert.equal(fmtInr(20000000), `${RUPEE}2,00,00,000`);
+  assert.equal(fmtInr(999), `${RUPEE}999`);
+  assert.equal(fmtInr(0), `${RUPEE}0`);
+});
+
+test('a date is written for the reader, from a full date, a month or a year, with plain digits', () => {
+  assert.match(fmtDate('2026-10-01', 'en'), /^1 Oct 2026$/);
+  assert.match(fmtDate('2025-09', 'en'), /^Sep 2025$/);
+  assert.equal(fmtDate('2025', 'en'), '2025');
+  for (const iso of ['2026-10-01', '2025-09', '2025']) {
+    const hi = fmtDate(iso, 'hi');
+    assert.match(hi, /^[\x20-\x7eऀ-ॿ]+$/, 'Hindi text with ASCII digits only');
+    assert.match(hi, /2025|2026/);
+  }
+  assert.match(fmtDate('2026-10-01', 'hi'), DEVANAGARI);
+});
+
+test('a date the formatter cannot read is shown as it came, not as "Invalid Date"', () => {
+  // a month that does not exist, a day that does not exist, a timestamp, extra digits, short fields, no separators
+  for (const odd of ['soon', '', '2026-13-45', '2026-13-01', '2026-00-05', '2026-02-30', '2026-10-01T00:00', '12026-10-01', '2026-1-5', '20261001']) {
+    assert.equal(fmtDate(odd, 'en'), odd);
+    assert.equal(fmtDate(odd, 'hi'), odd);
+  }
+});
+
+test('a date reads the same wherever the browser is: the time zone never moves it to another day', () => {
+  const was = process.env.TZ;
+  try {
+    for (const zone of ['America/Los_Angeles', 'Pacific/Kiritimati']) {
+      process.env.TZ = zone;
+      assert.equal(fmtDate('2026-10-01', 'en'), '1 Oct 2026', zone);
+      assert.match(fmtDate('2026-10-01', 'hi'), /^1 /, zone);
+    }
+  } finally {
+    if (was === undefined) delete process.env.TZ; else process.env.TZ = was;
+  }
+});
+
+test('a text is shown in Hindi when it has Hindi, and in English, marked as a fallback, when it has not', () => {
+  const both = { en: 'Claim form', hi: 'x' };
+  assert.deepEqual(pick(both, 'en'), { text: 'Claim form', lang: 'en', fallback: false });
+  assert.deepEqual(pick(both, 'hi'), { text: 'x', lang: 'hi', fallback: false });
+  assert.deepEqual(pick({ en: 'Claim form', hi: null }, 'hi'), { text: 'Claim form', lang: 'en', fallback: true });
+  assert.deepEqual(pick({ en: 'Claim form' }, 'hi'), { text: 'Claim form', lang: 'en', fallback: true });
+});
+
+test('documents are grouped required first, then only-in-some-situations, then may-be-asked, each keeping its order', () => {
+  const item = (need, id) => ({ need, docs: [{ key: id }] });
+  const items = [item('bank_may_ask', 'a'), item('required', 'b'), item('if_applicable', 'c'), item('required', 'd')];
+  const groups = groupByNeed(items);
+  assert.deepEqual(groups.map((g) => g.need), ['required', 'if_applicable', 'bank_may_ask']);
+  assert.deepEqual(groups[0].items.map((i) => i.docs[0].key), ['b', 'd']);
+  assert.deepEqual(groupByNeed([item('bank_may_ask', 'a')]).map((g) => g.need), ['bank_may_ask']);
+  assert.deepEqual(groupByNeed([]), []);
+});
+
+test('the needs and the note groups cover exactly what the contract defines', () => {
+  assert.deepEqual(sorted(NEEDS), sorted(SCHEMA.$defs.ChecklistItem.properties.need.enum));
+  const grouped = Object.values(NOTE_GROUPS).flat();
+  assert.deepEqual(sorted(grouped), sorted(SCHEMA.$defs.Note.properties.kind.enum), 'every note kind in exactly one group');
+  assert.equal(new Set(grouped).size, grouped.length);
+});
+
+// --- one result --------------------------------------------------------------------------------------------------------
+
+test('the date the documents were retrieved is shown, and the one policy note is kept apart from the other notes', () => {
+  const v = view('two_banks_no_nominee');
+  assert.match(v.retrieved, /^21 Nov 2026$/);
+  const policy = RESULTS.two_banks_no_nominee.notes.find((n) => n.kind === 'bank_policy_governs');
+  assert.deepEqual(v.policy, pick(policy.text, 'en'));
+  assert.deepEqual(v.notices, []);
+});
+
+test('a result-level note other than the policy note is kept, in its group, with its own sources', () => {
+  const v = view('two_banks_no_nominee', 'en', (r) => {
+    r.notes.push({ kind: 'out_of_scope', text: { en: 'Lockers are not covered.', hi: null }, citations: [] });
+  });
+  assert.equal(v.notices.length, 1);
+  assert.deepEqual([v.notices[0].kind, v.notices[0].group, v.notices[0].text.text], ['out_of_scope', 'check', 'Lockers are not covered.']);
+  assert.deepEqual(v.noticeSources, []);
+});
+
+test('each account is a plan with its bank and kind, and every branch the engine gave is shown', () => {
+  const v = view('two_banks_no_nominee');
+  const raw = RESULTS.two_banks_no_nominee;
+  assert.deepEqual(v.plans.map((p) => [p.id, p.bank, p.kind]), raw.plans.map((p) => [p.account_id, p.bank, p.kind]));
+  v.plans.forEach((p, i) => assert.deepEqual(p.branches.map((b) => b.route), raw.plans[i].branches.map((b) => b.route)));
+  assert.equal(v.plans[0].branches.length, 2);
+});
+
+test('a limit the bank states and a limit that is only the lowest RBI allows are never mixed up', () => {
+  const [sbi, hdfc] = view('two_banks_no_nominee').plans;
+  assert.deepEqual([sbi.threshold.inr, sbi.threshold.amount, sbi.threshold.basis], [1500000, `${RUPEE}15,00,000`, 'bank_stated']);
+  assert.equal(hdfc.threshold.basis, 'rbi_floor');
+  assert.ok(hdfc.notes.some((n) => n.kind === 'threshold_not_stated' && n.group === 'check'));
+  assert.equal(view('nominee_icici').plans[0].threshold, null);
+});
+
+test('every condition is kept in the order given, and every open one stays visible as open', () => {
+  const v = view('two_banks_no_nominee');
+  const raw = RESULTS.two_banks_no_nominee;
+  v.plans.forEach((p, i) => p.branches.forEach((b, j) => {
+    const want = raw.plans[i].branches[j].conditions;
+    assert.deepEqual(b.conditions.map((c) => [c.key, c.status]), want.map((c) => [c.key, c.status]));
+    assert.equal(b.conditions.filter((c) => c.status === 'unknown').length, 1);
+    assert.deepEqual(b.conditions.map((c) => c.text.text), want.map((c) => c.text.en));
+  }));
+  const nominee = view('nominee_icici').plans[0].branches[0].conditions;
+  assert.deepEqual(nominee.map((c) => c.status), ['met', 'met', 'unknown']);
+});
+
+test('the documents of a branch are grouped by how sure the source is, and "any one will do" is flagged', () => {
+  const [sbi] = view('two_banks_no_nominee').plans;
+  const [upTo, above] = sbi.branches;
+  assert.deepEqual(upTo.needs.map((g) => g.need), ['required', 'if_applicable']);
+  const required = upTo.needs[0].items;
+  assert.deepEqual(required.map((i) => i.docs.map((d) => d.key)),
+    [['claim_form'], ['death_proof'], ['ovd'], ['indemnity_bond'], ['legal_heir_certificate', 'independent_declaration']]);
+  assert.deepEqual(required.map((i) => i.anyOne), [false, false, false, false, true]);
+  assert.deepEqual(upTo.needs[1].items.map((i) => i.docs[0].key), ['disclaimer']);
+  assert.deepEqual(above.needs.map((g) => g.need), ['required', 'bank_may_ask']);
+  assert.deepEqual(above.needs[1].items.map((i) => i.docs[0].key), ['surety_bond']);
+});
+
+test('a document line has our plain label and the source\'s own name and form number, each in its own language', () => {
+  const doc = view('two_banks_no_nominee').plans[0].branches[0].needs[0].items[0].docs[0];
+  const raw = RESULTS.two_banks_no_nominee.plans[0].branches[0].checklist[0].docs[0];
+  assert.equal(doc.key, 'claim_form');
+  assert.deepEqual(doc.label, { text: DOCS.claim_form.label.en, lang: 'en', fallback: false });
+  assert.deepEqual([doc.name, doc.form], [raw.name, raw.form]);
+  const hi = view('two_banks_no_nominee', 'hi').plans[0].branches[0].needs[0].items[0].docs[0];
+  assert.deepEqual(hi.label, { text: DOCS.claim_form.label.hi, lang: 'hi', fallback: false });
+  assert.equal(hi.name, raw.name, 'the bank\'s own words are never translated');
+});
+
+test('a document the labels do not know is still shown, under the source\'s own name', () => {
+  const v = resultView(clone(RESULTS.nominee_icici), 'en', {});
+  const doc = v.plans[0].branches[0].needs[0].items[0].docs[0];
+  assert.deepEqual(doc.label, { text: doc.name, lang: 'en', fallback: false });
+});
+
+test('a limit above which the source offers two sets of documents shows both sets, each grouped', () => {
+  const [sbi] = view('two_banks_no_nominee').plans;
+  const raw = RESULTS.two_banks_no_nominee.plans[0].branches[1].alternatives;
+  const above = sbi.branches[1];
+  assert.equal(above.packages.length, raw.length);
+  above.packages.forEach((pkg, i) => {
+    const keys = pkg.flatMap((g) => g.items.flatMap((it) => it.docs.map((d) => d.key)));
+    assert.deepEqual(sorted(keys), sorted(raw[i].flatMap((it) => it.docs.map((d) => d.key))));
+    const needs = pkg.map((g) => g.need);
+    assert.deepEqual(needs, [...needs].sort((a, b) => NEEDS.indexOf(a) - NEEDS.indexOf(b)), 'grouped in the fixed order');
+  });
+  assert.deepEqual(sbi.branches[0].packages, []);
+});
+
+test('notes are told apart: things to check with the bank, and things that are good to know', () => {
+  const nominee = view('nominee_icici').plans[0].branches[0].notes;
+  assert.deepEqual(nominee.map((n) => [n.kind, n.group]), [['nominee_trustee', 'know'], ['nominee_any_amount', 'know']]);
+  const td = view('icici_term_deposit_on_threshold').plans[0].notes;
+  assert.deepEqual(td.map((n) => [n.kind, n.group]), [['threshold_boundary', 'check'], ['term_deposit_premature', 'know']]);
+  const above = view('two_banks_no_nominee').plans[0].branches[1].notes;
+  assert.deepEqual(above.map((n) => [n.kind, n.group]), [['not_stated', 'check'], ['document_formality', 'check']]);
+});
+
+test('a note kind the page does not know yet is shown as something to check, never dropped', () => {
+  const v = view('nominee_icici', 'en', (r) => { r.plans[0].branches[0].notes[0].kind = 'some_future_kind'; });
+  assert.equal(v.plans[0].branches[0].notes[0].group, 'check');
+});
+
+// --- the sources ---------------------------------------------------------------------------------------------------------
+
+// every citation of a plan in the order the page shows it (view.js says why the numbers follow this order)
+function* readingOrder(plan) {
+  if (plan.threshold) yield* plan.threshold.citations;
+  for (const n of plan.notes) yield* n.citations;
+  const docs = (items) => items.flatMap((i) => i.docs.flatMap((d) => d.citations));
+  const grouped = (items) => NEEDS.flatMap((need) => items.filter((i) => i.need === need));
+  for (const b of plan.branches) {
+    yield* b.citations;
+    for (const c of b.conditions) yield* c.citations;
+    yield* docs(grouped(b.checklist));
+    for (const pkg of b.alternatives) yield* docs(grouped(pkg));
+    for (const n of b.notes) yield* n.citations;
+  }
+}
+
+// every list of source numbers on a plan, one list per claim
+function* refLists(p) {
+  const docs = (groups) => groups.flatMap((g) => g.items.flatMap((i) => i.docs));
+  if (p.threshold) yield p.threshold.refs;
+  for (const n of p.notes) yield n.refs;
+  for (const b of p.branches) {
+    yield b.refs;
+    for (const c of b.conditions) yield c.refs;
+    for (const d of [...docs(b.needs), ...b.packages.flatMap(docs)]) yield d.refs;
+    for (const n of b.notes) yield n.refs;
+  }
+}
+
+function refsInReadingOrder(p) {
+  const out = [...(p.threshold?.refs ?? [])];
+  const docs = (groups) => groups.flatMap((g) => g.items.flatMap((i) => i.docs.flatMap((d) => d.refs)));
+  for (const n of p.notes) out.push(...n.refs);
+  for (const b of p.branches) {
+    out.push(...b.refs, ...b.conditions.flatMap((c) => c.refs), ...docs(b.needs));
+    for (const pkg of b.packages) out.push(...docs(pkg));
+    for (const n of b.notes) out.push(...n.refs);
+  }
+  return out;
+}
+
+// The fixtures cite the same few passages again and again, so the order in which claims are numbered shows only in part.
+// This copy gives every claim a source nobody else cites, which makes every step of the order visible.
+function everyClaimItsOwnSource(result) {
+  const raw = clone(result);
+  let k = 0;
+  const own = (claim) => { claim.citations = [cite(`u.${++k}`)]; };
+  for (const plan of raw.plans) {
+    if (plan.threshold) own(plan.threshold);
+    plan.notes.forEach(own);
+    for (const b of plan.branches) {
+      own(b);
+      b.conditions.forEach(own);
+      for (const item of [...b.checklist, ...b.alternatives.flat()]) item.docs.forEach(own);
+      b.notes.forEach(own);
+    }
+  }
+  return raw;
+}
+
+test('each plan lists its sources once each, numbered in the order they first appear on the page', () => {
+  const cases = [...NAMES.map((name) => [name, RESULTS[name]]), ['one source per claim', everyClaimItsOwnSource(RESULTS.two_banks_no_nominee)]];
+  for (const [name, result] of cases) {
+    const v = resultView(clone(result), 'en', DOCS);
+    result.plans.forEach((raw, i) => {
+      const p = v.plans[i];
+      const wanted = [...new Set([...readingOrder(raw)].map((c) => c.passage_id))];
+      assert.deepEqual(p.sources.map((s) => s.passage_id), wanted, name);
+      assert.deepEqual(p.sources.map((s) => s.n), wanted.map((_, k) => k + 1));
+      const seen = [];
+      for (const r of refsInReadingOrder(p)) if (!seen.includes(r)) seen.push(r);
+      assert.deepEqual(seen, wanted.map((_, k) => k + 1), `${name}: new numbers appear 1, 2, 3 ... down the page`);
+    });
+  }
+  const own = everyClaimItsOwnSource(RESULTS.two_banks_no_nominee);
+  assert.ok(resultView(clone(own), 'en', DOCS).plans[0].sources.length > 20, 'the copy really gives each claim its own source');
+});
+
+test('a number on the page points at the source the claim cites, and a plan numbers from 1 again', () => {
+  const v = view('two_banks_no_nominee');
+  const [sbi, hdfc] = v.plans;
+  const raw = RESULTS.two_banks_no_nominee.plans[0].branches[0];
+  const ids = (p, refs) => sorted(refs.map((n) => p.sources[n - 1].passage_id));
+  assert.deepEqual(ids(sbi, sbi.branches[0].refs), sorted([...new Set(raw.citations.map((c) => c.passage_id))]));
+  assert.equal(sbi.sources[0].n, 1);
+  assert.equal(hdfc.sources[0].n, 1);
+});
+
+test('the numbers behind one claim come in ascending order and each appears once, wherever the claim is', () => {
+  for (const name of NAMES) for (const p of view(name).plans) for (const refs of refLists(p)) assert.ok(ascending(refs), `${name}: ${refs}`);
+  // a claim that cites a new source and then an older one is listed oldest number first
+  const sbi = view('two_banks_no_nominee').plans[0];
+  const asCited = RESULTS.two_banks_no_nominee.plans[0].branches[1].citations.map((c) => sbi.sources.find((s) => s.passage_id === c.passage_id).n);
+  assert.ok(!ascending(asCited), 'this fixture has a claim citing a new source and then an older one, or the check above proves nothing');
+  assert.deepEqual(sbi.branches[1].refs, [...asCited].sort((a, b) => a - b));
+  // twelve sources in one claim: 10, 11 ... come after 9, not after 1 (an ordinary text sort would get this wrong)
+  const many = view('nominee_icici', 'en', (r) => {
+    r.plans[0].branches[0].conditions[0].citations = Array.from({ length: 12 }, (_, k) => cite(`x.${k + 1}`));
+  });
+  const refs = many.plans[0].branches[0].conditions[0].refs;
+  assert.equal(refs.length, 12);
+  assert.ok(ascending(refs), String(refs));
+  // the same source cited twice by one claim is one number
+  const twice = view('nominee_icici', 'en', (r) => {
+    r.plans[0].branches[0].conditions[0].citations = [cite('x.1'), cite('x.2'), cite('x.1')];
+  });
+  assert.equal(new Set(twice.plans[0].branches[0].conditions[0].refs).size, twice.plans[0].branches[0].conditions[0].refs.length);
+  assert.equal(twice.plans[0].branches[0].conditions[0].refs.length, 2);
+});
+
+test('a source shows its title, where in it, and its own date, or the retrieval date when it has none', () => {
+  const v = view('two_banks_no_nominee');
+  const rbi = v.plans[0].sources.find((s) => s.passage_id === 'rbi.290');
+  assert.deepEqual([rbi.source_title, rbi.locator, rbi.date, rbi.dated],
+    ['Reserve Bank of India (Commercial Banks - Responsible Business Conduct) Directions, 2025, RBI/2025-26/170 (Updated as on October 1, 2026)',
+      'para 290', '1 Oct 2026', 'as_of']);
+  const raw = JSON.parse(JSON.stringify(RESULTS.two_banks_no_nominee), (key, value) => (key === 'as_of' ? null : value));
+  const undated = resultView(raw, 'en', DOCS).plans[0].sources;
+  assert.ok(undated.length > 1);
+  assert.ok(undated.every((s) => s.date === '21 Nov 2026' && s.dated === 'retrieved'));
+});
+
+// --- Hindi -----------------------------------------------------------------------------------------------------------------
+
+test('in Hindi every text that has Hindi is shown in it, and the page is told how many fell back to English', () => {
+  const hi = view('two_banks_no_nominee', 'hi');
+  assert.equal(hi.fallbackCount, 0);
+  assert.match(hi.plans[0].branches[0].conditions[0].text.text, DEVANAGARI);
+  assert.equal(hi.plans[0].branches[0].conditions[0].text.lang, 'hi');
+  const one = view('two_banks_no_nominee', 'hi', (r) => { r.plans[0].branches[0].conditions[0].text.hi = null; });
+  assert.equal(one.fallbackCount, 1);
+  const c = one.plans[0].branches[0].conditions[0].text;
+  assert.deepEqual([c.lang, c.fallback], ['en', true]);
+  assert.equal(view('two_banks_no_nominee', 'en').fallbackCount, 0);
+});
+
+test('a hostile string comes through as the plain text it is: the view neither escapes nor builds markup', () => {
+  const evil = '<img src=x onerror=alert(1)> & "quotes"';
+  const v = view('nominee_icici', 'en', (r) => { r.plans[0].branches[0].conditions[0].text.en = evil; });
+  assert.equal(v.plans[0].branches[0].conditions[0].text.text, evil);
+});
