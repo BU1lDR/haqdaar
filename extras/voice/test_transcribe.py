@@ -1,6 +1,6 @@
 import pytest
 
-from extras.voice.transcribe import BudgetExhausted, FakeTranscriber, LiveTranscriber
+from extras.voice.transcribe import BudgetExhausted, FakeTranscriber
 
 
 def test_fake_returns_its_transcript_whatever_the_audio_and_language():
@@ -22,9 +22,3 @@ def test_fake_raises_the_error_it_was_given():
         FakeTranscriber(error=BudgetExhausted()).transcribe(b"x", "hi")
     with pytest.raises(RuntimeError):
         FakeTranscriber(error=RuntimeError("boom")).transcribe(b"x", "hi")
-
-
-def test_live_transcriber_is_a_stub_that_raises_and_reaches_no_network():
-    # The network guard in conftest fails this test if anything tries to connect.
-    with pytest.raises(NotImplementedError):
-        LiveTranscriber().transcribe(b"x", "hi")

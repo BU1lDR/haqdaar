@@ -6,6 +6,7 @@ from fastapi import APIRouter
 
 from .config import FLAG, ConfigError, flag_on, load
 from .routes import make_router
+from .transcribe import from_env
 
 log = logging.getLogger(__name__)
 
@@ -26,4 +27,7 @@ def build(environ, transcriber):
     return make_router(cfg, transcriber)
 
 
-router = build(os.environ, None)  # ponytail: stays empty until a live transcriber exists, so no request can book budget for a call that cannot happen
+# The speech client is made only when voice is on: with the flag off a leftover speech setting must not log anything.
+# With the flag on, the router is empty unless the voice settings and all three speech settings are in the process
+# environment at import. Making the client opens no connection.
+router = build(os.environ, from_env(os.environ) if flag_on(os.environ) else None)

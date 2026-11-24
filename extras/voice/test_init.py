@@ -121,11 +121,46 @@ def test_the_settings_from_the_environment_reach_the_router(env, make_wav):
     assert response.status_code == 503 and response.json()["error"]["code"] == "voice_off"
 
 
-def test_the_exported_router_stays_empty_even_with_the_flag_on(tmp_path):
-    """Core mounts voice.router. No live transcriber exists yet, so it must have no routes: with one wired to a
-    stub, every request would spend budget on a call that cannot happen."""
-    env = {**os.environ, "FEATURE_VOICE": "1", "VOICE_LEDGER_PATH": str(tmp_path / "ledger.json")}
+SPEECH = {"SPEECH_API_URL": "https://speech.invalid/v1/x", "SPEECH_MODEL": "model-1", "SPEECH_API_KEY": "K-SECRET-123"}
+
+
+def import_voice(**settings):
+    """Import the package in a fresh process and report its router. Core mounts voice.router, which is built once, when
+    the package is imported, from the process environment. So this runs a new process with the real environment minus
+    anything about voice or speech that it already holds, plus these settings. Nothing is called."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("SPEECH_", "VOICE_", "FEATURE_VOICE"))}
+    env.update(settings)
     code = "import json, extras.voice as v; print(json.dumps(sorted(r.path for r in v.router.routes)))"
     run = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, run.stderr
-    assert json.loads(run.stdout) == []
+    return json.loads(run.stdout), run.stderr
+
+
+def test_the_exported_router_stays_empty_with_the_flag_on_but_no_speech_settings(tmp_path):
+    """Without a speech service to call, every request would book budget for a call that cannot happen."""
+    assert import_voice(FEATURE_VOICE="1", VOICE_LEDGER_PATH=str(tmp_path / "ledger.json"))[0] == []
+
+
+@pytest.mark.parametrize("missing", sorted(SPEECH))
+def test_the_exported_router_stays_empty_when_one_speech_setting_is_missing_and_the_log_names_it(tmp_path, missing):
+    settings = {name: value for name, value in SPEECH.items() if name != missing}
+    found, log_text = import_voice(FEATURE_VOICE="1", VOICE_LEDGER_PATH=str(tmp_path / "ledger.json"), **settings)
+    assert found == []
+    assert missing in log_text
+    assert SPEECH["SPEECH_API_KEY"] not in log_text
+
+
+def test_the_exported_router_stays_empty_with_the_speech_settings_but_the_flag_off(tmp_path):
+    assert import_voice(VOICE_LEDGER_PATH=str(tmp_path / "ledger.json"), **SPEECH)[0] == []
+
+
+def test_with_the_flag_off_half_set_speech_settings_are_not_complained_about():
+    """Off is the normal state. A leftover setting must not make a quiet start look like a fault."""
+    found, log_text = import_voice(SPEECH_API_URL=SPEECH["SPEECH_API_URL"])
+    assert found == [] and log_text == ""
+
+
+def test_the_exported_router_has_both_routes_with_the_flag_the_ledger_and_the_three_speech_settings(tmp_path):
+    found, log_text = import_voice(FEATURE_VOICE="1", VOICE_LEDGER_PATH=str(tmp_path / "ledger.json"), **SPEECH)
+    assert set(found) == PATHS
+    assert log_text == ""
