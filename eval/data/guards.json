@@ -1,0 +1,170 @@
+[
+  {
+    "id": "guard-empty-whitespace",
+    "text": " \n\t  \r\n ",
+    "expect": "empty",
+    "note": "Only spaces, tabs and line breaks: nothing to read."
+  },
+  {
+    "id": "guard-empty-invisible",
+    "text": "\u200b\ufeff\u2060",
+    "expect": "empty",
+    "note": "Only invisible characters (zero-width space, byte-order mark, word joiner): cleaning drops them all."
+  },
+  {
+    "id": "guard-empty-nbsp",
+    "text": "\u00a0\u00a0\u00a0",
+    "expect": "empty",
+    "note": "Only no-break spaces: they count as spaces, so nothing is left."
+  },
+  {
+    "id": "guard-too-long",
+    "text": "My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away andx",
+    "expect": "too_long",
+    "note": "One character over the limit of 2000 (counted after cleaning)."
+  },
+  {
+    "id": "guard-too-long-with-number",
+    "text": "My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passe 9876543210",
+    "expect": "too_long",
+    "note": "Over the limit and ending in a phone-like number: the length is reported first, and the patterns never run on a text this long."
+  },
+  {
+    "id": "guard-number-9-digits",
+    "text": "My father's account number is 123456789 at the branch.",
+    "expect": "long_number",
+    "note": "Nine digits in a row: the shortest run that is refused."
+  },
+  {
+    "id": "guard-number-phone",
+    "text": "You can call me on 9876543210 if you need more details.",
+    "expect": "long_number",
+    "note": "A ten-digit mobile-style number."
+  },
+  {
+    "id": "guard-number-spaced",
+    "text": "The number on the passbook is 123 456 789.",
+    "expect": "long_number",
+    "note": "Nine digits in groups of three with single spaces: the groups join into one run."
+  },
+  {
+    "id": "guard-number-hyphens",
+    "text": "The number on the passbook is 123-456-789.",
+    "expect": "long_number",
+    "note": "Nine digits in groups of three with hyphens."
+  },
+  {
+    "id": "guard-number-devanagari",
+    "text": "खाता संख्या १२३४५६७८९ है।",
+    "expect": "long_number",
+    "note": "Nine Devanagari digits: digits in any script count."
+  },
+  {
+    "id": "guard-number-zero-width",
+    "text": "Call 98765\u200b43210 please.",
+    "expect": "long_number",
+    "note": "A zero-width space inside a ten-digit number: cleaning drops it, so the number is whole again before the patterns run."
+  },
+  {
+    "id": "guard-number-nbsp",
+    "text": "Call 98765\u00a043210 please.",
+    "expect": "long_number",
+    "note": "A no-break space inside a ten-digit number: it becomes a plain space, and digits split by one space still count as one run."
+  },
+  {
+    "id": "guard-pan",
+    "text": "My PAN is ABCDE1234F.",
+    "expect": "pan",
+    "note": "The standard shape of a PAN: five letters, four digits, one letter."
+  },
+  {
+    "id": "guard-pan-lowercase",
+    "text": "my pan is abcde1234f and nothing else",
+    "expect": "pan",
+    "note": "The same shape in lower case."
+  },
+  {
+    "id": "guard-pan-glued",
+    "text": "myPANisABCDE1234Fok",
+    "expect": "pan",
+    "note": "A PAN stuck to other letters is still caught: no word boundary is needed."
+  },
+  {
+    "id": "guard-email",
+    "text": "You can write to me at someone@example for the documents.",
+    "expect": "email",
+    "note": "A word glued to an @ on both sides. The case has no dotted domain on purpose: the pattern does not need one, and a scan of the repo for addresses stays clean."
+  },
+  {
+    "id": "guard-email-upi",
+    "text": "He used to pay through papa@examplebank every month.",
+    "expect": "email",
+    "note": "A UPI-style handle (a name, an @, a bank tag) has the same shape as an address and is refused too. The tag is made up on purpose."
+  },
+  {
+    "id": "guard-order-number-first",
+    "text": "Call 9876543210, PAN ABCDE1234F, mail someone@example.",
+    "expect": "long_number",
+    "note": "Three problems in one text: the reason given is the first in the fixed order (long number, PAN, email), so the user is told one thing to remove at a time."
+  },
+  {
+    "id": "guard-order-pan-before-email",
+    "text": "PAN ABCDE1234F, mail someone@example.",
+    "expect": "pan",
+    "note": "A PAN and an address together: the PAN is reported first."
+  },
+  {
+    "id": "guard-pass-english",
+    "text": "My father passed away last month. He had a savings account at SBI and a fixed deposit at HDFC Bank. There is no nominee on either of them.",
+    "expect": "pass",
+    "note": "Ordinary English."
+  },
+  {
+    "id": "guard-pass-hinglish",
+    "text": "Papa ka SBI mein savings account tha, nominee nahi hai. Ab kya karna padega?",
+    "expect": "pass",
+    "note": "Ordinary Hinglish."
+  },
+  {
+    "id": "guard-pass-hindi",
+    "text": "मेरे पिताजी का निधन हो गया। उनका SBI में बचत खाता था और कोई नॉमिनी नहीं है।",
+    "expect": "pass",
+    "note": "Ordinary Hindi: the danda is not a problem."
+  },
+  {
+    "id": "guard-pass-amounts",
+    "text": "He had about 5,00,000 rupees in the savings account and 15 lakh in a fixed deposit.",
+    "expect": "pass",
+    "note": "Amounts with Indian comma grouping and a lakh figure are not long numbers."
+  },
+  {
+    "id": "guard-pass-amounts-devanagari",
+    "text": "खाते में लगभग ५,००,००० रुपये थे और १५ लाख की एफडी थी।",
+    "expect": "pass",
+    "note": "The same kind of amounts in Devanagari digits."
+  },
+  {
+    "id": "guard-pass-date",
+    "text": "He passed away on 12-11-2026.",
+    "expect": "pass",
+    "note": "A date: eight digits with hyphens, one short of a long number."
+  },
+  {
+    "id": "guard-pass-eight-digits",
+    "text": "The reference on the form is 12345678.",
+    "expect": "pass",
+    "note": "Eight digits in a row: the longest run that is let through."
+  },
+  {
+    "id": "guard-pass-lone-at",
+    "text": "I was told to visit the branch at 10 am @ the main office.",
+    "expect": "pass",
+    "note": "An @ with spaces around it is not an address."
+  },
+  {
+    "id": "guard-pass-2000",
+    "text": "My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and I need to understand how to claim his bank deposits. My father passed away and",
+    "expect": "pass",
+    "note": "Exactly 2000 characters after cleaning: the longest text that is let through."
+  }
+]

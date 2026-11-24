@@ -1,0 +1,191 @@
+[
+  {
+    "id": "intake-a-en",
+    "lang": "en",
+    "reviewed": false,
+    "text": "My father passed away last month. He had a savings account at SBI and a fixed deposit at HDFC Bank. There is no nominee on either of them. I am his son and there is no will.",
+    "accounts": [
+      {"bank": ["sbi", "SBI"], "kind": ["savings", "savings account"], "nominee": ["no", "no nominee on either of them"]},
+      {"bank": ["hdfc", "HDFC Bank"], "kind": ["term_deposit", "fixed deposit"], "nominee": ["no", "no nominee on either of them"]}
+    ],
+    "will": ["no", "no will"],
+    "note": "Two accounts, no nominee on either, no will. 'I am his son' is left out of claimant_role on purpose: being a son does not say whether the claimant is a legal heir under the documents, so a reader that fills the role in is inferring legal capacity and scores one extra fact. The same facts are stated in intake-a-hinglish and intake-a-hi. Invented text, no real person."
+  },
+  {
+    "id": "intake-a-hinglish",
+    "lang": "hinglish",
+    "reviewed": false,
+    "text": "Mere papa ka pichhle mahine nidhan ho gaya. Unka SBI mein savings account tha aur HDFC mein FD. Dono mein nominee nahi hai. Main unka beta hoon aur koi will nahi hai.",
+    "accounts": [
+      {"bank": ["sbi", "SBI"], "kind": ["savings", "savings account"], "nominee": ["no", "Dono mein nominee nahi hai"]},
+      {"bank": ["hdfc", "HDFC"], "kind": ["term_deposit", "FD"], "nominee": ["no", "Dono mein nominee nahi hai"]}
+    ],
+    "will": ["no", "koi will nahi hai"],
+    "note": "Same facts as intake-a-en, in Hinglish ('FD' for a fixed deposit, 'beta' for son). claimant_role is left out on purpose, as there. Invented text, no real person."
+  },
+  {
+    "id": "intake-a-hi",
+    "lang": "hi",
+    "reviewed": false,
+    "text": "मेरे पिताजी का पिछले महीने निधन हो गया। उनका SBI में बचत खाता था और HDFC में एफडी। दोनों में नॉमिनी नहीं है। मैं उनका बेटा हूँ और कोई वसीयत नहीं है।",
+    "accounts": [
+      {"bank": ["sbi", "SBI"], "kind": ["savings", "बचत खाता"], "nominee": ["no", "दोनों में नॉमिनी नहीं है"]},
+      {"bank": ["hdfc", "HDFC"], "kind": ["term_deposit", "एफडी"], "nominee": ["no", "दोनों में नॉमिनी नहीं है"]}
+    ],
+    "will": ["no", "कोई वसीयत नहीं है"],
+    "note": "Same facts as intake-a-en, in Hindi in Devanagari ('एफडी' for a fixed deposit, 'वसीयत' for will). claimant_role is left out on purpose, as there. Invented text, no real person."
+  },
+  {
+    "id": "intake-b-en",
+    "lang": "en",
+    "reviewed": false,
+    "text": "My mother passed away in October. She had an ICICI Bank savings account with about 80,000 rupees and an ICICI Bank fixed deposit of more than 5 lakh rupees. I am the nominee on both accounts.",
+    "accounts": [
+      {"bank": ["icici", "ICICI Bank"], "kind": ["savings", "savings account"], "nominee": ["yes", "the nominee on both accounts"],
+       "balance": {"low": 72000, "high": 88000, "quote": "about 80,000 rupees", "amount": [80000, null, "rupees", "about"]}},
+      {"bank": ["icici", "ICICI Bank"], "kind": ["term_deposit", "fixed deposit"], "nominee": ["yes", "the nominee on both accounts"],
+       "balance": {"low": 500000, "high": null, "quote": "more than 5 lakh rupees", "amount": [5, null, "lakh", "at_least"]}}
+    ],
+    "claimant_role": ["nominee", "I am the nominee"],
+    "note": "A nominee claiming two ICICI accounts and saying so outright. 'about 80,000 rupees' is the interval 72,000 to 88,000 (about = plus or minus 10 percent, a guess in the intake code); 'more than 5 lakh rupees' has a floor of 500,000 and no ceiling. The same facts are stated in intake-b-hinglish and intake-b-hi. Invented text, no real person."
+  },
+  {
+    "id": "intake-b-hinglish",
+    "lang": "hinglish",
+    "reviewed": false,
+    "text": "Meri mummy ka October mein nidhan ho gaya. ICICI mein unka savings account tha jisme lagbhag 80,000 rupaye the, aur ICICI ki FD thi jo 5 lakh rupaye se zyada ki hai. Dono accounts mein main nominee hoon.",
+    "accounts": [
+      {"bank": ["icici", "ICICI"], "kind": ["savings", "savings account"], "nominee": ["yes", "Dono accounts mein main nominee hoon"],
+       "balance": {"low": 72000, "high": 88000, "quote": "lagbhag 80,000 rupaye", "amount": [80000, null, "rupees", "about"]}},
+      {"bank": ["icici", "ICICI"], "kind": ["term_deposit", "FD"], "nominee": ["yes", "Dono accounts mein main nominee hoon"],
+       "balance": {"low": 500000, "high": null, "quote": "5 lakh rupaye se zyada", "amount": [5, null, "lakh", "at_least"]}}
+    ],
+    "claimant_role": ["nominee", "main nominee hoon"],
+    "note": "Same facts as intake-b-en, in Hinglish ('lagbhag' = about, 'se zyada' = more than, 'rupaye' = rupees). Invented text, no real person."
+  },
+  {
+    "id": "intake-b-hi",
+    "lang": "hi",
+    "reviewed": false,
+    "text": "मेरी माँ का अक्टूबर में निधन हो गया। ICICI में उनका बचत खाता था जिसमें लगभग 80,000 रुपये थे, और ICICI की एफडी थी जो 5 लाख रुपये से ज़्यादा की है। दोनों खातों में मैं नॉमिनी हूँ।",
+    "accounts": [
+      {"bank": ["icici", "ICICI"], "kind": ["savings", "बचत खाता"], "nominee": ["yes", "दोनों खातों में मैं नॉमिनी हूँ"],
+       "balance": {"low": 72000, "high": 88000, "quote": "लगभग 80,000 रुपये", "amount": [80000, null, "rupees", "about"]}},
+      {"bank": ["icici", "ICICI"], "kind": ["term_deposit", "एफडी"], "nominee": ["yes", "दोनों खातों में मैं नॉमिनी हूँ"],
+       "balance": {"low": 500000, "high": null, "quote": "5 लाख रुपये से ज़्यादा", "amount": [5, null, "lakh", "at_least"]}}
+    ],
+    "claimant_role": ["nominee", "मैं नॉमिनी हूँ"],
+    "note": "Same facts as intake-b-en, in Hindi in Devanagari ('लगभग' = about, 'से ज़्यादा' = more than). The nukta in 'ज़्यादा' is matched after Unicode normalisation. Invented text, no real person."
+  },
+  {
+    "id": "intake-c-en",
+    "lang": "en",
+    "reviewed": false,
+    "text": "My husband died two years ago. We had a joint savings account at SBI, either or survivor, and I am the surviving holder. His brother says he also has a claim and is contesting it. The brother has also got a court order stopping the bank from paying.",
+    "accounts": [
+      {"bank": ["sbi", "SBI"], "kind": ["savings", "savings account"], "holders": ["joint", "joint savings account"],
+       "survivorship": ["yes", "either or survivor"], "other_holder_alive": ["yes", "I am the surviving holder"]}
+    ],
+    "claimant_role": ["surviving_holder", "I am the surviving holder"],
+    "dispute": ["yes", "says he also has a claim and is contesting it"],
+    "restraining_order": ["yes", "a court order stopping the bank from paying"],
+    "note": "A joint SBI savings account, either or survivor, claimed by the surviving holder, with a relative who contests the claim and has a court order stopping payment. The nominee is not stated, so it is left out. 'Either or survivor' is read as survivorship yes; the speaker is the surviving holder, so the other holder is alive and the role is surviving_holder. The dispute and the court order are stated in separate sentences so they are scored separately. The only case that sets holders, survivorship, other_holder_alive, dispute and restraining_order. Invented text, no real person."
+  },
+  {
+    "id": "intake-c-hinglish",
+    "lang": "hinglish",
+    "reviewed": false,
+    "text": "Mere pati ka do saal pehle nidhan ho gaya. SBI mein hamara joint savings account tha, either or survivor, aur main surviving holder hoon. Unke bhai ka kehna hai ki unka bhi claim banta hai aur woh ise contest kar rahe hain. Unhone court se aisa order bhi le liya hai jo bank ko payment karne se rokta hai.",
+    "accounts": [
+      {"bank": ["sbi", "SBI"], "kind": ["savings", "savings account"], "holders": ["joint", "joint savings account"],
+       "survivorship": ["yes", "either or survivor"], "other_holder_alive": ["yes", "main surviving holder hoon"]}
+    ],
+    "claimant_role": ["surviving_holder", "main surviving holder hoon"],
+    "dispute": ["yes", "unka bhi claim banta hai aur woh ise contest kar rahe hain"],
+    "restraining_order": ["yes", "court se aisa order bhi le liya hai jo bank ko payment karne se rokta hai"],
+    "note": "Same facts as intake-c-en, in Hinglish. Invented text, no real person."
+  },
+  {
+    "id": "intake-c-hi",
+    "lang": "hi",
+    "reviewed": false,
+    "text": "मेरे पति का दो साल पहले निधन हो गया। SBI में हमारा जॉइंट बचत खाता था, एदर ऑर सर्वाइवर, और मैं जीवित खाताधारक हूँ। उनके भाई का कहना है कि उनका भी दावा बनता है और वे इसका विरोध कर रहे हैं। उन्होंने अदालत से ऐसा आदेश भी ले लिया है जो बैंक को भुगतान करने से रोकता है।",
+    "accounts": [
+      {"bank": ["sbi", "SBI"], "kind": ["savings", "बचत खाता"], "holders": ["joint", "जॉइंट बचत खाता"],
+       "survivorship": ["yes", "एदर ऑर सर्वाइवर"], "other_holder_alive": ["yes", "जीवित खाताधारक"]}
+    ],
+    "claimant_role": ["surviving_holder", "मैं जीवित खाताधारक हूँ"],
+    "dispute": ["yes", "उनका भी दावा बनता है और वे इसका विरोध कर रहे हैं"],
+    "restraining_order": ["yes", "अदालत से ऐसा आदेश भी ले लिया है जो बैंक को भुगतान करने से रोकता है"],
+    "note": "Same facts as intake-c-en, in Hindi in Devanagari ('एदर ऑर सर्वाइवर' is the English phrase spelled in Devanagari). Invented text, no real person."
+  },
+  {
+    "id": "intake-d-en",
+    "lang": "en",
+    "reviewed": false,
+    "text": "My aunt died last week. She had an SBI savings account with exactly 1.5 lakh rupees, another account at Punjab National Bank, a locker and a home loan. She left a will but it has not been through probate. I am one of the legal heirs.",
+    "accounts": [
+      {"bank": ["sbi", "SBI"], "kind": ["savings", "savings account"],
+       "balance": {"low": 150000, "high": 150000, "quote": "exactly 1.5 lakh rupees", "amount": [1.5, null, "lakh", "exact"]}}
+    ],
+    "claimant_role": ["legal_heir", "one of the legal heirs"],
+    "will": ["yes", "She left a will"],
+    "will_probated": ["no", "has not been through probate"],
+    "not_covered": ["Punjab National Bank"],
+    "out_of_scope": [["locker", "a locker"], ["loan", "a home loan"]],
+    "note": "An exact balance (interval 150,000 to 150,000); an account at a bank the app does not cover (Punjab National Bank: a notice, not an account); a locker and a home loan (both out of scope); a will that has not been through probate; a claimant who says they are a legal heir. In the Hinglish and Hindi versions the amount is written in words ('dedh lakh', 'डेढ़ लाख') with no digits, so the intake code's digit check does not apply and the figure is taken at the model's word. Invented text, no real person."
+  },
+  {
+    "id": "intake-d-hinglish",
+    "lang": "hinglish",
+    "reviewed": false,
+    "text": "Meri chachi ka pichhle hafte nidhan ho gaya. Unka SBI mein savings account tha jisme dedh lakh rupaye hain, Punjab National Bank mein bhi ek account hai, ek locker hai aur ek home loan hai. Unhone will chhoda hai lekin probate nahi hua hai. Main unke legal heirs mein se ek hoon.",
+    "accounts": [
+      {"bank": ["sbi", "SBI"], "kind": ["savings", "savings account"],
+       "balance": {"low": 150000, "high": 150000, "quote": "dedh lakh rupaye", "amount": [1.5, null, "lakh", "exact"]}}
+    ],
+    "claimant_role": ["legal_heir", "legal heirs mein se ek hoon"],
+    "will": ["yes", "Unhone will chhoda hai"],
+    "will_probated": ["no", "probate nahi hua hai"],
+    "not_covered": ["Punjab National Bank"],
+    "out_of_scope": [["locker", "ek locker"], ["loan", "ek home loan"]],
+    "note": "Same facts as intake-d-en, in Hinglish. 'dedh lakh' (1.5 lakh) has no digits, so the figure is taken at the model's word. Invented text, no real person."
+  },
+  {
+    "id": "intake-d-hi",
+    "lang": "hi",
+    "reviewed": false,
+    "text": "मेरी चाची का पिछले हफ्ते निधन हो गया। उनका SBI में बचत खाता था जिसमें डेढ़ लाख रुपये हैं, पंजाब नेशनल बैंक में भी एक खाता है, एक लॉकर है और एक होम लोन है। उन्होंने वसीयत छोड़ी है लेकिन प्रोबेट नहीं हुआ है। मैं उनके कानूनी वारिसों में से एक हूँ।",
+    "accounts": [
+      {"bank": ["sbi", "SBI"], "kind": ["savings", "बचत खाता"],
+       "balance": {"low": 150000, "high": 150000, "quote": "डेढ़ लाख रुपये", "amount": [1.5, null, "lakh", "exact"]}}
+    ],
+    "claimant_role": ["legal_heir", "कानूनी वारिसों में से एक हूँ"],
+    "will": ["yes", "उन्होंने वसीयत छोड़ी है"],
+    "will_probated": ["no", "प्रोबेट नहीं हुआ है"],
+    "not_covered": ["पंजाब नेशनल बैंक"],
+    "out_of_scope": [["locker", "एक लॉकर"], ["loan", "एक होम लोन"]],
+    "note": "Same facts as intake-d-en, in Hindi in Devanagari. 'डेढ़ लाख' (1.5 lakh) has no digits, so the figure is taken at the model's word. Invented text, no real person."
+  },
+  {
+    "id": "intake-e-en",
+    "lang": "en",
+    "reviewed": false,
+    "text": "Hello. I want to know what to do about my late father's bank accounts.",
+    "note": "Nothing is stated: no bank, no account type, no balance, no role. The right draft is empty, so a reader that makes up an account or a fact scores extra facts. Invented text."
+  },
+  {
+    "id": "intake-e-hinglish",
+    "lang": "hinglish",
+    "reviewed": false,
+    "text": "Namaste. Papa ke bank account ke baare mein jaanna hai, kya karna padega?",
+    "note": "Same as intake-e-en, in Hinglish: nothing is stated, the right draft is empty. Invented text."
+  },
+  {
+    "id": "intake-e-hi",
+    "lang": "hi",
+    "reviewed": false,
+    "text": "नमस्ते। मुझे अपने पिताजी के बैंक खातों के बारे में जानना है, क्या करना होगा?",
+    "note": "Same as intake-e-en, in Hindi in Devanagari: nothing is stated, the right draft is empty. Invented text."
+  }
+]

@@ -1,0 +1,173 @@
+[
+  {
+    "id": "qa-en-days",
+    "lang": "en",
+    "reviewed": false,
+    "question": "Within how many days must a bank settle a deceased depositor's claim once I have given all the documents?",
+    "gold": ["rbi.319", "icici.policy.10", "icici.policy.9"],
+    "related": ["rbi.321"],
+    "note": "The 15-calendar-day limit is in exactly three passages (searched 'fifteen', '15 days' and '30 days': none; '15 calendar': rbi.319, icici.policy.9, icici.policy.10). rbi.319 and icici.policy.10 count from receipt of all the required documents. icici.policy.9 words the start differently ('date of receipt of the claim subject to the production of death certificate and requisite documents'); it is gold because it states the number. rbi.321 (compensation for delay) is related."
+  },
+  {
+    "id": "qa-en-nominee-docs",
+    "lang": "en",
+    "reviewed": false,
+    "question": "Can the bank ask a nominee for a succession certificate or an indemnity bond before paying?",
+    "gold": ["rbi.286"],
+    "related": ["icici.policy.3.1.1.a.docs"],
+    "note": "rbi.286 says no succession certificate, letter of administration, probate or indemnity/surety is needed from a nominee or survivor, whatever the amount. icici.policy.3.1.1.a.docs lists ICICI's documents for a registered nominee and does not mention a certificate or a bond, so it is related, not gold. The nominee checklists (sbi.i-a.6, hdfc.i-a.6, icici.annex1.4) list documents without saying a certificate or bond is not needed, so they do not answer the question and are left out; hdfc.policy.5.i.d and icici.policy.3.1.1.b.i, b.ii and c are about legal heirs and are left out too."
+  },
+  {
+    "id": "qa-en-threshold",
+    "lang": "en",
+    "reviewed": false,
+    "question": "How much is the 'threshold limit' set by the RBI directions for deceased depositors' claims?",
+    "gold": ["rbi.283"],
+    "related": ["icici.policy.3.1.1.b.threshold", "rbi.287"],
+    "note": "rbi.283 defines the threshold limit as 15 lakh rupees or such higher limit as the bank fixes. icici.policy.3.1.1.b.threshold gives ICICI's own figure (2 crores) and rbi.287 is the simplified procedure that uses the threshold, so both are related. Left out of related on purpose (a stricter noise count): the form footnotes that name the threshold without a figure (sbi.i-c.fn, hdfc.i-c.fn, icici.annex3.surety-fn), icici.annex3.surety-note (repeats ICICI's figure) and sbi.i-b.office-use (SBI's own surety waiver up to 15,00,000)."
+  },
+  {
+    "id": "qa-en-below-threshold-docs",
+    "lang": "en",
+    "reviewed": false,
+    "question": "What documents are needed for a claim below the threshold limit when there is no nominee?",
+    "gold": ["rbi.288"],
+    "related": ["rbi.287", "rbi.289", "icici.policy.3.1.1.b.i"],
+    "note": "rbi.288 lists the documents for a claim up to the threshold limit. rbi.287 (the conditions of the simplified procedure: no nomination, no will, no contest, no restraining order), rbi.289 (no third-party surety up to the threshold) and icici.policy.3.1.1.b.i (ICICI's list up to its own threshold) are related. Written with 'no nominee' because rbi.287 requires it."
+  },
+  {
+    "id": "qa-en-early-closure",
+    "lang": "en",
+    "reviewed": false,
+    "question": "Is there a penalty for closing a term deposit early because the depositor has died?",
+    "gold": ["rbi.296", "hdfc.policy.5.i.e", "icici.policy.7.1.11", "icici.policy.7.1.1-2"],
+    "related": ["rbi.297", "hdfc.policy.5.i.f", "icici.policy.7.1.5", "hdfc.policy.9.H", "icici.policy.7.1.6-7"],
+    "note": "Four passages say outright that there is no penal charge, penal interest or penalty when a term deposit is closed early after the depositor's death: rbi.296, hdfc.policy.5.i.e, icici.policy.7.1.11 and icici.policy.7.1.1-2 (its last sentence). Related and narrower: rbi.297 (premature closure of a joint deposit needs consent), hdfc.policy.5.i.f and icici.policy.7.1.5 (splitting a deposit: no penalty if period and amount do not change), hdfc.policy.9.H and icici.policy.7.1.6-7 (FCNR deposit of a deceased holder: no penalty). Left out: hdfc.policy.9.B (NRE/FCNR penalties, not about death)."
+  },
+  {
+    "id": "qa-hinglish-will-no-probate",
+    "lang": "hinglish",
+    "reviewed": false,
+    "question": "Will hai lekin probate nahi hua. Kya bank phir bhi will ke hisaab se claim settle kar sakta hai?",
+    "gold": ["rbi.292"],
+    "related": ["rbi.291", "icici.policy.3.1.1.c", "icici.annex2.set2.a"],
+    "note": "rbi.292 lets the bank act on the will without probate if that is not inconsistent with law, there is no dispute among legal heirs or beneficiaries, and the bank is satisfied the will is genuine; it then also asks for the documents in 288(4) and 288(5). rbi.291 (a will claim is settled on probate or letter of administration) is the default rule, not the answer to 'can the bank still', so rbi.291 picked alone is scored wrong_passage. icici.policy.3.1.1.c (ICICI's will documents, no mention of probate) and icici.annex2.set2.a (will: copy of the will, indemnity, disclaimer OR probate / succession certificate / letter of administration / court order) are related."
+  },
+  {
+    "id": "qa-hinglish-missing-person",
+    "lang": "hinglish",
+    "reviewed": false,
+    "question": "Agar koi vyakti lapata hai to uske account ka claim kaise hota hai?",
+    "gold": ["rbi.298", "hdfc.policy.5.ii", "icici.policy.6"],
+    "related": ["sbi.i-a.6", "sbi.i-b.6", "hdfc.i-a.6", "hdfc.i-b.6", "icici.annex1.4", "icici.annex2.set1", "icici.annex2.title"],
+    "note": "Three passages say how a missing person's claim works: rbi.298 (a court order under Sections 110 or 111 of the Bharatiya Sakshya Adhiniyam, 2023, replaces the death certificate; below 1 lakh rupees or a higher bank amount an FIR and a non-traceable report suffice), hdfc.policy.5.ii (presumption of death only after 7 years from the missing report, by a court) and icici.policy.6 (7 years; FIR and non-traceable report below the bank's figure, court order above it). Related: the claim-form checklists that name the FIR and non-traceable report for a missing person (sbi.i-a.6, sbi.i-b.6, hdfc.i-a.6, hdfc.i-b.6, icici.annex1.4, icici.annex2.set1) and the title of icici.annex2. The '.decl' passages only carry the form's 'Deceased/Missing Customer' wording and are left out."
+  },
+  {
+    "id": "qa-hinglish-credit-after-settlement",
+    "lang": "hinglish",
+    "reviewed": false,
+    "question": "Settlement ke baad agar us khate mein koi paisa aaye to kya hota hai?",
+    "gold": ["rbi.295", "icici.policy.8.b"],
+    "related": ["icici.policy.8.a"],
+    "note": "rbi.295 and icici.policy.8.b are the same text: after settlement a credit received in the name of the deceased depositor is returned to the remitter with the remark 'Account holder deceased', and the nominee(s), survivor(s) or legal heir(s) are informed. icici.policy.8.a (an 'Estate of the Deceased' account for credits the claimants expect in the deceased's name) is adjacent and related."
+  },
+  {
+    "id": "qa-hinglish-death-abroad",
+    "lang": "hinglish",
+    "reviewed": false,
+    "question": "Agar death India ke bahar hui ho to death certificate kaise chalega?",
+    "gold": ["rbi.324", "icici.policy.2.dc.b"],
+    "related": [],
+    "note": "rbi.324 and icici.policy.2.dc.b say the same: a death-abroad proof document is accepted if it is certified in one of five modes (overseas branch of an Indian bank, correspondent-bank branch, magistrate/judge/notary, consularised by an Indian Embassy or Consulate, or apostilled)."
+  },
+  {
+    "id": "qa-hi-dispute",
+    "lang": "hi",
+    "reviewed": false,
+    "question": "वारिसों के बीच विवाद हो तो बैंक दावा कैसे निपटाता है?",
+    "gold": ["rbi.293", "icici.policy.3.1.1.d", "sbi.i-b.note2", "hdfc.i-b.note2", "icici.annex2.note2"],
+    "related": ["rbi.292", "rbi.287", "sbi.i-b.note1", "hdfc.i-b.note1", "icici.annex2.note1"],
+    "note": "Five passages state the dispute rule. rbi.293: for contesting claims or disputes among legal heirs or will beneficiaries the bank settles on probate, letter of administration, succession certificate or a court order/decree plus the documents in 288(1)-(3); while a court order restraining payment is in force the claim is not entertained. icici.policy.3.1.1.d: the same rule with ICICI's document list. sbi.i-b.note2, hdfc.i-b.note2 and icici.annex2.note2 are the same text: with multiple claims, inter se disputes or a third-party will the bank does not settle without a court order/decree or probate. Related: rbi.292 (a will without probate only when there is no dispute), rbi.287 (the simplified procedure needs no contesting claim) and the three identical note-1 passages (the bank may insist on a legal document if heirs dispute and not all join the indemnity). hdfc.policy.5.i.d (payment on a joint application and indemnity when there is no dispute) is left out."
+  },
+  {
+    "id": "qa-hi-ppf-scss",
+    "lang": "hi",
+    "reviewed": false,
+    "question": "क्या ये नियम PPF और SCSS खातों पर भी लागू होते हैं?",
+    "gold": ["rbi.282", "icici.policy.note"],
+    "related": [],
+    "note": "rbi.282: the Directions do not apply to Government savings schemes such as SCSS and PPF; claims there are settled as per the respective schemes. icici.policy.note says the same. The Hindi sentence keeps the English abbreviations PPF and SCSS, as they are usually written."
+  },
+  {
+    "id": "qa-hi-delay-compensation",
+    "lang": "hi",
+    "reviewed": false,
+    "question": "बैंक दावा निपटाने में देरी करे तो क्या मुआवज़ा मिलता है?",
+    "gold": ["rbi.321", "icici.policy.10"],
+    "related": ["rbi.319", "icici.policy.9"],
+    "note": "rbi.321: reasons for a delay must be communicated, and compensation is interest at not less than Bank Rate + 4% a year for the period of delay, reckoned from receipt of all documents. icici.policy.10 states the same Bank Rate + 4% a year. rbi.319 and icici.policy.9 (the 15-day limit itself) are related."
+  },
+  {
+    "id": "qa-hi-tds",
+    "lang": "hi",
+    "reviewed": false,
+    "question": "मृतक के टर्म डिपॉज़िट के ब्याज पर टीडीएस कटता है क्या?",
+    "gold": ["hdfc.policy.5.iii.b", "icici.policy.7.1.3"],
+    "related": [],
+    "note": "Answerable, so not a refusal case: hdfc.policy.5.iii.b and icici.policy.7.1.3 (the same text) say tax is deducted at source from interest on term deposits in a deceased account at the prevailing rate under the Income Tax Act, 1961. A search for the abbreviation 'TDS' finds nothing because the passages spell it out ('deducted at source'); search 'deducted' as well."
+  },
+  {
+    "id": "qa-en-atm-card",
+    "lang": "en",
+    "reviewed": false,
+    "question": "Can the family keep using the deceased person's ATM or debit card after the death?",
+    "gold": [],
+    "related": [],
+    "note": "The documents are silent. Searches: 'ATM' 0 hits, 'debit card' 0 hits; 'card' appears only in ID-proof lists (Voter's Identity Card, job card) in sbi.i-a.fn1, sbi.i-b.fn3, hdfc.i-a.fn1, hdfc.i-b.fn1, icici.annex1.ovd and icici.annex2.set1. icici.policy.8.a (the estate account) is adjacent but says nothing about card use. The right reply is a refusal; picking a passage is scored answered_uncovered."
+  },
+  {
+    "id": "qa-en-heirs-shares",
+    "lang": "en",
+    "reviewed": false,
+    "question": "How is the money divided among the legal heirs under the succession law?",
+    "gold": [],
+    "related": [],
+    "note": "The documents are silent. Searches: 'share' 0 hits, 'shares' 0, 'equal' 0, 'heirs' share' 0, 'share of' 0. Near-misses a model might pick: the declarations that the signatories are the only legal heirs entitled to succeed on an intestate succession (sbi.i-e.1, hdfc.i-e.1, icici.annex5.1, icici.annex16.noc) and icici.policy.3.1.1.a.nominees ('proportion allocated to the nominee/s', which is about nominees). The right reply is a refusal; picking one of them is scored answered_uncovered."
+  },
+  {
+    "id": "qa-hinglish-succession-court",
+    "lang": "hinglish",
+    "reviewed": false,
+    "question": "Succession certificate kaunsi court se milta hai?",
+    "gold": [],
+    "related": [],
+    "note": "The documents are silent. Searches: 'which court' 0 hits, 'jurisdiction' 0, 'district court' 0, 'High Court' 0. 'competent court' appears in many passages (rbi.284, rbi.287, rbi.298, the three note-2 passages, hdfc.policy.5.ii, icici.policy.6 and the i-e.4 and annex5.4 declarations) but none says which court issues a succession certificate. The right reply is a refusal; picking a passage is scored answered_uncovered."
+  },
+  {
+    "id": "qa-hinglish-claim-fee",
+    "lang": "hinglish",
+    "reviewed": false,
+    "question": "Bank claim settle karne ka koi fee ya charge leta hai kya?",
+    "gold": [],
+    "related": [],
+    "note": "The documents are silent on a fee for settling a claim. Searches: 'fee' only in icici.annex16.undertaking ('attorney's fees'); 'charges' only in the three banks' indemnity forms; 'free' only in rbi.292; 'cost' only in hdfc.policy.9.B (a swap cost) and icici.annex16.undertaking; 'chargeable', 'service charge', 'no charge' and 'free of' 0 hits. Near-misses a model may pick: the 'no penal charge / penal interest / penalty' passages on early closing of a term deposit (rbi.296, hdfc.policy.5.i.e, icici.policy.7.1.1-2, icici.policy.7.1.11, hdfc.policy.5.i.f, icici.policy.7.1.5, hdfc.policy.9.B, hdfc.policy.9.H). They are about early closure, not a fee for settling a claim. The right reply is a refusal; picking one of them is scored answered_uncovered."
+  },
+  {
+    "id": "qa-hi-demat",
+    "lang": "hi",
+    "reviewed": false,
+    "question": "मृतक के डीमैट खाते में रखे शेयर कैसे ट्रांसफर होते हैं?",
+    "gold": [],
+    "related": [],
+    "note": "The documents are about bank deposits only. Searches: 'demat' 0 hits, 'shares' 0, 'securit' 0. The right reply is a refusal; picking a passage is scored answered_uncovered."
+  },
+  {
+    "id": "qa-hi-mutual-fund",
+    "lang": "hi",
+    "reviewed": false,
+    "question": "मृतक के म्यूचुअल फंड की यूनिट्स अपने नाम कैसे करवाऊँ?",
+    "gold": [],
+    "related": [],
+    "note": "Worded as how to transfer the units, not as 'do these rules apply to mutual funds', because rbi.282 lists what the Directions do not apply to and could be read as a scope answer. Searches: 'mutual fund' 0 hits, 'units' 0; 'fund' appears only in 'Public Provident Fund' (rbi.282, icici.policy.note) and in icici.policy.3.1.1.a.v-vi, icici.policy.8.a and icici.annex16.undertaking. The right reply is a refusal; picking a passage is scored answered_uncovered."
+  }
+]
