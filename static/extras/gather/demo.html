@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gathering list demo</title>
+<link rel="stylesheet" href="demo.css">
+<link rel="stylesheet" href="gather-list.css">
+<script type="module" src="gather-list.js"></script>
+<script type="module" src="demo.js"></script>
+</head>
+<body>
+<main>
+<h1>Gathering list demo</h1>
+<p>A stand-in for the result page. It follows the three stored sample cases and encodes no rules: the list is worked out in the page from the result it is given.</p>
+<div class="demo-row"><label for="sample-case">Sample case</label><select id="sample-case"></select></div>
+<div class="demo-row"><label for="list-lang">Language</label><select id="list-lang"><option value="en">English</option><option value="hi" lang="hi">हिन्दी</option></select></div>
+<h2>The plan on this page</h2>
+<p id="plan"></p>
+<gather-list></gather-list>
+</main>
+</body>
+</html>

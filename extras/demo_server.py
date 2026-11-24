@@ -1,9 +1,9 @@
-"""A local demo for the voice control, the counter sheet link and the what-if panel, started with: python -m extras.demo_server
+"""A local demo for the voice control, the counter sheet link, the what-if panel and the gathering list, started with: python -m extras.demo_server
 
 Serves each control's own files (an allow-list, nothing else from disk), the real voice routes with a fake speech
-service behind them, and the real sheet routes answering from the three stored fixture cases. The what-if page needs
-no route: it answers its own changes from the same stored samples. Nothing leaves this machine, no key is read and no
-spend is booked.
+service behind them, and the real sheet routes answering from the three stored fixture cases. The what-if page and
+the gathering list need no route: they answer from the same stored samples. Nothing leaves this machine, no key is
+read and no spend is booked.
 The pages cannot be opened straight from disk: browsers refuse ES modules loaded from file://.
 """
 import re
@@ -20,10 +20,12 @@ from extras.voice import build
 STATIC = Path(__file__).resolve().parents[1] / "static" / "extras" / "voice"
 SHEET_STATIC = STATIC.parent / "counter_sheet"
 WHATIF_STATIC = STATIC.parent / "whatif"
+GATHER_STATIC = STATIC.parent / "gather"
 HOST, PORT = "127.0.0.1", 8765
 PAGE = "/static/extras/voice/demo.html"
 SHEET_PAGE = "/static/extras/counter_sheet/demo.html"
 WHATIF_PAGE = "/static/extras/whatif/demo.html"
+GATHER_PAGE = "/static/extras/gather/demo.html"
 
 NAME = re.compile(r"[a-z0-9-]+\.(js|css|html)")
 TYPES = {"js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8", "html": "text/html; charset=utf-8"}
@@ -90,7 +92,8 @@ def serve_files(app, prefix, folder, headers=None):
         return FileResponse(path, media_type=TYPES[name.rsplit(".", 1)[1]], headers=headers)
 
 
-def create_app(ledger_path, static_dir=STATIC, transcriber=None, sheet_static_dir=SHEET_STATIC, whatif_static_dir=WHATIF_STATIC):
+def create_app(ledger_path, static_dir=STATIC, transcriber=None, sheet_static_dir=SHEET_STATIC, whatif_static_dir=WHATIF_STATIC,
+               gather_static_dir=GATHER_STATIC):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
     app.add_middleware(SecurityHeaders)
     env = {"FEATURE_VOICE": "1", "VOICE_LEDGER_PATH": str(ledger_path)}
@@ -110,6 +113,7 @@ def create_app(ledger_path, static_dir=STATIC, transcriber=None, sheet_static_di
     serve_files(app, "/static/extras/voice", static_dir)
     serve_files(app, "/static/extras/counter_sheet", sheet_static_dir, {"Content-Security-Policy": SHEET_FILES_CSP})
     serve_files(app, "/static/extras/whatif", whatif_static_dir)
+    serve_files(app, "/static/extras/gather", gather_static_dir)
     return app
 
 
@@ -119,7 +123,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="demo-") as folder:
         print(f"Voice input demo:        http://{HOST}:{PORT}{PAGE}")
         print(f"Counter sheet link demo: http://{HOST}:{PORT}{SHEET_PAGE}")
-        print(f"What-if panel demo:      http://{HOST}:{PORT}{WHATIF_PAGE}   (Ctrl+C to stop)")
+        print(f"What-if panel demo:      http://{HOST}:{PORT}{WHATIF_PAGE}")
+        print(f"Gather list demo:        http://{HOST}:{PORT}{GATHER_PAGE}   (Ctrl+C to stop)")
         uvicorn.run(create_app(Path(folder) / "ledger.json"), host=HOST, port=PORT, log_level="warning")
 
 

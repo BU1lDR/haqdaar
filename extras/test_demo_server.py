@@ -1,6 +1,6 @@
-"""The local demo server for the voice control, the counter sheet link and the what-if panel: static files from an allow-list,
-plus the real voice and sheet routes backed by stand-ins (a fake speech service, the fixture route function), so nothing
-leaves the machine and no spend is booked."""
+"""The local demo server for the voice control, the counter sheet link, the what-if panel and the gathering list: static files
+from an allow-list, plus the real voice and sheet routes backed by stand-ins (a fake speech service, the fixture route
+function), so nothing leaves the machine and no spend is booked."""
 import json
 import tempfile
 from pathlib import Path
@@ -15,12 +15,14 @@ from contract.models import Case, CaseResult
 from extras import demo_server
 from extras.counter_sheet.render import render_sheet
 from extras.counter_sheet.routes import CSS_PATH, SHEET_CSP
-from extras.demo_server import HOST, PAGE, SAMPLES, SHEET_PAGE, SHEET_STATIC, STATIC, WHATIF_PAGE, WHATIF_STATIC, create_app
+from extras.demo_server import (
+    GATHER_PAGE, GATHER_STATIC, HOST, PAGE, SAMPLES, SHEET_PAGE, SHEET_STATIC, STATIC, WHATIF_PAGE, WHATIF_STATIC, create_app,
+)
 from extras.voice.transcribe import FakeTranscriber
 
 WAV_HEADERS = {"X-Consent": "1", "Content-Type": "audio/wav"}
 FORM = {"Content-Type": "application/x-www-form-urlencoded"}
-PREFIXES = ["/static/extras/voice", "/static/extras/counter_sheet", "/static/extras/whatif"]
+PREFIXES = ["/static/extras/voice", "/static/extras/counter_sheet", "/static/extras/whatif", "/static/extras/gather"]
 EVERY_RESPONSE = ("x-content-type-options", "referrer-policy", "cache-control", "permissions-policy", "content-security-policy")
 
 
@@ -39,14 +41,14 @@ def folder(tmp_path):
 
 @pytest.fixture
 def client(tmp_path, folder):
-    app = create_app(tmp_path / "ledger.json", static_dir=folder, sheet_static_dir=folder, whatif_static_dir=folder)
+    app = create_app(tmp_path / "ledger.json", static_dir=folder, sheet_static_dir=folder, whatif_static_dir=folder, gather_static_dir=folder)
     with TestClient(app) as client:
         yield client
 
 
 @pytest.fixture(params=PREFIXES)
 def prefix(request):
-    """Each test that takes this runs once for the voice control's files, once for the counter sheet link's and once for the what-if panel's."""
+    """Each test that takes this runs once for each control's own files: the voice control's, the counter sheet link's, the what-if panel's and the gathering list's."""
     return request.param
 
 
@@ -62,15 +64,16 @@ def test_the_body_is_the_file(client, prefix):
 
 
 def test_each_prefix_serves_its_own_folder(tmp_path, folder):
-    other, third = tmp_path / "other", tmp_path / "third"
-    for number, where in ((2, other), (3, third)):
+    other, third, fourth = tmp_path / "other", tmp_path / "third", tmp_path / "fourth"
+    for number, where in ((2, other), (3, third), (4, fourth)):
         where.mkdir()
         (where / "a.js").write_text(f"export const a = {number};")
-    app = create_app(tmp_path / "ledger.json", static_dir=folder, sheet_static_dir=other, whatif_static_dir=third)
+    app = create_app(tmp_path / "ledger.json", static_dir=folder, sheet_static_dir=other, whatif_static_dir=third, gather_static_dir=fourth)
     with TestClient(app) as client:
         assert client.get("/static/extras/voice/a.js").text == "export const a = 1;"
         assert client.get("/static/extras/counter_sheet/a.js").text == "export const a = 2;"
         assert client.get("/static/extras/whatif/a.js").text == "export const a = 3;"
+        assert client.get("/static/extras/gather/a.js").text == "export const a = 4;"
 
 
 @pytest.mark.parametrize("path", [
@@ -104,9 +107,13 @@ def test_the_what_if_demo_page_exists():
     assert (WHATIF_STATIC / "demo.html").is_file()
 
 
+def test_the_gather_demo_page_exists():
+    assert (GATHER_STATIC / "demo.html").is_file()
+
+
 @pytest.mark.parametrize("path", [
     "/static/extras/voice/a.js", "/static/extras/voice/nope.js", "/static/extras/counter_sheet/a.js", "/static/extras/counter_sheet/nope.js",
-    "/static/extras/whatif/a.js", "/static/extras/whatif/nope.js",
+    "/static/extras/whatif/a.js", "/static/extras/whatif/nope.js", "/static/extras/gather/a.js", "/static/extras/gather/nope.js",
     "/api/voice/status", "/api/sheet/style.css", "/demo/fixtures.json", "/nowhere",
 ])
 def test_every_response_carries_the_security_headers(client, path):
@@ -125,7 +132,7 @@ def test_every_response_carries_the_security_headers(client, path):
 
 def test_a_form_may_post_to_this_origin_only_from_the_sheet_demo_files(client):
     assert "form-action 'self'" in client.get("/static/extras/counter_sheet/a.js").headers["content-security-policy"]
-    for path in ("/static/extras/voice/a.js", "/static/extras/whatif/a.js", "/api/voice/status", "/api/sheet/style.css", "/demo/fixtures.json", "/nowhere"):
+    for path in ("/static/extras/voice/a.js", "/static/extras/whatif/a.js", "/static/extras/gather/a.js", "/api/voice/status", "/api/sheet/style.css", "/demo/fixtures.json", "/nowhere"):
         assert "form-action 'none'" in client.get(path).headers["content-security-policy"], path
 
 
@@ -227,7 +234,7 @@ def test_the_demo_listens_on_this_machine_only():
     assert demo_server.PORT > 1024
 
 
-@pytest.mark.parametrize("page, where", [(PAGE, STATIC), (SHEET_PAGE, SHEET_STATIC), (WHATIF_PAGE, WHATIF_STATIC)])
+@pytest.mark.parametrize("page, where", [(PAGE, STATIC), (SHEET_PAGE, SHEET_STATIC), (WHATIF_PAGE, WHATIF_STATIC), (GATHER_PAGE, GATHER_STATIC)])
 def test_the_pages_the_demo_prints_are_served(tmp_path, page, where):
     with TestClient(create_app(tmp_path / "ledger.json")) as client:
         response = client.get(page)
@@ -272,5 +279,5 @@ def test_main_keeps_the_ledger_in_a_private_temporary_folder_and_removes_it_afte
 
 
 def test_main_prints_every_demo_address(ran_main):
-    for page in (PAGE, SHEET_PAGE, WHATIF_PAGE):
+    for page in (PAGE, SHEET_PAGE, WHATIF_PAGE, GATHER_PAGE):
         assert f"http://{HOST}:{demo_server.PORT}{page}" in ran_main["printed"]
