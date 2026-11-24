@@ -2,7 +2,7 @@
 // headless browser, drive one page.
 // Test code. Nothing here ships, and it needs no package: Node has WebSocket and fetch built in.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -42,7 +42,14 @@ export async function launch(executable) {
   const portFile = join(profile, 'DevToolsActivePort');
   const [port, path] = await Promise.race([
     waitFor(() => {
-      const lines = existsSync(portFile) ? readFileSync(portFile, 'utf8').trim().split('\n') : [];
+      // The browser makes this file while we poll for it: it may not exist yet, or may still be open for writing (EBUSY on Windows).
+      let text = '';
+      try {
+        text = readFileSync(portFile, 'utf8');
+      } catch (error) {
+        if (!['ENOENT', 'EBUSY', 'EPERM', 'EACCES'].includes(error.code)) throw error;
+      }
+      const lines = text.trim().split('\n');
       return lines.length >= 2 && lines;
     }, 'the browser to start', 20000),
     failedToStart,

@@ -7,9 +7,10 @@ Each extra exports a `router` (a FastAPI `APIRouter`) and a `FLAG` (the environm
 | Flag | Feature | State |
 |---|---|---|
 | `FEATURE_VOICE` | Voice input: a short recording becomes text the user can correct before it is used | Back end and browser control done and tested against a fake transcriber. The live speech-to-text call is a stub that never connects |
-| `FEATURE_COUNTER_SHEET` | Counter sheet: a printable page of the claim route for one case, to hand over at the bank counter | Done and tested, including in a real browser. **It is not a one-pager: 2 to 5 A4 pages per account** (see "Page count") |
+| `FEATURE_COUNTER_SHEET` | Counter sheet: a printable document of the claim route for one case, one sheet per account, to hand over at the bank counter | Done and tested, including in a real browser. Accepted as built at 2 to 5 A4 pages per account (see "Page count") |
+| `FEATURE_WHATIF` | What-if panel: flip one answer of a case and see which routes and documents would be added or dropped | Done and tested, including in a real browser. It has no route of its own: the page asks the app's own routing for each changed case (see "What-if panel"). Not yet mounted in the main page |
 
-Not built yet, each with its own flag: `FEATURE_WHATIF`, `FEATURE_GATHER`, `FEATURE_COPILOT`.
+Not built yet, each with its own flag: `FEATURE_GATHER`, `FEATURE_COPILOT`.
 
 Extras import only from `contract/` (and from the shared `extras/limiter.py`). They never import the rule engine and never encode a bank or RBI rule: every statement on a page comes from the `CaseResult` they are handed.
 
@@ -19,7 +20,7 @@ Extras import only from `contract/` (and from the shared `extras/limiter.py`). T
 python -m extras.demo_server
 ```
 
-Run it from the repository root. It serves on `127.0.0.1:8765`, prints the two demo URLs, keeps its spend ledger in a temporary folder, and uses a fake transcriber (one fixed invented sentence per language) and the three stored sample cases from `contract/fixtures.py`. The Hindi sample sentence is invented and unreviewed. Nothing leaves the machine.
+Run it from the repository root. It serves on `127.0.0.1:8765`, prints the three demo URLs (voice, counter sheet link, what-if panel), keeps its spend ledger in a temporary folder, and uses a fake transcriber (one fixed invented sentence per language) and the three stored sample cases from `contract/fixtures.py`. The Hindi sample sentence is invented and unreviewed. Nothing leaves the machine.
 
 ## Counter sheet
 
@@ -77,9 +78,9 @@ app.include_router(build(os.environ, engine.route, no_route=(engine.Unsupported,
 
 `<counter-sheet-link>` (`static/extras/counter_sheet/counter-sheet-link.js`) goes in the page slot `result-toolbar`. Properties: `case`, `result`, `lang` (`en` or `hi`). It is hidden until it has both a case and a result. It is a form that posts to `/api/sheet` and opens the sheet in a new tab (`target="_blank"`, `rel="noopener noreferrer"`), so it works from the keyboard and needs no script on the sheet. It fires no event. The host page's Content-Security-Policy must allow `form-action 'self'` for it.
 
-### Page count: not a one-pager
+### Page count
 
-The brief asked for a one-pager. It is not one. Measured by the browser's own print-to-PDF on A4, on Windows 11 with Edge (Segoe UI and Nirmala UI), the same on every run:
+Accepted as built. Measured by the browser's own print-to-PDF on A4, on Windows 11 with Edge (Segoe UI and Nirmala UI), the same on every run:
 
 | Sample case | Account sheets | English pages | Hindi pages |
 |---|---|---|---|
@@ -87,7 +88,7 @@ The brief asked for a one-pager. It is not one. Measured by the browser's own pr
 | `nominee_icici` | 1 | 2 | 2 |
 | `icici_term_deposit_on_threshold` | 1 | 4 | 5 |
 
-That is 2 to 5 pages per account sheet. About half of each sheet is the cited clauses' own words, printed in full so the person at the counter can point at them. Each account sheet starts on a new page (pinned by the stylesheet test and by a browser check). The page count depends on the fonts and the browser, so the browser test only guards against a sheet that has run away (at most 7 pages per account sheet); it does not promise the numbers above. Whether to shorten the sheet (a smaller-type clause appendix, or citation pointers with no passage text) is the owner's product decision and is open.
+That is 2 to 5 pages per account sheet. About half of each sheet is the cited clauses' own words, printed in full so the person at the counter can point at them. Each account sheet starts on a new page (pinned by the stylesheet test and by a browser check). The page count depends on the fonts and the browser, so the browser test only guards against a sheet that has run away (at most 7 pages per account sheet); it does not promise the numbers above. The length is accepted. If it is ever cut, the options are a smaller-type clause appendix or citation pointers with no passage text.
 
 ### Languages
 
@@ -129,7 +130,7 @@ Honest framing: the escaping, vocabulary, `lang` and structure tests were writte
 
 ### Known limits
 
-- The sheet is 2 to 5 pages per account, not one (above).
+- The sheet is 2 to 5 A4 pages per account sheet; the length is accepted (see "Page count" above).
 - The print look was not inspected by eye: no PDF viewer was available. What is checked is that the stylesheet applies, the fonts are embedded (Nirmala UI for Devanagari on this machine) and the page counts above. Layout at other fonts or browsers is untested.
 - There is no print button: the person uses the browser's own print.
 - `GET /api/sheet/style.css` has no per-client limit.
@@ -149,6 +150,72 @@ Honest framing: the escaping, vocabulary, `lang` and structure tests were writte
 | `static/extras/counter_sheet/sheet.css` | Print stylesheet (A4, 15 mm margins, one account per page, no split blocks) |
 | `static/extras/counter_sheet/counter-sheet-link.js`, `.css` | The `<counter-sheet-link>` element |
 | `static/extras/counter_sheet/demo.html`, `.js`, `.css` | The standalone demo page |
+
+## What-if panel
+
+`<what-if-panel>` (`static/extras/whatif/what-if-panel.js`, with `what-if-panel.css`) goes in the page slot `case-controls`. It shows the answers of the case on the page as drop-downs: the claimant, the will, whether it was probated, a dispute, a restraining order, and for each account the holders, survivorship, whether the other holder is alive and the nominee. Flipping one answer asks the page to route the changed case. When the answer arrives, the panel lists, per account, which routes and which documents the change adds or drops against the answers the person started with. An account that the changed answers add or remove is listed as added or dropped as a whole. "Back" returns to the person's own answers.
+
+The panel makes no request and calls no model. The page does the routing (`POST /api/route`, which needs no model), so a what-if costs nothing.
+
+### How a page uses it
+
+| What | How |
+|---|---|
+| Give it a case | Set `panel.case` and `panel.result` (the `Case` and the `CaseResult` for it). They are paired one tick later, so either order works |
+| It asks | A bubbling, composed `case-change` event with a copy of the changed case in `event.detail.case`. The page routes it and sets `panel.case` and `panel.result` again |
+| The rules do not cover the changed case | The page calls `panel.noRoute(case)`; the panel says so and puts the answers back |
+| Language | The `lang` attribute: `hi` is Hindi, anything else is English |
+| How long it waits | The `timeout-ms` attribute (default 8000, at most 60000). After that it says so, puts the answers back and ignores a late answer |
+| Whether a what-if is on | The `data-whatif` attribute is on the element while the result on show answers other answers than the person's own |
+
+A case and result the panel did not ask for (the page starting over, or another sample case) become its new starting answers. Setting something that is not a case and a result hides the panel.
+
+A page must load `/static/extras/whatif/what-if-panel.js` and `what-if-panel.css`; the script imports `controller.js`, `diff.js` and `strings.js` from the same folder. Its content security policy needs `script-src 'self'` and `style-src 'self'` and nothing else for the panel. There is no route to mount: `extras.whatif.FLAG` names the flag and `extras.whatif.router` is empty.
+
+### Evidence
+
+| Concern | Where it is tested |
+|---|---|
+| The state machine: flipping, pairing a case with its answer, late and unrequested answers, Back, "no route", timeouts, input that is not a case or result, frozen inputs | `whatif/web_tests/controller.test.mjs` (50 tests) |
+| The comparison of two results: added, removed and kept accounts, routes and documents, bad input, inputs left as they were | `whatif/web_tests/diff.test.mjs` (15 tests) |
+| Every word in English and Hindi, and every table pinned to the contract's own lists | `whatif/web_tests/strings.test.mjs` (21 tests) |
+| The 86 Node tests run under pytest | `whatif/test_web.py` |
+| The shipped files: the exact set of files, names the demo server will serve, no call that writes markup, no storage or network call, only the three imports, one panel and a `lang` on the demo page, colours only from the palette with contrast pairs (4.5 to 1 for text, 3 to 1 for the focus ring), the focus ring never removed, `hidden` always wins | `whatif/test_static.py` (32 tests) |
+| In a real browser: the demo page opens with no what-if on; one flip sends one `case-change` and waits; a change that adds and drops, and one that only drops; Back; "no route"; timeout; Hindi and back to English; markup shown as text; a stand-in page answering from stored samples; a keyboard-only path with focus kept; measured contrast; no storage or cookie; no request but the panel's own files | `whatif/test_browser.py` (runs `whatif/browser_tests/browser.test.mjs`, 12 tests) |
+| The demo server's routes for the sample cases and the page | `test_demo_server.py` |
+
+Mutation checks (a scratch script that changes one line of the code and expects a test to fail), kept outside the repository. "Caught" means the test run failed:
+
+| Target | Result |
+|---|---|
+| `controller.js` | 80 of 80 caught by the Node tests |
+| `diff.js` | 26 of 26 caught |
+| `strings.js` | 41 of 41 caught |
+| The shipped files, 13 changes (storage or markup added, an `@import`, an inline script, text too pale, the focus ring removed, an import of a file that is not shipped, colours written out again, two panels, no `lang`, `hidden` no longer winning, one rule in `diff.js` broken) | 13 of 13 caught by `test_static.py` and the Node tests |
+| `what-if-panel.js` | No mutation sweep of its own. Its tests are the 12 browser tests and the static checks |
+
+Each change was checked to apply once and to leave a file that still parses. The mutation checks were run after the tests existed; they are the evidence that the tests can fail, not a red phase.
+
+### Known limits
+
+- It is not on the main page yet. A page has to place it in `case-controls` and answer `case-change`.
+- It has only been run with the demo page's stand-in, which answers a changed case from three stored sample cases and encodes no rules. It has not been run against `POST /api/route` in a real page.
+- The Hindi is an unreviewed author draft (`static/extras/whatif/strings.js`), and unlike the counter sheet the panel does not say so on screen.
+- Browser tests ran in Edge, headless, on one machine. The layout at narrow widths and in other browsers is untested.
+- The browser-test starter `voice/browser_tests/cdp.mjs` is shared. One run had all 12 what-if browser tests fail when it could not read the browser's port file (`EBUSY`). It now keeps polling when that read fails with a transient error. The failure was not reproduced on demand, so the change is not proven against it.
+
+### Files
+
+| File | Job |
+|---|---|
+| `whatif/__init__.py` | `FLAG` and the exported (empty) `router` |
+| `static/extras/whatif/what-if-panel.js`, `.css` | The `<what-if-panel>` element |
+| `static/extras/whatif/controller.js` | The state, as a pure reducer |
+| `static/extras/whatif/diff.js` | Compares two results |
+| `static/extras/whatif/strings.js` | The panel's words in English and Hindi |
+| `static/extras/whatif/demo.html`, `.js`, `.css` | The standalone demo page and its stand-in for the case page |
+| `whatif/web_tests/`, `whatif/browser_tests/` | The Node tests and the real-browser test |
+| `whatif/test_web.py`, `test_static.py`, `test_browser.py` | pytest: runs the Node tests, checks the shipped files, runs the browser test |
 
 ## Voice input control
 
@@ -306,7 +373,7 @@ router = build(os.environ, SomeTranscriber())   # empty router unless the flag, 
 | `voice/routes.py` | The two endpoints and the order of checks |
 | `voice/__init__.py` | `build(environ, transcriber)` and the exported `router` |
 | `static/extras/voice/` | The `<voice-input>` element: `voice-input.js` and `.css`, `controller.js` (state machine), `recorder.js`, `wav.js`, `upload.js`, `messages.js`, and `demo.html`, `.js`, `.css` |
-| `demo_server.py` | Local demo server for both extras (see "Try them without the main app") |
+| `demo_server.py` | Local demo server for the voice control, the counter sheet and the what-if panel (see "Try them without the main app") |
 
 ## Dependencies
 
@@ -334,11 +401,11 @@ From the repository root, with the root requirements installed:
 python -m pytest extras -q -rs
 ```
 
-`-rs` lists any skipped test with its reason. On the last full run on the merged tree (`954c0e7` plus these files) the extras suite was 761 passed with nothing skipped, and `pytest contract engine` was 282 passed.
+`-rs` lists any skipped test with its reason. On the last full run (commit `2bc0a37` plus the what-if files) the extras suite was 818 passed with nothing skipped, in about 32 seconds, and `pytest contract engine` was 282 passed. The Node unit tests can also be run directly: `node --test extras/voice/web_tests/` was 104 passed and `node --test extras/whatif/web_tests/` was 86 passed (pytest runs both as well). The what-if files alone: `python -m pytest extras/whatif -q -rs` was 34 passed.
 
 | Variable | Effect |
 |---|---|
-| `VOICE_BROWSER` | Path of the Chrome-family browser both browser tests should use. Without it, Edge or Chrome is looked for in the usual places. If Node or a browser is not found, the two browser tests skip and `-rs` says why |
+| `VOICE_BROWSER` | Path of the Chrome-family browser all three browser tests (voice, counter sheet, what-if) should use. Without it, Edge or Chrome is looked for in the usual places. If Node or a browser is not found, the browser tests skip and `-rs` says why. Run them one at a time: each starts a browser and a local server |
 | `VOICE_BROWSER_SLOW` | `1` runs the voice control's 65-second hard-cap test, which is skipped otherwise |
 | `SHEET_PDF_DIR` | A folder in which the sheet's browser test keeps the PDFs it prints, for a look |
 
