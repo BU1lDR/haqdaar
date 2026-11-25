@@ -45,19 +45,19 @@ const WILL = 'Did the person leave a Will?';
 const SENTENCES = {
   r0r1: {
     en: 'Compared with your answers. Accounts added: 1. Accounts dropped: 2. Routes added: 1. Routes dropped: 4. Documents added: 4. Documents dropped: 18.',
-    hi: 'आपके जवाबों की तुलना में। जुड़े खाते: 1। हटे खाते: 2। जुड़े रास्ते: 1। हटे रास्ते: 4। जुड़े दस्तावेज़: 4। हटे दस्तावेज़: 18।',
+    hi: 'यह तुलना आपके अपने जवाबों से है। जोड़े गए खाते: 1। हटाए गए खाते: 2। जोड़े गए रास्ते: 1। हटाए गए रास्ते: 4। जोड़े गए दस्तावेज़: 4। हटाए गए दस्तावेज़: 18।',
   },
   r0r2: {
     en: 'Compared with your answers. Accounts added: 1. Accounts dropped: 2. Routes added: 2. Routes dropped: 4. Documents added: 11. Documents dropped: 18.',
-    hi: 'आपके जवाबों की तुलना में। जुड़े खाते: 1। हटे खाते: 2। जुड़े रास्ते: 2। हटे रास्ते: 4। जुड़े दस्तावेज़: 11। हटे दस्तावेज़: 18।',
+    hi: 'यह तुलना आपके अपने जवाबों से है। जोड़े गए खाते: 1। हटाए गए खाते: 2। जोड़े गए रास्ते: 2। हटाए गए रास्ते: 4। जोड़े गए दस्तावेज़: 11। हटाए गए दस्तावेज़: 18।',
   },
   r1r2: {
     en: 'Compared with your answers. Accounts added: 1. Accounts dropped: 1. Routes added: 2. Routes dropped: 1. Documents added: 11. Documents dropped: 4.',
-    hi: 'आपके जवाबों की तुलना में। जुड़े खाते: 1। हटे खाते: 1। जुड़े रास्ते: 2। हटे रास्ते: 1। जुड़े दस्तावेज़: 11। हटे दस्तावेज़: 4।',
+    hi: 'यह तुलना आपके अपने जवाबों से है। जोड़े गए खाते: 1। हटाए गए खाते: 1। जोड़े गए रास्ते: 2। हटाए गए रास्ते: 1। जोड़े गए दस्तावेज़: 11। हटाए गए दस्तावेज़: 4।',
   },
   dropped: {
     en: 'Compared with your answers. Routes dropped: 1. Documents dropped: 2.',
-    hi: 'आपके जवाबों की तुलना में। हटे रास्ते: 1। हटे दस्तावेज़: 2।',
+    hi: 'यह तुलना आपके अपने जवाबों से है। हटाए गए रास्ते: 1। हटाए गए दस्तावेज़: 2।',
   },
 };
 

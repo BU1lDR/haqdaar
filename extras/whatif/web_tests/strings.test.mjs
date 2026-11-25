@@ -188,3 +188,52 @@ test('building the sentence leaves the comparison as it was', () => {
   summaryText(diff, 'en');
   assert.equal(JSON.stringify(diff), before);
 });
+
+// the texts the user's review of 25 November 2026 changed, pinned letter for letter (the ids are the review sheet's)
+
+const REVIEWED = [
+  ['C2', TEXT.intro.hi, 'कोई जवाब बदलकर देखें कि कौन-से रास्ते और दस्तावेज़ जुड़ते या हटते हैं। जब तक आप अपने जवाबों पर वापस नहीं जाते, इस पेज पर दिख रही योजना आपके बदलाव पर आधारित रहेगी।'],
+  ['C4', TEXT.banner.hi, 'आप देख रहे हैं कि जवाब बदलने पर क्या होगा। इस पेज पर दिख रही योजना नीचे बदले हुए जवाबों पर आधारित है, आपके अपने जवाबों पर नहीं।'],
+  ['C5', TEXT.back.hi, 'अपने जवाबों पर वापस जाएँ'],
+  ['C8', TEXT.timeout.hi, 'जाँच का नतीजा समय पर नहीं आया। पेज वैसा ही है जैसा था।'],
+  ['C8 English', TEXT.timeout.en, 'No result arrived in time. The page is as it was.'],
+  ['C11', TEXT.nothingChanged.hi, 'कोई भी रास्ता या दस्तावेज़ न जुड़ा, न हटा।'],
+  ['C13', TEXT.compared.hi, 'यह तुलना आपके अपने जवाबों से है।'],
+  ['C15', TEXT.accountsAdded.hi, 'जोड़े गए खाते'],
+  ['C16', TEXT.accountsDropped.hi, 'हटाए गए खाते'],
+  ['C17', TEXT.routesAdded.hi, 'जोड़े गए रास्ते'],
+  ['C18', TEXT.routesDropped.hi, 'हटाए गए रास्ते'],
+  ['C19', TEXT.docsAdded.hi, 'जोड़े गए दस्तावेज़'],
+  ['C20', TEXT.docsDropped.hi, 'हटाए गए दस्तावेज़'],
+  ['C21', TEXT.planAdded.hi, 'योजना जोड़ी गई'],
+  ['C22', TEXT.planDropped.hi, 'योजना हटाई गई'],
+  ['C23', TEXT.planChanged.hi, 'योजना बदली गई'],
+  ['C25', FIELD_LABEL.will.hi, 'जिनका निधन हुआ है, क्या उन्होंने वसीयत छोड़ी थी?'],
+  ['C26', FIELD_LABEL.will_probated.hi, 'क्या न्यायालय ने वसीयत का प्रोबेट दिया है?'],
+  ['C28', FIELD_LABEL.restraining_order.hi, 'क्या न्यायालय ने भुगतान पर रोक का कोई आदेश दिया है?'],
+  ['C30', FIELD_LABEL.survivorship.hi, 'क्या खाते में लिखा है कि जीवित खाताधारक को राशि मिलेगी (जैसे "Either or Survivor")?'],
+  ['C32', FIELD_LABEL.nominee.hi, 'क्या इस खाते में नॉमिनी दर्ज है?'],
+  ['C33', VALUE_LABEL.claimant_role.nominee.hi, 'नॉमिनी'],
+  ['A4', ROUTE.nominee_or_survivor.hi, 'नॉमिनी या जीवित खाताधारक'],
+  ['A7', ROUTE.will_with_probate.hi, 'वसीयत, प्रोबेट या प्रशासन पत्र सहित'],
+  ['A9', ROUTE.disputed_or_restrained.hi, 'विवादित दावा या न्यायालय का आदेश'],
+];
+
+test('every text the review changed reads exactly as the user wrote it', () => {
+  assert.deepEqual(REVIEWED.filter(([, now, wanted]) => now !== wanted).map(([id]) => id), []);
+});
+
+test('the Hindi sentence that counts the changes reads as the review wrote it', () => {
+  // the user's own example (Q9): no account was dropped, so that count is left out
+  const q9 = [{ account_id: 'a', bank: 'sbi', kind: 'savings', state: 'added',
+    routes: { added: ['nominee_or_survivor', 'legal_heir_up_to_limit'], removed: ['will_with_probate'] },
+    docs: { added: [added('claim_form', 'required'), added('ovd'), added('death_proof', 'required')], removed: [added('probate', 'required')] } }];
+  assert.equal(
+    summaryText({ ok: true, accounts: q9 }, 'hi'),
+    'यह तुलना आपके अपने जवाबों से है। जोड़े गए खाते: 1। जोड़े गए रास्ते: 2। हटाए गए रास्ते: 1। जोड़े गए दस्तावेज़: 3। हटाए गए दस्तावेज़: 1।',
+  );
+  assert.equal(
+    summaryText({ ok: true, accounts: ACCOUNTS }, 'hi'),
+    'यह तुलना आपके अपने जवाबों से है। जोड़े गए खाते: 1। हटाए गए खाते: 2। जोड़े गए रास्ते: 3। हटाए गए रास्ते: 4। जोड़े गए दस्तावेज़: 5। हटाए गए दस्तावेज़: 6।',
+  );
+});

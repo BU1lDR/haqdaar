@@ -1,7 +1,8 @@
 // The words the what-if panel shows, in English and Hindi, and the two functions that find them.
-// Every Hindi text is an unreviewed draft by the author. The names of banks, kinds, routes, needs and documents are the
-// contract's own and the answers are the ones the contract lists; strings.test.mjs pins every table to the contract's
-// published schemas, so a value the contract adds fails there instead of showing up here as a bare key.
+// The Hindi was reviewed by the project owner, a first-language Hindi speaker, on 25 November 2026; that is not an independent
+// review. The names of banks, kinds, routes, needs and documents are the contract's own and the answers are the ones the
+// contract lists; strings.test.mjs pins every table to the contract's published schemas, so a value the contract adds fails
+// there instead of showing up here as a bare key.
 // Plain text only: the panel puts every word on the page with textContent, never as markup.
 
 const TRI = {
@@ -14,58 +15,58 @@ export const TEXT = {
   title: { en: 'What if an answer were different?', hi: 'अगर कोई जवाब अलग होता तो?' },
   intro: {
     en: 'Change an answer to see which routes and documents would be added or dropped. Until you go back to your own answers, the plan on this page follows your change.',
-    hi: 'कोई जवाब बदलकर देखें कि कौन-से रास्ते और दस्तावेज़ जुड़ते या हटते हैं। जब तक आप अपने जवाबों पर वापस नहीं जाते, इस पेज की योजना आपके बदलाव के साथ चलती है।',
+    hi: 'कोई जवाब बदलकर देखें कि कौन-से रास्ते और दस्तावेज़ जुड़ते या हटते हैं। जब तक आप अपने जवाबों पर वापस नहीं जाते, इस पेज पर दिख रही योजना आपके बदलाव पर आधारित रहेगी।',
   },
   caseGroup: { en: 'About the case', hi: 'मामले के बारे में' },
   banner: {
     en: 'You are viewing a what-if. The plan on this page follows the changed answers below, not your own.',
-    hi: 'आप एक अगर-तो दृश्य देख रहे हैं। इस पेज की योजना नीचे बदले हुए जवाबों पर आधारित है, आपके जवाबों पर नहीं।',
+    hi: 'आप देख रहे हैं कि जवाब बदलने पर क्या होगा। इस पेज पर दिख रही योजना नीचे बदले हुए जवाबों पर आधारित है, आपके अपने जवाबों पर नहीं।',
   },
-  back: { en: 'Back to my answers', hi: 'मेरे जवाबों पर वापस जाएँ' },
+  back: { en: 'Back to my answers', hi: 'अपने जवाबों पर वापस जाएँ' },
   waiting: { en: 'Checking the rules for this change…', hi: 'इस बदलाव के लिए नियम जाँचे जा रहे हैं…' },
   noRoute: {
     en: 'The rules do not cover this change yet, so there is nothing to compare. The page is as it was.',
     hi: 'नियम अभी इस बदलाव को कवर नहीं करते, इसलिए तुलना के लिए कुछ नहीं है। पेज वैसा ही है जैसा था।',
   },
-  timeout: { en: 'No answer arrived in time. The page is as it was.', hi: 'समय पर कोई जवाब नहीं आया। पेज वैसा ही है जैसा था।' },
+  timeout: { en: 'No result arrived in time. The page is as it was.', hi: 'जाँच का नतीजा समय पर नहीं आया। पेज वैसा ही है जैसा था।' },
   returned: { en: 'Your own answers are shown again.', hi: 'फिर से आपके अपने जवाब दिख रहे हैं।' },
   changesTitle: { en: 'What changed', hi: 'क्या बदला' },
-  nothingChanged: { en: 'No routes or documents were added or dropped.', hi: 'कोई रास्ता या दस्तावेज़ नहीं जुड़ा और न हटा।' },
+  nothingChanged: { en: 'No routes or documents were added or dropped.', hi: 'कोई भी रास्ता या दस्तावेज़ न जुड़ा, न हटा।' },
   cannotCompare: { en: 'The two results could not be compared.', hi: 'दोनों नतीजों की तुलना नहीं हो सकी।' },
   // the sentence that counts the changes: compared, then each count that is not zero (summaryText below)
-  compared: { en: 'Compared with your answers.', hi: 'आपके जवाबों की तुलना में।' },
+  compared: { en: 'Compared with your answers.', hi: 'यह तुलना आपके अपने जवाबों से है।' },
   stop: { en: '.', hi: '।' },
-  accountsAdded: { en: 'Accounts added', hi: 'जुड़े खाते' },
-  accountsDropped: { en: 'Accounts dropped', hi: 'हटे खाते' },
-  routesAdded: { en: 'Routes added', hi: 'जुड़े रास्ते' },
-  routesDropped: { en: 'Routes dropped', hi: 'हटे रास्ते' },
-  docsAdded: { en: 'Documents added', hi: 'जुड़े दस्तावेज़' },
-  docsDropped: { en: 'Documents dropped', hi: 'हटे दस्तावेज़' },
-  planAdded: { en: 'Plan added', hi: 'योजना जुड़ी' },
-  planDropped: { en: 'Plan dropped', hi: 'योजना हटी' },
-  planChanged: { en: 'Plan changed', hi: 'योजना बदली' },
+  accountsAdded: { en: 'Accounts added', hi: 'जोड़े गए खाते' },
+  accountsDropped: { en: 'Accounts dropped', hi: 'हटाए गए खाते' },
+  routesAdded: { en: 'Routes added', hi: 'जोड़े गए रास्ते' },
+  routesDropped: { en: 'Routes dropped', hi: 'हटाए गए रास्ते' },
+  docsAdded: { en: 'Documents added', hi: 'जोड़े गए दस्तावेज़' },
+  docsDropped: { en: 'Documents dropped', hi: 'हटाए गए दस्तावेज़' },
+  planAdded: { en: 'Plan added', hi: 'योजना जोड़ी गई' },
+  planDropped: { en: 'Plan dropped', hi: 'योजना हटाई गई' },
+  planChanged: { en: 'Plan changed', hi: 'योजना बदली गई' },
 };
 
 // The question each answer asks, by the contract's field name.
 export const FIELD_LABEL = {
   claimant_role: { en: 'Who is making the claim?', hi: 'दावा कौन कर रहा है?' },
-  will: { en: 'Did the person leave a Will?', hi: 'क्या मृतक ने वसीयत छोड़ी थी?' },
-  will_probated: { en: 'Has a court granted probate of the Will?', hi: 'क्या अदालत ने वसीयत का प्रोबेट दिया है?' },
+  will: { en: 'Did the person leave a Will?', hi: 'जिनका निधन हुआ है, क्या उन्होंने वसीयत छोड़ी थी?' },
+  will_probated: { en: 'Has a court granted probate of the Will?', hi: 'क्या न्यायालय ने वसीयत का प्रोबेट दिया है?' },
   dispute: { en: 'Is anyone contesting the claim?', hi: 'क्या कोई इस दावे का विरोध कर रहा है?' },
-  restraining_order: { en: 'Is there a court order restraining payment?', hi: 'क्या भुगतान पर रोक का कोई अदालती आदेश है?' },
+  restraining_order: { en: 'Is there a court order restraining payment?', hi: 'क्या न्यायालय ने भुगतान पर रोक का कोई आदेश दिया है?' },
   holders: { en: 'Account holders', hi: 'खाताधारक' },
   survivorship: {
     en: 'Does the account say the survivor takes it ("either or survivor" and the like)?',
-    hi: 'क्या खाते में लिखा है कि उत्तरजीवी को राशि मिलेगी ("दोनों में से कोई एक या उत्तरजीवी" जैसा)?',
+    hi: 'क्या खाते में लिखा है कि जीवित खाताधारक को राशि मिलेगी (जैसे "Either or Survivor")?',
   },
   other_holder_alive: { en: 'Is the other account holder alive?', hi: 'क्या दूसरा खाताधारक जीवित है?' },
-  nominee: { en: 'Is a nominee registered on this account?', hi: 'क्या इस खाते पर नॉमिनी दर्ज है?' },
+  nominee: { en: 'Is a nominee registered on this account?', hi: 'क्या इस खाते में नॉमिनी दर्ज है?' },
 };
 
 // The name of each value an answer can take, by field and then by the contract's value.
 export const VALUE_LABEL = {
   claimant_role: {
-    nominee: { en: 'A nominee', hi: 'नामित व्यक्ति (नॉमिनी)' },
+    nominee: { en: 'A nominee', hi: 'नॉमिनी' },
     surviving_holder: { en: 'A surviving joint holder', hi: 'जीवित संयुक्त खाताधारक' },
     legal_heir: { en: 'A legal heir', hi: 'कानूनी वारिस' },
     unknown: TRI.unknown,
@@ -94,12 +95,12 @@ export const KIND = {
 };
 
 export const ROUTE = {
-  nominee_or_survivor: { en: 'Nominee or surviving holder', hi: 'नामित व्यक्ति (नॉमिनी) या जीवित खाताधारक' },
+  nominee_or_survivor: { en: 'Nominee or surviving holder', hi: 'नॉमिनी या जीवित खाताधारक' },
   legal_heir_up_to_limit: { en: "Legal heirs, amount up to the bank's limit", hi: 'कानूनी वारिस, राशि बैंक की सीमा तक' },
   legal_heir_above_limit: { en: "Legal heirs, amount above the bank's limit", hi: 'कानूनी वारिस, राशि बैंक की सीमा से अधिक' },
-  will_with_probate: { en: 'Will, with probate or Letter of Administration', hi: 'वसीयत, प्रोबेट या प्रशासन-पत्र सहित' },
+  will_with_probate: { en: 'Will, with probate or Letter of Administration', hi: 'वसीयत, प्रोबेट या प्रशासन पत्र सहित' },
   will_without_probate: { en: "Will, without probate (at the bank's discretion)", hi: 'वसीयत, बिना प्रोबेट के (बैंक के विवेक पर)' },
-  disputed_or_restrained: { en: 'Contested claim or court order', hi: 'विवादित दावा या अदालती आदेश' },
+  disputed_or_restrained: { en: 'Contested claim or court order', hi: 'विवादित दावा या न्यायालय का आदेश' },
 };
 
 export const NEED = {
