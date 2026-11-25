@@ -109,6 +109,12 @@ test('a result-level note other than the policy note is kept, in its group, with
   assert.deepEqual(v.noticeSources, []);
 });
 
+test('result-level notes come in the order the page shows them: the ones to check first', () => {
+  const note = (kind) => ({ kind, text: { en: kind, hi: null }, citations: [] });
+  const v = view('two_banks_no_nominee', 'en', (r) => { r.notes.push(note('nominee_trustee'), note('out_of_scope')); });
+  assert.deepEqual(v.notices.map((n) => n.kind), ['out_of_scope', 'nominee_trustee']);
+});
+
 test('each account is a plan with its bank and kind, and every branch the engine gave is shown', () => {
   const v = view('two_banks_no_nominee');
   const raw = RESULTS.two_banks_no_nominee;
@@ -198,10 +204,13 @@ test('a note kind the page does not know yet is shown as something to check, nev
 
 // --- the sources ---------------------------------------------------------------------------------------------------------
 
+// The page lists a group's notes together, the ones to check first, so that is the order they are shown and numbered in.
+const shown = (notes) => Object.values(NOTE_GROUPS).flatMap((kinds) => notes.filter((n) => kinds.includes(n.kind)));
+
 // every citation of a plan in the order the page shows it (view.js says why the numbers follow this order)
 function* readingOrder(plan) {
   if (plan.threshold) yield* plan.threshold.citations;
-  for (const n of plan.notes) yield* n.citations;
+  for (const n of shown(plan.notes)) yield* n.citations;
   const docs = (items) => items.flatMap((i) => i.docs.flatMap((d) => d.citations));
   const grouped = (items) => NEEDS.flatMap((need) => items.filter((i) => i.need === need));
   for (const b of plan.branches) {
@@ -209,7 +218,7 @@ function* readingOrder(plan) {
     for (const c of b.conditions) yield* c.citations;
     yield* docs(grouped(b.checklist));
     for (const pkg of b.alternatives) yield* docs(grouped(pkg));
-    for (const n of b.notes) yield* n.citations;
+    for (const n of shown(b.notes)) yield* n.citations;
   }
 }
 
@@ -229,11 +238,11 @@ function* refLists(p) {
 function refsInReadingOrder(p) {
   const out = [...(p.threshold?.refs ?? [])];
   const docs = (groups) => groups.flatMap((g) => g.items.flatMap((i) => i.docs.flatMap((d) => d.refs)));
-  for (const n of p.notes) out.push(...n.refs);
+  for (const n of shown(p.notes)) out.push(...n.refs);
   for (const b of p.branches) {
     out.push(...b.refs, ...b.conditions.flatMap((c) => c.refs), ...docs(b.needs));
     for (const pkg of b.packages) out.push(...docs(pkg));
-    for (const n of b.notes) out.push(...n.refs);
+    for (const n of shown(b.notes)) out.push(...n.refs);
   }
   return out;
 }
@@ -257,8 +266,25 @@ function everyClaimItsOwnSource(result) {
   return raw;
 }
 
+// The engine may list a good-to-know note before one to check, though the page shows the ones to check first. This copy
+// names a good-to-know note first and a note to check last in every list of notes, each with a source of its own.
+function notesAgainstTheOrder(result) {
+  const raw = clone(result);
+  const note = (kind, id) => ({ kind, text: { en: id, hi: null }, citations: [cite(id)] });
+  raw.plans.forEach((plan, i) => {
+    plan.notes.unshift(note('nominee_trustee', `n.${i}`));
+    plan.notes.push(note('sources_differ', `m.${i}`));
+    plan.branches.forEach((b, j) => {
+      b.notes.unshift(note('nominee_trustee', `n.${i}.${j}`));
+      b.notes.push(note('sources_differ', `m.${i}.${j}`));
+    });
+  });
+  return raw;
+}
+
 test('each plan lists its sources once each, numbered in the order they first appear on the page', () => {
-  const cases = [...NAMES.map((name) => [name, RESULTS[name]]), ['one source per claim', everyClaimItsOwnSource(RESULTS.two_banks_no_nominee)]];
+  const cases = [...NAMES.map((name) => [name, RESULTS[name]]), ['one source per claim', everyClaimItsOwnSource(RESULTS.two_banks_no_nominee)],
+    ['notes listed against the page order', notesAgainstTheOrder(everyClaimItsOwnSource(RESULTS.icici_term_deposit_on_threshold))]];
   for (const [name, result] of cases) {
     const v = resultView(clone(result), 'en', DOCS);
     result.plans.forEach((raw, i) => {

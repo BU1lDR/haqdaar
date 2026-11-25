@@ -3,7 +3,8 @@
 //
 // Source numbers: every plan lists its sources once each, numbered 1, 2, 3 ... in the order they first appear on the page:
 // threshold, plan notes, then per branch its own sources, its conditions, its documents (grouped by need, then the
-// alternative sets), its notes. The code below allocates numbers in exactly that order; web_tests/view.test.mjs walks it.
+// alternative sets), its notes (the ones to check first, as the page lists them). The code below allocates numbers in
+// exactly that order; web_tests/view.test.mjs walks it.
 
 export const NEEDS = ["required", "if_applicable", "bank_may_ask"];
 
@@ -16,6 +17,9 @@ export const NOTE_GROUPS = {
 };
 // A kind this page does not know yet is shown as something to check: a note is never dropped.
 const groupOf = (kind) => Object.keys(NOTE_GROUPS).find((g) => NOTE_GROUPS[g].includes(kind)) ?? "check";
+// The page lists a group's notes together, the ones to check first; notes are put in that order before they are numbered.
+// (The sort is stable, so inside a group the engine's order stands.)
+const inGroupOrder = (notes) => [...notes].sort((a, b) => Object.keys(NOTE_GROUPS).indexOf(groupOf(a.kind)) - Object.keys(NOTE_GROUPS).indexOf(groupOf(b.kind)));
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -72,18 +76,18 @@ export function resultView(result, lang, docInfo) {
       const conditions = b.conditions.map((c) => ({key: c.key, status: c.status, text: text(c.text), refs: refs(c.citations)}));
       const checklist = needs(b.checklist);
       const packages = b.alternatives.map(needs);
-      return {route: b.route, refs: own, conditions, needs: checklist, packages, notes: b.notes.map(note)};
+      return {route: b.route, refs: own, conditions, needs: checklist, packages, notes: inGroupOrder(b.notes).map(note)};
     };
     const t = plan.threshold;
     const threshold = t && {inr: t.inr, amount: fmtInr(t.inr), basis: t.basis, text: text(t.text), refs: refs(t.citations)};
-    const notes = plan.notes.map(note);
+    const notes = inGroupOrder(plan.notes).map(note);
     const branches = plan.branches.map(branch);
     return {id: plan.account_id, bank: plan.bank, kind: plan.kind, threshold, notes, branches, sources};
   };
 
   const policy = result.notes.find((n) => n.kind === "bank_policy_governs");
   const {sources: noticeSources, refs: noticeRefs} = notebook();
-  const notices = result.notes.filter((n) => n.kind !== "bank_policy_governs")
+  const notices = inGroupOrder(result.notes.filter((n) => n.kind !== "bank_policy_governs"))
     .map((n) => ({kind: n.kind, group: groupOf(n.kind), text: text(n.text), refs: noticeRefs(n.citations)}));
   const plans = result.plans.map(planView);
   return {retrieved: fmtDate(result.corpus_retrieved, lang), policy: policy ? text(policy.text) : null, notices, noticeSources, plans,

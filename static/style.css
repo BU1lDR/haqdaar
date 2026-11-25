@@ -71,8 +71,18 @@ button {
   cursor: pointer;
 }
 button.primary { background: var(--blue); color: #fff; }
-button:disabled { cursor: default; border-color: var(--line); color: var(--muted); background: #f2f2f2; }
+button:disabled, button[aria-disabled="true"] { cursor: default; border-color: var(--line); color: var(--muted); background: #f2f2f2; }
+button[aria-disabled="true"] { cursor: progress; } /* asked for a plan and waiting: busy, not disabled, so it keeps the focus */
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
+.working { color: var(--muted); font-size: 1rem; min-height: 1.6em; margin: .5rem 0 0; } /* on the page empty, so a screen reader announces it; its line is kept so nothing jumps */
+
+/* What the page says in place of a plan when it cannot give one: what is wrong, then a link to each answer that needs fixing. */
+#problem { background: var(--error-bg); border-left: 4px solid var(--error-ink); padding: .25rem 1rem 1rem; margin: 1.5rem 0; }
+#problem h2 { color: var(--error-ink); font-size: 1.25rem; margin: .75rem 0 .5rem; }
+#problem p { margin: .5rem 0; }
+#problem ul { margin: .5rem 0 0; padding-left: 1.25rem; }
+#problem li { margin: .35rem 0; }
+#problem a { color: var(--error-ink); display: block; } /* a link of its own line: a larger target, and one a pointer press lands on */
 
 /* The details card. Each account and the claim itself is one bordered group; each question is a group of its own. */
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }

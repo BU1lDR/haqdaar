@@ -116,6 +116,7 @@ const MEANING = [
   ['hindi.fallback', [/\bonly\b/], [/केवल/]],
   ['app.nosave', [/does not save/], [/सहेजता नहीं/]],
   ['app.how', [/never decides/], [/तय नहीं करता/]],
+  ['card.hint', [/cannot be worked out/, /this page says so/], [/नहीं बन पाती/, /यह पेज आपको बता देगा/]], // it promises no more than a plan or a reason why there is none
   ['basis.rbi_floor', [/not the bank/], [/बैंक की अपनी राशि नहीं/]],
   ['basis.bank_stated', [/by the bank/], [/बैंक ने/]],
   ['branch.packages', [/plus/i], [/इसके साथ/]],

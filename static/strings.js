@@ -98,8 +98,8 @@ export const STRINGS = {
   // --- the details card ---
   "card.heading": {en: "Check the details", hi: "विवरण जाँचें"},
   "card.hint": {
-    en: "Correct anything that is wrong and answer what is left. If you are not sure, choose “Not sure”: the plan then shows it as an open question.",
-    hi: "जो गलत है उसे सुधारें और बाकी सवालों के जवाब दें। पक्का न हो तो “पक्का नहीं” चुनें: योजना में वह खुले सवाल के रूप में दिखेगा।",
+    en: "Correct anything that is wrong and answer what is left. If you are not sure, choose “Not sure”. If a plan cannot be worked out from your answers, this page says so.",
+    hi: "जो गलत है उसे सुधारें और बाकी सवालों के जवाब दें। पक्का न हो तो “पक्का नहीं” चुनें। अगर आपके जवाबों से योजना नहीं बन पाती, तो यह पेज आपको बता देगा।",
   },
   "card.case": {en: "About the claim", hi: "दावे के बारे में"},
   "card.account": {en: "Account {n}", hi: "खाता {n}"},
