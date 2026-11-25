@@ -77,3 +77,21 @@ def test_the_hindi_words_hold_no_english_ones():
 def test_bank_names_are_plain_names_with_no_script_of_their_own():
     for key, name in strings.BANKS.items():
         assert name and not DEVANAGARI.search(name), key
+
+
+# The texts the user's review of 25 November 2026 changed, pinned letter for letter (the ids are the review sheet's).
+REVIEWED = [
+    ("A4", strings.ROUTE_TITLES["nominee_or_survivor"]["hi"], "नॉमिनी या जीवित खाताधारक"),
+    ("A7", strings.ROUTE_TITLES["will_with_probate"]["hi"], "वसीयत, प्रोबेट या प्रशासन पत्र सहित"),
+    ("A9", strings.ROUTE_TITLES["disputed_or_restrained"]["hi"], "विवादित दावा या न्यायालय का आदेश"),
+    ("D2", strings.UI["hi"]["retrieved"], "स्रोत दस्तावेज़ प्राप्त करने की तारीख"),
+    ("D2 English", strings.UI["en"]["retrieved"], "Source documents retrieved on"),
+    ("D3", strings.UI["hi"]["path"], "निर्णय की शर्तें"),
+    ("D17", strings.UI["hi"]["draft"], "मसौदा: इस पेज की हिंदी की अभी समीक्षा नहीं हुई है। दस्तावेज़ों के अंग्रेज़ी नाम बैंक के अपने शब्द हैं।"),
+    ("D18", strings.UI["hi"]["policy_fallback"], "यह ऊपर दी गई तारीख को प्राप्त स्रोत दस्तावेज़ों पर आधारित मार्गदर्शन है, कानूनी सलाह नहीं। बैंक की मौजूदा नीति ही लागू होगी।"),
+    ("D20", strings.STATUS["unknown"]["hi"], "अभी तय नहीं"),
+]
+
+
+def test_every_text_the_review_changed_reads_exactly_as_the_user_wrote_it():
+    assert [id for id, now, wanted in REVIEWED if now != wanted] == []  # ids are ASCII, so a failure reads on any console

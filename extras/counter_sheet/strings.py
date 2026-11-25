@@ -1,6 +1,7 @@
 """The sheet's own words: headings, labels and fixed notices, in English and in Hindi.
 
-The Hindi here is an author draft that nobody has reviewed. The sheet says so on the page whenever it is printed in Hindi.
+The project owner, a first-language Hindi speaker, reviewed this Hindi on 25 November 2026; that is not an independent review.
+The sheet still says on the page that its Hindi is a draft whenever it is printed in Hindi, because the engine's Hindi text is not reviewed.
 Nothing in this file is a rule or a figure: those come only from the engine's result."""
 
 # Proper names: shown as they are in either language. Plain text only, no logos.
@@ -14,7 +15,7 @@ KINDS = {
 
 # One title per route in contract.models.Route, worded from the contract README's table and holding no figure.
 ROUTE_TITLES = {
-    "nominee_or_survivor": {"en": "Nominee or surviving holder", "hi": "नामित व्यक्ति (नॉमिनी) या जीवित खाताधारक"},
+    "nominee_or_survivor": {"en": "Nominee or surviving holder", "hi": "नॉमिनी या जीवित खाताधारक"},
     "legal_heir_up_to_limit": {
         "en": "Legal heirs, amount up to the bank's limit",
         "hi": "कानूनी वारिस, राशि बैंक की सीमा तक",
@@ -25,19 +26,19 @@ ROUTE_TITLES = {
     },
     "will_with_probate": {
         "en": "Will, with probate or Letter of Administration",
-        "hi": "वसीयत, प्रोबेट या प्रशासन-पत्र सहित",
+        "hi": "वसीयत, प्रोबेट या प्रशासन पत्र सहित",
     },
     "will_without_probate": {
         "en": "Will, without probate (at the bank's discretion)",
         "hi": "वसीयत, बिना प्रोबेट के (बैंक के विवेक पर)",
     },
-    "disputed_or_restrained": {"en": "Contested claim or court order", "hi": "विवादित दावा या अदालती आदेश"},
+    "disputed_or_restrained": {"en": "Contested claim or court order", "hi": "विवादित दावा या न्यायालय का आदेश"},
 }
 
 # A condition is met or unknown, never false (contract README): an unknown one is an open question for the branch.
 STATUS = {
     "met": {"en": "Met", "hi": "शर्त पूरी"},
-    "unknown": {"en": "Open question", "hi": "खुला प्रश्न"},
+    "unknown": {"en": "Open question", "hi": "अभी तय नहीं"},
 }
 
 # How firmly a document is needed. "bank_may_ask" is never shown as a certainty (contract README).
@@ -60,7 +61,7 @@ BASIS = {
 UI = {
     "en": {
         "title": "Claim checklist for the bank counter",
-        "retrieved": "Documents retrieved on",
+        "retrieved": "Source documents retrieved on",
         "path": "Decision path",
         "docs": "Documents to carry",
         "any_one": "Any one of:",
@@ -83,8 +84,8 @@ UI = {
     },
     "hi": {
         "title": "बैंक काउंटर के लिए दावा-सूची",
-        "retrieved": "दस्तावेज़ प्राप्त किए गए",
-        "path": "निर्णय का रास्ता",
+        "retrieved": "स्रोत दस्तावेज़ प्राप्त करने की तारीख",
+        "path": "निर्णय की शर्तें",
         "docs": "साथ ले जाने के दस्तावेज़",
         "any_one": "इनमें से कोई एक:",
         "packages": "साथ में इनमें से कोई एक विकल्प",
@@ -98,10 +99,10 @@ UI = {
         "asof": "{date} की स्थिति के अनुसार",
         "undated": "दस्तावेज़ पर तारीख नहीं; {date} को प्राप्त",
         "no_hi": "(हिंदी उपलब्ध नहीं)",
-        "draft": "मसौदा: इस पन्ने की हिंदी की अभी समीक्षा नहीं हुई है। दस्तावेज़ों के नाम बैंक के अपने अंग्रेज़ी शब्दों में हैं।",
+        "draft": "मसौदा: इस पेज की हिंदी की अभी समीक्षा नहीं हुई है। दस्तावेज़ों के अंग्रेज़ी नाम बैंक के अपने शब्द हैं।",
         "policy_fallback": (
-            "यह उस तारीख को प्राप्त दस्तावेज़ों पर आधारित मार्गदर्शन है, कानूनी सलाह नहीं है। "
-            "बैंक की मौजूदा नीति ही अंतिम है।"
+            "यह ऊपर दी गई तारीख को प्राप्त स्रोत दस्तावेज़ों पर आधारित मार्गदर्शन है, कानूनी सलाह नहीं। "
+            "बैंक की मौजूदा नीति ही लागू होगी।"
         ),
     },
 }

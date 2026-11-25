@@ -15,9 +15,9 @@ for (const [name, value] of Object.entries({ SHEET_BROWSER, SHEET_DEMO_URL, SHEE
 const ORIGIN = new URL(SHEET_DEMO_URL).origin;
 const DEMO_PATH = new URL(SHEET_DEMO_URL).pathname;
 const TITLE = { en: SHEET_TITLE_EN, hi: SHEET_TITLE_HI };
-// What the link says, as a person reads it (the link's own wording; the Hindi is an unreviewed draft).
+// What the link says, as a person reads it (the link's own wording; the project owner reviewed the Hindi on 25 November 2026).
 const BUTTON = { en: 'Open the claim checklist for the bank counter', hi: 'बैंक काउंटर के लिए दावा-सूची खोलें' };
-const HINT = { en: 'Opens a printable page in a new tab.', hi: 'छापने योग्य पन्ना नए टैब में खुलता है।' };
+const HINT = { en: 'Opens a printable page in a new tab.', hi: 'प्रिंट करने योग्य पेज नए टैब में खुलता है।' };
 // Every address either page may ask for: its own files, the sample cases, the sheet and its stylesheet. Nothing from anywhere else.
 const OWN_PATH = /^\/(static\/extras\/counter_sheet\/[a-z0-9-]+\.(js|css|html)|demo\/fixtures\.json|api\/sheet(\/style\.css)?|favicon\.ico)$/;
 // A bound, not a promise: the page count depends on the fonts and the browser, so this only catches a sheet that has run away.

@@ -7,10 +7,10 @@
 // Every node is made with createElement and textContent, so no text is ever read as markup. The host page's security policy must
 // let a form post to its own origin (form-action 'self').
 
-// Unreviewed author drafts, like every Hindi string in the app.
+// The Hindi was reviewed by the project owner, a first-language Hindi speaker, on 25 November 2026; that is not an independent review.
 const TEXT = {
   en: { button: 'Open the claim checklist for the bank counter', hint: 'Opens a printable page in a new tab.' },
-  hi: { button: 'बैंक काउंटर के लिए दावा-सूची खोलें', hint: 'छापने योग्य पन्ना नए टैब में खुलता है।' },
+  hi: { button: 'बैंक काउंटर के लिए दावा-सूची खोलें', hint: 'प्रिंट करने योग्य पेज नए टैब में खुलता है।' },
 };
 
 let serial = 0; // ids must be unique on the page, however many links it holds
