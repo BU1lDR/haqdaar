@@ -93,7 +93,7 @@ That is 2 to 5 pages per account sheet. About half of each sheet is the cited cl
 
 ### Languages
 
-The page text for a Hindi sheet is the engine's `hi` text where it has one. Where it has none, the English is shown with a note that the Hindi is not available. The page's own words (headings, labels, notices) are in `extras/counter_sheet/strings.py`; the Hindi there, and in the link, is an unreviewed author draft, and every Hindi sheet says so at the top. English-only words (a bank's name, a form name) are marked `lang="en"` on a Hindi page.
+The page text for a Hindi sheet is the engine's `hi` text where it has one. Where it has none, the English is shown with a note that the Hindi is not available. The page's own words (headings, labels, notices) are in `extras/counter_sheet/strings.py`. The project owner, a first-language Hindi speaker, reviewed the Hindi there and in the link on 25 November 2026; that is not an independent review. Every Hindi sheet still says at the top that its Hindi is a draft, because the engine's Hindi text, which the sheet also shows, has not been reviewed. English-only words (a bank's name, a form name) are marked `lang="en"` on a Hindi page.
 
 ### Evidence
 
@@ -136,7 +136,7 @@ Honest framing: the escaping, vocabulary, `lang` and structure tests were writte
 - There is no print button: the person uses the browser's own print.
 - `GET /api/sheet/style.css` has no per-client limit.
 - If the engine errors for a reason other than "no route", the sheet route answers `500 sheet_failed`; the error opens in the new tab as JSON, not as a styled page.
-- The Hindi chrome strings and the link's Hindi are unreviewed drafts.
+- The Hindi of the sheet's own words and of the link was reviewed by the project owner on 25 November 2026 (not an independent review). The engine's Hindi text on the sheet is not reviewed, so every Hindi sheet keeps its draft notice.
 - The real-engine check covers only the cases the engine currently answers.
 
 ### Files
@@ -179,8 +179,8 @@ A page must load `/static/extras/whatif/what-if-panel.js` and `what-if-panel.css
 |---|---|
 | The state machine: flipping, pairing a case with its answer, late and unrequested answers, Back, "no route", timeouts, input that is not a case or result, frozen inputs | `whatif/web_tests/controller.test.mjs` (50 tests) |
 | The comparison of two results: added, removed and kept accounts, routes and documents, bad input, inputs left as they were | `whatif/web_tests/diff.test.mjs` (15 tests) |
-| Every word in English and Hindi, and every table pinned to the contract's own lists | `whatif/web_tests/strings.test.mjs` (21 tests) |
-| The 86 Node tests run under pytest | `whatif/test_web.py` |
+| Every word in English and Hindi, and every table pinned to the contract's own lists | `whatif/web_tests/strings.test.mjs` (23 tests) |
+| The 88 Node tests run under pytest | `whatif/test_web.py` |
 | The shipped files: the exact set of files, names the demo server will serve, no call that writes markup, no storage or network call, only the three imports, one panel and a `lang` on the demo page, colours only from the palette with contrast pairs (4.5 to 1 for text, 3 to 1 for the focus ring), the focus ring never removed, `hidden` always wins | `whatif/test_static.py` (32 tests) |
 | In a real browser: the demo page opens with no what-if on; one flip sends one `case-change` and waits; a change that adds and drops, and one that only drops; Back; "no route"; timeout; Hindi and back to English; markup shown as text; a stand-in page answering from stored samples; a keyboard-only path with focus kept; measured contrast; no storage or cookie; no request but the panel's own files | `whatif/test_browser.py` (runs `whatif/browser_tests/browser.test.mjs`, 12 tests) |
 | The demo server's routes for the sample cases and the page | `test_demo_server.py` |
@@ -201,7 +201,7 @@ Each change was checked to apply once and to leave a file that still parses. The
 
 - It is not on the main page yet. A page has to place it in `case-controls` and answer `case-change`.
 - It has only been run with the demo page's stand-in, which answers a changed case from three stored sample cases and encodes no rules. It has not been run against `POST /api/route` in a real page.
-- The Hindi is an unreviewed author draft (`static/extras/whatif/strings.js`), and unlike the counter sheet the panel does not say so on screen.
+- The Hindi (`static/extras/whatif/strings.js`) was reviewed by the project owner, a first-language Hindi speaker, on 25 November 2026; that is not an independent review. The review covers everything the panel shows, so the panel carries no draft notice on screen. Three document names (the surety bond, the disclaimer and the independent declaration) still carry their earlier wording; they take the reviewed wording when the contract's labels do, because `strings.test.mjs` pins them to `contract/doc_info.json`.
 - Browser tests ran in Edge, headless, on one machine. The layout at narrow widths and in other browsers is untested.
 - The browser-test starter `voice/browser_tests/cdp.mjs` is shared. One run had all 12 what-if browser tests fail when it could not read the browser's port file (`EBUSY`). It now keeps polling when that read fails with a transient error. The failure was not reproduced on demand, so the change is not proven against it.
 
@@ -275,7 +275,7 @@ Each change was checked to apply once and the file was restored and compared by 
 
 - It is not on the main page yet. A page has to place it in `result-toolbar` and set `result`.
 - It has only been run on the demo page, whose stand-in host picks one of three stored sample results. It has not been run against `POST /api/route` in a real page.
-- The Hindi is an unreviewed author draft (`static/extras/gather/strings.js`), and unlike the counter sheet the list does not say so on screen.
+- The Hindi of the list's own lines is an unreviewed author draft (`static/extras/gather/strings.js`), and unlike the counter sheet the list does not say so on screen. The names of banks, kinds of account and documents are the what-if panel's words, which the project owner reviewed on 25 November 2026 (not an independent review), and the notice ends with the counter sheet's reviewed sentence. Three document names still carry their earlier wording until the contract's labels change.
 - "Listed for every account" means the same document key; it is not a claim that the banks accept the same paper. The list can only be as good as the document keys the result gives it: it does not check that two banks' papers are really interchangeable.
 - Many accounts have nothing to list. In the scratch run against the real engine, 1,643 of the 3,531 accounts in the results that came back were plans with no routes (the contract allows that only with a `not_stated` note: the sources are silent), and each of those listed no document. The random cases over-produce combinations the engine has no answer for, so this is not a rate of real use. For such an account the list says "No documents are listed for this account. That does not mean none are needed; confirm with the branch."; it does not know why the plan is empty.
 - Browser tests ran in Edge, headless, on one machine. The layout at narrow widths and in other browsers is untested.
@@ -599,7 +599,7 @@ From the repository root, with the root requirements installed:
 python -m pytest extras -q -rs
 ```
 
-`-rs` lists any skipped test with its reason. On the last full run (25 November, on commit `01606c1` plus the gathering-list files, the live speech client and the case copilot's back end) the extras suite was 1639 passed with nothing skipped and one warning (a deprecation notice from a library), in about 54 seconds, and `pytest contract engine` was 282 passed. The 1639 split as 646 under `extras/copilot`, 429 under `extras/voice`, 344 under `extras/counter_sheet`, 148 in the files at the top of `extras/`, 38 under `extras/gather` and 34 under `extras/whatif`. The copilot's two parity tests need Node and are skipped, with the reason shown by `-rs`, without it. The Node unit tests can also be run directly: `node --test extras/voice/web_tests/` was 104 passed, `node --test extras/whatif/web_tests/` was 86 passed and `node --test extras/gather/web_tests/` was 56 passed (pytest runs all three as well). The gathering list's 21 browser tests run only inside pytest. One extra alone: `python -m pytest extras/gather -q -rs` was 38 passed and `python -m pytest extras/whatif -q -rs` was 34 passed.
+`-rs` lists any skipped test with its reason. On the last full run (25 November, on commit `c2d6ea4` plus the changes that apply the project owner's Hindi review) the extras suite was 1642 passed with nothing skipped and one warning (a deprecation notice from a library), in about 54 seconds, and `pytest contract engine` was 282 passed. The 1642 split as 646 under `extras/copilot`, 429 under `extras/voice`, 345 under `extras/counter_sheet`, 150 in the files at the top of `extras/`, 38 under `extras/gather` and 34 under `extras/whatif`. The copilot's two parity tests need Node and are skipped, with the reason shown by `-rs`, without it. The Node unit tests can also be run directly: `node --test extras/voice/web_tests/` was 104 passed, `node --test extras/whatif/web_tests/` was 88 passed and `node --test extras/gather/web_tests/` was 56 passed (pytest runs all three as well). The browser tests (what-if 12, gathering list 21, counter sheet 3) run only inside pytest. `extras/test_hindi_review.py` fails if a word the project owner replaced in the Hindi review is back in any file under `extras/` or `static/extras/`, or if any such file is not stored in Unicode NFC. One extra alone: `python -m pytest extras/gather -q -rs` was 38 passed and `python -m pytest extras/whatif -q -rs` was 34 passed.
 
 | Variable | Effect |
 |---|---|
