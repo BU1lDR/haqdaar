@@ -1,0 +1,16 @@
+"""The entry point: `uvicorn --factory app.serve:build`.
+
+It is the only place that reads .env, and it does so before the app is built: the feature flags are read when the app is built,
+and the voice extra reads its settings the first time it is imported. Importing this module changes nothing.
+"""
+from pathlib import Path
+
+from app.env import load_env
+from app.main import create_app
+
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+
+
+def build():
+    load_env(ENV_FILE)
+    return create_app()
