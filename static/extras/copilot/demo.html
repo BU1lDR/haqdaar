@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case copilot demo</title>
+<link rel="stylesheet" href="demo.css">
+<link rel="stylesheet" href="case-copilot.css">
+<script type="module" src="case-copilot.js"></script>
+<script type="module" src="demo.js"></script>
+</head>
+<body>
+<main>
+<h1>Case copilot demo</h1>
+<p>The rules and the model behind this panel are stand-ins that run on this machine, and nothing leaves it. Only the first sample case answers, and only a question that assumes a will changes anything, for example "What if there was a will?". Any other question shows the "not checked" reply, and the other sample cases show what the panel says when the rules do not cover a change.</p>
+<div class="demo-row">
+<label for="sample-case">Sample case</label>
+<select id="sample-case"></select>
+</div>
+<div class="demo-row">
+<label for="panel-lang">Panel language</label>
+<select id="panel-lang">
+<option value="en">English</option>
+<option value="hi" lang="hi">हिंदी</option>
+</select>
+</div>
+<case-copilot></case-copilot>
+</main>
+</body>
+</html>

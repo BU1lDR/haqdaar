@@ -141,8 +141,8 @@ export async function launch(executable) {
     /** Text typed into the focused field, replacing the selection. */
     type: (text) => call('Input.insertText', { text }),
 
-    /** From now on, hold every request to the voice API until the test lets it go (see held). */
-    intercept: () => call('Fetch.enable', { patterns: [{ urlPattern: '*/api/voice/*' }] }),
+    /** From now on, hold every request that matches the pattern (the voice API unless another is given) until the test lets it go (see held). */
+    intercept: (urlPattern = '*/api/voice/*') => call('Fetch.enable', { patterns: [{ urlPattern }] }),
 
     async held(part) {
       const request = await waitFor(() => paused.find((r) => !r.done && r.request.url.includes(part)), `a request to ${part}`);
@@ -152,10 +152,13 @@ export async function launch(executable) {
       };
       return {
         url: request.request.url,
+        /** What the page sent, as text (null when it sent nothing). */
+        body: request.request.postData ?? null,
         release: () => finish('Fetch.continueRequest'),
-        answer: (status, body) => finish('Fetch.fulfillRequest', {
+        /** Answer for the server: a status, a JSON body and, if wanted, more headers as { name: value }. */
+        answer: (status, body, headers = {}) => finish('Fetch.fulfillRequest', {
           responseCode: status,
-          responseHeaders: [{ name: 'Content-Type', value: 'application/json' }],
+          responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, ...Object.entries(headers).map(([name, value]) => ({ name, value }))],
           body: Buffer.from(JSON.stringify(body)).toString('base64'),
         }),
       };

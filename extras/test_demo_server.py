@@ -1,6 +1,6 @@
-"""The local demo server for the voice control, the counter sheet link, the what-if panel and the gathering list: static files
-from an allow-list, plus the real voice and sheet routes backed by stand-ins (a fake speech service, the fixture route
-function), so nothing leaves the machine and no spend is booked."""
+"""The local demo server for the voice control, the counter sheet link, the what-if panel, the gathering list and the case
+copilot: static files from an allow-list, plus the real voice, sheet and copilot routes backed by stand-ins (a fake speech
+service, the fixture route function, a scripted model), so nothing leaves the machine and no spend is booked."""
 import json
 import tempfile
 from pathlib import Path
@@ -16,13 +16,16 @@ from extras import demo_server
 from extras.counter_sheet.render import render_sheet
 from extras.counter_sheet.routes import CSS_PATH, SHEET_CSP
 from extras.demo_server import (
-    GATHER_PAGE, GATHER_STATIC, HOST, PAGE, SAMPLES, SHEET_PAGE, SHEET_STATIC, STATIC, WHATIF_PAGE, WHATIF_STATIC, create_app,
+    COPILOT_PAGE, COPILOT_STATIC, GATHER_PAGE, GATHER_STATIC, HOST, PAGE, SAMPLES, SHEET_PAGE, SHEET_STATIC, STATIC, WHATIF_PAGE,
+    WHATIF_STATIC, create_app,
 )
 from extras.voice.transcribe import FakeTranscriber
 
 WAV_HEADERS = {"X-Consent": "1", "Content-Type": "audio/wav"}
 FORM = {"Content-Type": "application/x-www-form-urlencoded"}
-PREFIXES = ["/static/extras/voice", "/static/extras/counter_sheet", "/static/extras/whatif", "/static/extras/gather"]
+JSON = {"Content-Type": "application/json"}
+PREFIXES = ["/static/extras/voice", "/static/extras/counter_sheet", "/static/extras/whatif", "/static/extras/gather", "/static/extras/copilot"]
+SBI, ABOVE = "sbi-savings", "legal_heir_above_limit"
 EVERY_RESPONSE = ("x-content-type-options", "referrer-policy", "cache-control", "permissions-policy", "content-security-policy")
 
 
@@ -41,14 +44,15 @@ def folder(tmp_path):
 
 @pytest.fixture
 def client(tmp_path, folder):
-    app = create_app(tmp_path / "ledger.json", static_dir=folder, sheet_static_dir=folder, whatif_static_dir=folder, gather_static_dir=folder)
+    app = create_app(tmp_path / "ledger.json", static_dir=folder, sheet_static_dir=folder, whatif_static_dir=folder, gather_static_dir=folder,
+                     copilot_static_dir=folder)
     with TestClient(app) as client:
         yield client
 
 
 @pytest.fixture(params=PREFIXES)
 def prefix(request):
-    """Each test that takes this runs once for each control's own files: the voice control's, the counter sheet link's, the what-if panel's and the gathering list's."""
+    """Each test that takes this runs once for each control's own files: the voice control's, the counter sheet link's, the what-if panel's, the gathering list's and the copilot's."""
     return request.param
 
 
@@ -64,16 +68,18 @@ def test_the_body_is_the_file(client, prefix):
 
 
 def test_each_prefix_serves_its_own_folder(tmp_path, folder):
-    other, third, fourth = tmp_path / "other", tmp_path / "third", tmp_path / "fourth"
-    for number, where in ((2, other), (3, third), (4, fourth)):
+    other, third, fourth, fifth = tmp_path / "other", tmp_path / "third", tmp_path / "fourth", tmp_path / "fifth"
+    for number, where in ((2, other), (3, third), (4, fourth), (5, fifth)):
         where.mkdir()
         (where / "a.js").write_text(f"export const a = {number};")
-    app = create_app(tmp_path / "ledger.json", static_dir=folder, sheet_static_dir=other, whatif_static_dir=third, gather_static_dir=fourth)
+    app = create_app(tmp_path / "ledger.json", static_dir=folder, sheet_static_dir=other, whatif_static_dir=third, gather_static_dir=fourth,
+                     copilot_static_dir=fifth)
     with TestClient(app) as client:
         assert client.get("/static/extras/voice/a.js").text == "export const a = 1;"
         assert client.get("/static/extras/counter_sheet/a.js").text == "export const a = 2;"
         assert client.get("/static/extras/whatif/a.js").text == "export const a = 3;"
         assert client.get("/static/extras/gather/a.js").text == "export const a = 4;"
+        assert client.get("/static/extras/copilot/a.js").text == "export const a = 5;"
 
 
 @pytest.mark.parametrize("path", [
@@ -111,10 +117,15 @@ def test_the_gather_demo_page_exists():
     assert (GATHER_STATIC / "demo.html").is_file()
 
 
+def test_the_copilot_demo_page_exists():
+    assert (COPILOT_STATIC / "demo.html").is_file()
+
+
 @pytest.mark.parametrize("path", [
     "/static/extras/voice/a.js", "/static/extras/voice/nope.js", "/static/extras/counter_sheet/a.js", "/static/extras/counter_sheet/nope.js",
     "/static/extras/whatif/a.js", "/static/extras/whatif/nope.js", "/static/extras/gather/a.js", "/static/extras/gather/nope.js",
-    "/api/voice/status", "/api/sheet/style.css", "/demo/fixtures.json", "/nowhere",
+    "/static/extras/copilot/a.js", "/static/extras/copilot/nope.js",
+    "/api/voice/status", "/api/sheet/style.css", "/api/copilot", "/demo/fixtures.json", "/nowhere",
 ])
 def test_every_response_carries_the_security_headers(client, path):
     headers = client.get(path).headers
@@ -132,7 +143,8 @@ def test_every_response_carries_the_security_headers(client, path):
 
 def test_a_form_may_post_to_this_origin_only_from_the_sheet_demo_files(client):
     assert "form-action 'self'" in client.get("/static/extras/counter_sheet/a.js").headers["content-security-policy"]
-    for path in ("/static/extras/voice/a.js", "/static/extras/whatif/a.js", "/static/extras/gather/a.js", "/api/voice/status", "/api/sheet/style.css", "/demo/fixtures.json", "/nowhere"):
+    for path in ("/static/extras/voice/a.js", "/static/extras/whatif/a.js", "/static/extras/gather/a.js", "/static/extras/copilot/a.js", "/api/voice/status",
+                 "/api/sheet/style.css", "/api/copilot", "/demo/fixtures.json", "/nowhere"):
         assert "form-action 'none'" in client.get(path).headers["content-security-policy"], path
 
 
@@ -200,6 +212,58 @@ def test_the_fixtures_file_takes_no_other_method(client):
     assert client.post("/demo/fixtures.json").status_code == 405
 
 
+def ask_copilot(client, case, question, lang="en"):
+    body = {"case": case.model_dump(mode="json"), "question": question, "lang": lang, "history": []}
+    return client.post("/api/copilot", content=json.dumps(body), headers=JSON)
+
+
+@pytest.mark.parametrize("question", ["What if there was a will?", "अगर वसीयत होती तो क्या बदलता?"])
+def test_the_copilot_route_answers_a_will_question_from_the_stand_ins(client, question):
+    case, _ = FIXTURES["two_banks_no_nominee"]
+    response = ask_copilot(client, case, question)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["answered"] is True
+    [scenario] = body["scenarios"]
+    assert scenario["assumed"] == [{"fact": "will", "account_id": None, "from": case.model_dump(mode="json")["will"], "to": "yes"}]
+    sbi = next(entry for entry in scenario["diff"]["accounts"] if entry["account_id"] == SBI)
+    assert sbi["routes"]["removed"] == [ABOVE]
+    assert scenario["citations"]
+    assert body["explanation"] and not any(ch.isdigit() for ch in body["explanation"])
+
+
+def test_a_copilot_question_that_changes_no_answer_gets_no_scenarios(client):
+    case, _ = FIXTURES["two_banks_no_nominee"]
+    response = ask_copilot(client, case, "How long will this take?")
+    assert response.status_code == 200
+    assert response.json() == {"answered": False}
+
+
+def test_a_bad_copilot_request_gets_the_fixed_error(client):
+    response = client.post("/api/copilot", content="{}", headers=JSON)
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "bad_request"
+
+
+def test_a_copilot_base_case_the_fixtures_do_not_cover_gets_the_fixed_no_route_answer(client):
+    case, _ = FIXTURES["two_banks_no_nominee"]
+    response = ask_copilot(client, case.model_copy(update={"dispute": "yes"}), "What if there was a will?")
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "no_route"
+
+
+def test_a_copilot_answer_keeps_each_security_header_once(client):
+    case, _ = FIXTURES["two_banks_no_nominee"]
+    headers = ask_copilot(client, case, "What if there was a will?").headers
+    for name in EVERY_RESPONSE:
+        assert len(headers.get_list(name)) == 1, name
+
+
+def test_the_demo_lets_a_visitor_ask_far_more_than_the_default_questions_a_minute(client):
+    case, _ = FIXTURES["two_banks_no_nominee"]
+    assert {ask_copilot(client, case, "Which bank is faster?").status_code for _ in range(20)} == {200}
+
+
 def test_a_recording_gets_the_sample_sentence_for_its_language(client, make_wav):
     for lang in ("hi", "en"):
         response = client.post(f"/api/voice/transcribe?lang={lang}", content=make_wav(1.0), headers=WAV_HEADERS)
@@ -234,7 +298,8 @@ def test_the_demo_listens_on_this_machine_only():
     assert demo_server.PORT > 1024
 
 
-@pytest.mark.parametrize("page, where", [(PAGE, STATIC), (SHEET_PAGE, SHEET_STATIC), (WHATIF_PAGE, WHATIF_STATIC), (GATHER_PAGE, GATHER_STATIC)])
+@pytest.mark.parametrize("page, where", [(PAGE, STATIC), (SHEET_PAGE, SHEET_STATIC), (WHATIF_PAGE, WHATIF_STATIC), (GATHER_PAGE, GATHER_STATIC),
+                                         (COPILOT_PAGE, COPILOT_STATIC)])
 def test_the_pages_the_demo_prints_are_served(tmp_path, page, where):
     with TestClient(create_app(tmp_path / "ledger.json")) as client:
         response = client.get(page)
@@ -279,5 +344,5 @@ def test_main_keeps_the_ledger_in_a_private_temporary_folder_and_removes_it_afte
 
 
 def test_main_prints_every_demo_address(ran_main):
-    for page in (PAGE, SHEET_PAGE, WHATIF_PAGE, GATHER_PAGE):
+    for page in (PAGE, SHEET_PAGE, WHATIF_PAGE, GATHER_PAGE, COPILOT_PAGE):
         assert f"http://{HOST}:{demo_server.PORT}{page}" in ran_main["printed"]

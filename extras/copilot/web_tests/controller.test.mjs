@@ -1,0 +1,307 @@
+// The copilot panel's reducer: step(state, input) gives { state, effects }. No page, no timers, no network.
+// Run by test_web.py, or alone: node --test extras/copilot/web_tests/
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { init, step, view, CODES, MAX_QUESTION, MAX_HISTORY } from '../../../static/extras/copilot/controller.js';
+
+const fixture = (name) => JSON.parse(readFileSync(new URL(`../../../contract/fixtures/${name}.case.json`, import.meta.url), 'utf8'));
+const CASE = fixture('two_banks_no_nominee');
+const OTHER = fixture('nominee_icici');
+
+// What the route sends back, as copilot/tools.py and summary.py build it.
+const RECORD = {
+  assumed: [{ fact: 'will', account_id: null, from: 'no', to: 'yes' }],
+  diff: {
+    accounts: [{
+      account_id: 'sbi-savings', bank: 'sbi', kind: 'savings',
+      routes: { added: ['will_with_probate'], removed: ['legal_heir_up_to_limit'] },
+      docs: { added: [{ key: 'probate', needs: ['required'] }], removed: [] },
+    }],
+  },
+  citations: [{ passage_id: 'rbi.283', source: 'rbi-170md', source_title: 'RBI 170MD', locator: 'para 283', as_of: '2026-10-01' }],
+};
+const ANSWER = { answered: true, scenarios: [RECORD], explanation: 'A Will adds a route.' };
+const NO_ANSWER = { answered: false };
+
+const run = (state, ...inputs) => {
+  const effects = [];
+  for (const input of inputs) {
+    const next = step(state, input);
+    state = next.state;
+    effects.push(...next.effects);
+  }
+  return { state, effects };
+};
+const withCase = (c = CASE) => run(init(), { type: 'case', case: c }).state;
+const asked = (state, text) => run(state, { type: 'draft', text }, { type: 'ask' });
+const reply = (token, body, status = 200, extra = {}) => ({ type: 'reply', token, status, body, ...extra });
+const failure = (code, message = 'm') => ({ error: { code, message } });
+// A question asked and answered, so the next one has history behind it.
+const exchange = (state, text, body = ANSWER) => {
+  const { state: waiting } = asked(state, text);
+  return step(waiting, reply(waiting.awaiting.token, body)).state;
+};
+
+test('a new panel has no case and nothing to ask', () => {
+  assert.deepEqual(view(init()), { visible: false, lang: 'en', draft: '', busy: false, canAsk: false, turns: [], failed: null });
+});
+
+test('the case is copied, so the host changing its own object later changes nothing here', () => {
+  const given = structuredClone(CASE);
+  const { state } = run(init(), { type: 'case', case: given });
+  given.accounts.length = 0;
+  given.will = 'yes';
+  const { effects } = asked(state, 'What if there is a Will?');
+  assert.deepEqual(effects[0].body.case, CASE);
+  assert.equal(view(state).visible, true);
+});
+
+test('what is not a case, or cannot be copied, is no case', () => {
+  const loop = {};
+  loop.self = loop;
+  for (const given of [undefined, null, 7, 'case', [], 10n, { n: 10n }, loop]) {
+    const { state } = run(withCase(), { type: 'case', case: given });
+    assert.equal(view(state).visible, false);
+    assert.deepEqual(state.history, []);
+  }
+});
+
+test('setting the same case again, its fields in another order, keeps the conversation', () => {
+  const state = exchange(withCase(), 'What if there is a Will?');
+  const reordered = Object.fromEntries(Object.entries(CASE).reverse());
+  const next = run(state, { type: 'case', case: reordered }).state;
+  assert.equal(view(next).turns.length, 1);
+  assert.equal(next.history.length, 2);
+});
+
+test('a different case starts the conversation again but keeps the language and the request count', () => {
+  const lang = run(withCase(), { type: 'lang', lang: 'hi' }).state;
+  const state = exchange(lang, 'What if there is a Will?');
+  const { state: waiting } = asked(state, 'And a dispute?');
+  const next = run(waiting, { type: 'draft', text: 'x' }, { type: 'case', case: OTHER }).state;
+  assert.deepEqual(view(next), { visible: true, lang: 'hi', draft: '', busy: false, canAsk: false, turns: [], failed: null });
+  assert.deepEqual(next.history, []);
+  assert.equal(next.seq, waiting.seq);
+});
+
+test('only "hi" means Hindi', () => {
+  assert.equal(view(run(init(), { type: 'lang', lang: 'hi' }).state).lang, 'hi');
+  for (const lang of ['en', 'HI', 'fr', '', null, 7, undefined]) {
+    assert.equal(view(run(init(), { type: 'lang', lang: 'hi' }, { type: 'lang', lang }).state).lang, 'en', String(lang));
+  }
+});
+
+test('a question goes out with the case, the question, the language and the earlier turns, and the panel waits for it', () => {
+  const { state, effects } = asked(withCase(), '  What if there is a Will?  ');
+  assert.deepEqual(effects, [
+    { type: 'request', token: 1, body: { case: CASE, question: 'What if there is a Will?', lang: 'en', history: [] } },
+    { type: 'wait', token: 1 },
+  ]);
+  assert.equal(view(state).busy, true);
+  assert.equal(view(state).canAsk, false);
+});
+
+test('the earlier turns are sent back with the next question', () => {
+  const state = exchange(withCase(), 'What if there is a Will?');
+  const { effects } = asked(state, 'And a dispute?');
+  assert.deepEqual(effects[0].body.history, [
+    { role: 'user', text: 'What if there is a Will?' },
+    { role: 'assistant', text: 'A Will adds a route.' },
+  ]);
+  assert.equal(effects[0].body.question, 'And a dispute?');
+});
+
+test('the length limit counts characters as the server does, not UTF-16 units', () => {
+  const at = (text) => asked(withCase(), text).effects.length;
+  assert.equal(at('अ'.repeat(MAX_QUESTION)), 2);
+  assert.equal(at('अ'.repeat(MAX_QUESTION + 1)), 0);
+  assert.equal(at('😀'.repeat(MAX_QUESTION)), 2); // 400 characters, 800 UTF-16 units
+  assert.equal(at('😀'.repeat(MAX_QUESTION + 1)), 0);
+  assert.equal(at(` ${'a'.repeat(MAX_QUESTION)} `), 2); // the spaces are trimmed first
+});
+
+test('nothing is asked without a case, without a question, or while an answer is awaited', () => {
+  assert.deepEqual(run(init(), { type: 'draft', text: 'hello' }, { type: 'ask' }).effects, []);
+  for (const text of ['', '   ', '\n\t', ' ']) assert.deepEqual(asked(withCase(), text).effects, [], JSON.stringify(text));
+  const { state } = asked(withCase(), 'What if there is a Will?');
+  assert.deepEqual(run(state, { type: 'ask' }).effects, []);
+  assert.equal(run(state, { type: 'ask' }).state.seq, 1);
+});
+
+test('the draft cannot be changed while an answer is awaited, so a failure shows the question that failed', () => {
+  const { state } = asked(withCase(), 'What if there is a Will?');
+  assert.equal(run(state, { type: 'draft', text: 'something else' }).state.draft, 'What if there is a Will?');
+  const failed = step(state, reply(1, failure('rate_limited'), 429)).state;
+  assert.equal(failed.draft, 'What if there is a Will?');
+});
+
+test('a draft that is not text changes nothing', () => {
+  const state = run(withCase(), { type: 'draft', text: 'hello' }).state;
+  for (const text of [undefined, null, 7, ['a'], { a: 1 }]) assert.equal(run(state, { type: 'draft', text }).state.draft, 'hello');
+});
+
+test('an answer is shown, the draft is cleared and the exchange is remembered', () => {
+  const { state } = asked(withCase(), 'What if there is a Will?');
+  const next = step(state, reply(1, ANSWER)).state;
+  assert.deepEqual(view(next), {
+    visible: true, lang: 'en', draft: '', busy: false, canAsk: false, failed: null,
+    turns: [{ question: 'What if there is a Will?', answered: true, scenarios: [RECORD], explanation: 'A Will adds a route.' }],
+  });
+});
+
+test('a reply that ran the rules with no explanation is remembered by a fixed note, and one that did not by another', () => {
+  const quiet = exchange(withCase(), 'What if there is a Will?', { answered: true, scenarios: [RECORD], explanation: null });
+  const missing = exchange(withCase(), 'What if there is a Will?', { answered: true, scenarios: [RECORD] });
+  const blank = exchange(withCase(), 'What if there is a Will?', { answered: true, scenarios: [RECORD], explanation: ' \n ' });
+  const none = exchange(withCase(), 'Tell me a joke', NO_ANSWER);
+  for (const s of [quiet, missing, blank]) {
+    assert.equal(s.history[1].role, 'assistant');
+    assert.match(s.history[1].text, /rules were run/);
+    assert.equal(view(s).turns[0].explanation, null);
+  }
+  assert.match(none.history[1].text, /not run/);
+  assert.deepEqual(view(none).turns, [{ question: 'Tell me a joke', answered: false, scenarios: [], explanation: null }]);
+  for (const s of [quiet, none]) assert.ok(s.history.every((e) => e.text.length > 0 && e.text.length <= 800 && !/\d/.test(e.text) || e.role === 'user'));
+});
+
+test('the history is never more than six entries, whole pairs, and starts with a question', () => {
+  let state = withCase();
+  for (let i = 1; i <= 5; i += 1) {
+    state = exchange(state, `Question ${i}`, { ...ANSWER, explanation: `Answer ${i}` });
+    assert.ok(state.history.length <= MAX_HISTORY);
+    assert.equal(state.history.length % 2, 0);
+    assert.equal(state.history[0].role, 'user');
+  }
+  assert.deepEqual(state.history.map((e) => e.text), ['Question 3', 'Answer 3', 'Question 4', 'Answer 4', 'Question 5', 'Answer 5']);
+  assert.equal(view(state).turns.length, 5, 'the screen keeps every turn; only what is sent back is capped');
+});
+
+test('every failure keeps the question, shows its code and records nothing', () => {
+  for (const code of CODES) {
+    const { state } = asked(withCase(), 'What if there is a Will?');
+    const next = step(state, reply(1, failure(code), 400)).state;
+    assert.deepEqual(view(next).failed, { code, retryAfter: null }, code);
+    assert.equal(view(next).draft, 'What if there is a Will?');
+    assert.equal(view(next).busy, false);
+    assert.deepEqual(next.history, []);
+    assert.deepEqual(view(next).turns, []);
+  }
+});
+
+test('what the route would not say is an unexpected failure, never a thrown error', () => {
+  const bad = [
+    [200, null], [200, 'ok'], [200, {}], [200, { answered: 'yes' }], [200, { answered: true }], [200, { answered: true, scenarios: 'x' }],
+    [200, { answered: true, scenarios: [], explanation: 7 }], [200, { answered: true, scenarios: [null] }],
+    [200, { answered: true, scenarios: [] }], // the route never says "answered" without a scenario to show
+    [200, { answered: true, scenarios: [{ ...RECORD, assumed: 'will' }] }], [200, { answered: true, scenarios: [{ ...RECORD, diff: {} }] }],
+    [200, { answered: true, scenarios: [{ ...RECORD, citations: [{ passage_id: 1 }] }] }],
+    [200, { answered: true, scenarios: [{ ...RECORD, diff: { accounts: [{ ...RECORD.diff.accounts[0], docs: { added: [{ key: 'x' }], removed: [] } }] } }] }],
+    [0, null], [500, null], [500, 'down'], [502, { error: 'flat' }], [400, { error: { code: 7 } }], [400, { error: { code: 'brand_new' } }], [404, {}], [201, ANSWER],
+  ];
+  for (const [status, body] of bad) {
+    const { state } = asked(withCase(), 'What if there is a Will?');
+    const next = step(state, reply(1, body, status)).state;
+    assert.deepEqual(view(next).failed, { code: 'unexpected', retryAfter: null }, JSON.stringify([status, body]));
+    assert.equal(view(next).draft, 'What if there is a Will?');
+  }
+});
+
+test('the wait to retry is kept for a rate limit only, and only as a whole number of seconds up to an hour', () => {
+  const after = (code, retryAfter) => view(step(asked(withCase(), 'q').state, reply(1, failure(code), 429, { retryAfter })).state).failed;
+  assert.deepEqual(after('rate_limited', 7), { code: 'rate_limited', retryAfter: 7 });
+  assert.deepEqual(after('rate_limited', 3600), { code: 'rate_limited', retryAfter: 3600 });
+  for (const bad of [0, -1, 3601, 1.5, NaN, Infinity, '7', null, undefined, {}]) assert.deepEqual(after('rate_limited', bad), { code: 'rate_limited', retryAfter: null }, String(bad));
+  assert.deepEqual(after('copilot_failed', 7), { code: 'copilot_failed', retryAfter: null });
+});
+
+test('a timeout fails the question it was set for, and only that one', () => {
+  const { state } = asked(withCase(), 'What if there is a Will?');
+  assert.equal(run(state, { type: 'timeout', token: 2 }).state, state);
+  assert.equal(run(state, { type: 'timeout', token: '1' }).state, state);
+  const next = step(state, { type: 'timeout', token: 1 }).state;
+  assert.deepEqual(view(next).failed, { code: 'timeout', retryAfter: null });
+  assert.equal(view(next).draft, 'What if there is a Will?');
+  assert.equal(view(next).busy, false);
+});
+
+test('a late answer, to a question that timed out, was cleared away or belonged to another case, is ignored', () => {
+  const asking = asked(withCase(), 'What if there is a Will?').state;
+  const timedOut = run(asking, { type: 'timeout', token: 1 }).state;
+  assert.equal(step(timedOut, reply(1, ANSWER)).state, timedOut);
+  const cleared = run(asking, { type: 'clear' }).state;
+  assert.equal(step(cleared, reply(1, ANSWER)).state, cleared);
+  const changed = run(asking, { type: 'case', case: OTHER }).state;
+  assert.equal(step(changed, reply(1, ANSWER)).state, changed);
+});
+
+test('the request count keeps going, so an old token can never match a new question', () => {
+  const first = asked(withCase(), 'One').state;
+  const timedOut = run(first, { type: 'timeout', token: 1 }).state;
+  const second = run(timedOut, { type: 'ask' }).state;
+  assert.equal(second.awaiting.token, 2);
+  assert.equal(step(second, reply(1, ANSWER)).state, second);
+  assert.equal(step(second, { type: 'timeout', token: 1 }).state, second);
+  assert.equal(view(step(second, reply(2, ANSWER)).state).turns.length, 1);
+});
+
+test('starting again clears the conversation but keeps the case, the language and the count', () => {
+  const lang = run(withCase(), { type: 'lang', lang: 'hi' }).state;
+  const state = run(exchange(lang, 'What if there is a Will?'), { type: 'draft', text: 'half a question' }).state;
+  const next = step(state, { type: 'clear' }).state;
+  assert.deepEqual(view(next), { visible: true, lang: 'hi', draft: '', busy: false, canAsk: false, turns: [], failed: null });
+  assert.deepEqual(next.history, []);
+  assert.equal(next.seq, state.seq);
+  assert.deepEqual(asked(next, 'Again').effects[0].body.case, CASE);
+});
+
+test('a question can be asked again after a failure, with the same words', () => {
+  const failed = step(asked(withCase(), 'What if there is a Will?').state, reply(1, failure('copilot_unavailable'), 503)).state;
+  const again = run(failed, { type: 'ask' });
+  assert.equal(again.effects[0].body.question, 'What if there is a Will?');
+  assert.equal(again.effects[0].token, 2);
+  assert.equal(view(again.state).failed, null);
+});
+
+test('canAsk is true only for a case, a question of the right length and no pending answer', () => {
+  const state = withCase();
+  assert.equal(view(state).canAsk, false);
+  assert.equal(view(run(state, { type: 'draft', text: 'Hello' }).state).canAsk, true);
+  assert.equal(view(run(state, { type: 'draft', text: 'a'.repeat(MAX_QUESTION + 1) }).state).canAsk, false);
+  assert.equal(view(asked(state, 'Hello').state).canAsk, false);
+});
+
+test('states, inputs and effects may be frozen all the way down', () => {
+  const freeze = (x) => {
+    if (x && typeof x === 'object' && !Object.isFrozen(x)) {
+      Object.freeze(x);
+      Object.values(x).forEach(freeze);
+    }
+    return x;
+  };
+  let state = freeze(init());
+  const inputs = [
+    { type: 'case', case: CASE }, { type: 'lang', lang: 'hi' }, { type: 'draft', text: 'What if there is a Will?' }, { type: 'ask' },
+    reply(1, ANSWER), { type: 'draft', text: 'And a dispute?' }, { type: 'ask' }, { type: 'timeout', token: 2 }, { type: 'ask' },
+    reply(3, failure('rate_limited'), 429, { retryAfter: 5 }), { type: 'clear' },
+  ];
+  for (const input of inputs) {
+    const next = step(freeze(state), freeze(input));
+    state = freeze(next.state);
+    freeze(next.effects);
+    view(state);
+  }
+  assert.equal(state.seq, 3);
+});
+
+test('input that is not an input changes nothing and never throws', () => {
+  const state = exchange(withCase(), 'What if there is a Will?');
+  const loop = {};
+  loop.type = loop;
+  for (const input of [undefined, null, 0, 7, 10n, '', 'ask', true, [], [{ type: 'ask' }], {}, { type: 7 }, { type: null }, { type: 'nope' }, { type: ['ask'] }, loop, { type: 'reply' }, { type: 'reply', token: 1n }, { type: 'timeout' }]) {
+    const next = step(state, input);
+    assert.equal(next.state, state);
+    assert.deepEqual(next.effects, []);
+  }
+  assert.doesNotThrow(() => view(init()));
+});
