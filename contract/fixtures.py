@@ -73,7 +73,7 @@ def _heir_conditions(i, balance):
         met("no_will", "The depositor left no will", "जमाकर्ता ने कोई वसीयत नहीं छोड़ी", "/will"),
         met("no_contest", "No one is contesting the claim", "कोई भी इस दावे का विरोध नहीं कर रहा है", "/dispute"),
         met("no_restraining_order", "No court order restrains the payment",
-            "भुगतान पर रोक लगाने वाला कोई अदालती आदेश नहीं है", "/restraining_order"),
+            "भुगतान पर रोक लगाने वाला न्यायालय का कोई आदेश नहीं है", "/restraining_order"),
         balance,
     ]
 
@@ -242,7 +242,7 @@ def _nominee_icici():
                   "दावेदार पंजीकृत नामांकित व्यक्ति है", "/claimant_role", [route]),
             _cond("no_restraining_order", "unknown",
                   "No court order restrains the payment as on the date of settlement",
-                  "निपटान की तारीख को भुगतान पर रोक लगाने वाला कोई अदालती आदेश नहीं है", "/restraining_order",
+                  "निपटान की तारीख को भुगतान पर रोक लगाने वाला न्यायालय का कोई आदेश नहीं है", "/restraining_order",
                   ["rbi.284"]),
         ],
         checklist=[
@@ -268,8 +268,8 @@ def _nominee_icici():
                 "The bank cannot insist on legal documents such as a Succession Certificate, Letter of Administration "
                 "or Probate of Will, or ask for a bond of indemnity or surety from the nominee, the survivor or a third "
                 "party, whatever the amount in the account.",
-                "बैंक नामांकित व्यक्ति या उत्तरजीवी से उत्तराधिकार प्रमाण पत्र, प्रशासन पत्र या वसीयत का प्रोबेट जैसे कानूनी "
-                "दस्तावेज़ नहीं माँग सकता, और नामांकित व्यक्ति, उत्तरजीवी या किसी तीसरे व्यक्ति से क्षतिपूर्ति बंधपत्र या जमानत "
+                "बैंक नामांकित व्यक्ति या जीवित खाताधारक से उत्तराधिकार प्रमाण पत्र, प्रशासन पत्र या वसीयत का प्रोबेट जैसे कानूनी "
+                "दस्तावेज़ नहीं माँग सकता, और नामांकित व्यक्ति, जीवित खाताधारक या किसी तीसरे व्यक्ति से क्षतिपूर्ति बंधपत्र या जमानत "
                 "भी नहीं माँग सकता; खाते में चाहे जितनी भी राशि हो।",
                 ["rbi.286"]),
         ],

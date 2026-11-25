@@ -99,7 +99,7 @@
               "status": "met",
               "text": {
                 "en": "No court order restrains the payment",
-                "hi": "भुगतान पर रोक लगाने वाला कोई अदालती आदेश नहीं है"
+                "hi": "भुगतान पर रोक लगाने वाला न्यायालय का कोई आदेश नहीं है"
               },
               "facts": [
                 "/restraining_order"
@@ -474,7 +474,7 @@
               "status": "met",
               "text": {
                 "en": "No court order restrains the payment",
-                "hi": "भुगतान पर रोक लगाने वाला कोई अदालती आदेश नहीं है"
+                "hi": "भुगतान पर रोक लगाने वाला न्यायालय का कोई आदेश नहीं है"
               },
               "facts": [
                 "/restraining_order"
@@ -954,7 +954,7 @@
               "status": "met",
               "text": {
                 "en": "No court order restrains the payment",
-                "hi": "भुगतान पर रोक लगाने वाला कोई अदालती आदेश नहीं है"
+                "hi": "भुगतान पर रोक लगाने वाला न्यायालय का कोई आदेश नहीं है"
               },
               "facts": [
                 "/restraining_order"
@@ -1329,7 +1329,7 @@
               "status": "met",
               "text": {
                 "en": "No court order restrains the payment",
-                "hi": "भुगतान पर रोक लगाने वाला कोई अदालती आदेश नहीं है"
+                "hi": "भुगतान पर रोक लगाने वाला न्यायालय का कोई आदेश नहीं है"
               },
               "facts": [
                 "/restraining_order"

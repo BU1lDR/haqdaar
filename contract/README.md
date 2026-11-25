@@ -121,10 +121,10 @@ author's draft: each stays unreviewed (`hi_reviewed` false) until the Hindi revi
 | `death_proof` | Death certificate | मृत्यु प्रमाण पत्र |
 | `ovd` | Identity and address proof (Officially Valid Document) | पहचान और पते का प्रमाण (आधिकारिक रूप से वैध दस्तावेज़) |
 | `indemnity_bond` | Bond of indemnity | क्षतिपूर्ति बंधपत्र |
-| `surety_bond` | Bond of surety from a third party | तीसरे व्यक्ति का जमानती बंधपत्र |
-| `disclaimer` | Letter of disclaimer / no objection from other legal heirs | अन्य कानूनी वारिसों का अनापत्ति पत्र |
+| `surety_bond` | Bond of surety from a third party | किसी तीसरे व्यक्ति का ज़मानती बंधपत्र |
+| `disclaimer` | Letter of disclaimer / no objection from other legal heirs | अन्य कानूनी वारिसों का दावा छोड़ने का पत्र या अनापत्ति पत्र |
 | `legal_heir_certificate` | Legal Heir Certificate | कानूनी वारिस प्रमाण पत्र |
-| `independent_declaration` | Declaration or affidavit about the legal heirs by an independent person | किसी स्वतंत्र व्यक्ति का वारिसों के बारे में घोषणा पत्र या शपथ पत्र |
+| `independent_declaration` | Declaration or affidavit about the legal heirs by an independent person | कानूनी वारिसों के बारे में किसी स्वतंत्र व्यक्ति का घोषणा पत्र या शपथ पत्र |
 | `succession_certificate` | Succession Certificate | उत्तराधिकार प्रमाण पत्र |
 | `probate` | Probate of the Will | वसीयत का प्रोबेट |
 | `letter_of_administration` | Letter of Administration | प्रशासन पत्र (लेटर ऑफ एडमिनिस्ट्रेशन) |

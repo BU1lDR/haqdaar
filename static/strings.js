@@ -3,12 +3,13 @@
 // so a text the page can be asked for but does not have fails there and not in front of a reader.
 
 export const LANGS = ["en", "hi"];
-export const LANG_NAMES = {en: "English", hi: "हिन्दी"}; // each in its own script, so a Hindi reader finds it
+export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its own script, so a Hindi reader finds it
 
 // false until the person who reads Hindi has reviewed every Hindi line below; the page says so while it is false.
 export const HINDI_REVIEWED = false;
 
-// A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin and nothing else (the test enforces it).
+// A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
+// and nothing else (the test enforces it).
 // {name} is filled by t(); a text and its Hindi form ask for the same names.
 export const STRINGS = {
   // --- the page and what it always says ---
@@ -125,12 +126,12 @@ export const STRINGS = {
   "q.will": {en: "Did the person leave a will?", hi: "क्या दिवंगत व्यक्ति ने वसीयत छोड़ी थी?"},
   "q.will_probated": {
     en: "Has a court granted probate (formal approval) of the will?",
-    hi: "क्या अदालत ने वसीयत का प्रोबेट (औपचारिक मान्यता) दे दिया है?",
+    hi: "क्या न्यायालय ने वसीयत का प्रोबेट (औपचारिक मान्यता) दे दिया है?",
   },
   "q.dispute": {en: "Does anyone object to or dispute the claim?", hi: "क्या किसी को इस दावे पर आपत्ति या विवाद है?"},
   "q.restraining_order": {
     en: "Is there a court order that stops the bank from paying?",
-    hi: "क्या कोई अदालती आदेश बैंक को भुगतान करने से रोकता है?",
+    hi: "क्या न्यायालय का कोई आदेश बैंक को भुगतान करने से रोकता है?",
   },
   "q.out_of_scope": {
     en: "Did the person also have any of these at the bank? This page does not cover them.",
@@ -142,7 +143,7 @@ export const STRINGS = {
   "q.nominee": {en: "Is a nominee registered on the account?", hi: "क्या खाते में कोई नॉमिनी दर्ज है?"},
   "q.survivorship": {
     en: "Does the joint account have a survivor clause, such as “either or survivor”?",
-    hi: "क्या संयुक्त खाते में उत्तरजीवी की शर्त है, जैसे “कोई एक या उत्तरजीवी”?",
+    hi: "क्या संयुक्त खाते में लिखा है कि जीवित खाताधारक को राशि मिलेगी (जैसे “Either or Survivor”)?",
   },
   "q.other_holder_alive": {en: "Is another holder of the account still alive?", hi: "क्या खाते का कोई और धारक जीवित है?"},
   "opt.yes": {en: "Yes", hi: "हाँ"},
@@ -189,7 +190,7 @@ export const STRINGS = {
   "route.will_without_probate": {en: "Claim under a will, without probate", hi: "वसीयत के तहत दावा, बिना प्रोबेट के"},
   "route.disputed_or_restrained": {
     en: "Claim that is disputed or held by a court order",
-    hi: "विवादित दावा या अदालती आदेश से रुका हुआ दावा",
+    hi: "विवादित दावा या न्यायालय के आदेश से रुका हुआ दावा",
   },
   "branch.conditions": {en: "Conditions for this route", hi: "इस रास्ते की शर्तें"},
   "branch.packages": {en: "Plus one of these sets of documents", hi: "इसके साथ इनमें से कोई एक दस्तावेज़ सेट"},

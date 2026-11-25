@@ -29,7 +29,7 @@
  },
  "cond.no_restraining_order": {
   "en": "No court order restrains the payment",
-  "hi": "भुगतान पर रोक लगाने वाला कोई अदालती आदेश नहीं है"
+  "hi": "भुगतान पर रोक लगाने वाला न्यायालय का कोई आदेश नहीं है"
  },
  "cond.up.unknown": {
   "en": "The amount payable is within the bank's limit for the simplified procedure (balance not known yet)",
@@ -61,7 +61,7 @@
  },
  "cond.nominee.no_restraining_order": {
   "en": "No court order restrains the payment as on the date of settlement",
-  "hi": "निपटान की तारीख को भुगतान पर रोक लगाने वाला कोई अदालती आदेश नहीं है"
+  "hi": "निपटान की तारीख को भुगतान पर रोक लगाने वाला न्यायालय का कोई आदेश नहीं है"
  },
  "note.nominee_trustee": {
   "en": "The nominee receives the payment as a trustee of the legal heirs, so the payment does not affect any right or claim a person may have against the nominee to the extent of the amount paid. The bank must make this clear to the nominee in writing.",
@@ -69,7 +69,7 @@
  },
  "note.nominee_any_amount": {
   "en": "The bank cannot insist on legal documents such as a Succession Certificate, Letter of Administration or Probate of Will, or ask for a bond of indemnity or surety from the nominee, the survivor or a third party, whatever the amount in the account.",
-  "hi": "बैंक नामांकित व्यक्ति या उत्तरजीवी से उत्तराधिकार प्रमाण पत्र, प्रशासन पत्र या वसीयत का प्रोबेट जैसे कानूनी दस्तावेज़ नहीं माँग सकता, और नामांकित व्यक्ति, उत्तरजीवी या किसी तीसरे व्यक्ति से क्षतिपूर्ति बंधपत्र या जमानत भी नहीं माँग सकता; खाते में चाहे जितनी भी राशि हो।"
+  "hi": "बैंक नामांकित व्यक्ति या जीवित खाताधारक से उत्तराधिकार प्रमाण पत्र, प्रशासन पत्र या वसीयत का प्रोबेट जैसे कानूनी दस्तावेज़ नहीं माँग सकता, और नामांकित व्यक्ति, जीवित खाताधारक या किसी तीसरे व्यक्ति से क्षतिपूर्ति बंधपत्र या जमानत भी नहीं माँग सकता; खाते में चाहे जितनी भी राशि हो।"
  },
  "threshold.icici": {
   "en": "ICICI Bank states a threshold limit of ₹ 2 crores, up to which claims are settled on simplified documents.",

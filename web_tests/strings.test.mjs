@@ -59,7 +59,8 @@ test('a text is plain: one line, no angle brackets, no control or invisible char
 
 // Bank names are written the same in both languages; these are the only other Latin words a Hindi text may hold.
 const SAME = new Set(['opt.sbi', 'opt.hdfc', 'opt.icici']);
-const LATIN = ['SBI', 'HDFC', 'ICICI', 'Bank', 'RBI', 'PAN', 'AI'];
+// 'Either or Survivor' is the passbook's own wording (the user's review, C30): quoted, so a family can match it on the papers.
+const LATIN = ['SBI', 'HDFC', 'ICICI', 'Bank', 'RBI', 'PAN', 'AI', 'Either or Survivor'];
 const withoutSlots = (s) => s.replace(/\{\w+\}/g, '');
 
 test('English text is Latin and Hindi text is Devanagari, apart from the few names the page keeps in Latin', () => {
