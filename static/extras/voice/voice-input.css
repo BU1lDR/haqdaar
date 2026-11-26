@@ -45,6 +45,11 @@ voice-input :focus-visible {
   font-weight: 700;
 }
 
+.vi-draft {
+  margin: 0 0 0.75rem;
+  color: var(--vi-muted);
+}
+
 .vi-status {
   margin: 0 0 0.75rem;
   padding: 0.5rem 0.75rem;

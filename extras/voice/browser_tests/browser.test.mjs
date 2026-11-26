@@ -4,7 +4,7 @@
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { launch, sleep, waitFor } from './cdp.mjs';
-import { LABELS, MESSAGES, PHASE_TEXT } from '../../../static/extras/voice/messages.js';
+import { DRAFT_HI, LABELS, LABELS_HI, MESSAGES, MESSAGES_HI, PHASE_TEXT, PHASE_TEXT_HI, tables } from '../../../static/extras/voice/messages.js';
 
 const { VOICE_BROWSER, VOICE_DEMO_URL, VOICE_SAMPLE_HI, VOICE_SAMPLE_EN, VOICE_BROWSER_SLOW } = process.env;
 for (const [name, value] of Object.entries({ VOICE_BROWSER, VOICE_DEMO_URL, VOICE_SAMPLE_HI, VOICE_SAMPLE_EN })) {
@@ -33,6 +33,7 @@ function installProbes() {
       status: status.textContent,
       error: status.classList.contains('vi-error'),
       title: shown('.vi-title').map((node) => node.textContent),
+      draft: shown('.vi-draft').map((node) => node.textContent),
       notice: shown('.vi-notice').map((node) => node.textContent),
       buttons: shown('button').map(nameOf),
       fields: shown('select, textarea').map(nameOf),
@@ -109,6 +110,9 @@ const view = () => page.eval('__view()');
 const phase = (name, ms) => page.until(`__view()?.phase === ${JSON.stringify(name)}`, `the control to reach the ${name} phase`, ms);
 const field = () => page.eval("(() => { const t = document.querySelector('voice-input textarea'); return { value: t.value, lang: t.lang }; })()");
 const uploads = () => page.requests().filter(({ method }) => method === 'POST');
+/** What the host page does to change the control's language: write its lang attribute. */
+const setLang = (value) => page.eval(`(document.querySelector('voice-input').setAttribute('lang', ${JSON.stringify(value)}), true)`);
+const langAttribute = () => page.eval("document.querySelector('voice-input').getAttribute('lang')");
 
 /** The view must agree with `expected` on the keys it names. */
 async function shows(expected) {
@@ -562,12 +566,16 @@ test('two controls on one page share no ids, and what each one\'s labels point a
   assert.deepEqual({ duplicates: report.duplicates, stray: report.stray }, { duplicates: [], stray: [] });
 });
 
-test('the text and the focus ring are readable in every view, on a dark page too: the control paints its own colours', async () => {
+async function readableInEveryView(lang) {
   await page.intercept();
   await load();
   await page.eval("(document.body.style.background = '#111111', document.body.style.color = '#eeeeee', true)"); // a host with a dark theme
   await (await page.held('/api/voice/status')).release();
   await phase('consent');
+  if (lang === 'hi') {
+    await setLang('hi');
+    await shows({ title: [LABELS_HI.title], draft: [DRAFT_HI] }); // the draft notice is text too, and has to be readable
+  }
   let rings = 0;
   const check = async () => { if (await readable()) rings++; };
   await check(); // nothing has focus yet
@@ -591,9 +599,145 @@ test('the text and the focus ring are readable in every view, on a dark page too
   await recordAndStop();
   await (await page.held('/api/voice/transcribe')).answer(429, { error: { code: 'rate_limited', message: 'x' } });
   await phase('idle');
-  await shows({ error: true });
+  await shows({ error: true, status: tables(lang).MESSAGES.rate_limited });
   await check();
   assert.ok(rings >= 5, `the focus ring was looked at in only ${rings} views`);
+}
+
+test('the text and the focus ring are readable in every view, on a dark page too: the control paints its own colours', () => readableInEveryView('en'));
+test('the same in Hindi, where the draft notice is shown as well', () => readableInEveryView('hi'));
+
+// ---- the control in Hindi: the host writes lang="hi" on <voice-input>, before or after it is on the page ----
+
+const optionTexts = () => page.eval("[...document.querySelectorAll('voice-input option')].map((option) => [option.value, option.textContent])");
+const spoken = () => page.eval("document.querySelector('voice-input select').value");
+
+test('a control that is Hindi from the start: the consent notice, the buttons and their names are all in Hindi, with the draft notice', async () => {
+  await open();
+  await page.eval("(() => { const born = document.createElement('voice-input'); born.setAttribute('lang', 'hi'); document.querySelector('voice-input').replaceWith(born); return true; })()");
+  await phase('consent');
+  await shows({ status: PHASE_TEXT_HI.consent, error: false, title: [LABELS_HI.title], draft: [DRAFT_HI], notice: [LABELS_HI.notice], buttons: [LABELS_HI.agree], fields: [], timer: [], focus: null });
+  assert.equal(await langAttribute(), 'hi', 'the control declares the language of its text');
+  assert.deepEqual(await page.ax(['group']), [{ role: 'group', name: LABELS_HI.title, description: '' }]);
+  assert.deepEqual(await page.ax(['button']), [{ role: 'button', name: LABELS_HI.agree, description: LABELS_HI.notice }]);
+  assert.deepEqual(page.problems(), []);
+});
+
+test('Hindi, by keyboard alone: every view is in Hindi, the upload still says which language was spoken, and nothing else changes', async () => {
+  await page.intercept();
+  await load();
+  await (await page.held('/api/voice/status')).release();
+  await phase('consent');
+  await setLang('hi');
+  await shows({ status: PHASE_TEXT_HI.consent, title: [LABELS_HI.title], draft: [DRAFT_HI], notice: [LABELS_HI.notice], buttons: [LABELS_HI.agree], focus: null });
+  await page.key('Tab');
+  await shows({ focus: LABELS_HI.agree, outline: ['solid', '3px'] });
+  await page.key('Enter');
+  await phase('idle');
+  await shows({ status: PHASE_TEXT_HI.idle, error: false, draft: [DRAFT_HI], notice: [LABELS_HI.notice], buttons: [LABELS_HI.record], fields: [LABELS_HI.language], timer: [], focus: LABELS_HI.record });
+  assert.deepEqual(await optionTexts(), [['hi', LABELS_HI.hindi], ['en', LABELS_HI.english]]);
+  await controlsAre([{ role: 'combobox', name: LABELS_HI.language }, { role: 'button', name: LABELS_HI.record }]);
+
+  await page.key('Enter');
+  await phase('recording', 10000);
+  await shows({ status: PHASE_TEXT_HI.recording, buttons: [LABELS_HI.stop, LABELS_HI.cancel], fields: [], focus: LABELS_HI.stop });
+  assert.match((await view()).timer[0], /^0:0\d \/ 1:00$/);
+  await controlsAre([{ role: 'button', name: LABELS_HI.stop }, { role: 'button', name: LABELS_HI.cancel }, { role: 'timer', name: LABELS_HI.timer }]);
+  await sleep(700);
+  await page.key('Enter');
+  const upload = await page.held('/api/voice/transcribe');
+  await shows({ phase: 'processing', status: PHASE_TEXT_HI.processing, buttons: [LABELS_HI.cancel], focus: LABELS_HI.cancel });
+  await upload.answer(200, { transcript: VOICE_SAMPLE_HI, seconds: 1.5, lang: 'hi' });
+  await phase('review');
+  await shows({ status: PHASE_TEXT_HI.review, buttons: [LABELS_HI.use, LABELS_HI.discard], fields: [LABELS_HI.text], focus: LABELS_HI.text });
+  assert.deepEqual(await field(), { value: VOICE_SAMPLE_HI, lang: 'hi' });
+  await controlsAre([{ role: 'textbox', name: LABELS_HI.text }, { role: 'button', name: LABELS_HI.use }, { role: 'button', name: LABELS_HI.discard }]);
+
+  await page.key('Tab');
+  await page.key('Enter'); // इस टेक्स्ट का इस्तेमाल करें
+  await phase('idle');
+  await shows({ status: MESSAGES_HI.used, error: false, buttons: [LABELS_HI.record], focus: LABELS_HI.record });
+  assert.deepEqual(await page.eval('__events.map((event) => event.text)'), [VOICE_SAMPLE_HI]);
+  assert.equal(uploads().length, 1);
+  assert.equal(uploads()[0].url, `${ORIGIN}/api/voice/transcribe?lang=hi`);
+  await microphoneIsOff();
+  assert.deepEqual(page.problems(), []);
+});
+
+test('a refusal, shown in Hindi, is still the control\'s own fixed text and never the server\'s', async () => {
+  await toIdle({ held: true });
+  await setLang('hi');
+  await recordAndStop();
+  await (await page.held('/api/voice/transcribe')).answer(429, { error: { code: 'rate_limited', message: '<img src=x onerror="window.__pwned = 1">' } });
+  await phase('idle');
+  await shows({ status: MESSAGES_HI.rate_limited, error: true, buttons: [LABELS_HI.record], focus: LABELS_HI.record });
+  assert.equal(await page.eval("document.querySelector('voice-input img')"), null);
+  assert.equal(await page.eval('window.__pwned'), undefined);
+});
+
+test('switching the control\'s language in the middle of a review keeps the view, the focus, the typed text and the caret', async () => {
+  await toReview();
+  await page.eval(`(() => {
+    const text = document.querySelector('voice-input textarea');
+    const at = text.value.indexOf(' ') + 1;
+    text.setSelectionRange(at, at);
+    return true;
+  })()`);
+  await page.type('X');
+  const edited = await field();
+  const caret = () => page.eval("document.querySelector('voice-input textarea').selectionStart");
+  const at = await caret();
+  assert.ok(edited.value.includes('X') && at > 1, 'the test did not get the caret into the middle of the text');
+
+  await setLang('hi');
+  await shows({ phase: 'review', status: PHASE_TEXT_HI.review, draft: [DRAFT_HI], buttons: [LABELS_HI.use, LABELS_HI.discard], fields: [LABELS_HI.text], focus: LABELS_HI.text });
+  assert.deepEqual(await field(), edited);
+  assert.equal(await caret(), at);
+  await page.type('Y'); // typing carries on where it was
+  assert.equal((await field()).value, `${edited.value.slice(0, at)}Y${edited.value.slice(at)}`);
+
+  await setLang('en');
+  await shows({ phase: 'review', status: PHASE_TEXT.review, draft: [], buttons: [LABELS.use, LABELS.discard], fields: [LABELS.text], focus: LABELS.text });
+  assert.equal(await caret(), at + 1);
+});
+
+test('switching the control\'s language keeps the spoken language the user chose, and focus stays on it', async () => {
+  await toIdle();
+  await page.key('Tab', { shift: true });
+  await page.key('ArrowDown');
+  assert.equal(await spoken(), 'en');
+  await setLang('hi');
+  await shows({ phase: 'idle', status: PHASE_TEXT_HI.idle, fields: [LABELS_HI.language], focus: LABELS_HI.language });
+  assert.equal(await spoken(), 'en', 'the choice of spoken language was reset');
+  assert.deepEqual(await optionTexts(), [['hi', LABELS_HI.hindi], ['en', LABELS_HI.english]]);
+});
+
+test('voice off, in Hindi: the control says so in Hindi, tells the user to type, and shows no controls', async () => {
+  await page.intercept();
+  await load();
+  const status = await page.held('/api/voice/status');
+  await setLang('hi'); // while the control is still asking the server
+  await shows({ phase: 'checking', status: PHASE_TEXT_HI.checking, title: [LABELS_HI.title], draft: [DRAFT_HI], notice: [], buttons: [] });
+  await status.answer(404, { detail: 'Not Found' });
+  await phase('off');
+  await shows({ status: PHASE_TEXT_HI.off, draft: [DRAFT_HI], notice: [], buttons: [], fields: [], timer: [], focus: null });
+  await controlsAre([]);
+  assert.equal(await page.eval('__asked'), 0);
+});
+
+test('without a lang, or with one the control has no words for, the control is English and says so; Hindi is recognised however it is written', async () => {
+  await open();
+  assert.equal(await langAttribute(), 'en');
+  await shows({ title: [LABELS.title], draft: [] });
+  for (const [written, hindi] of [['hi', true], ['fr', false], ['hi-IN', true], ['', false], ['HI', true], ['en-GB', false]]) {
+    await setLang(written);
+    await shows(hindi ? { title: [LABELS_HI.title], draft: [DRAFT_HI] } : { title: [LABELS.title], draft: [] });
+    assert.equal(await langAttribute(), hindi ? written : 'en', `lang=${JSON.stringify(written)}`);
+  }
+  await page.eval("(document.querySelector('voice-input').removeAttribute('lang'), true)");
+  await shows({ title: [LABELS.title], draft: [] });
+  assert.equal(await langAttribute(), 'en', 'a control without a lang still declares that its text is English');
+  assert.deepEqual(page.problems(), []);
 });
 
 test('left running, the control stops by itself at 60 seconds and the server accepts the clip', {

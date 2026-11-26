@@ -301,16 +301,16 @@ Each change was checked to apply once and the file was restored and compared by 
 - **No storage.** No `localStorage`, `sessionStorage`, cookies or IndexedDB (checked in a real browser). No third-party script, font or address (checked in a real browser: the page asks only for its own files and the voice route).
 - **Text, not markup.** Every node is built with `createElement` and `textContent`. The server's error text is never shown: each server error code maps to fixed text in `messages.js`.
 - **Accessibility.** Keyboard operable, every control labelled, an `aria-live` status, a `lang` attribute on Hindi text, visible focus, and contrast probed in the browser for the states the tests reach.
-- **Language.** All voice strings are English only on purpose: Hindi strings need the owner's review first.
+- **Language.** The control's words are English, or Hindi when the host page writes `lang="hi"` on `<voice-input>`, before or after the element is on the page (`hi` and `hi-IN` count; any other value means English, and the attribute is rewritten to `en`). The Hindi (the `*_HI` tables in `messages.js`) is an author draft that the project owner has not reviewed: while `HINDI_REVIEWED` is false the control shows a draft notice at the top, in Hindi. Changing `lang` while the control is in use keeps its phase, the transcript text and caret, the focus and the language the user chose to speak.
 - **Typing always works.** If voice is off, unsupported, denied the microphone or fails, the control says so in plain text and nothing else on the page depends on it.
 
 ### Voice evidence
 
 | Concern | Where it is tested |
 |---|---|
-| The control's state machine, the WAV encoder, the recorder, the upload, the messages | 104 Node unit tests in `extras/voice/web_tests/` (run from `test_web.py`) |
+| The control's state machine, the WAV encoder, the recorder, the upload, the messages | 114 Node unit tests in `extras/voice/web_tests/` (run from `test_web.py`), 10 of them on the Hindi draft (`hindi.test.mjs`) |
 | Static checks: no storage calls, no third-party address, no `innerHTML`, files shipped | `test_static.py` |
-| The control in a real browser: keyboard path, consent gate, fake microphone, held and answered requests, error mapping, accessibility tree, focus, contrast, no storage, only own requests | 22 browser tests in `extras/voice/browser_tests/browser.test.mjs` (run from `test_browser.py`) |
+| The control in a real browser: keyboard path, consent gate, fake microphone, held and answered requests, error mapping, accessibility tree, focus, contrast, no storage, only own requests | 29 browser tests in `extras/voice/browser_tests/browser.test.mjs` (run from `test_browser.py`), 7 of them in Hindi: from the start, by keyboard, a switch of language in the middle of a review, refusals, voice off, and an unknown `lang` |
 | The 60-second hard cap against a real clock | One browser test that takes 65 seconds; runs only with `VOICE_BROWSER_SLOW=1` (it passed when run) |
 
 Mutation checks (outside the repository): UI sweep 157 of 162 caught (two survivors cosmetic, two equivalent, and the order of the status line and the notice is not pinned); stylesheet batch 27 caught and 21 survived; wiring batch 22 caught and 2 survived; class-name batch 4 caught and 7 survived; the three slow-cap mutants all caught. The survivors are mostly cosmetic styling the tests do not look at; they are listed here, not hidden.
@@ -475,7 +475,7 @@ router = build(os.environ, SomeTranscriber())         # empty unless the flag, t
 
 `POST /api/copilot` takes a case, a question in English or Hindi and the earlier turns of the talk. A model reads the question and may call one tool, `route`, with the facts of the case the question changes ("what if there were a will?"). The rule engine answers for the changed case, and the reply holds the engine's own differences and citations next to the model's words.
 
-**Only the back end exists.** There is no page element, no demo page and no demo-server wiring yet, so the page's labels, notices and Hindi are not written or reviewed. The back end has been run only against `ScriptedModel`, a stand-in that returns fixed turns. It has never called a real model, and the adapter that does (it is the host's to write) does not exist yet.
+**The back end and the page element exist; no real model has been called.** `<case-copilot>` (`static/extras/copilot/`, with a demo page of its own) asks `POST /api/copilot` and shows the answer; its words are in English and Hindi (`strings.js`). The demo server runs it against `DemoCopilotModel`, a stand-in with fixed turns, and the tests run the back end against `ScriptedModel`. The adapter that calls a real model is the host's to write and does not exist yet. The panel's Hindi is an author draft: the lines it shares with the what-if panel and the counter sheet were reviewed by the project owner on 25 November 2026, the new lines are not, and the panel says so on screen while `HINDI_REVIEWED` is false.
 
 ### Endpoint
 

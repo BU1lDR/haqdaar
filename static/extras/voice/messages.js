@@ -1,5 +1,6 @@
-// Every string the voice control shows. English only on purpose: Hindi text needs the owner's review.
-// The notice is a draft and has to match the privacy page before the control goes live.
+// Every string the voice control shows, in English and in Hindi. The Hindi is a draft until the owner has reviewed it: the control
+// shows a draft notice with it (draftNotice) and HINDI_REVIEWED is set to true only after that review.
+// The notice is a draft in both languages and has to match the privacy page before the control goes live.
 
 // Codes the server sends are shown from this table, never from the server's own text.
 export const MESSAGES = {
@@ -52,3 +53,64 @@ export const LABELS = {
   use: 'Use this text',
   discard: 'Discard',
 };
+
+// The same keys in Hindi. Where a sentence tells the user to press a button, it names the button exactly as it is labelled.
+export const MESSAGES_HI = {
+  bad_request: 'अनुरोध मान्य नहीं था। कृपया दोबारा कोशिश करें या टाइप करें।',
+  consent_required: 'आपकी रिकॉर्डिंग भेजने से पहले सहमति ज़रूरी है। कृपया टाइप करें।',
+  bad_audio: 'रिकॉर्डिंग का इस्तेमाल नहीं हो सका। कृपया दोबारा कोशिश करें या टाइप करें।',
+  too_long: 'रिकॉर्डिंग 60 सेकंड से लंबी है। कृपया छोटी रिकॉर्डिंग करें।',
+  too_large: 'रिकॉर्डिंग बहुत बड़ी है। कृपया छोटी रिकॉर्डिंग करें।',
+  rate_limited: 'बहुत ज़्यादा अनुरोध हुए। कृपया थोड़ी देर रुकें और फिर कोशिश करें, या टाइप करें।',
+  voice_off: 'बोलकर लिखने की सुविधा अभी उपलब्ध नहीं है। कृपया टाइप करें।',
+  upstream_error: 'स्पीच-टू-टेक्स्ट सेवा से कोई काम का नतीजा नहीं मिला। कृपया दोबारा कोशिश करें या टाइप करें।',
+  // found by the control itself
+  network: 'कनेक्शन नहीं हो सका। उसे जाँचें और दोबारा कोशिश करें, या टाइप करें।',
+  timeout: 'स्पीच-टू-टेक्स्ट सेवा में बहुत समय लग गया। कृपया दोबारा कोशिश करें या टाइप करें।',
+  server_error: 'कुछ गड़बड़ हो गई। कृपया दोबारा कोशिश करें या टाइप करें।',
+  too_short: 'रिकॉर्डिंग बहुत छोटी थी। रिकॉर्ड करें बटन दबाएँ, बोलें, फिर रोकें बटन दबाएँ।',
+  empty: 'कोई आवाज़ सुनाई नहीं दी। माइक्रोफ़ोन जाँचें और दोबारा कोशिश करें, या टाइप करें।',
+  mic_denied: 'माइक्रोफ़ोन की अनुमति नहीं है। ब्राउज़र की सेटिंग में अनुमति दें, या टाइप करें।',
+  mic_missing: 'कोई माइक्रोफ़ोन नहीं मिला। कृपया टाइप करें।',
+  mic_failed: 'माइक्रोफ़ोन चालू नहीं हो सका। कृपया टाइप करें।',
+  unsupported: 'यह ब्राउज़र आवाज़ रिकॉर्ड नहीं कर सकता। कृपया टाइप करें।',
+  decode_failed: 'रिकॉर्डिंग पढ़ी नहीं जा सकी। कृपया दोबारा कोशिश करें या टाइप करें।',
+  // not a problem
+  used: 'टेक्स्ट जोड़ दिया गया।',
+};
+
+export const PHASE_TEXT_HI = {
+  checking: 'देखा जा रहा है कि बोलकर लिखने की सुविधा उपलब्ध है या नहीं…',
+  off: 'बोलकर लिखने की सुविधा अभी उपलब्ध नहीं है। कृपया टाइप करें।',
+  consent: 'रिकॉर्ड करने से पहले कृपया नीचे दी गई सूचना पढ़ें।',
+  idle: 'तैयार। रिकॉर्ड करें बटन दबाएँ और बोलें।',
+  starting: 'माइक्रोफ़ोन चालू किया जा रहा है…',
+  recording: 'रिकॉर्डिंग हो रही है। बात पूरी होने पर रोकें बटन दबाएँ।',
+  processing: 'आपकी बात को टेक्स्ट में बदला जा रहा है…',
+  review: 'टेक्स्ट देखें, गलतियाँ सुधारें, फिर इस टेक्स्ट का इस्तेमाल करें बटन दबाएँ।',
+};
+
+export const LABELS_HI = {
+  title: 'टाइप करने के बजाय बोलें',
+  notice: 'आपकी आवाज़ की रिकॉर्डिंग टेक्स्ट में बदलने के लिए तीसरे पक्ष की एक स्पीच-टू-टेक्स्ट सेवा को भेजी जाती है। रिकॉर्डिंग में नाम, खाता संख्या, आधार, PAN या फ़ोन नंबर न बोलें।',
+  agree: 'मैंने समझ लिया, आगे बढ़ें',
+  language: 'बोलने की भाषा',
+  hindi: 'हिंदी',
+  english: 'अंग्रेज़ी',
+  record: 'रिकॉर्ड करें',
+  stop: 'रोकें',
+  cancel: 'रद्द करें',
+  timer: 'रिकॉर्डिंग का समय',
+  text: 'आपकी बात का टेक्स्ट (आप इसे सुधार सकते हैं)',
+  use: 'इस टेक्स्ट का इस्तेमाल करें',
+  discard: 'हटाएँ',
+};
+
+// Set to true only after the owner has reviewed the Hindi above; until then the control says so on screen.
+export const HINDI_REVIEWED = false;
+export const DRAFT_HI = 'मसौदा: इस सुविधा की हिंदी की अभी समीक्षा नहीं हुई है।';
+
+export const draftNotice = (lang, reviewed = HINDI_REVIEWED) => (lang === 'hi' && !reviewed ? DRAFT_HI : null);
+
+// The three tables for one language: Hindi for 'hi', English for anything else.
+export const tables = (lang) => (lang === 'hi' ? { MESSAGES: MESSAGES_HI, PHASE_TEXT: PHASE_TEXT_HI, LABELS: LABELS_HI } : { MESSAGES, PHASE_TEXT, LABELS });

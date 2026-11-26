@@ -1,4 +1,4 @@
-// Every string the control shows lives in messages.js, in English only (Hindi text needs the owner's review).
+// Every string the control shows lives in messages.js. These tests cover the English tables; hindi.test.mjs covers the Hindi draft.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MESSAGES, PHASE_TEXT, LABELS } from '../../../static/extras/voice/messages.js';
