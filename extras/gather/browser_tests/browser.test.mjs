@@ -463,13 +463,13 @@ test('the first sample reads right in English, in Hindi, and in a language the l
       [a.death_proof, ...both(a.needed)],
       [a.ovd, ...both(a.needed)],
       [a.bond, ...both(a.some_routes, a.choice)],
-      [language === 'en' ? 'Letter of disclaimer / no objection from other legal heirs' : 'अन्य कानूनी वारिसों का अनापत्ति पत्र', ...both(a.if_applicable)],
+      [language === 'en' ? 'Letter of disclaimer / no objection from other legal heirs' : 'अन्य कानूनी वारिसों का दावा छोड़ने का पत्र या अनापत्ति पत्र', ...both(a.if_applicable)],
       [language === 'en' ? 'Legal Heir Certificate' : 'कानूनी वारिस प्रमाण पत्र', ...both(a.choice)],
       [
-        language === 'en' ? 'Declaration or affidavit about the legal heirs by an independent person' : 'किसी स्वतंत्र व्यक्ति का वारिसों के बारे में घोषणा पत्र या शपथ पत्र',
+        language === 'en' ? 'Declaration or affidavit about the legal heirs by an independent person' : 'कानूनी वारिसों के बारे में किसी स्वतंत्र व्यक्ति का घोषणा पत्र या शपथ पत्र',
         ...both(a.choice),
       ],
-      [language === 'en' ? 'Bond of surety from a third party' : 'तीसरे व्यक्ति का जमानती बंधपत्र', ...both(a.may_ask)],
+      [language === 'en' ? 'Bond of surety from a third party' : 'किसी तीसरे व्यक्ति का ज़मानती बंधपत्र', ...both(a.may_ask)],
       [language === 'en' ? 'Succession Certificate' : 'उत्तराधिकार प्रमाण पत्र', ...both(a.choice)],
     ];
   };

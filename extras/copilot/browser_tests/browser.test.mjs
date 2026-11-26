@@ -351,7 +351,8 @@ test('no reply in time: the page says so, gives up on the request and keeps the 
   await ask(Q_WILL);
   await shows({ status: 'No result arrived in time. The page is as it was.', draft: Q_WILL, readOnly: false, ask: { text: 'Ask', disabled: false }, turns: [] }, 3000);
   const [sent] = posts();
-  assert.ok(page.aborted().includes(sent.id), 'the page gave up on the request');
+  // The status text and the browser's report of the abort are separate signals; the report can come a few tens of ms later.
+  await waitFor(() => page.aborted().includes(sent.id), 'the browser to report the request as aborted');
   await page.reset();
 });
 
