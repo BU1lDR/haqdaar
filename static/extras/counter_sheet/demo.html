@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Counter sheet link demo</title>
+  <link rel="stylesheet" href="demo.css">
+  <link rel="stylesheet" href="counter-sheet-link.css">
+  <script type="module" src="counter-sheet-link.js"></script>
+  <script type="module" src="demo.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Counter sheet link demo</h1>
+    <p>
+      This page runs on your own machine. It offers the three stored sample cases. The link opens the printable sheet for the
+      one you pick, in a new tab, made by the local demo server.
+    </p>
+    <div class="demo-row">
+      <label for="sample-case">Sample case</label>
+      <select id="sample-case"></select>
+    </div>
+    <div class="demo-row">
+      <label for="sheet-lang">Sheet language</label>
+      <select id="sheet-lang">
+        <option value="en">English</option>
+        <option value="hi" lang="hi">हिंदी</option>
+      </select>
+    </div>
+    <counter-sheet-link></counter-sheet-link>
+  </main>
+</body>
+</html>

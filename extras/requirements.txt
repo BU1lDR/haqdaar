@@ -1,0 +1,2 @@
+# The extras add no packages of their own: they run on the root requirements.txt (and requirements-dev.txt for tests).
+# A package added here must be pinned with == and listed in extras/README.md with its licence and purpose.

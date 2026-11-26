@@ -1,0 +1,4 @@
+body { margin: 0; font: 1rem/1.6 system-ui, sans-serif; }
+main { max-width: 44rem; margin: 0 auto; padding: 1rem; }
+.demo-row { margin: 0 0 1rem; }
+.demo-row label { display: inline-block; min-width: 9rem; }

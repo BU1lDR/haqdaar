@@ -1,0 +1,88 @@
+/* <what-if-panel>. Every colour is a solid hex value, so the contrast of each pair can be measured (and is, in the browser
+   test): text on white at least 4.5 to 1, the focus ring at least 3 to 1 against what is behind it. */
+what-if-panel {
+  --wip-bg: #ffffff;
+  --wip-text: #1a1a1a;
+  --wip-border: #757575;
+  --wip-banner-bg: #fff4d6;
+  --wip-primary-bg: #0b5cad;
+  --wip-primary-text: #ffffff;
+  --wip-focus: #b45309;
+  display: block;
+  box-sizing: border-box;
+  padding: 1rem;
+  border: 1px solid var(--wip-border);
+  border-radius: 0.5rem;
+  background: var(--wip-bg);
+  color: var(--wip-text);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+/* An author rule for display beats the hidden attribute, so say it again here. */
+what-if-panel[hidden],
+what-if-panel [hidden] {
+  display: none !important;
+}
+
+/* :focus, not :focus-visible, so the ring also shows when a script moves focus. */
+what-if-panel :focus {
+  outline: 3px solid var(--wip-focus);
+  outline-offset: 2px;
+}
+
+what-if-panel h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
+what-if-panel h3 { margin: 1rem 0 0.5rem; font-size: 1.1rem; }
+what-if-panel h4 { margin: 0 0 0.25rem; font-size: 1rem; }
+what-if-panel p { margin: 0 0 0.75rem; }
+
+.wip-banner {
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--wip-border);
+  border-radius: 0.25rem;
+  background: var(--wip-banner-bg);
+}
+.wip-banner p { margin: 0 0 0.5rem; }
+
+what-if-panel button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--wip-primary-bg);
+  border-radius: 0.25rem;
+  background: var(--wip-primary-bg);
+  color: var(--wip-primary-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+what-if-panel fieldset {
+  min-width: 0;
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--wip-border);
+  border-radius: 0.25rem;
+}
+what-if-panel legend { padding: 0 0.25rem; font-weight: 700; }
+
+.wip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin: 0 0 0.75rem; }
+.wip-row label { flex: 1 1 16rem; }
+.wip-row select {
+  flex: 0 1 14rem;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--wip-border);
+  border-radius: 0.25rem;
+  background: var(--wip-bg);
+  color: var(--wip-text);
+  font: inherit;
+}
+
+/* The status line stays on the page even when empty, so a screen reader hears each new sentence. */
+what-if-panel [role="status"] { margin: 0; font-weight: 600; }
+what-if-panel [role="status"]:not(:empty) { margin-bottom: 0.75rem; }
+
+.wip-changes ul { margin: 0 0 0.75rem; padding-left: 1.25rem; }
+.wip-changes > ul { padding-left: 0; list-style: none; }
+.wip-changes > ul > li { margin: 0 0 1rem; }

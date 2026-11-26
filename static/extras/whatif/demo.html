@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What-if panel demo</title>
+<link rel="stylesheet" href="demo.css">
+<link rel="stylesheet" href="what-if-panel.css">
+<script type="module" src="what-if-panel.js"></script>
+<script type="module" src="demo.js"></script>
+</head>
+<body>
+<main>
+<h1>What-if panel demo</h1>
+<p>A stand-in for the case page. It follows the three stored sample cases and encodes no rules: a changed case is answered with a stored sample's result.</p>
+<div class="demo-row"><label for="sample-case">Sample case</label><select id="sample-case"></select></div>
+<div class="demo-row"><label for="answer-with">Answer a changed case with the result of</label><select id="answer-with"></select></div>
+<div class="demo-row"><input type="checkbox" id="cannot-route"><label for="cannot-route">The rules do not cover a changed case</label></div>
+<div class="demo-row"><label for="panel-lang">Language</label><select id="panel-lang"><option value="en">English</option><option value="hi" lang="hi">हिंदी</option></select></div>
+<h2>The plan on this page</h2>
+<p id="plan"></p>
+<what-if-panel></what-if-panel>
+</main>
+</body>
+</html>
