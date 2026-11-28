@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { launch } from './cdp.mjs';
 import { MAX_TEXT, SAMPLE, blankValues, buildDraft, draftToValues, valuesFromFormData } from '../../static/card.js';
 import { t } from '../../static/strings.js';
+import { TEXT as COPILOT_TEXT } from '../../static/extras/copilot/strings.js';
 import { fmtDate, resultView } from '../../static/view.js';
 
 const { PAGE_URL, BARE_URL, EXTRAS_URL, NO_MODEL_URL, MINUTE_CAP_URL, DAY_CAP_URL, COPILOT_SENTENCE, BROWSER, NAVIGATOR_SHOTS, READ_TEXTS, ASK_TEXTS, ASK_ANSWERS } = process.env;
@@ -1614,6 +1615,7 @@ const EXTRAS = { url: EXTRAS_URL };
 const FROM_THE_PLAN = ['counter-sheet-link', 'gather-list', 'case-copilot'];
 const hiddenNow = (page, tag) => page.eval((n) => document.querySelector(n)?.hidden ?? null, tag); // null: no such element on the page
 const hiddenAll = (page) => Promise.all(FROM_THE_PLAN.map((tag) => hiddenNow(page, tag)));
+const copilotNotice = (page) => page.eval(() => document.querySelector('case-copilot p[id$="-ai"]').textContent); // where the question goes
 const follows = (page, first, second) => page.eval((a, b) => Boolean(document.querySelector(a).compareDocumentPosition(document.querySelector(b)) & Node.DOCUMENT_POSITION_FOLLOWING), first, second);
 const caseFor = async (draft) => (await fetch(new URL('/api/case', PAGE_URL), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(buildDraft(draftToValues(draft)).draft) })).json();
 const hear = (page, text) => page.eval((s) => document.querySelector('voice-input').dispatchEvent(new CustomEvent('voice-transcript', { detail: { text: s }, bubbles: true, composed: true })), text);
@@ -1660,6 +1662,7 @@ scene('a case the engine does not cover leaves no sheet link, list or copilot un
 
 scene('the copilot on the page asks the rules about the person\'s own case, and shows what its answer changed', async (page) => {
   await planFor(page);
+  assert.equal(await copilotNotice(page), COPILOT_TEXT.ai.en, 'before anything is asked, the panel says the question goes to a third-party AI service');
   await page.fill('case-copilot textarea', 'What if someone disputes the claim?');
   await page.click('case-copilot button');
   await page.until('the reply', () => document.querySelector('case-copilot .cc-turn') !== null);
@@ -1677,6 +1680,7 @@ scene('choosing Hindi gives every extra the page\'s language and takes nothing f
 
   await page.choose('#lang', 'hi');
   assert.deepEqual(await langs(), ['hi', 'hi', 'hi', 'hi']);
+  assert.equal(await copilotNotice(page), COPILOT_TEXT.ai.hi, 'and the copilot\'s notice about the AI service is in Hindi too');
   assert.deepEqual(await hiddenAll(page), [false, false, false], 'the plan is still there, so are they');
   assert.equal(await page.eval(() => document.querySelector('counter-sheet-link').case !== null), true, 'with the case');
   assert.equal(await page.eval(() => document.querySelector('case-copilot textarea').value), 'What if someone disputes the claim?', 'and what was being written to the copilot');

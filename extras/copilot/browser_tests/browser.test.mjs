@@ -1,8 +1,8 @@
 // The case copilot panel in a real browser: real key presses, real focus, the real stylesheet, and the real question route with the
 // demo server's stand-in rules and stand-in model behind it. Where a test needs a reply the stand-in never gives (a 429, a bad body,
 // markup), it holds the request and answers it itself. Run it through extras/copilot/test_browser.py, which starts the demo server and
-// sets the two variables below. Expected texts are written out by hand, except the two paragraphs of plain prose (intro, privacy in
-// Hindi), which come from strings.js (strings.test.mjs pins those).
+// sets the two variables below. Expected texts are written out by hand, except the paragraphs of plain prose (the intro, and the AI and
+// privacy notes in Hindi), which come from strings.js (strings.test.mjs pins those).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
@@ -140,6 +140,7 @@ function installProbes() {
     const text = (node) => node?.textContent ?? null;
     const textarea = panel.querySelector('textarea');
     const [ask, again] = [...panel.querySelectorAll('button')];
+    const ai = panel.querySelector('p[id$="-ai"]');
     const privacy = panel.querySelector('p[id$="-privacy"]');
     const draft = privacy?.nextElementSibling;
     const list = panel.querySelector('ol');
@@ -149,7 +150,10 @@ function installProbes() {
       lang: panel.getAttribute('lang'),
       title: text(panel.querySelector('h2')),
       intro: text(panel.querySelector('h2 + p')),
+      ai: text(ai),
       privacy: text(privacy),
+      // What the question box is described by, read by the ids it names, so a note it does not name is not counted.
+      describedBy: (textarea.getAttribute('aria-describedby') ?? '').split(' ').map((id) => text(document.getElementById(id))),
       draftNotice: draft && seen(draft) ? text(draft) : null,
       label: text(textarea.labels?.[0]),
       draft: textarea.value,
@@ -250,12 +254,16 @@ const posts = () => page.requests().filter((r) => r.method === 'POST');
 
 // ---- the tests ----
 
+const AI_EN = 'Your question and your answers about the case are sent to a third-party AI service. It picks which answers to change and writes a short summary. The rules decide what changes.';
+const PRIVACY_EN = 'Please do not write names, account numbers, Aadhaar, PAN or phone numbers.';
 const FIRST = {
   shown: true,
   lang: 'en',
   title: 'Ask about your case',
   intro: say(TEXT, 'intro', 'en'),
-  privacy: 'Please do not write names, account numbers, Aadhaar, PAN or phone numbers.',
+  ai: AI_EN,
+  privacy: PRIVACY_EN,
+  describedBy: [AI_EN, PRIVACY_EN],
   draftNotice: null,
   label: 'Your question',
   draft: '',
@@ -383,7 +391,9 @@ test('Hindi: the same panel with its draft notice, and a Hindi question answered
     lang: 'hi',
     title: 'अपने मामले के बारे में पूछें',
     intro: say(TEXT, 'intro', 'hi'),
+    ai: say(TEXT, 'ai', 'hi'),
     privacy: say(TEXT, 'privacy', 'hi'),
+    describedBy: [say(TEXT, 'ai', 'hi'), say(TEXT, 'privacy', 'hi')],
     draftNotice: 'मसौदा: इस सहायक की हिंदी की अभी समीक्षा नहीं हुई है।',
     label: 'आपका सवाल',
     ask: { text: 'पूछें', disabled: true },

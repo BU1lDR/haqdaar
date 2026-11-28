@@ -113,7 +113,7 @@ test('a template names the same blanks in both languages, each once, and nothing
 });
 
 test('a sentence ends with its own full stop', () => {
-  const sentences = ['intro', 'privacy', 'answered', 'tooLong', 'notAnswered', 'automated', 'draft', 'retryIn', 'retryInOne', 'nothingChanged'];
+  const sentences = ['intro', 'ai', 'privacy', 'answered', 'tooLong', 'notAnswered', 'automated', 'draft', 'retryIn', 'retryInOne', 'nothingChanged'];
   for (const key of sentences) {
     assert.ok(TEXT[key].en.endsWith('.'), key);
     assert.ok(TEXT[key].hi.endsWith('।'), key);
@@ -122,6 +122,14 @@ test('a sentence ends with its own full stop', () => {
     assert.ok(en.endsWith('.'), code);
     assert.ok(hi.endsWith('।'), code);
   }
+});
+
+test('the panel says the question and the answers go to a third-party AI service, and that the rules decide what changes', () => {
+  assert.equal(
+    TEXT.ai.en,
+    'Your question and your answers about the case are sent to a third-party AI service. It picks which answers to change and writes a short summary. The rules decide what changes.',
+  );
+  assert.match(TEXT.ai.hi, /\bAI\b/u);
 });
 
 test('the length the panel names is the length the reducer enforces', () => {

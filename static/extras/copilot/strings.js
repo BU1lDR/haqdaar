@@ -107,6 +107,10 @@ export const TEXT = {
     en: 'Ask what would change if one of your answers were different. The rules check the new answers and show what changes.',
     hi: 'पूछें कि आपका कोई जवाब अलग होता तो क्या बदलता। नियम नए जवाबों को जाँचते हैं और दिखाते हैं कि क्या बदलता है।',
   },
+  ai: {
+    en: 'Your question and your answers about the case are sent to a third-party AI service. It picks which answers to change and writes a short summary. The rules decide what changes.',
+    hi: 'आपका सवाल और मामले के बारे में आपके जवाब एक बाहरी AI सेवा को भेजे जाते हैं। वह चुनती है कि कौन से जवाब बदलने हैं और एक छोटा सारांश लिखती है। क्या बदलता है, यह नियम तय करते हैं।',
+  },
   privacy: {
     en: 'Please do not write names, account numbers, Aadhaar, PAN or phone numbers.',
     hi: 'कृपया नाम, खाता संख्या, आधार, PAN या फोन नंबर न लिखें।',

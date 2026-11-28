@@ -132,21 +132,22 @@ class CaseCopilot extends HTMLElement {
     const id = `cc-question-${++serial}`;
     const title = el('h2');
     const intro = el('p');
+    const ai = el('p', { id: `${id}-ai`, class: 'cc-note' });
     const privacy = el('p', { id: `${id}-privacy`, class: 'cc-note' });
     const draft = el('p', { class: 'cc-note' });
     const label = el('label', { for: id });
-    const input = el('textarea', { id, rows: '4', autocomplete: 'off', 'aria-describedby': `${id}-privacy` });
+    const input = el('textarea', { id, rows: '4', autocomplete: 'off', 'aria-describedby': `${id}-ai ${id}-privacy` });
     const ask = el('button', { type: 'button' });
     const again = el('button', { type: 'button', class: 'cc-secondary' });
     const status = el('p', { role: 'status' });
     const turns = el('ol', { class: 'cc-turns' });
-    const root = el('div', {}, title, intro, privacy, draft, label, input, el('div', { class: 'cc-actions' }, ask, again), status, turns);
+    const root = el('div', {}, title, intro, ai, privacy, draft, label, input, el('div', { class: 'cc-actions' }, ask, again), status, turns);
     input.addEventListener('input', () => this.#send({ type: 'draft', text: input.value }));
     ask.addEventListener('click', () => this.#send({ type: 'ask' }));
     again.addEventListener('click', () => this.#send({ type: 'clear' }));
     this.append(root);
     this.#root = root;
-    this.#parts = { title, intro, privacy, draft, label, input, ask, again, status, turns };
+    this.#parts = { title, intro, ai, privacy, draft, label, input, ask, again, status, turns };
   }
 
   // The new state is kept before any effect runs, so a reply that arrives at once finds it.
@@ -203,6 +204,7 @@ class CaseCopilot extends HTMLElement {
     this.#root.lang = lang;
     put(p.title, say(TEXT, 'title', lang));
     put(p.intro, say(TEXT, 'intro', lang));
+    put(p.ai, say(TEXT, 'ai', lang));
     put(p.privacy, say(TEXT, 'privacy', lang));
     const notice = draftNotice(lang);
     p.draft.hidden = notice === null;
