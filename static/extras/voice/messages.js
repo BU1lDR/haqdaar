@@ -9,7 +9,7 @@ export const MESSAGES = {
   bad_audio: 'The recording could not be used. Please try again or type instead.',
   too_long: 'The recording is longer than 60 seconds. Please record a shorter one.',
   too_large: 'The recording is too large. Please record a shorter one.',
-  rate_limited: 'Too many requests. Please wait a moment and try again, or type instead.',
+  rate_limited: 'Too many requests, or the limit for today has been reached. Please try again later, or type instead.',
   voice_off: 'Voice input is unavailable. Please type instead.',
   upstream_error: 'The speech service gave no usable result. Please try again or type instead.',
   // found by the control itself
@@ -40,7 +40,10 @@ export const PHASE_TEXT = {
 
 export const LABELS = {
   title: 'Speak instead of typing',
-  notice: 'Your recording is sent to a third-party speech-to-text service to turn it into text. Do not say names, account numbers, Aadhaar, PAN or phone numbers.',
+  notice:
+    'Your recording is sent to a third-party speech-to-text service (the Meta Model API) to turn it into text. ' +
+    'That service may keep the recording and may use it to improve its products, including AI models. This site cannot see or control that. ' +
+    'Voice input is for people aged 18 or over. Do not say names, account numbers, Aadhaar, PAN or phone numbers.',
   agree: 'I understand, continue',
   language: 'Language you will speak',
   hindi: 'Hindi',
@@ -61,7 +64,7 @@ export const MESSAGES_HI = {
   bad_audio: 'रिकॉर्डिंग का इस्तेमाल नहीं हो सका। कृपया दोबारा कोशिश करें या टाइप करें।',
   too_long: 'रिकॉर्डिंग 60 सेकंड से लंबी है। कृपया छोटी रिकॉर्डिंग करें।',
   too_large: 'रिकॉर्डिंग बहुत बड़ी है। कृपया छोटी रिकॉर्डिंग करें।',
-  rate_limited: 'बहुत ज़्यादा अनुरोध हुए। कृपया थोड़ी देर रुकें और फिर कोशिश करें, या टाइप करें।',
+  rate_limited: 'बहुत ज़्यादा अनुरोध हुए, या आज की सीमा पूरी हो गई है। कृपया बाद में फिर कोशिश करें, या टाइप करें।',
   voice_off: 'बोलकर लिखने की सुविधा अभी उपलब्ध नहीं है। कृपया टाइप करें।',
   upstream_error: 'स्पीच-टू-टेक्स्ट सेवा से कोई काम का नतीजा नहीं मिला। कृपया दोबारा कोशिश करें या टाइप करें।',
   // found by the control itself
@@ -92,7 +95,9 @@ export const PHASE_TEXT_HI = {
 
 export const LABELS_HI = {
   title: 'टाइप करने के बजाय बोलें',
-  notice: 'आपकी आवाज़ की रिकॉर्डिंग टेक्स्ट में बदलने के लिए तीसरे पक्ष की एक स्पीच-टू-टेक्स्ट सेवा को भेजी जाती है। रिकॉर्डिंग में नाम, खाता संख्या, आधार, PAN या फ़ोन नंबर न बोलें।',
+  notice: 'आपकी आवाज़ की रिकॉर्डिंग टेक्स्ट में बदलने के लिए तीसरे पक्ष की एक स्पीच-टू-टेक्स्ट सेवा (Meta Model API) को भेजी जाती है। ' +
+    'वह सेवा रिकॉर्डिंग को रख सकती है और अपने उत्पादों को बेहतर बनाने में, जिनमें AI मॉडल भी शामिल हैं, उसका इस्तेमाल कर सकती है। इसे यह साइट न देख सकती है और न नियंत्रित कर सकती है। ' +
+    'बोलकर लिखने की सुविधा 18 साल या उससे अधिक उम्र के लोगों के लिए है। रिकॉर्डिंग में नाम, खाता संख्या, आधार, PAN या फ़ोन नंबर न बोलें।',
   agree: 'मैंने समझ लिया, आगे बढ़ें',
   language: 'बोलने की भाषा',
   hindi: 'हिंदी',

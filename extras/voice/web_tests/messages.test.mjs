@@ -35,6 +35,21 @@ test('the consent notice says what the brief requires', () => {
   }
 });
 
+// The speech service is not this site's: what it keeps, and what it does with it, the site can neither see nor control. The notice says
+// so before the first recording (and says "may": which terms apply to this use of the service is not known), and that the control is for adults.
+test('the consent notice names the speech service, says what it may do with the recording, that the site cannot see or control that, and who the control is for', () => {
+  for (const phrase of ['Meta Model API', 'may keep the recording', 'improve its products', 'AI models', 'cannot see or control', 'aged 18 or over']) {
+    assert.ok(LABELS.notice.includes(phrase), `the notice should mention ${phrase}`);
+  }
+  assert.doesNotMatch(LABELS.notice, /\b(does not|will not|never) (keep|store|train|use)\b/i); // nothing is promised that the site cannot know
+});
+
+// Both the per-minute limit and the site's limit for the day answer with the same code, so the one text covers both.
+test('the rate-limit message covers a limit for the day as well as one for the minute, and still sends the user to typing', () => {
+  assert.match(MESSAGES.rate_limited, /today/i);
+  assert.match(MESSAGES.rate_limited, /type/i);
+});
+
 test('no string claims safety or accuracy', () => {
   for (const text of everyText()) assert.doesNotMatch(text, /\b(secure|safe|accurate|accuracy|guarantee[ds]?)\b|100\s*%/i);
 });
