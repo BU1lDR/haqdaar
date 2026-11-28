@@ -1,6 +1,6 @@
 # Claim Navigator
 
-*Losing someone is hard enough. Get a cited, bank-by-bank plan for claiming their savings and deposits.*
+*After the loss of a loved one, navigating their finances can be challenging. Get a clear, cited, bank-by-bank plan to claim their savings and deposits.*
 
 > **Draft.** The live link, demo video and screenshots are filled in at submission.
 
@@ -69,7 +69,7 @@ Three rules the code is built around:
 | Reading free text | The model turns words into a draft card; a fact is kept only if its quote is in the person's text. | Done. Run live against both candidate models (see [Choosing the model](#choosing-the-model)). |
 | Cite-or-refuse questions | The model only picks passages; the app shows the document's own words with citations, or says the documents do not say. | Done: a question box in the page, and `POST /api/ask`, tested against stand-in models and, for the model's side, run live (see [Choosing the model](#choosing-the-model)). With the model off the box says so. |
 | English and Hindi | Page text and document labels in both. | Done. The author, a first-language Hindi speaker, reviewed the Hindi on 28 Nov 2026. That review is not independent, and it does not verify any bank's rule (see [Known limits](#known-limits)). |
-| Counter sheet, what-if toggles, cross-bank gathering list | A printable sheet for the branch visit; change one fact and see what changes; one list of documents to collect across banks. | Back ends built and tested, off by default. The link to the sheet and the gathering list are in the page, under the plan, for the person's own case. The what-if panel is not in the page yet: it would redraw the plan from the changed fact, and the page keeps the person's own plan as the plan. |
+| Counter sheet, what-if toggles, cross-bank gathering list | A printable sheet for the branch visit; change one fact and see what changes; one list of documents to collect across banks. | Back ends built and tested, off by default. The link to the sheet and the gathering list are in the page, under the plan, for the person's own case. The what-if panel is built and tested but is left out of the page on purpose: it would redraw the plan from a changed fact, and the page keeps the person's own plan as the plan. |
 | Case copilot | A tool-calling assistant that works through the same engine and the same cited passages. | Built; tested with stand-in models, and the host's adapter has been run against a real model. Off unless `FEATURE_COPILOT=1`. In the page, under the plan, working from the person's own case, with a notice above the question box that the question goes to an AI service. It shares the model allowance with reading and questions. |
 | Hindi voice input | Record up to 60 seconds; the person reviews the transcript before it is used. | Built and tested; off unless `FEATURE_VOICE=1`. In the page, under the box for the words: the person first accepts a notice (the speech service, that it may keep the recording and use it to improve its products including AI models, that this site cannot see or control that, 18 or over, no names or numbers); what is heard goes into the box, and nothing is read until the person presses Read. It has day allowances of its own. |
 | Evaluation | 62 hand-written cases and ten pass bars for the two candidate models. | Done: both models were run on the same cases; one passed every bar on the held-out half and the other failed five. The sets are small, so this is a smoke check, not an accuracy figure (see [Choosing the model](#choosing-the-model)). |
@@ -259,9 +259,8 @@ When the model is switched on, the words a person types are sent to a model on A
 **Next**
 
 - The remaining engine cells: joint accounts and surviving holders, wills, and nominee claims at SBI and HDFC.
-- The what-if panel into the page (the other extras are in).
 - Deployment, and a larger evaluation set reviewed by readers of Hindi.
-- Review of the Hindi text.
+- An independent review of the Hindi text.
 
 ## Credits and licence
 

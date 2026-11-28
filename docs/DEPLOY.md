@@ -1,6 +1,6 @@
 # Deploying the app
 
-For the person who puts the app on a host (the author, on deploy day), or anyone running their own copy. **Nothing is deployed yet:** no host account exists, and the choice below rests on what I knew of free hosts in mid-2026, not on their current terms, which have not been read. Everything marked *unverified* is to be checked on the day.
+For the person who puts the app on a host (the author, on deploy day), or anyone running their own copy. **Nothing is deployed yet:** no host account exists. The terms of the two hosts named under "The pick" were read on 29 Nov 2026 (the pages are named there); the hosts under "Left out" were not read. Everything marked *unverified* is to be checked on the day.
 
 ## What the app needs from a host
 
@@ -11,9 +11,20 @@ For the person who puts the app on a host (the author, on deploy day), or anyone
 
 ## The pick
 
-**Render, free web service, built from the `Dockerfile`** (*unverified*: from what I knew, it deploys from the GitHub repository, gives the app its own `https://` address, keeps settings secret, asks for no card, and the free service sleeps after about 15 minutes without traffic and takes up to about a minute to wake). A sleep or restart starts the in-memory allowances and the voice ledger's running total again, so the real hard stops are the gateway's monthly cap and the speech account's credit balance, not the app's counters. Open the site once before a demo or the finals.
+**Render, free web service, built from the `Dockerfile`.** Read on 29 Nov 2026 (render.com/docs/free, and render.com/terms with its acceptable use policy):
 
-Fallback: **Hugging Face Spaces (Docker)** (*unverified*). Give out the `*.hf.space` address, never the `huggingface.co` page (that page puts the app in a frame). It needs a second git remote and a header block at the top of that copy's `README.md`. It sleeps only after a long idle.
+- A free service spins down after 15 minutes without traffic. Waking takes about a minute, and a loading page is shown meanwhile.
+- The disk is ephemeral: lost at every redeploy, restart and spin-down. "Render might restart a Free web service at any time."
+- Each workspace gets 750 free instance hours a month; when they run out, its free services are suspended until the next month.
+- The free page says: "Do not use them for production applications." So this is a demo host, and the README must say so when the link is added.
+- Render may end or suspend an account "without notice and liability for any reason".
+- The terms forbid sending or storing "Sensitive Data" through the service, defined to include "financial account information, including bank account numbers or other personally identifiable financial information". The app stores nothing and refuses account-number-like text, but it does take free text about a person's accounts. That is a residual risk (READINESS, host bullet).
+- The user warrants that their content "will not violate any law or infringe any rights of any third party, including but not limited to any Intellectual Property Rights and privacy rights". That touches the quoted extracts (READINESS, extracts bullet).
+- *Unverified* (not stated on those pages): whether sign-up asks for a card; whether a Docker deploy works on the free plan (the docs list Docker deploys, the free page does not mention them; Render's native Python runtime is the fallback); and the regions.
+
+A sleep or restart starts the in-memory allowances and the voice ledger's running total again, so the real hard stops are the gateway's monthly cap and the speech account's credit balance, not the app's counters. Open the site once before a demo or the finals.
+
+Fallback: **Hugging Face Spaces (Docker)**. Its terms of service were read on 29 Nov 2026 (huggingface.co/terms-of-service); the Spaces pages and its content policy were not, so everything about Spaces itself is *unverified*. The terms say it "may remove your Content at any time, at our sole discretion", and may "suspend or terminate your access to the Services anytime with or without cause, and at our own discretion, with or without notice". The user warrants "ownership, control, and responsibility for the Content" posted, and that it does not "infringe or misappropriate any rights of any person or entity". Give out the `*.hf.space` address, never the `huggingface.co` page (that page puts the app in a frame). It needs a second git remote and a header block at the top of that copy's `README.md`. It sleeps only after a long idle.
 
 Left out, as I knew them (*unverified*): Fly.io and Railway (paid), Vercel and Netlify (no long-lived process, so the allowances cannot work), PythonAnywhere's free tier (WSGI only, and outgoing connections only to an allow-list), Google Cloud Run and Oracle's free server (a card at sign-up; the second also means running a server).
 
@@ -45,7 +56,7 @@ Names only; the values go in the host's secret settings, never into a file in th
 4. Open the live address. `/api/features` should say `intake` and `ask` are `true` and show only the extras that were switched on. Read one sample case and ask one question.
 5. **Count addresses right.** From one network, send nine questions with a long digit run, which are refused before the model is called and cost nothing: `for i in 1 2 3 4 5 6 7 8 9; do curl -s -o /dev/null -w "%{http_code} " -X POST https://<site>/api/ask -H "content-type: application/json" -d '{"question":"Can a nominee claim account 1234567890123456 at SBI?"}'; done`. Expect eight `422` and then `429`. From a second network (phone data), one more must give `422`, and a request with a made-up `X-Forwarded-For` header must not escape the `429`. All visitors refused together means `MODEL_TRUSTED_PROXY_HOPS` is too low; a made-up header that works means it is too high. Wait a minute before the next try.
 6. Look at what the host's own logs keep and for how long (the app cannot control them), and that the app's log has no access lines (`--no-access-log` is in the `Dockerfile`).
-7. If voice is on: open the live page, confirm the notice shows before the first recording, and make **no** live speech call without the owner's fresh go-ahead.
+7. If voice is on: open the live page, confirm the notice shows before the first recording, and make **no** live speech call without the owner's fresh go-ahead. In the speech provider's console, check that the account shows the Standard tier for the speech model (its policy lists Muse Voice Transcribe as a Standard model), that no payment method is on the account, and what stored content it lists. The provider's geographic policy forbids making an integrated product available to, or knowingly permitting access by, users in 21 listed territories, among them China (including Hong Kong and Macau), Pakistan and Russia; India is not listed. The app cannot tell where a visitor is, so the voice notice must say it (see READINESS, Voice bullet), and the provider may suspend the key if it objects. Its acceptable-use policy also forbids using the service for "the unauthorized or unlicensed practice of any profession", financial and legal among them. The app answers only from the banks' and RBI's own documents and gives no legal or tax advice, but the provider's reading is the one that counts.
 8. Only then publish the link. Say in the README that the service ends on 31 Dec.
 
 ## If something goes wrong
@@ -54,4 +65,4 @@ Remove `LLM_API_KEY` (the model goes off, the rest keeps working), set `FEATURE_
 
 ## Shutdown, 31 Dec 2026
 
-The gateway ends at 23:59 IST on 31 Dec (the model then switches off by itself). Delete the service, revoke the speech key in the provider's console, and delete the host account or its secrets.
+The gateway ends at 23:59 IST on 31 Dec (the model then switches off by itself). Delete the service. In the speech provider's console, view and delete the stored content (the provider says it can be viewed and deleted through the account), then revoke the speech key. Delete the host account or its secrets.
