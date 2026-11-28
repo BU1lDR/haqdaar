@@ -8,7 +8,7 @@ import pytest
 from contract.citations import passage_ids
 from eval.cases import (GuardCase, IntakeCase, QACase, load_guards, load_intake, load_qa, null_intake, null_qa,
                         oracle_intake, oracle_qa)
-from eval.run import (ENOUGH, GuardRun, Run, bars, evaluate, format_report, main, metrics, percentile, run_guards,
+from eval.run import (ENOUGH, GuardRun, Run, bars, evaluate, format_report, main, metrics, part, percentile, run_guards,
                       run_intake, run_qa)
 from eval.score import IntakeScore
 from intake.core import Rejected
@@ -96,6 +96,16 @@ def test_a_reader_that_fails_is_a_result_not_the_end_of_the_run():
     runs = run_intake(cases, reader)
     assert [r.outcome for r in runs] == ["error", "ok"]
     assert runs[0].error == "RuntimeError" and "4f3a" not in repr(runs[0])  # the kind of failure, never its message
+
+
+def test_an_error_from_the_gateway_names_its_kind_so_that_throttling_can_be_told_from_a_dead_key():
+    from app.gateway import GatewayError
+
+    def reader(text):
+        raise GatewayError("throttled", 429)
+
+    (run,) = run_intake([intake_case(1)], reader)
+    assert (run.outcome, run.error) == ("error", "GatewayError:throttled")
 
 
 def test_a_reader_that_never_gives_a_usable_reply_is_unusable_not_an_error():
@@ -358,6 +368,17 @@ def test_the_report_calls_a_small_set_a_smoke_check_and_a_big_one_a_result():
     assert "smoke check" not in big(100, 100)
 
 
+def test_a_report_with_no_error_has_no_error_kinds_line():
+    assert "error kinds" not in format_report(*sample(), "r")
+
+
+def test_the_report_shows_the_cost_it_is_given_and_otherwise_says_it_was_not_measured():
+    m, v = sample()
+    assert "cost: not measured" in format_report(m, v, "r")
+    assert "cost: INR 1.25 by the meter; 2 model calls" in format_report(m, v, "r", cost="INR 1.25 by the meter; 2 model calls")
+    assert "not measured" not in format_report(m, v, "r", cost="INR 1.25")
+
+
 GOLDEN = """\
 reader: a golden reader
 cases: intake 5 (6 runs), questions 13 (14 runs), screen 5
@@ -375,6 +396,8 @@ questions
   hinglish    0 runs  hit 0  wrong passage 0  over-refused 0  refused 0  answered uncovered 0  unusable 0  error 0  noise 0  p50 n/a  p95 n/a
   hi          1 runs  hit 0  wrong passage 1  over-refused 0  refused 0  answered uncovered 0  unusable 0  error 0  noise 1  p50 5.00 s  p95 5.00 s
   all        14 runs  hit 3  wrong passage 2  over-refused 1  refused 4  answered uncovered 1  unusable 1  error 2  noise 11  p50 7.00 s  p95 14.00 s
+
+error kinds: X x2, TimeoutError x1
 
 bars
 FAIL  intake en: fields right, at least 95%                                            71/80 = 88.8%
@@ -467,3 +490,61 @@ def test_the_command_line_runs_every_case_once_unless_asked_for_more(capsys, arg
 def test_the_command_line_needs_one_reader_and_a_positive_number_of_repeats(argv):
     with pytest.raises(SystemExit):
         main(argv)
+
+
+# --- the two halves -----------------------------------------------------------------------------------------------------
+
+TUNE_INTAKE = ["intake-a-en", "intake-a-hinglish", "intake-b-hi", "intake-c-en", "intake-c-hinglish", "intake-d-hi",
+               "intake-e-en", "intake-e-hinglish"]
+DECIDE_INTAKE = ["intake-a-hi", "intake-b-en", "intake-b-hinglish", "intake-c-hi", "intake-d-en", "intake-d-hinglish", "intake-e-hi"]
+TUNE_QA = ["qa-en-atm-card", "qa-en-days", "qa-en-heirs-shares", "qa-en-threshold", "qa-hi-demat", "qa-hi-mutual-fund", "qa-hi-tds",
+           "qa-hinglish-credit-after-settlement", "qa-hinglish-missing-person", "qa-hinglish-will-no-probate"]
+DECIDE_QA = ["qa-en-below-threshold-docs", "qa-en-early-closure", "qa-en-nominee-docs", "qa-hi-delay-compensation", "qa-hi-dispute",
+             "qa-hi-ppf-scss", "qa-hinglish-claim-fee", "qa-hinglish-death-abroad", "qa-hinglish-succession-court"]
+
+
+def test_the_halves_are_pinned_because_prompts_are_tuned_on_one_and_models_are_decided_on_the_other():
+    # If a case is added or renamed the halves move, and a prompt tuned on a case would silently decide. Say which half it is in.
+    assert [c.id for c in part(load_intake(), "tune")] == TUNE_INTAKE
+    assert [c.id for c in part(load_intake(), "decide")] == DECIDE_INTAKE
+    assert [c.id for c in part(load_qa(), "tune")] == TUNE_QA
+    assert [c.id for c in part(load_qa(), "decide")] == DECIDE_QA
+
+
+def test_the_halves_share_no_case_and_lose_none_and_every_language_is_in_both():
+    for cases in (load_intake(), load_qa()):
+        tune, decide = part(cases, "tune"), part(cases, "decide")
+        assert {c.id for c in tune}.isdisjoint(c.id for c in decide)
+        assert {c.id for c in tune} | {c.id for c in decide} == {c.id for c in cases}
+        assert {c.lang for c in tune} == {c.lang for c in decide} == {c.lang for c in cases}
+        assert [c.id for c in part(cases, "all")] == [c.id for c in cases]
+
+
+def test_the_split_goes_by_id_so_the_order_of_the_file_does_not_matter():
+    cases = load_qa()
+    assert [c.id for c in part(list(reversed(cases)), "tune")] == [c.id for c in part(cases, "tune")]
+
+
+def test_a_split_that_is_not_one_of_the_three_is_refused():
+    with pytest.raises(ValueError):
+        part(load_qa(), "third")
+
+
+@pytest.mark.parametrize("split, n_intake, n_qa", [("all", 15, 19), ("tune", 8, 10), ("decide", 7, 9)])
+def test_a_half_runs_only_its_cases_and_the_screen_always_runs_whole(split, n_intake, n_qa):
+    m, _ = evaluate(null_intake, null_qa, split=split)
+    assert (m["intake"]["all"]["cases"], m["qa"]["all"]["cases"], m["guards"]["cases"]) == (n_intake, n_qa, 28)
+
+
+def test_the_command_line_runs_one_half_and_names_it_in_the_report(capsys):
+    main(["--null", "--split", "decide"])
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "reader: null, decide half"
+    assert "cases: intake 7 (7 runs), questions 9 (9 runs), screen 28" in lines
+    main(["--null"])
+    assert capsys.readouterr().out.splitlines()[0] == "reader: null"
+
+
+def test_the_command_line_refuses_a_split_it_does_not_know():
+    with pytest.raises(SystemExit):
+        main(["--null", "--split", "third"])

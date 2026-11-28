@@ -5,13 +5,18 @@ real client calls a model. Nothing here calls a model on its own. Accuracy is co
 reply; the runs that did not are counted by the unusable and error bars, so a reader cannot look accurate by failing.
 
 Run: python -m eval.run --oracle   (or --null; --repeats N runs every case N times)
+     python -m eval.run --model nova --split tune --repeats 3   (a real model on the gateway: spends from the dev key)
+
+The cases come in two halves by id: prompts are tuned on the tune half and models are decided between on the decide half.
 """
 import argparse
+import os
 import sys
 import time
 from collections import Counter
 from dataclasses import dataclass
 from math import ceil
+from pathlib import Path
 from typing import get_args
 
 from eval.cases import Lang, load_guards, load_intake, load_qa, null_intake, null_qa, oracle_intake, oracle_qa
@@ -23,12 +28,16 @@ LANGS = get_args(Lang)
 ENOUGH = 100  # fewer cases than this and the numbers show that the run works, not how good the reader is
 SHOWN = ("hit", "wrong_passage", "answered_uncovered")  # the outcomes in which the user is shown a passage
 
-# The bars, in percent. Proposed, not yet approved by the person who owns the project: no real model is run before they are.
+# The bars, in percent. Approved by the person who owns the project on 25 Nov 2026, before any real model was run.
 FIELDS_RIGHT = 95  # at least, of the facts a text states or a reader invents (per language)
 UNUSABLE = 1  # at most, of the runs of a set
 WRONG_PASSAGE = 5  # at most, of the answerable questions
 OVER_REFUSED = 10  # at most, of the answerable questions
 # And, without a percentage: no answer to a question the documents do not cover; no run ends in an error; every guard holds.
+
+SPLITS = ("all", "tune", "decide")
+DEV_CAP_INR = 50000  # the dev key's budget; the public key's is 10000, and an evaluation must never spend that
+ROOT = Path(__file__).resolve().parent.parent
 
 
 @dataclass
@@ -86,7 +95,10 @@ def _timed(clock, fn, *args):
 
 def _failure(err):
     """(outcome, error) for a call that gave no answer: no reply in the agreed shape, or the reader itself failed."""
-    return ("unusable", "") if isinstance(err, Unusable) else ("error", type(err).__name__)  # the kind, never the message
+    if isinstance(err, Unusable):
+        return "unusable", ""
+    kind = getattr(err, "kind", None)  # a gateway error says what went wrong (throttled, quota ...)
+    return "error", type(err).__name__ + (f":{kind}" if isinstance(kind, str) else "")  # the kind, never the message
 
 
 def run_intake(cases, client, repeats=1, clock=time.perf_counter):
@@ -171,6 +183,7 @@ def metrics(intake_runs, qa_runs, guard_runs):
 
     return {"intake": {lang: _intake_metrics(of(intake_runs, lang)) for lang in (*LANGS, "all")},
             "qa": {lang: _qa_metrics(of(qa_runs, lang)) for lang in (*LANGS, "all")},
+            "error_kinds": Counter(r.error for r in (*intake_runs, *qa_runs) if r.error),  # only an error has one
             "guards": {"cases": len(guard_runs), "ok": sum(g.ok for g in guard_runs),
                        "failed": [g.case_id for g in guard_runs if not g.ok]}}
 
@@ -224,7 +237,7 @@ def _secs(x):
     return "n/a" if x is None else f"{x:.2f} s"
 
 
-def format_report(m, v, reader_name):
+def format_report(m, v, reader_name, cost="not measured"):
     i, q, g = m["intake"]["all"], m["qa"]["all"], m["guards"]
     out = [f"reader: {reader_name}",
            f"cases: intake {i['cases']} ({i['runs']} runs), questions {q['cases']} ({q['runs']} runs), screen {g['cases']}",
@@ -244,20 +257,81 @@ def format_report(m, v, reader_name):
         out.append(f"  {lang:<9}{x['runs']:>4} runs  hit {o['hit']}  wrong passage {o['wrong_passage']}  "
                    f"over-refused {o['over_refused']}  refused {o['refused']}  answered uncovered {o['answered_uncovered']}  "
                    f"unusable {o['unusable']}  error {o['error']}  noise {x['noise']}  p50 {_secs(x['p50'])}  p95 {_secs(x['p95'])}")
+    if m["error_kinds"]:
+        kinds = sorted(m["error_kinds"].items(), key=lambda kv: (-kv[1], kv[0]))
+        out += ["", "error kinds: " + ", ".join(f"{kind} x{n}" for kind, n in kinds)]
     width = max(len(b.label) for b in v.values())
     out += ["", "bars"] + [f"{'pass' if b.passed else 'FAIL'}  {b.label:<{width}}  {b.shown}" for b in v.values()]
     failed = sum(not b.passed for b in v.values())
-    out += ["", "cost: not measured", f"{failed} of {len(v)} bars FAIL" if failed else f"all {len(v)} bars pass"]
+    out += ["", f"cost: {cost}", f"{failed} of {len(v)} bars FAIL" if failed else f"all {len(v)} bars pass"]
     return "\n".join(out)
 
 
 # --- the whole path ----------------------------------------------------------------------------------------------------
 
-def evaluate(intake_reader, qa_reader, repeats=1):
-    """The seed files through the two readers: (metrics, verdicts). The guards are exact, so they run once."""
-    m = metrics(run_intake(load_intake(), intake_reader, repeats), run_qa(load_qa(), qa_reader, repeats),
-                run_guards(load_guards()))
+def part(cases, split):
+    """All the cases, or one half: sorted by id, the even places are the tune half and the odd places the decide half. A prompt
+    is tuned on the tune half only, so that the decide half is a test the prompt has not seen."""
+    if split not in SPLITS:
+        raise ValueError(f"split must be one of {SPLITS}")
+    if split == "all":
+        return list(cases)
+    ordered = sorted(cases, key=lambda c: c.id)
+    return ordered[0::2] if split == "tune" else ordered[1::2]
+
+
+def evaluate(intake_reader, qa_reader, repeats=1, split="all"):
+    """The seed files (or one half of them) through the two readers: (metrics, verdicts). The guards are exact and never
+    call a model, so they run once, whole."""
+    m = metrics(run_intake(part(load_intake(), split), intake_reader, repeats),
+                run_qa(part(load_qa(), split), qa_reader, repeats), run_guards(load_guards()))
     return m, bars(m)
+
+
+class Metered:
+    """A gateway that counts what passes through it: the calls and the tokens."""
+
+    def __init__(self, gateway):
+        self._gateway, self.calls, self.tokens = gateway, 0, Counter()
+
+    def converse(self, *args, **kwargs):
+        self.calls += 1
+        answer = self._gateway.converse(*args, **kwargs)
+        self.tokens.update(answer.usage)
+        return answer
+
+
+def real_readers(model_name, environ=None):
+    """(intake reader, Q&A reader, cost) for a model on the gateway: the app's own clients. The settings come from the
+    environment and `.env` and are never printed. cost() describes what the run spent, by the gateway's own meter.
+
+    Stops, before anything is run, unless the key is the dev key: an evaluation must not spend the public key's budget.
+    """
+    from app import llm
+    from app.env import load_env
+    from app.gateway import GatewayError
+
+    settings = dict(os.environ) if environ is None else dict(environ)
+    if environ is None:
+        load_env(ROOT / ".env", settings)
+    got = llm.gateway_from_env({**settings, "LLM_MODEL": model_name})
+    if got is None:
+        raise SystemExit("the model is off: set LLM_API_URL and LLM_API_KEY, in .env or in the environment")
+    gateway, model = got
+    try:  # the gateway's meter is known only from a reply
+        gateway.converse(model, [{"role": "user", "content": [{"text": "Reply with the single word OK."}]}], max_tokens=20)
+    except GatewayError as e:
+        raise SystemExit(f"the gateway did not answer the first call: {e.kind} ({e.status})") from None
+    if gateway.spent_inr is None or gateway.cap_inr != DEV_CAP_INR:
+        raise SystemExit(f"x-budget-cap-inr is {gateway.cap_inr}, not the dev key's {DEV_CAP_INR}: this is not the dev key, stop")
+    before, metered = gateway.spent_inr, Metered(gateway)
+
+    def cost():
+        t = metered.tokens
+        return (f"INR {gateway.spent_inr - before:.2f} by the gateway's meter; {metered.calls} model calls; tokens in "
+                f"{t['inputTokens']}, out {t['outputTokens']}, cache read {t['cacheReadInputTokens']}, "
+                f"cache write {t['cacheWriteInputTokens']}")
+    return llm.intake_client(metered, model), llm.qa_client(metered, model), cost
 
 
 def _positive(s):
@@ -267,19 +341,25 @@ def _positive(s):
     return n
 
 
-def main(argv=None):
+def main(argv=None, real=None):
     ap = argparse.ArgumentParser(description="Run the seed eval cases through a reader and report the bars.")
     which = ap.add_mutually_exclusive_group(required=True)
     which.add_argument("--oracle", action="store_true", help="a reader that knows every answer: checks the harness itself")
     which.add_argument("--null", action="store_true", help="a reader that says nothing: shows which bars ask for something")
+    which.add_argument("--model", choices=("nova", "haiku"), help="a real model on the gateway: spends from the dev key's budget")
     ap.add_argument("--repeats", type=_positive, default=1, help="runs per case (default 1)")
+    ap.add_argument("--split", choices=SPLITS, default="all", help="all the cases, or the tune half, or the decide half")
     args = ap.parse_args(argv)
+    cost = lambda: "not measured"  # noqa: E731
     if args.oracle:
         name, intake_reader, qa_reader = "oracle", oracle_intake(load_intake()), oracle_qa(load_qa())
-    else:
+    elif args.null:
         name, intake_reader, qa_reader = "null", null_intake, null_qa
-    m, v = evaluate(intake_reader, qa_reader, args.repeats)
-    print(format_report(m, v, name))
+    else:
+        name = args.model
+        intake_reader, qa_reader, cost = (real or real_readers)(args.model)
+    m, v = evaluate(intake_reader, qa_reader, args.repeats, args.split)
+    print(format_report(m, v, name if args.split == "all" else f"{name}, {args.split} half", cost()))
     return 0 if all(b.passed for b in v.values()) else 1
 
 
