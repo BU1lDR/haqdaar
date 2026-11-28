@@ -65,9 +65,9 @@ def test_features_say_whether_text_intake_and_questions_are_on():
     assert features(qa_client=lambda q, offered: {}, environ={}) == {**OFF, "intake": False, "ask": True}
 
 
-@pytest.mark.parametrize("name, variable", VARIABLES.items())
-def test_each_extra_is_switched_on_by_its_own_variable_and_no_other(name, variable):
-    assert features(environ={variable: "1"}) == {**OFF, name: True, "intake": False, "ask": False}
+@pytest.mark.parametrize("name", ["counter_sheet", "whatif", "gather"])  # voice and copilot also need to be wired: app/test_mount.py
+def test_each_extra_is_switched_on_by_its_own_variable_and_no_other(name):
+    assert features(environ={VARIABLES[name]: "1"}) == {**OFF, name: True, "intake": False, "ask": False}
 
 
 @pytest.mark.parametrize("value, on", [("1", True), ("true", True), ("TRUE", True), (" True ", True), ("0", False),
@@ -491,5 +491,5 @@ def test_the_error_vocabulary_the_page_has_to_cover_is_fixed():
     # "not_covered" is the only other slug: its message is the engine's own text
     assert set(errors.MESSAGES) == {"invalid_request", "too_large", "not_found", "method_not_allowed", "incomplete",
                                     "rejected", "intake_unavailable", "intake_failed", "ask_unavailable", "ask_failed",
-                                    "server_error"}
+                                    "rate_limited", "daily_limit", "server_error"}
     assert all(m.isascii() and m.strip() for m in errors.MESSAGES.values())

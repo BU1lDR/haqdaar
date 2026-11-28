@@ -20,6 +20,8 @@ MESSAGES = {
     "intake_failed": "The text could not be read. Fill the card by hand.",
     "ask_unavailable": "Answering questions is switched off.",
     "ask_failed": "The question could not be answered. Try again later.",
+    "rate_limited": "Too many requests from this address. Wait a little and try again.",
+    "daily_limit": "The limit for reading text and answering questions has been reached for today. Try again tomorrow.",
     "server_error": "Something went wrong on our side.",
 }
 

@@ -113,9 +113,23 @@ def test_the_example_file_parses_holds_no_secret_and_lists_the_voice_names():
         assert f"{name}=" in lines, name
 
 
+def test_the_example_file_lists_the_gateway_names_and_no_aws_credential():
+    lines = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
+    for name in ("LLM_API_URL", "LLM_API_KEY", "LLM_MODEL"):
+        assert f"{name}=" in lines, name
+    assert [line for line in lines if line.startswith("AWS_")] == []  # the app has its own key; an AWS login is never put here
+
+
+def test_the_example_file_lists_the_per_address_limit_names():
+    lines = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
+    for name in ("MODEL_PER_IP_PER_MIN", "MODEL_PER_IP_PER_DAY", "MODEL_PER_DAY", "MODEL_TRUSTED_PROXY_HOPS"):
+        assert f"{name}=" in lines, name
+
+
 def test_the_entry_reads_env_before_it_builds_the_app(monkeypatch):
     calls = []
     monkeypatch.setattr(serve, "load_env", lambda path: calls.append(("load", path)))
-    monkeypatch.setattr(serve, "create_app", lambda: calls.append(("build",)) or "the app")
+    monkeypatch.setattr(serve.llm, "from_env", lambda environ: calls.append(("clients",)) or {"client": "the client"})
+    monkeypatch.setattr(serve, "create_app", lambda **kw: calls.append(("build", kw)) or "the app")
     assert serve.build() == "the app"
-    assert calls == [("load", ROOT / ".env"), ("build",)]
+    assert calls == [("load", ROOT / ".env"), ("clients",), ("build", {"client": "the client"})]

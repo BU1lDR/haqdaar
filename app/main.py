@@ -1,15 +1,16 @@
 """The endpoints. `route` and `client` are passed in, so a test (and later the extras) can stand in for the engine and the model."""
 import os
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
 import engine
 import qa
-from app import web
-from app.errors import CatchAll, error, log_failure
+from app import limits, web
+from app.errors import CatchAll, error, log, log_failure
+from app.mount import mount
 from contract.docinfo import DOC_INFO
 from contract.models import Case, RouteFn
 from intake import Draft, Incomplete, Rejected, extract, missing, to_case
@@ -36,17 +37,34 @@ class AskIn(BaseModel):
     question: str
 
 
-def create_app(route: RouteFn = engine.route, client=None, qa_client=None, environ=os.environ, static_dir=web.STATIC) -> FastAPI:
+def create_app(route: RouteFn = engine.route, client=None, qa_client=None, environ=os.environ, static_dir=web.STATIC,
+               transcriber=None, copilot_model=None, ai_ok=lambda: True) -> FastAPI:
     """`client` / `qa_client` None means no model is set up: /api/features says so and /api/intake / /api/ask answer 503.
+    `ai_ok` tells whether the model can still be reached: the gateway switches itself off for good on some failures.
+    /api/intake and /api/ask share the allowances on calls to the model: a minute's and a day's for each address, and a day's for
+    the whole site (MODEL_PER_IP_PER_MIN, MODEL_PER_IP_PER_DAY, MODEL_PER_DAY, MODEL_TRUSTED_PROXY_HOPS in `environ`);
+    a setting that cannot be used raises limits.ConfigError.
     The endpoints are plain functions, so FastAPI runs them in worker threads: `route`, `client` and `qa_client` must be
-    safe to call at the same time. `environ` holds the extras' switches, read once here; `static_dir` holds the page."""
+    safe to call at the same time. `environ` holds the extras' switches, read once here; `static_dir` holds the page.
+    `transcriber` and `copilot_model` are the extras' paid services: None means voice builds its own from the speech
+    settings in `environ` (or stays off), and the copilot stays off."""
     on = {name: environ.get(var, "").strip().lower() in ("1", "true") for name, var in SWITCHES.items()}
+    cap = limits.Allowance.from_environ(environ)
+
+    def too_many(request):  # None while the address and the site are within their allowances (the request is then counted)
+        wait, which = cap.wait(request)
+        if not wait:
+            return None
+        log.warning("turned away: %s", which)  # which limit and nothing else: the log shows abuse, or the site's day running out, and holds no one's details
+        return error(429, "rate_limited" if which == "minute" else "daily_limit", headers={"Retry-After": str(wait)})
+
     # No docs page, no redirects. A body is read as JSON only when sent as application/json (a cross-site form cannot send
     # that), and one over MAX_BODY is turned away unread.
     app = web.App(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False,
                   strict_content_type=True, max_body_size=MAX_BODY)
     app.add_middleware(CatchAll)
     app.include_router(web.pages(static_dir, on))
+    mount(app, on, environ, route, transcriber, copilot_model)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):  # FastAPI's own reply echoes the input
@@ -61,7 +79,8 @@ def create_app(route: RouteFn = engine.route, client=None, qa_client=None, envir
 
     @app.get("/api/features")
     def features():
-        return {**on, "intake": client is not None, "ask": qa_client is not None}
+        live = ai_ok()
+        return {**on, "copilot": on["copilot"] and live, "intake": client is not None and live, "ask": qa_client is not None and live}
 
     @app.get("/api/doc-info")
     def doc_info():  # a .json file cannot be served from static/, so the page gets the document labels here
@@ -82,9 +101,11 @@ def create_app(route: RouteFn = engine.route, client=None, qa_client=None, envir
             return error(422, "incomplete", pointers=e.pointers)
 
     @app.post("/api/intake")
-    def post_intake(body: IntakeIn):
-        if client is None:
+    def post_intake(body: IntakeIn, request: Request):
+        if client is None or not ai_ok():
             return error(503, "intake_unavailable")
+        if refused := too_many(request):
+            return refused
         try:
             draft = extract(body.text, client)
         except Rejected as e:
@@ -95,9 +116,11 @@ def create_app(route: RouteFn = engine.route, client=None, qa_client=None, envir
         return JSONResponse({"draft": draft.model_dump(mode="json"), "missing": missing(draft)})
 
     @app.post("/api/ask")
-    def post_ask(body: AskIn):  # an empty `passages` is the answer "the documents do not say", not an error
-        if qa_client is None:
+    def post_ask(body: AskIn, request: Request):  # an empty `passages` is the answer "the documents do not say", not an error
+        if qa_client is None or not ai_ok():
             return error(503, "ask_unavailable")
+        if refused := too_many(request):
+            return refused
         try:
             return JSONResponse(qa.answer(body.question, qa_client).model_dump(mode="json"))
         except Rejected as e:
