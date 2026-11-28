@@ -60,8 +60,8 @@ test('a text is plain: one line, no angle brackets, no control or invisible char
 // Bank names are written the same in both languages; these are the only other Latin words a Hindi text may hold.
 const SAME = new Set(['opt.sbi', 'opt.hdfc', 'opt.icici']);
 // 'Either or Survivor' is the passbook's own wording (the user's review, C30): quoted, so a family can match it on the papers.
-// The privacy page names the service that reads the words, as its owner names it; the longer names come first, so the shorter one is not taken out of them.
-const LATIN = ['SBI', 'HDFC', 'ICICI', 'Bank', 'RBI', 'PAN', 'AI', 'Either or Survivor', 'Amazon Web Services', 'Amazon Bedrock', 'Amazon'];
+// The privacy page names the services that read the words and hear the voice, as their owners name them; the longer names come first, so the shorter one is not taken out of them.
+const LATIN = ['Meta Model API', 'SBI', 'HDFC', 'ICICI', 'Bank', 'RBI', 'PAN', 'AI', 'Either or Survivor', 'Amazon Web Services', 'Amazon Bedrock', 'Amazon'];
 const withoutSlots = (s) => s.replace(/\{\w+\}/g, '');
 
 test('English text is Latin and Hindi text is Devanagari, apart from the few names the page keeps in Latin', () => {
@@ -138,6 +138,8 @@ const MEANING = [
   ['privacy.send.body', [/sent from your browser/, /Amazon Bedrock/, /Amazon Web Services/, /nothing to a model/], [/भेजे जाते हैं/, /Amazon Bedrock/, /Amazon Web Services/, /नहीं भेजा जाता/]],
   ['privacy.send.screen', [/long number or a PAN/, /turned back before anything is sent/, /cannot catch names/], [/लंबी संख्या या PAN/, /भेजे जाने से पहले लौटा/, /नाम नहीं पहचान/]],
   ['privacy.send.theirs', [/cannot see or control/, /outside India/, /own terms/], [/न देख सकती है और न नियंत्रित/, /भारत के बाहर/, /अपनी शर्तें/]],
+  ['privacy.send.voice', [/Where this page offers voice input/, /Meta Model API/, /does not keep it/, /may keep the recording/, /improve its products/, /AI models/, /cannot see or control/, /not screened/, /aged 18 or over/, /type instead/],
+    [/जहाँ यह पेज बोलकर लिखने की सुविधा देता है/, /Meta Model API/, /न उसे रखती है/, /रिकॉर्डिंग को रख सकती है/, /AI मॉडल/, /न देख सकती है और न नियंत्रित/, /जाँच नहीं/, /18 साल/, /टाइप/]],
   ['privacy.keeps.nothing', [/does not keep what you type/, /not written to a file or a database/, /sets no cookies/, /nothing in your browser's storage/, /nothing from any other website/],
     [/आपका लिखा हुआ नहीं रखती/, /फ़ाइल या डेटाबेस में नहीं लिखा/, /कोई कुकी नहीं/, /स्टोरेज में कुछ नहीं/, /दूसरी वेबसाइट से कुछ नहीं/]],
   ['privacy.keeps.logs', [/never holds anything you typed/], [/आपका लिखा कुछ भी कभी नहीं/]],
