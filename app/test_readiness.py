@@ -1,0 +1,40 @@
+"""docs/READINESS.md counts its own rows by hand. The totals table must say what the rows under each heading say. ASCII only."""
+import re
+from pathlib import Path
+
+TEXT = (Path(__file__).resolve().parent.parent / "docs" / "READINESS.md").read_text(encoding="utf-8")
+STATUSES = ("Pass", "N/A", "Partial", "Unverified", "Fail")
+ROW = re.compile(r"\| (?:[^|]+ \| )?[^|]+ \| (Pass|N/A|Partial|Unverified|Fail) \| ")  # [number |] title | status | evidence
+TOTALS = re.compile(r"\| (\d)\. [^|]*\((\d+)\) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|")  # part | pass | n/a | partial | unverified | fail
+
+
+def counted():
+    """{part number: counts in the order of STATUSES}, from the rows under each '## N.' heading."""
+    parts, part = {}, None
+    for line in TEXT.splitlines():
+        if heading := re.match(r"## (\d)\.", line):
+            part = int(heading.group(1))
+            parts[part] = [0] * len(STATUSES)
+        elif line.startswith("## "):
+            part = None
+        elif part and (row := ROW.match(line)):
+            parts[part][STATUSES.index(row.group(1))] += 1
+    return parts
+
+
+def stated():
+    return {int(m.group(1)): (int(m.group(2)), [int(n) for n in m.groups()[2:]]) for m in map(TOTALS.fullmatch, TEXT.splitlines()) if m}
+
+
+def test_every_part_says_how_many_rows_have_each_status():
+    assert sorted(counted()) == [1, 2, 3, 4]
+    for part, (items, numbers) in stated().items():
+        assert counted()[part] == numbers, f"part {part}: the rows say {counted()[part]}, the table says {numbers}"
+        assert sum(numbers) == items, f"part {part}: {sum(numbers)} rows, the heading says {items}"
+
+
+def test_the_total_row_adds_up_the_parts():
+    row = re.search(r"\| Total \((\d+)\) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|", TEXT)
+    numbers = [int(n) for n in row.groups()[1:]]
+    assert numbers == [sum(column) for column in zip(*counted().values())]
+    assert sum(numbers) == int(row.group(1))

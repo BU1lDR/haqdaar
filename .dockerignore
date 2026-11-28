@@ -1,0 +1,9 @@
+# Keeps secrets and scratch folders out of the build context, even though the Dockerfile copies named folders only.
+.env
+.env.*
+!.env.example
+.git
+.venv
+.pytest_cache
+**/__pycache__
+corpus/raw

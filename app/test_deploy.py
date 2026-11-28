@@ -1,0 +1,55 @@
+"""The deployment files, read as text (no Docker needed to run these). What matters: a secret file never reaches an image, the
+image holds what the app reads at run time, and the start command keeps what the README asks of a host (one process, no access
+log). docs/DEPLOY.md must keep the checks for deploy day. ASCII only.
+"""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DOCKERFILE = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+IGNORE = [x.strip() for x in (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines() if x.strip() and not x.startswith("#")]
+STEPS = [x.split(None, 1) for x in DOCKERFILE.splitlines() if x.strip() and not x.lstrip().startswith("#")]  # [word, rest]
+
+
+def steps(word):
+    return [rest for w, rest in STEPS if w.upper() == word]
+
+
+def copied():
+    return [rest.split()[0] for rest in steps("COPY")]
+
+
+def test_no_secret_file_or_scratch_folder_can_reach_an_image():
+    for name in (".env", ".env.*", ".git", ".venv", "corpus/raw"):
+        assert name in IGNORE, name
+
+
+def test_the_image_copies_named_folders_and_never_the_whole_context():
+    assert copied() and "." not in copied() and "./" not in copied() and steps("ADD") == []
+    for source in copied():
+        assert (ROOT / source).exists(), source
+
+
+def test_the_image_holds_everything_the_app_reads_at_run_time():
+    wanted = {"app", "contract", "engine", "extras", "intake", "qa", "static", "requirements.txt", "corpus/passages.json"}
+    assert wanted <= set(copied()), wanted - set(copied())
+    assert "corpus/raw" not in copied() and "corpus" not in copied()  # untrusted downloads, 37 MB, not needed
+
+
+def test_the_image_sets_no_key_or_address_and_does_not_run_as_root():
+    for name in [n for rest in steps("ENV") for n in re.findall(r"(\w+)=", rest)]:
+        assert not re.search(r"KEY|URL|TOKEN|SECRET", name.upper()), name
+    assert steps("USER") and steps("USER")[-1].strip() not in ("root", "0")
+
+
+def test_the_start_command_is_one_process_with_no_access_log():
+    cmd = " ".join(steps("CMD"))
+    for part in ("--factory", "app.serve:build", "--no-access-log", "0.0.0.0", "PORT"):
+        assert part in cmd, part
+    assert not re.search(r"--workers|--reload", cmd)
+
+
+def test_the_guide_keeps_the_checks_for_deploy_day():
+    guide = (ROOT / "docs" / "DEPLOY.md").read_text(encoding="utf-8")
+    for part in ("10000", "MODEL_TRUSTED_PROXY_HOPS", "--no-access-log", "VOICE_LEDGER_PATH", "31 Dec", "unverified", "frame-ancestors"):
+        assert part in guide, part

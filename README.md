@@ -68,8 +68,8 @@ Three rules the code is built around:
 | Cite-or-refuse questions | The model only picks passages; the app shows the document's own words with citations, or says the documents do not say. | Done: a question box in the page, and `POST /api/ask`, tested against stand-in models and, for the model's side, run live (see [Choosing the model](#choosing-the-model)). With the model off the box says so. |
 | English and Hindi | Page text and document labels in both. | English done. The Hindi is the author's draft and has not been reviewed. |
 | Counter sheet, what-if toggles, cross-bank gathering list | A printable sheet for the branch visit; change one fact and see what changes; one list of documents to collect across banks. | Back ends built and tested, off by default. The link to the sheet and the gathering list are in the page, under the plan, for the person's own case. The what-if panel is not in the page yet: it would redraw the plan from the changed fact, and the page keeps the person's own plan as the plan. |
-| Case copilot | A tool-calling assistant that works through the same engine and the same cited passages. | Built and tested with stand-in models, off by default. In the page, under the plan, working from the person's own case. |
-| Hindi voice input | Record up to 60 seconds; the person reviews the transcript before it is used. | Built and tested, off by default. In the page, under the box for the words: what is heard goes into the box, and nothing is read until the person presses Read. |
+| Case copilot | A tool-calling assistant that works through the same engine and the same cited passages. | Built; tested with stand-in models, and the host's adapter has been run against a real model. Off unless `FEATURE_COPILOT=1`. In the page, under the plan, working from the person's own case, with a notice above the question box that the question goes to an AI service. It shares the model allowance with reading and questions. |
+| Hindi voice input | Record up to 60 seconds; the person reviews the transcript before it is used. | Built and tested; off unless `FEATURE_VOICE=1`. In the page, under the box for the words: the person first accepts a notice (the speech service, that it may keep the recording and use it to improve its products including AI models, that this site cannot see or control that, 18 or over, no names or numbers); what is heard goes into the box, and nothing is read until the person presses Read. It has day allowances of its own. |
 | Evaluation | 62 hand-written cases and ten pass bars for the two candidate models. | Done: both models were run on the same cases; one passed every bar on the held-out half and the other failed five. The sets are small, so this is a smoke check, not an accuracy figure (see [Choosing the model](#choosing-the-model)). |
 | Privacy and terms page | Where typed text goes, what is kept (nothing) and what is counted in memory, and the terms of use. Served at `/privacy`. | Done. English done; the Hindi is the author's draft and has not been reviewed. |
 | Readiness review | A 115-item production checklist, with the test, scan or file that shows each item ([docs/READINESS.md](docs/READINESS.md)). | Done as the author's own check: 61 pass, 36 not applicable, 15 partial, 3 unverified. No outside review. |
@@ -121,14 +121,16 @@ All settings are environment variables; `.env` is read at start-up and a variabl
 |---|---|---|
 | `LLM_API_URL`, `LLM_API_KEY` | unset | Address and key of the model gateway. Unset means the model is off. |
 | `LLM_MODEL` | `haiku` | Which model answers: `haiku` or `nova`. |
-| `MODEL_PER_IP_PER_MIN` | `8` | Model calls one address may make per minute (reading and questions share it). Over it, the reply is 429 (`rate_limited`) with `Retry-After`. |
+| `MODEL_PER_IP_PER_MIN` | `8` | Model calls one address may make per minute (reading, questions and the case copilot share it). Over it, the reply is 429 (`rate_limited`) with `Retry-After`. |
 | `MODEL_PER_IP_PER_DAY` | `30` | Model calls one address may make in any 24 hours. Over it, the reply is 429 (`daily_limit`) with `Retry-After`. |
 | `MODEL_PER_DAY` | `100` | Model calls the whole site may make in any 24 hours. The public gateway key allows 3,000 requests a month, about 96 a day, and one reading or question can use up to 4 of them, so this keeps the key from being used up early. The counts are kept in memory and start again when the app restarts; the gateway's own monthly count is the hard stop. |
-| `MODEL_TRUSTED_PROXY_HOPS` | `0` | How many trusted proxies sit in front of the app. Behind a host's proxy, set it, or every visitor counts as one address. `0` ignores the forwarding header. |
+| `MODEL_TRUSTED_PROXY_HOPS` | `0` | How many trusted proxies sit in front of the app. Behind a host's proxy, set it, or every visitor counts as one address. `0` ignores the forwarding header. Voice and the case copilot count addresses the same way unless `VOICE_TRUSTED_PROXY_HOPS` or `COPILOT_TRUSTED_PROXY_HOPS` is set (`0` counts as set). |
 | `FEATURE_COUNTER_SHEET`, `FEATURE_WHATIF`, `FEATURE_GATHER`, `FEATURE_COPILOT`, `FEATURE_VOICE` | off | Set to `1` to switch an extra on. An extra that fails to start switches itself off alone. The extras have their own settings; see [extras/README.md](extras/README.md). |
 | `VOICE_LEDGER_PATH`, `VOICE_LIMIT_USD`, `SPEECH_API_URL`, `SPEECH_MODEL`, `SPEECH_API_KEY` | unset | Voice input only. |
+| `VOICE_PER_IP_PER_DAY` | `10` | Voice requests one address may make in any 24 hours. Over it, the reply is 429 (`rate_limited`) with `Retry-After`. Every POST counts, valid or not; the status check does not. |
+| `VOICE_PER_DAY` | `100` | Voice requests the whole site may make in any 24 hours. The counts are kept in memory and start again at a restart, as does the spend ledger on a host whose disk does not last, so the speech service's own balance is the hard stop. |
 
-On a host: run one process (the allowances are counted in memory, so several workers or instances would each count on their own), add `--no-access-log` to the `uvicorn` command (its access log records each visitor's address and the page asked for), set `MODEL_TRUSTED_PROXY_HOPS` for the host's proxy, and set the gateway key in the host's secret settings, never in a file in the repository. [docs/READINESS.md](docs/READINESS.md) lists what to check on the day.
+On a host: run one process (the allowances are counted in memory, so several workers or instances would each count on their own), add `--no-access-log` to the `uvicorn` command (its access log records each visitor's address and the page asked for), set `MODEL_TRUSTED_PROXY_HOPS` for the host's proxy, and set the gateway key in the host's secret settings, never in a file in the repository. A `Dockerfile` is included (tested on a laptop only). [docs/DEPLOY.md](docs/DEPLOY.md) has the host choice, the settings and the deploy-day checks; [docs/READINESS.md](docs/READINESS.md) lists what else to check on the day.
 
 ### Tests
 
@@ -137,7 +139,7 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-One command runs everything: the Python tests, the page's Node tests and a run of the page in a real headless browser. The Node and browser tests skip themselves when Node or Edge/Chrome is not installed. No test calls a live model. On 28 Nov 2026, 2,887 tests passed in about 2 minutes on the author's machine (Windows 11, Python 3.11.9); the run in the real browser is one of them and plays 89 scenes. A run in a clean copy of the project files with a fresh virtual environment was done earlier in the build, on a smaller suite, and is to be repeated before the submission.
+One command runs everything: the Python tests, the page's Node tests and a run of the page in a real headless browser. The Node and browser tests skip themselves when Node or Edge/Chrome is not installed. No test calls a live model. On 28 Nov 2026, 2,919 tests passed in about 2 minutes on the author's machine (Windows 11, Python 3.11.9); the run in the real browser is one of them and plays 89 scenes. A run in a clean copy of the project files with a fresh virtual environment was done earlier in the build, on a smaller suite, and is to be repeated before the submission.
 
 `eval/` holds 62 hand-written cases (15 for reading text, 19 for questions, 28 for the input checks) and ten pass bars a model has to clear, for example: reading gets at least 95% of fields right in each language, a question the documents do not cover is never answered, and there are no errors. `python -m eval.run --oracle` and `--null` check the harness itself and call no model. `python -m eval.run --model haiku --split decide --repeats 3` runs a real model through the gateway (it needs the gateway settings in `.env` and spends from that key's budget). The results are in [Choosing the model](#choosing-the-model).
 
@@ -192,10 +194,10 @@ What this does not show:
 - The server keeps no case data and writes no files, except the optional voice feature's running cost total. Failures are logged without the person's text and without a traceback.
 - Before any model call, text that holds a long run of digits (an account, Aadhaar or phone number), a PAN-shaped code or an email address is refused, and the page asks people not to type names or numbers.
 - Model output is never trusted. Replies are checked against a strict schema, a fact is kept only if its quote is found, as whole words, in the person's text, and a citation is only ever built from the corpus by passage id.
-- Model calls have allowances: a minute's and a day's for each address, and a day's for the whole site.
+- Model calls have allowances: a minute's and a day's for each address, and a day's for the whole site (reading, questions and the case copilot share them). Voice has day allowances of its own.
 - The page loads only its own files: no third-party scripts, fonts or trackers.
 
-When the model is switched on, the words a person types are sent to a model on Amazon Bedrock through the gateway. When voice input is switched on, the recording goes to the speech provider listed below. The privacy and terms page is at `/privacy`. [docs/READINESS.md](docs/READINESS.md) goes through a production checklist item by item (115 of them): what the repository shows, what does not apply to an app with no accounts or database, and what is still unverified, with the tests and scans behind each. These are design choices with tests behind them, not a guarantee; that review is the author's own and no outside review has been done.
+When the model is switched on, the words a person types are sent to a model on Amazon Bedrock through the gateway. When voice input is switched on, the recording goes to the speech provider listed below, which may keep it and may use it to improve its products, including AI models. This project cannot see or control that, and which of the provider's terms apply to this use is not verified. The notice before the first recording and the privacy page say so; voice input is for people aged 18 or over. The privacy and terms page is at `/privacy`. [docs/READINESS.md](docs/READINESS.md) goes through a production checklist item by item (115 of them): what the repository shows, what does not apply to an app with no accounts or database, and what is still unverified, with the tests and scans behind each. These are design choices with tests behind them, not a guarantee; that review is the author's own and no outside review has been done.
 
 ## Known limits
 
@@ -203,6 +205,7 @@ When the model is switched on, the words a person types are sent to a model on A
 - **A snapshot.** The corpus was retrieved on 21 Nov 2026. Banks change their policies; the bank's current policy governs.
 - **Hindi and Hinglish.** The Hindi is the author's draft and has not been reviewed. When it is, the reviewer will be the author (first language Hindi), so that review is not independent. A language review also does not verify a bank's rule: only RBI and bank documents do.
 - **The model.** Reading text and questions are only as good as the model behind them. The checks above limit what a wrong reading can do, but the comparison that picked the model used fewer than 100 cases (see [Choosing the model](#choosing-the-model)), so it is not an accuracy figure. The public gateway key also has a fixed monthly request cap shared by every visitor. Daily allowances per address and for the whole site (see [Settings](#settings)) are there so that one visitor, or one bad day, does not use it all; they are kept in memory and start again at a restart. When the monthly cap is used up the model switches off and the rest of the app keeps working.
+- **Voice.** The speech provider's data-use terms for this use are not verified, so the notice says it "may" keep a recording and use it to improve its products. In this project the one live test call used a silent clip, so how well it recognises Hindi or Hinglish speech is untested.
 - **No deployment yet.** There is no live app, so nothing here has met real users.
 
 ## Everything used
@@ -218,6 +221,8 @@ When the model is switched on, the words a person types are sent to a model on A
 | Public RBI and bank documents | The corpus. Each source, with its date and address, is in [corpus/SOURCES.md](corpus/SOURCES.md). |
 
 **AI coding tool:** Claude Code (Claude Sonnet 5.5, through Amazon Bedrock), used to write code, tests and documentation.
+
+**Container:** the `Dockerfile` starts from the official `python:3.11-slim` image (Python 3.11 on Debian) and installs the pinned libraries below; Docker was used to build and run it on the author's laptop.
 
 **Python libraries that run the app** (`requirements.txt`, pinned)
 
