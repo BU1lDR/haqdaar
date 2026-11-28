@@ -2,8 +2,8 @@
 
 The port is one blocking call, `next_turn(system, messages, tools, max_tokens)`, with plain data both ways. Nothing here calls a
 model: core writes the adapter for the real one, and `ScriptedModel` plays a fixed script for the tests, the demo page and core's
-own tests. The adapter turns `tools` into its provider's shape, decodes the provider's tool arguments into plain objects, keeps
-the spend ledger, and raises `ModelUnavailable` when it cannot answer."""
+own tests. The adapter turns `tools` into its provider's shape, decodes the provider's tool arguments into plain objects, and raises
+`ModelUnavailable` when it cannot answer, which includes a budget that is used up. The copilot keeps no spend ledger of its own."""
 import copy
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
