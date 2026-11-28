@@ -1,6 +1,8 @@
-# Claim Navigator (working title)
+# Claim Navigator
 
-> **Draft.** The name and the one-sentence idea are not yet approved by the author. The live link, demo video, screenshots and licence are filled in at submission.
+*Losing someone is hard enough. Get a cited, bank-by-bank plan for claiming their savings and deposits.*
+
+> **Draft.** The live link, demo video and screenshots are filled in at submission.
 
 **When someone dies, tell it which banks held their savings or deposits. It shows, bank by bank, which claim route applies and which documents to bring, with every line tied to an RBI or bank document. Where those documents are silent, it says so instead of guessing.**
 
@@ -72,7 +74,7 @@ Three rules the code is built around:
 | Hindi voice input | Record up to 60 seconds; the person reviews the transcript before it is used. | Built and tested; off unless `FEATURE_VOICE=1`. In the page, under the box for the words: the person first accepts a notice (the speech service, that it may keep the recording and use it to improve its products including AI models, that this site cannot see or control that, 18 or over, no names or numbers); what is heard goes into the box, and nothing is read until the person presses Read. It has day allowances of its own. |
 | Evaluation | 62 hand-written cases and ten pass bars for the two candidate models. | Done: both models were run on the same cases; one passed every bar on the held-out half and the other failed five. The sets are small, so this is a smoke check, not an accuracy figure (see [Choosing the model](#choosing-the-model)). |
 | Privacy and terms page | Where typed text goes, what is kept (nothing) and what is counted in memory, and the terms of use. Served at `/privacy`. | Done, in English and Hindi. The author reviewed the Hindi; that review is not independent (see [Known limits](#known-limits)). |
-| Readiness review | A 115-item production checklist, with the test, scan or file that shows each item ([docs/READINESS.md](docs/READINESS.md)). | Done as the author's own check: 61 pass, 36 not applicable, 15 partial, 3 unverified. No outside review. |
+| Readiness review | A 115-item production checklist, with the test, scan or file that shows each item ([docs/READINESS.md](docs/READINESS.md)). | Done as the author's own check: 62 pass, 34 not applicable, 16 partial, 3 unverified. No outside review. |
 
 ## Quick start
 
@@ -87,7 +89,7 @@ pip install -r requirements.txt
 uvicorn --factory app.serve:build
 ```
 
-Open <http://127.0.0.1:8000>, press **Try an example** (or **Fill in the answers myself**), check the details, then press **Show my claim plan**.
+Open <http://127.0.0.1:8000>, press **Try an example** (or **Fill in the answers myself**), check the details, then press **Show my claim plan**. If port 8000 is already in use on your machine, add `--port 8010` to the last command and open that port instead.
 
 With no settings the model is off: the page, the rule engine and the plans all work, and reading free text and questions answer "switched off". To switch the model on, copy `.env.example` to `.env` and fill in `LLM_API_URL` and `LLM_API_KEY` (a model gateway's address and key; they are not in this repository).
 
@@ -220,7 +222,7 @@ When the model is switched on, the words a person types are sent to a model on A
 | Meta Model API speech-to-text (`muse-voice-transcribe-1.0`) | Optional Hindi voice input. Off by default; needs its own key. |
 | Public RBI and bank documents | The corpus. Each source, with its date and address, is in [corpus/SOURCES.md](corpus/SOURCES.md). |
 
-**AI coding tool:** Claude Code (Claude Sonnet 5.5, through Amazon Bedrock), used to write code, tests and documentation.
+**AI coding tool:** Claude Code (Claude Sonnet 5.5, through Amazon Bedrock), used to write code, tests and documentation. It is the only AI coding tool used. The author has reviewed the code base.
 
 **Container:** the `Dockerfile` starts from the official `python:3.11-slim` image (Python 3.11 on Debian) and installs the pinned libraries below; Docker was used to build and run it on the author's laptop.
 
@@ -265,6 +267,6 @@ When the model is switched on, the words a person types are sent to a model on A
 
 Built by Aryan, solo. GitHub: [BU1lDR](https://github.com/BU1lDR).
 
-The passages in `corpus/passages.json` are short verbatim extracts from public RBI and bank documents, kept so that every citation can show the document's own words. Those documents belong to their publishers.
+The passages in `corpus/passages.json` are short verbatim extracts from public documents of the RBI, SBI, HDFC Bank and ICICI Bank, kept so that every citation can show the document's own words. Those documents belong to their publishers. Each extract is shown word for word, and [corpus/SOURCES.md](corpus/SOURCES.md) names the document it comes from. The publishers have not been asked for permission to quote them. The RBI's website terms allow accurate reproduction with acknowledgement. The website terms of SBI, HDFC Bank and ICICI Bank restrict copying, displaying or reusing their site content (SBI and ICICI Bank without written approval or permission, HDFC Bank beyond personal, non-commercial use). Whether they reach these extracts has not been put to a lawyer, and [docs/READINESS.md](docs/READINESS.md) quotes each clause. A publisher that wants an extract taken down can write to the address on the privacy page, and it will be taken down.
 
-Licence: to be chosen by the author before submission.
+Licence: the code, tests and documentation are under the [MIT licence](LICENSE). It does not cover the extracts in `corpus/`, which stay the property of their publishers and carry no licence from this project.

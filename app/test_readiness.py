@@ -38,3 +38,12 @@ def test_the_total_row_adds_up_the_parts():
     numbers = [int(n) for n in row.groups()[1:]]
     assert numbers == [sum(column) for column in zip(*counted().values())]
     assert sum(numbers) == int(row.group(1))
+
+
+def test_the_readme_quotes_the_total_row():
+    """The README repeats the totals in its status table; a changed status must not leave it saying the old numbers."""
+    readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
+    total, passed, na, partial, unverified, failed = re.search(r"\| Total \((\d+)\) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|", TEXT).groups()
+    assert f"{total}-item production checklist" in readme
+    assert f"{passed} pass, {na} not applicable, {partial} partial, {unverified} unverified" in readme
+    assert failed == "0", "a failing row must be said in the README too"

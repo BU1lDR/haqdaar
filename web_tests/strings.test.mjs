@@ -146,6 +146,7 @@ const MEANING = [
   ['privacy.keeps.counts', [/in its memory only/, /lost when the server restarts/], [/केवल अपनी मेमोरी में/, /मिट जाती हैं/]],
   ['privacy.keeps.host', [/may keep ordinary logs/, /does not control those logs/], [/लॉग रख सकती है/, /नियंत्रण नहीं है/]],
   ['privacy.terms.sources', [/published documents/, /date each plan shows/, /Check with the branch/], [/प्रकाशित दस्तावेज़ों/, /हर योजना में दिखाई गई/, /शाखा से पूछ लें/]],
+  ['privacy.terms.extracts', [/belong to their publishers/, /word for word/, /not been asked for permission/, /taken down/], [/स्वामित्व उनके संबंधित प्रकाशकों के पास है/, /शब्दशः/, /अनुमति नहीं ली गई/, /हटवाना/]],
   ['privacy.terms.access', [/cannot reach any account or move any money/, /only from the bank/, /never asks for a password, an account number or a login/],
     [/किसी खाते तक नहीं पहुँच सकती/, /केवल बैंक से/, /कभी पासवर्ड, खाता संख्या या लॉगिन नहीं माँगती/]],
 ];

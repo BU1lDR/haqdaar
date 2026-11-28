@@ -347,6 +347,10 @@ export const STRINGS = {
     en: "Routes and document lists come from the published documents of the banks and the RBI, as they stood on the date each plan shows. Banks change their rules and may decide a case differently, and this guide can be incomplete or wrong for your case. Check with the branch before you act.",
     hi: "रास्ते और दस्तावेज़ों की सूची बैंकों और RBI के प्रकाशित दस्तावेज़ों से ली गई है, उस तारीख़ के अनुसार जो हर योजना में दिखाई गई है। बैंक अपने नियम बदलते हैं और किसी मामले में अलग फ़ैसला ले सकते हैं, और यह मार्गदर्शिका आपके मामले के लिए अधूरी या गलत हो सकती है। कोई कदम उठाने से पहले शाखा से पूछ लें।",
   },
+  "privacy.terms.extracts": {
+    en: "The quotations this site shows are short extracts from documents published by the RBI, SBI, HDFC Bank and ICICI Bank. Those documents belong to their publishers. Each extract is shown word for word, with the document it comes from named, and the publishers have not been asked for permission to quote them. A publisher that wants an extract taken down can write to the address below.",
+    hi: "इस साइट पर प्रदर्शित उद्धरण, भारतीय रिज़र्व बैंक (RBI) तथा SBI, HDFC Bank और ICICI Bank द्वारा प्रकाशित दस्तावेज़ों से लिए गए संक्षिप्त अंश हैं। इन दस्तावेज़ों का स्वामित्व उनके संबंधित प्रकाशकों के पास है। प्रत्येक अंश को उस मूल दस्तावेज़ के नाम के साथ शब्दशः प्रस्तुत किया गया है, जिससे उसे लिया गया है। इन अंशों को उद्धृत करने के लिए संबंधित प्रकाशकों से अनुमति नहीं ली गई है। यदि कोई प्रकाशक किसी अंश को हटवाना चाहता है, तो वह नीचे दिए गए संपर्क पते पर अनुरोध भेज सकता है।",
+  },
   "privacy.terms.access": {
     en: "This site cannot reach any account or move any money. Access comes only from the bank, through its own claim process. This site never asks for a password, an account number or a login.",
     hi: "यह साइट किसी खाते तक नहीं पहुँच सकती और कोई पैसा नहीं निकाल या भेज सकती। खाते तक पहुँच केवल बैंक से, उसकी अपनी दावा प्रक्रिया के ज़रिए मिलती है। यह साइट कभी पासवर्ड, खाता संख्या या लॉगिन नहीं माँगती।",
