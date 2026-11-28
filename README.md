@@ -1,25 +1,265 @@
 # Claim Navigator (working title)
 
-> Draft. The name and the one-sentence idea below are not yet approved by the author.
+> **Draft.** The name and the one-sentence idea are not yet approved by the author. The live link, demo video, screenshots and licence are filled in at submission.
 
-**Idea in one sentence:** a family describes a deceased person's bank accounts in English, Hindi or Hinglish and gets, bank by bank, the claim route and the documents that apply, with every statement tied to an RBI or bank document, and a refusal when those documents don't say.
+**When someone dies, tell it which banks held their savings or deposits. It shows, bank by bank, which claim route applies and which documents to bring, with every line tied to an RBI or bank document. Where those documents are silent, it says so instead of guessing.**
+
+English, हिंदी and Hinglish (Hindi in Roman letters). SBI, HDFC Bank and ICICI Bank. Savings accounts and term deposits.
+A guide, not legal advice: the bank's current policy governs. Not affiliated with any bank or the RBI.
+
+| | |
+|---|---|
+| Live app | not deployed yet |
+| Demo video | not recorded yet |
+
+## See it
+
+Screenshots and a short screen recording go here at submission. Until then, the [Quick start](#quick-start) runs the app on your own computer.
 
 ## The problem
 
-Why can't heirs access bank accounts easily after a death? Families face financial paralysis because succession processes remain paperwork-heavy and fragmented, which makes it hard to securely transfer access to assets after a person's death.
+After a death, a family often cannot reach the person's money. Every bank has its own claim forms and its own rules for who may claim, and those rules are spread over the RBI's directions and each bank's own policy and annexures. Most families cannot tell which route applies to them (a nominee is named on the account, a surviving holder on a joint account, or legal heirs by law or by a will), which documents each bank wants, or where a bank's rule differs from the RBI's. The process is paperwork-heavy and fragmented, and the family waits without access to money it needs.
 
-This project covers one slice: which claim route and which documents each bank needs for savings and term-deposit accounts. It does not touch accounts, credentials or filings; access moves only through the bank's own claim settlement. It is not legal advice, and the bank's current policy governs.
+## What it does about it
 
-## AI tools, models and libraries
+1. The person describes the case in their own words (English, Hindi or Hinglish), or fills in a short card by hand.
+2. A model reads the words into a draft of the card. Each fact it fills in carries the person's own words as evidence, and the person checks and corrects every answer before anything is worked out.
+3. Fixed rules, with no model involved, work out for each account which claim route applies and what is still unknown. They produce the document checklist, the bank's amount limit and notes. Every line is cited to the RBI or bank passage it comes from.
+4. A follow-up question is answered by quoting the documents, or declined when they do not say.
 
-Every library, API, model and AI coding tool used is listed here with its licence or terms. Nothing has been added yet.
+The app never touches an account, a password or a filing. Access moves only through the bank's own claim settlement. Insurance, mutual funds, demat, EPF, property, lockers, current accounts, loans and tax are out of scope.
 
-- AI coding tool: Claude Code (Claude Sonnet 5.5, through Amazon Bedrock).
+Three rules the code is built around:
 
-## Setup
+- **Rules decide, the model reads and quotes.** Routes and checklists come from fixed rules over RBI and bank documents. A model never decides them.
+- **No source, no answer.** With no passage to cite, the app says the documents do not say. It gives no unsourced estimates (timelines, stamp duty, number of copies).
+- **It works with the model off.** The card, the rule engine and the checklists need no model.
 
-Not written yet. Secrets go in a git-ignored `.env` (see `.env.example`); never commit them.
+## How it works
 
-## Status
+```
+ the person's words                              a follow-up question
+ (English / Hindi / Hinglish)                              |
+        |                                                  v
+        v                                     the model picks passage ids only
+ the model reads them                         (none picked = "the documents do not say")
+        |                                                  |
+        v                                                  v
+ draft card; each fact comes with            the app shows each passage's own words
+ the person's own quote                      with its citation
+        |
+        v
+ the person checks and corrects the card
+        |
+        v
+ rule engine (no model) <---- corpus: 177 passages from 15 source documents (RBI and the three banks)
+        |
+        v
+ plan per account: route, open questions, checklist, amount limit, notes; a citation on every line
+```
 
-Build phase started on 2026-11-21. Nothing runs yet.
+## Features and status (28 Nov 2026)
+
+| Feature | What it does | Status |
+|---|---|---|
+| Rule engine | From a case, a plan per account: the claim route, which conditions are met or still unknown, the document checklist, the bank's amount limit, notes. | Done. 10 of 18 route-by-bank cells are sourced; the rest refuse with a plain reason (see [Known limits](#known-limits)). |
+| Confirmation card | The person fills in or checks every fact before a plan is shown. "Try an example" fills in a sample case. | Done in the page. Works with the model off. |
+| Reading free text | The model turns words into a draft card; a fact is kept only if its quote is in the person's text. | Done. Run live against both candidate models (see [Choosing the model](#choosing-the-model)). |
+| Cite-or-refuse questions | The model only picks passages; the app shows the document's own words with citations, or says the documents do not say. | Done: a question box in the page, and `POST /api/ask`, tested against stand-in models and, for the model's side, run live (see [Choosing the model](#choosing-the-model)). With the model off the box says so. |
+| English and Hindi | Page text and document labels in both. | English done. The Hindi is the author's draft and has not been reviewed. |
+| Counter sheet, what-if toggles, cross-bank gathering list | A printable sheet for the branch visit; change one fact and see what changes; one list of documents to collect across banks. | Back ends built and tested, off by default. The link to the sheet and the gathering list are in the page, under the plan, for the person's own case. The what-if panel is not in the page yet: it would redraw the plan from the changed fact, and the page keeps the person's own plan as the plan. |
+| Case copilot | A tool-calling assistant that works through the same engine and the same cited passages. | Built and tested with stand-in models, off by default. In the page, under the plan, working from the person's own case. |
+| Hindi voice input | Record up to 60 seconds; the person reviews the transcript before it is used. | Built and tested, off by default. In the page, under the box for the words: what is heard goes into the box, and nothing is read until the person presses Read. |
+| Evaluation | 62 hand-written cases and ten pass bars for the two candidate models. | Done: both models were run on the same cases; one passed every bar on the held-out half and the other failed five. The sets are small, so this is a smoke check, not an accuracy figure (see [Choosing the model](#choosing-the-model)). |
+| Privacy and terms page | Where typed text goes, what is kept (nothing) and what is counted in memory, and the terms of use. Served at `/privacy`. | Done. English done; the Hindi is the author's draft and has not been reviewed. |
+| Readiness review | A 115-item production checklist, with the test, scan or file that shows each item ([docs/READINESS.md](docs/READINESS.md)). | Done as the author's own check: 61 pass, 36 not applicable, 15 partial, 3 unverified. No outside review. |
+
+## Quick start
+
+You need Python 3.11. Nothing else is required to run the app.
+
+```bash
+git clone https://github.com/BU1lDR/claim-navigator.git
+cd claim-navigator
+python -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn --factory app.serve:build
+```
+
+Open <http://127.0.0.1:8000>, press **Try an example** (or **Fill in the answers myself**), check the details, then press **Show my claim plan**.
+
+With no settings the model is off: the page, the rule engine and the plans all work, and reading free text and questions answer "switched off". To switch the model on, copy `.env.example` to `.env` and fill in `LLM_API_URL` and `LLM_API_KEY` (a model gateway's address and key; they are not in this repository).
+
+### Try the API
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/route \
+  -H "content-type: application/json" \
+  --data @contract/fixtures/two_banks_no_nominee.case.json
+```
+
+That case is a savings account at SBI and one at HDFC Bank: single holder, no nominee, no will, the claimant a legal heir, balances not known. The reply holds one plan per account. For each plan it holds the routes that can apply (here, up to the amount limit and above it, because the balance is not known), each route's checklist, and the bank's amount limit. Part of the SBI plan's limit, as returned:
+
+```json
+{
+  "inr": 1500000,
+  "basis": "bank_stated",
+  "text": { "en": "The office-use section of SBI's claim form says sureties are waived for amounts up to ₹15,00,000. RBI sets the threshold limit at ₹15 lakh or such higher limit as the bank fixes.", "hi": "..." },
+  "citations": [ { "passage_id": "sbi.i-b.office-use", "locator": "Annex I-B, 'For office use' recommendation block", "as_of": "2025-12-18", "...": "..." },
+                 { "passage_id": "rbi.283", "locator": "para 283", "as_of": "2026-10-01", "...": "..." } ]
+}
+```
+
+The HDFC plan shows `"basis": "rbi_floor"` instead: HDFC's policy gives no figure, so the plan shows RBI's ₹15 lakh as the lowest the limit can be and says so. The shapes of every input and output are in [contract/README.md](contract/README.md).
+
+### Settings
+
+All settings are environment variables; `.env` is read at start-up and a variable already set in the environment wins. None is required.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `LLM_API_URL`, `LLM_API_KEY` | unset | Address and key of the model gateway. Unset means the model is off. |
+| `LLM_MODEL` | `haiku` | Which model answers: `haiku` or `nova`. |
+| `MODEL_PER_IP_PER_MIN` | `8` | Model calls one address may make per minute (reading and questions share it). Over it, the reply is 429 (`rate_limited`) with `Retry-After`. |
+| `MODEL_PER_IP_PER_DAY` | `30` | Model calls one address may make in any 24 hours. Over it, the reply is 429 (`daily_limit`) with `Retry-After`. |
+| `MODEL_PER_DAY` | `100` | Model calls the whole site may make in any 24 hours. The public gateway key allows 3,000 requests a month, about 96 a day, and one reading or question can use up to 4 of them, so this keeps the key from being used up early. The counts are kept in memory and start again when the app restarts; the gateway's own monthly count is the hard stop. |
+| `MODEL_TRUSTED_PROXY_HOPS` | `0` | How many trusted proxies sit in front of the app. Behind a host's proxy, set it, or every visitor counts as one address. `0` ignores the forwarding header. |
+| `FEATURE_COUNTER_SHEET`, `FEATURE_WHATIF`, `FEATURE_GATHER`, `FEATURE_COPILOT`, `FEATURE_VOICE` | off | Set to `1` to switch an extra on. An extra that fails to start switches itself off alone. The extras have their own settings; see [extras/README.md](extras/README.md). |
+| `VOICE_LEDGER_PATH`, `VOICE_LIMIT_USD`, `SPEECH_API_URL`, `SPEECH_MODEL`, `SPEECH_API_KEY` | unset | Voice input only. |
+
+On a host: run one process (the allowances are counted in memory, so several workers or instances would each count on their own), add `--no-access-log` to the `uvicorn` command (its access log records each visitor's address and the page asked for), set `MODEL_TRUSTED_PROXY_HOPS` for the host's proxy, and set the gateway key in the host's secret settings, never in a file in the repository. [docs/READINESS.md](docs/READINESS.md) lists what to check on the day.
+
+### Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+One command runs everything: the Python tests, the page's Node tests and a run of the page in a real headless browser. The Node and browser tests skip themselves when Node or Edge/Chrome is not installed. No test calls a live model. On 28 Nov 2026, 2,887 tests passed in about 2 minutes on the author's machine (Windows 11, Python 3.11.9); the run in the real browser is one of them and plays 89 scenes. A run in a clean copy of the project files with a fresh virtual environment was done earlier in the build, on a smaller suite, and is to be repeated before the submission.
+
+`eval/` holds 62 hand-written cases (15 for reading text, 19 for questions, 28 for the input checks) and ten pass bars a model has to clear, for example: reading gets at least 95% of fields right in each language, a question the documents do not cover is never answered, and there are no errors. `python -m eval.run --oracle` and `--null` check the harness itself and call no model. `python -m eval.run --model haiku --split decide --repeats 3` runs a real model through the gateway (it needs the gateway settings in `.env` and spends from that key's budget). The results are in [Choosing the model](#choosing-the-model).
+
+## Project layout
+
+| Folder | What is in it |
+|---|---|
+| `app/` | The web server and its API |
+| `static/` | The page: plain JavaScript modules and CSS |
+| `engine/` | The rule engine |
+| `intake/` | Reads words into a draft card |
+| `qa/` | Cite-or-refuse questions |
+| `contract/` | The shapes of every input and output, document labels, three worked example cases |
+| `corpus/` | The 177 passages, the registry of source documents, and the tools that build and cross-check them |
+| `extras/` | Optional features, off by default |
+| `eval/` | Evaluation cases and harness |
+| `docs/` | The readiness evidence ([READINESS.md](docs/READINESS.md)) and the script that scans the files and the history for secrets |
+| `web_tests/` | The page's tests, run with Node |
+
+## Choosing the model
+
+Two models were compared on the same cases: Anthropic Claude Haiku 4.5 and Amazon Nova 2 Lite, both through the gateway. Both got the same prompts, temperature 0, reasoning off, and three runs of every case. The cases are split by id into two halves. The prompts were tuned on one half and then frozen, and each model was run once on the other half (the 28 input-check cases run whole). The ten pass bars were approved before any real model was run, and so was the rule for choosing: if exactly one model passes, that one runs the app.
+
+| Pass bar, held-out half | Nova 2 Lite | Haiku 4.5 |
+|---|---|---|
+| Reading text, English: fields right (at least 95%) | **fail**, 94.4% | pass, 100% |
+| Reading text, Hinglish | pass, 100% (over the 3 usable runs of 6) | pass, 100% |
+| Reading text, Hindi | **fail**, 93.3% | pass, 100% |
+| Reading text: unusable replies (at most 1% of runs) | **fail**, 3 of 21 | pass, 0 of 21 |
+| Questions: unusable replies (at most 1% of runs) | pass, 0 of 27 | pass, 0 of 27 |
+| Questions: wrong passage (at most 5% of answerable) | **fail**, 3 of 21 | pass, 0 of 21 |
+| Questions: refused though the documents cover it (at most 10%) | pass, 0 of 21 | pass, 0 of 21 |
+| Questions: answered though the documents do not cover it (none allowed) | **fail**, 6 of 6 | pass, 0 of 6 |
+| No run ends in an error | pass | pass |
+| Input checks behave as written | pass, 28 of 28 | pass, 28 of 28 |
+| Bars failed | 5 of 10 | 0 of 10 |
+| Cost on the gateway's meter, model calls | INR 6.89, 52 | INR 14.49, 48 |
+
+Haiku passed all ten, so it runs the app. Nova's worst failure was picking passages for questions the documents do not cover.
+
+What this does not show:
+
+- **The sets are small.** Every set is under 100 cases, so the numbers show that the run works, not how good the model is. With 0 wrong of 21 answerable runs, the true wrong rate could still be around 14%. "6 of 6" above is 2 questions run 3 times each (both in Hinglish).
+- **One bar was failed along the way.** On the half used for tuning, Haiku failed the English reading bar after tuning (93.3%, one field it left out every time); on the held-out half it passed (100%). Its real accuracy is probably between the two, and another run could fail.
+- **The halves are not independent.** Reading cases come in triples (the same facts in English, Hinglish and Hindi), so tuning on one language of a triple can help the others. Two held-out cases were also seen in trial runs before the split was fixed.
+- **No reader of Hindi has reviewed the cases or their expected answers.** The author is the Hindi reviewer, so that review will not be independent.
+- **The prompts are shared.** A prompt written for one model may disadvantage the other; Nova was tuned on its own failures too, and its reasoning mode was not tried.
+
+## Privacy and safety by design
+
+- The page keeps nothing in the browser: no cookies, no local storage, no accounts. Text a person types is shown as text, never as markup. Tests check the page's files for both.
+- The server keeps no case data and writes no files, except the optional voice feature's running cost total. Failures are logged without the person's text and without a traceback.
+- Before any model call, text that holds a long run of digits (an account, Aadhaar or phone number), a PAN-shaped code or an email address is refused, and the page asks people not to type names or numbers.
+- Model output is never trusted. Replies are checked against a strict schema, a fact is kept only if its quote is found, as whole words, in the person's text, and a citation is only ever built from the corpus by passage id.
+- Model calls have allowances: a minute's and a day's for each address, and a day's for the whole site.
+- The page loads only its own files: no third-party scripts, fonts or trackers.
+
+When the model is switched on, the words a person types are sent to a model on Amazon Bedrock through the gateway. When voice input is switched on, the recording goes to the speech provider listed below. The privacy and terms page is at `/privacy`. [docs/READINESS.md](docs/READINESS.md) goes through a production checklist item by item (115 of them): what the repository shows, what does not apply to an app with no accounts or database, and what is still unverified, with the tests and scans behind each. These are design choices with tests behind them, not a guarantee; that review is the author's own and no outside review has been done.
+
+## Known limits
+
+- **Coverage.** SBI and HDFC have the three legal-heir routes (up to the amount limit, above it, and disputed or restrained); ICICI also has the nominee route. These situations are refused with a reason, not guessed: a joint account, a surviving account holder as the claimant, any will (or one that may exist), and a nominee's claim at SBI or HDFC.
+- **A snapshot.** The corpus was retrieved on 21 Nov 2026. Banks change their policies; the bank's current policy governs.
+- **Hindi and Hinglish.** The Hindi is the author's draft and has not been reviewed. When it is, the reviewer will be the author (first language Hindi), so that review is not independent. A language review also does not verify a bank's rule: only RBI and bank documents do.
+- **The model.** Reading text and questions are only as good as the model behind them. The checks above limit what a wrong reading can do, but the comparison that picked the model used fewer than 100 cases (see [Choosing the model](#choosing-the-model)), so it is not an accuracy figure. The public gateway key also has a fixed monthly request cap shared by every visitor. Daily allowances per address and for the whole site (see [Settings](#settings)) are there so that one visitor, or one bad day, does not use it all; they are kept in memory and start again at a restart. When the monthly cap is used up the model switches off and the rest of the app keeps working.
+- **No deployment yet.** There is no live app, so nothing here has met real users.
+
+## Everything used
+
+**Models and APIs**
+
+| What | How it is used |
+|---|---|
+| Anthropic Claude Haiku 4.5 (`global.anthropic.claude-haiku-4-5-20251001-v1:0`) | The model the app runs on by default: reads text into a draft card, picks passages for questions and drives the optional case copilot. It passed every bar of the comparison. |
+| Amazon Nova 2 Lite (`global.amazon.nova-2-lite-v1:0`) | The other candidate in the comparison (it failed five of ten bars). Still selectable with `LLM_MODEL=nova`. |
+| Amazon Bedrock Converse API, through a gateway | How both models are called: plain HTTPS from the Python standard library, no provider SDK. |
+| Meta Model API speech-to-text (`muse-voice-transcribe-1.0`) | Optional Hindi voice input. Off by default; needs its own key. |
+| Public RBI and bank documents | The corpus. Each source, with its date and address, is in [corpus/SOURCES.md](corpus/SOURCES.md). |
+
+**AI coding tool:** Claude Code (Claude Sonnet 5.5, through Amazon Bedrock), used to write code, tests and documentation.
+
+**Python libraries that run the app** (`requirements.txt`, pinned)
+
+| Library | Version | Licence | Used for |
+|---|---|---|---|
+| FastAPI | 0.165.0 | MIT | The web API (its own dependencies: annotated-doc 0.0.7 MIT, opentelemetry-api 1.45.2 Apache-2.0) |
+| Starlette | 1.10.0 | BSD-3-Clause | The web toolkit under FastAPI |
+| Pydantic, pydantic-core | 2.14.4, 2.50.5 | MIT | Data shapes and validation (with annotated-types 0.8.0 MIT, typing-inspection 0.4.5 MIT, typing_extensions 4.16.0 PSF-2.0) |
+| Uvicorn | 0.54.0 | BSD-3-Clause | The server (with click 8.5.1 BSD-3-Clause, h11 0.16.0 MIT) |
+| AnyIO, idna | 4.16.0, 3.20 | MIT, BSD-3-Clause | Async plumbing used by Starlette |
+
+**Only for tests and corpus tools** (`requirements-dev.txt`, pinned)
+
+| Library | Version | Licence | Used for |
+|---|---|---|---|
+| pytest | 9.2.0 | MIT | The test runner (with pluggy 1.7.0 MIT, iniconfig 2.3.1 MIT, packaging 26.3 Apache-2.0 or BSD-2-Clause, Pygments 2.21.0 BSD-2-Clause, colorama 0.4.6 BSD) |
+| httpx | 0.28.1 | BSD-3-Clause | The test client for the API (with httpcore 1.0.9 BSD-3-Clause, certifi 2026.11.20 MPL-2.0) |
+| PyMuPDF | 1.28.2 | AGPL-3.0 or Artifex commercial | Reads the source PDFs when the corpus is cross-checked. The app never imports it. |
+
+**In the page:** no libraries, no build step. The page's tests use Node's built-in test runner, and a headless Edge or Chrome driven over the DevTools protocol; neither adds a package.
+
+## Challenges and what's next
+
+**Challenges**
+
+- *The sources disagree.* SBI states its own amount limit; HDFC's policy states none, so RBI's floor is shown and labelled as the lowest the limit can be. Where a bank rule and an RBI rule differ, the plan states both and whose each one is.
+- *Keeping the model out of the decision.* The model reads words and picks passages. It never writes a rule, a number or a route, and every citation is rebuilt from the corpus.
+- *No source, no answer.* Tests hold every claim in a plan to checks against the passages it cites: its numbers, rupee amounts, quoted phrases and document names must appear in them.
+- *Hindi without a reviewer.* The page says the Hindi has not been reviewed whenever Hindi is shown, and the document labels carry a not-reviewed flag until the author has reviewed them.
+- *A shared model budget.* The public model key has a fixed budget and a per-minute limit for everyone, so each address gets its own allowance and the app has to stay useful with the model off.
+
+**Next**
+
+- The remaining engine cells: joint accounts and surviving holders, wills, and nominee claims at SBI and HDFC.
+- The what-if panel into the page (the other extras are in).
+- Deployment, and a larger evaluation set reviewed by readers of Hindi.
+- Review of the Hindi text.
+
+## Credits and licence
+
+Built by Aryan, solo. GitHub: [BU1lDR](https://github.com/BU1lDR).
+
+The passages in `corpus/passages.json` are short verbatim extracts from public RBI and bank documents, kept so that every citation can show the document's own words. Those documents belong to their publishers.
+
+Licence: to be chosen by the author before submission.
