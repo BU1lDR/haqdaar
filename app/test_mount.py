@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 
 from app import main, web
 from app.main import create_app
-from app.test_app import JSON, SECRET, UNSUPPORTED, padded, spy
+from app.test_app import JSON, SECRET, UNSUPPORTED, padded, pointing_at, spy
 from contract.fixtures import FIXTURES
 from extras.copilot import tools
 from extras.copilot.model import ScriptedModel, ToolCall, Turn
@@ -212,6 +212,52 @@ def test_incomplete_speech_settings_keep_voice_off_and_name_what_is_missing_with
     assert "SPEECH_MODEL" in caplog.text and "speech.invalid" not in caplog.text
 
 
+# Voice spends money and the ledger that counts it starts again whenever a free host's disk does, so the core adds day caps of its own
+# (the extra has per-minute caps only). Addresses differ by X-Forwarded-For, which counts only while a proxy is trusted.
+
+def hear_from(client, n, body=None):
+    return client.post("/api/voice/transcribe", content=body or wav(1), headers={**AUDIO, "x-forwarded-for": f"203.0.113.{n}"})
+
+
+def test_an_address_has_a_day_allowance_for_voice_and_the_status_check_does_not_use_it(tmp_path, caplog):
+    heard = Heard()
+    c = make(voice_environ(tmp_path, VOICE_PER_IP_PER_DAY="2"), transcriber=heard)
+    assert [c.get("/api/voice/status").status_code for _ in range(5)] == [200] * 5
+    assert [hear(c, wav(1)).status_code for _ in range(2)] == [200, 200]
+    with caplog.at_level(logging.WARNING, logger="app"):
+        r = hear(c, wav(1))
+    nested(r, 429, "rate_limited")
+    assert 3600 < int(r.headers["retry-after"]) <= 86400 and r.headers["cache-control"] == "no-store"
+    assert len(heard.sizes) == 2  # the speech service is not called for the one that is turned away
+    assert [rec.getMessage() for rec in caplog.records if rec.name == "app"] == ["turned away: voice day"]  # the limit, and nothing about the person
+
+
+def test_the_whole_sites_voice_day_is_shared_by_every_address(tmp_path):
+    heard = Heard()
+    c = make(voice_environ(tmp_path, VOICE_PER_DAY="2", MODEL_TRUSTED_PROXY_HOPS="1"), transcriber=heard)
+    assert [hear_from(c, n).status_code for n in (1, 2)] == [200, 200]
+    nested(hear_from(c, 3), 429, "rate_limited")
+    assert len(heard.sizes) == 2
+
+
+def test_a_voice_request_the_voice_route_would_refuse_still_counts_against_the_day(tmp_path):
+    c = make(voice_environ(tmp_path, VOICE_PER_IP_PER_DAY="1"), transcriber=Heard())
+    nested(c.post("/api/voice/transcribe", content=wav(1), headers={"content-type": "audio/wav"}), 403, "consent_required")  # no consent given
+    nested(hear(c, wav(1)), 429, "rate_limited")  # every POST is counted, valid or not, as the extra's own minute cap counts them
+
+
+def test_voice_counts_addresses_behind_a_proxy_as_the_core_does(tmp_path):
+    c = make(voice_environ(tmp_path, VOICE_PER_IP_PER_MIN="1", MODEL_TRUSTED_PROXY_HOPS="1"), transcriber=FakeTranscriber())
+    assert [hear_from(c, n).status_code for n in (1, 2)] == [200, 200]  # the extra's own minute cap is for each address, not for the proxy
+    nested(hear_from(c, 1), 429, "rate_limited")
+
+
+def test_a_proxy_count_the_voice_extra_has_of_its_own_wins_over_the_cores(tmp_path):
+    c = make(voice_environ(tmp_path, VOICE_PER_IP_PER_MIN="1", MODEL_TRUSTED_PROXY_HOPS="1", VOICE_TRUSTED_PROXY_HOPS="0"), transcriber=FakeTranscriber())
+    assert hear_from(c, 1).status_code == 200
+    nested(hear_from(c, 2), 429, "rate_limited")  # 0 proxies trusted: the header is not believed, so both are the one peer
+
+
 # --- the copilot -------------------------------------------------------------------------------------------------------
 
 def scripted():
@@ -243,6 +289,41 @@ def test_the_copilot_answers_through_the_core_with_the_real_rules():
 
 def test_a_case_the_rules_do_not_cover_gets_the_copilots_own_refusal_not_a_server_error():
     nested(ask(make({"FEATURE_COPILOT": "1"}, copilot_model=scripted()), UNSUPPORTED), 422, "no_route")
+
+
+# One copilot question can use four calls of the model's service, so it is counted with reading text and asking questions: the same
+# allowances, in the copilot's own shape of refusal.
+
+def ask_documents(client):
+    return client.post("/api/ask", content=json.dumps({"question": "Can a nominee claim?"}), headers=JSON)
+
+
+def test_the_copilot_shares_the_models_allowance_with_reading_text_and_asking_questions():
+    case, _ = FIXTURES["nominee_icici"]
+    model = scripted()
+    c = make({"FEATURE_COPILOT": "1", "MODEL_PER_IP_PER_DAY": "2"}, copilot_model=model, qa_client=pointing_at())
+    assert [ask_documents(c).status_code for _ in range(2)] == [200, 200]
+    r = ask(c, case.model_dump(mode="json"))
+    nested(r, 429, "rate_limited")
+    assert 3600 < int(r.headers["retry-after"]) <= 86400
+    assert model.calls == []  # turned away before the model was asked anything
+
+
+def test_a_copilot_question_uses_up_the_allowance_that_asking_questions_shares():
+    case, _ = FIXTURES["nominee_icici"]
+    c = make({"FEATURE_COPILOT": "1", "MODEL_PER_IP_PER_DAY": "1"}, copilot_model=scripted(), qa_client=pointing_at())
+    assert ask(c, case.model_dump(mode="json")).status_code == 200
+    r = ask_documents(c)
+    assert (r.status_code, r.json()["error"]) == (429, "daily_limit")  # the core's own routes keep the core's own shape
+
+
+def test_the_copilot_counts_addresses_behind_a_proxy_as_the_core_does():
+    case, _ = FIXTURES["nominee_icici"]
+    c = make({"FEATURE_COPILOT": "1", "COPILOT_PER_IP_PER_MIN": "1", "MODEL_TRUSTED_PROXY_HOPS": "1"}, copilot_model=ScriptedModel([Turn(text=PROSE)] * 3))
+    body = json.dumps({"case": case.model_dump(mode="json"), "question": "How long will this take?", "lang": "en", "history": []})
+    post = lambda n: c.post("/api/copilot", content=body, headers={**JSON, "x-forwarded-for": f"203.0.113.{n}"})
+    assert [post(1).status_code, post(2).status_code] == [200, 200]  # the extra's own minute cap is for each address, not for the proxy
+    nested(post(1), 429, "rate_limited")
 
 
 # --- an extra that fails is switched off alone -------------------------------------------------------------------------

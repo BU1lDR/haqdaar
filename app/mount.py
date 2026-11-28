@@ -3,6 +3,9 @@ when it really works; one that cannot be loaded or built is switched off alone."
 import importlib
 import logging
 
+from fastapi import Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
+
 import engine
 from app.errors import log_failure
 
@@ -18,8 +21,29 @@ def _voice(x, environ, transcriber):
     return x.build(environ, heard), MAX_BYTES + 4096
 
 
-def mount(app, on, environ, route, transcriber=None, copilot_model=None):
-    """What-if and the gathering list have no routes: they are on by their switch alone, and nothing is imported for them."""
+def capped(name, cap):
+    """A dependency that counts every POST to an extra's routes against `cap`, valid or not (a GET, like the voice status check, costs
+    nothing and is not counted), and turns away the one that is over it before the extra sees it."""
+    def guard(request: Request):
+        if request.method == "POST":
+            wait, which = cap.wait(request)
+            if wait:
+                log.warning("turned away: %s %s", name, which)  # the limit and nothing else: no address, nothing sent
+                raise HTTPException(429, headers={"Retry-After": str(wait)})
+    return guard
+
+
+async def too_many(request, exc):
+    """In the extras' own shape, which their pages read: {"error": {"code", "message"}}. Their page has one text for it, whichever cap."""
+    return JSONResponse({"error": {"code": "rate_limited", "message": "Too many requests. Try again later."}}, 429,
+                        headers={**exc.headers, "Cache-Control": "no-store"})
+
+
+def mount(app, on, environ, route, transcriber=None, copilot_model=None, caps=None):
+    """What-if and the gathering list have no routes: they are on by their switch alone, and nothing is imported for them.
+    `caps` maps an extra's name to the allowance its POSTs are counted against (limits.Allowance)."""
+    caps = caps or {}
+    app.add_exception_handler(429, too_many)
     makers = {
         "counter_sheet": lambda x: (x.build(environ, route, no_route=NO_ROUTE), None),
         "voice": lambda x: _voice(x, environ, transcriber),
@@ -34,7 +58,7 @@ def mount(app, on, environ, route, transcriber=None, copilot_model=None):
                 on[name] = False
                 log.warning("the %s extra built no routes and is off", name)
             else:
-                app.include_router(router, max_body_size=limit)
+                app.include_router(router, max_body_size=limit, dependencies=[Depends(capped(name, caps[name]))] if name in caps else None)
         except Exception as e:
             on[name] = False
             log.error("the %s extra is off", name)

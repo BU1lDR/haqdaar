@@ -397,3 +397,53 @@ def test_the_whole_sites_day_is_shared_by_every_address_and_each_is_told_so():
     r = ask_from(c, **three)
     assert (r.status_code, r.json()["error"]) == (429, "daily_limit")
     assert len(ask.calls) == 2
+
+
+# ---- the extras: voice has day caps of its own (its per-minute caps are the extra's), and the extras count addresses as the core does
+
+def test_an_allowance_with_no_minute_cap_has_only_the_day_ones():
+    clock = Clock()
+    cap = Allowance(None, per_day=3, all_day=100, clock=clock)
+    assert [cap.wait(request()) for _ in range(3)] == [GO] * 3  # a burst is fine: the minute is not this cap's to limit
+    assert cap.wait(request()) == (DAY, "day")
+
+
+def test_the_voice_day_settings_have_defaults_a_blank_one_counts_as_unset_and_the_rest_are_read():
+    plain = Allowance.for_voice({})
+    assert (plain.per_min, plain.per_day, plain.all_day, plain.hops) == (None, 10, 100, 0)
+    blank = Allowance.for_voice({"VOICE_PER_IP_PER_DAY": "  ", "VOICE_PER_DAY": "", "VOICE_TRUSTED_PROXY_HOPS": " "})
+    assert (blank.per_day, blank.all_day, blank.hops) == (10, 100, 0)
+    cap = Allowance.for_voice({"VOICE_PER_IP_PER_DAY": " 4 ", "VOICE_PER_DAY": "40", "VOICE_TRUSTED_PROXY_HOPS": "2"})
+    assert (cap.per_day, cap.all_day, cap.hops) == (4, 40, 2)
+
+
+@pytest.mark.parametrize("name, value", [
+    ("VOICE_PER_IP_PER_DAY", "0"), ("VOICE_PER_IP_PER_DAY", "100001"), ("VOICE_PER_IP_PER_DAY", "ten"), ("VOICE_PER_IP_PER_DAY", chr(0x663)),
+    ("VOICE_PER_DAY", "0"), ("VOICE_PER_DAY", "1000000"), ("VOICE_PER_DAY", "-1"), ("VOICE_PER_DAY", "8.5"),
+])
+def test_a_voice_day_setting_that_cannot_be_used_stops_the_app_from_being_built_and_is_named_not_shown(name, value):
+    with pytest.raises(ConfigError) as e:
+        Allowance.for_voice({name: value})
+    assert name in str(e.value)
+    with pytest.raises(ConfigError) as e:
+        create_app(environ={name: FAKE})  # the app reads them whether or not voice is switched on, as it does the model's
+    assert name in str(e.value) and FAKE not in str(e.value)
+
+
+def test_the_extras_inherit_the_cores_proxy_count_unless_they_have_one_of_their_own():
+    inherited = limits.with_hops({"MODEL_TRUSTED_PROXY_HOPS": "1"})
+    assert (inherited["VOICE_TRUSTED_PROXY_HOPS"], inherited["COPILOT_TRUSTED_PROXY_HOPS"]) == ("1", "1")
+    own = limits.with_hops({"MODEL_TRUSTED_PROXY_HOPS": "1", "VOICE_TRUSTED_PROXY_HOPS": "0", "COPILOT_TRUSTED_PROXY_HOPS": " 2 "})
+    assert (own["VOICE_TRUSTED_PROXY_HOPS"], own["COPILOT_TRUSTED_PROXY_HOPS"]) == ("0", " 2 ")  # their own, "0" too
+    assert limits.with_hops({"MODEL_TRUSTED_PROXY_HOPS": "1", "VOICE_TRUSTED_PROXY_HOPS": "  "})["VOICE_TRUSTED_PROXY_HOPS"] == "1"  # blank is unset
+
+
+@pytest.mark.parametrize("environ", [{}, {"MODEL_TRUSTED_PROXY_HOPS": ""}, {"MODEL_TRUSTED_PROXY_HOPS": "  "}, {"A": "b"}])
+def test_with_nothing_to_hand_on_the_settings_come_back_as_they_were(environ):
+    assert limits.with_hops(environ) == environ
+
+
+def test_the_settings_handed_in_are_not_changed():
+    environ = {"MODEL_TRUSTED_PROXY_HOPS": "1"}
+    limits.with_hops(environ)
+    assert environ == {"MODEL_TRUSTED_PROXY_HOPS": "1"}

@@ -41,15 +41,19 @@ def create_app(route: RouteFn = engine.route, client=None, qa_client=None, envir
                transcriber=None, copilot_model=None, ai_ok=lambda: True) -> FastAPI:
     """`client` / `qa_client` None means no model is set up: /api/features says so and /api/intake / /api/ask answer 503.
     `ai_ok` tells whether the model can still be reached: the gateway switches itself off for good on some failures.
-    /api/intake and /api/ask share the allowances on calls to the model: a minute's and a day's for each address, and a day's for
-    the whole site (MODEL_PER_IP_PER_MIN, MODEL_PER_IP_PER_DAY, MODEL_PER_DAY, MODEL_TRUSTED_PROXY_HOPS in `environ`);
-    a setting that cannot be used raises limits.ConfigError.
+    /api/intake, /api/ask and the copilot share the allowances on calls to the model: a minute's and a day's for each address, and
+    a day's for the whole site (MODEL_PER_IP_PER_MIN, MODEL_PER_IP_PER_DAY, MODEL_PER_DAY, MODEL_TRUSTED_PROXY_HOPS in `environ`).
+    Voice has day allowances of its own (VOICE_PER_IP_PER_DAY, VOICE_PER_DAY; the extra keeps minute caps only). Voice and the
+    copilot count addresses behind a proxy as the core does, unless they have a proxy count of their own.
+    A setting that cannot be used raises limits.ConfigError.
     The endpoints are plain functions, so FastAPI runs them in worker threads: `route`, `client` and `qa_client` must be
     safe to call at the same time. `environ` holds the extras' switches, read once here; `static_dir` holds the page.
     `transcriber` and `copilot_model` are the extras' paid services: None means voice builds its own from the speech
     settings in `environ` (or stays off), and the copilot stays off."""
     on = {name: environ.get(var, "").strip().lower() in ("1", "true") for name, var in SWITCHES.items()}
     cap = limits.Allowance.from_environ(environ)
+    environ = limits.with_hops(environ)  # the extras count addresses as the core does, unless they have a setting of their own
+    voice_cap = limits.Allowance.for_voice(environ)
 
     def too_many(request):  # None while the address and the site are within their allowances (the request is then counted)
         wait, which = cap.wait(request)
@@ -64,7 +68,7 @@ def create_app(route: RouteFn = engine.route, client=None, qa_client=None, envir
                   strict_content_type=True, max_body_size=MAX_BODY)
     app.add_middleware(CatchAll)
     app.include_router(web.pages(static_dir, on))
-    mount(app, on, environ, route, transcriber, copilot_model)
+    mount(app, on, environ, route, transcriber, copilot_model, caps={"voice": voice_cap, "copilot": cap})
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):  # FastAPI's own reply echoes the input

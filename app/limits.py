@@ -8,6 +8,8 @@ import time
 from collections import deque
 
 PER_MIN, PER_DAY, ALL_DAY, HOPS = "MODEL_PER_IP_PER_MIN", "MODEL_PER_IP_PER_DAY", "MODEL_PER_DAY", "MODEL_TRUSTED_PROXY_HOPS"
+VOICE_PER_DAY, VOICE_ALL_DAY, VOICE_HOPS = "VOICE_PER_IP_PER_DAY", "VOICE_PER_DAY", "VOICE_TRUSTED_PROXY_HOPS"
+EXTRA_HOPS = (VOICE_HOPS, "COPILOT_TRUSTED_PROXY_HOPS")  # the extras read their own proxy count
 DAY = 86400.0
 
 
@@ -50,6 +52,13 @@ def address(request, hops=0):
             except ValueError:
                 pass
     return _bucket(request.client.host if request.client else None)
+
+
+def with_hops(environ):
+    """A copy of `environ` in which the extras count addresses as the core does: an extra with no proxy count of its own (unset or
+    blank; "0" is its own) gets MODEL_TRUSTED_PROXY_HOPS. Left apart, each would count every visitor as the proxy's one address."""
+    hops = (environ.get(HOPS) or "").strip()
+    return {**environ, **{name: hops for name in EXTRA_HOPS if hops and not (environ.get(name) or "").strip()}}
 
 
 class PerAddress:
@@ -103,20 +112,28 @@ class Allowance:
     """The caps on calls to the model, together: each address's minute and each address's day, and one day for the whole site. They are
     checked and counted under one lock, so a request is counted by all of them or by none (one that any cap turns away uses up nothing
     of the others), and a crowd arriving at once cannot get past a cap between its check and its count. wait(request) returns
-    (0, None) to go on, otherwise (whole seconds to wait, which cap: "minute", "day" or "all"), the one with the longest wait."""
+    (0, None) to go on, otherwise (whole seconds to wait, which cap: "minute", "day" or "all"), the one with the longest wait.
+    `per_min` None leaves the minute cap out."""
 
     # ponytail: in memory, so a restart starts the days again; the gateway's own monthly count is the hard stop.
     def __init__(self, per_min=8, per_day=30, all_day=100, hops=0, *, clock=time.monotonic):
         lock = threading.Lock()
         self.per_min, self.per_day, self.all_day, self.hops, self._lock, self._clock = per_min, per_day, all_day, hops, lock, clock
-        self._caps = {"minute": PerAddress(per_min, hops, clock=clock, lock=lock),
-                      "day": PerAddress(per_day, hops, window=DAY, clock=clock, lock=lock),
+        self._caps = {"day": PerAddress(per_day, hops, window=DAY, clock=clock, lock=lock),
                       "all": PerAddress(all_day, hops, window=DAY, clock=clock, lock=lock, everyone=True)}
+        if per_min is not None:  # None: the route has minute caps of its own (voice)
+            self._caps["minute"] = PerAddress(per_min, hops, clock=clock, lock=lock)
 
     @classmethod
     def from_environ(cls, environ):
         return cls(_whole(environ, PER_MIN, 8, 1, 1000), _whole(environ, PER_DAY, 30, 1, 100_000), _whole(environ, ALL_DAY, 100, 1, 999_999),
                    _whole(environ, HOPS, 0, 0, 5))
+
+    @classmethod
+    def for_voice(cls, environ):
+        """The day caps on voice, which spends money: the speech service's balance is the real stop, and the spend ledger starts again
+        whenever a free host's disk does. The extra's own minute caps are its own."""
+        return cls(None, _whole(environ, VOICE_PER_DAY, 10, 1, 100_000), _whole(environ, VOICE_ALL_DAY, 100, 1, 999_999), _whole(environ, VOICE_HOPS, 0, 0, 5))
 
     def wait(self, request):
         with self._lock:
