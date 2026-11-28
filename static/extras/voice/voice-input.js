@@ -45,7 +45,7 @@ function row(...children) {
 function mount(root) {
   const id = `vi-${++serial}`;
   const title = el('p', { id: `${id}-title`, class: 'vi-title' });
-  const draft = el('p', { class: 'vi-draft' }); // says the Hindi has not been reviewed yet; shown only while it is Hindi
+  const draft = el('p', { class: 'vi-draft' }); // says the Hindi has not been reviewed; shown only while it is Hindi and HINDI_REVIEWED is false
   const status = el('p', { class: 'vi-status', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
   const notice = el('p', { id: `${id}-notice`, class: 'vi-notice' });
   const agree = button(true);

@@ -93,7 +93,7 @@ That is 2 to 5 pages per account sheet. About half of each sheet is the cited cl
 
 ### Languages
 
-The page text for a Hindi sheet is the engine's `hi` text where it has one. Where it has none, the English is shown with a note that the Hindi is not available. The page's own words (headings, labels, notices) are in `extras/counter_sheet/strings.py`. The project owner, a first-language Hindi speaker, reviewed the Hindi there and in the link on 25 November 2026; that is not an independent review. Every Hindi sheet still says at the top that its Hindi is a draft, because the engine's Hindi text, which the sheet also shows, has not been reviewed. English-only words (a bank's name, a form name) are marked `lang="en"` on a Hindi page.
+The page text for a Hindi sheet is the engine's `hi` text where it has one. Where it has none, the English is shown with a note that the Hindi is not available. The page's own words (headings, labels, notices) are in `extras/counter_sheet/strings.py`. The project owner, a first-language Hindi speaker, reviewed the Hindi there and in the link on 25 November 2026; that is not an independent review. The engine's Hindi text, which the sheet also shows, was reviewed by the project owner on 28 November 2026 (not an independent review). Every Hindi sheet still says at the top that its Hindi is a draft: that notice is not behind a flag, and the owner has not said it may go. English-only words (a bank's name, a form name) are marked `lang="en"` on a Hindi page.
 
 ### Evidence
 
@@ -136,7 +136,7 @@ Honest framing: the escaping, vocabulary, `lang` and structure tests were writte
 - There is no print button: the person uses the browser's own print.
 - `GET /api/sheet/style.css` has no per-client limit.
 - If the engine errors for a reason other than "no route", the sheet route answers `500 sheet_failed`; the error opens in the new tab as JSON, not as a styled page.
-- The Hindi of the sheet's own words and of the link was reviewed by the project owner on 25 November 2026 (not an independent review). The engine's Hindi text on the sheet is not reviewed, so every Hindi sheet keeps its draft notice.
+- The Hindi of the sheet's own words and of the link was reviewed by the project owner on 25 November 2026 (not an independent review). The engine's Hindi text on the sheet was reviewed on 28 November 2026 (not an independent review). The same review changed the sheet's closing sentence to end "बैंक की मौजूदा नीति ही मान्य है", as the gathering list's does, and wrote the RBI line with "RBI" in Latin letters. Every Hindi sheet still keeps its draft notice, which is not behind a flag, until the owner says it may go.
 - The real-engine check covers only the cases the engine currently answers.
 
 ### Files
@@ -201,7 +201,7 @@ Each change was checked to apply once and to leave a file that still parses. The
 
 - It is not on the main page yet. A page has to place it in `case-controls` and answer `case-change`.
 - It has only been run with the demo page's stand-in, which answers a changed case from three stored sample cases and encodes no rules. It has not been run against `POST /api/route` in a real page.
-- The Hindi (`static/extras/whatif/strings.js`) was reviewed by the project owner, a first-language Hindi speaker, on 25 November 2026; that is not an independent review. The review covers everything the panel shows, so the panel carries no draft notice on screen. Three document names (the surety bond, the disclaimer and the independent declaration) still carry their earlier wording; they take the reviewed wording when the contract's labels do, because `strings.test.mjs` pins them to `contract/doc_info.json`.
+- The Hindi (`static/extras/whatif/strings.js`) was reviewed by the project owner, a first-language Hindi speaker, on 25 November 2026; that is not an independent review. The review covers everything the panel shows, so the panel carries no draft notice on screen. The three document names the review rewrote (the surety bond, the disclaimer and the independent declaration) carry the reviewed wording, and `strings.test.mjs` pins them to `contract/doc_info.json`.
 - Browser tests ran in Edge, headless, on one machine. The layout at narrow widths and in other browsers is untested.
 - The browser-test starter `voice/browser_tests/cdp.mjs` is shared. One run had all 12 what-if browser tests fail when it could not read the browser's port file (`EBUSY`). It now keeps polling when that read fails with a transient error. The failure was not reproduced on demand, so the change is not proven against it.
 
@@ -275,7 +275,7 @@ Each change was checked to apply once and the file was restored and compared by 
 
 - It is not on the main page yet. A page has to place it in `result-toolbar` and set `result`.
 - It has only been run on the demo page, whose stand-in host picks one of three stored sample results. It has not been run against `POST /api/route` in a real page.
-- The Hindi of the list's own lines is an unreviewed author draft (`static/extras/gather/strings.js`), and unlike the counter sheet the list does not say so on screen. The names of banks, kinds of account and documents are the what-if panel's words, which the project owner reviewed on 25 November 2026 (not an independent review), and the notice ends with the counter sheet's reviewed sentence. Three document names still carry their earlier wording until the contract's labels change.
+- The Hindi of the list's own lines (`static/extras/gather/strings.js`) was reviewed by the project owner on 28 November 2026 (not an independent review), and the list says nothing about it on screen. The names of banks, kinds of account and documents are the what-if panel's words, which the project owner reviewed on 25 November 2026 (not an independent review), and the notice ends with the counter sheet's reviewed sentence. The three document names the 25 November review rewrote carry the reviewed wording.
 - "Listed for every account" means the same document key; it is not a claim that the banks accept the same paper. The list can only be as good as the document keys the result gives it: it does not check that two banks' papers are really interchangeable.
 - Many accounts have nothing to list. In the scratch run against the real engine, 1,643 of the 3,531 accounts in the results that came back were plans with no routes (the contract allows that only with a `not_stated` note: the sources are silent), and each of those listed no document. The random cases over-produce combinations the engine has no answer for, so this is not a rate of real use. For such an account the list says "No documents are listed for this account. That does not mean none are needed; confirm with the branch."; it does not know why the plan is empty.
 - Browser tests ran in Edge, headless, on one machine. The layout at narrow widths and in other browsers is untested.
@@ -301,14 +301,14 @@ Each change was checked to apply once and the file was restored and compared by 
 - **No storage.** No `localStorage`, `sessionStorage`, cookies or IndexedDB (checked in a real browser). No third-party script, font or address (checked in a real browser: the page asks only for its own files and the voice route).
 - **Text, not markup.** Every node is built with `createElement` and `textContent`. The server's error text is never shown: each server error code maps to fixed text in `messages.js`.
 - **Accessibility.** Keyboard operable, every control labelled, an `aria-live` status, a `lang` attribute on Hindi text, visible focus, and contrast probed in the browser for the states the tests reach.
-- **Language.** The control's words are English, or Hindi when the host page writes `lang="hi"` on `<voice-input>`, before or after the element is on the page (`hi` and `hi-IN` count; any other value means English, and the attribute is rewritten to `en`). The Hindi (the `*_HI` tables in `messages.js`) is an author draft that the project owner has not reviewed: while `HINDI_REVIEWED` is false the control shows a draft notice at the top, in Hindi. Changing `lang` while the control is in use keeps its phase, the transcript text and caret, the focus and the language the user chose to speak.
+- **Language.** The control's words are English, or Hindi when the host page writes `lang="hi"` on `<voice-input>`, before or after the element is on the page (`hi` and `hi-IN` count; any other value means English, and the attribute is rewritten to `en`). The Hindi (the `*_HI` tables in `messages.js`) was reviewed by the project owner on 28 November 2026 (not an independent review), so `HINDI_REVIEWED` is true and the control shows no draft notice; while the flag is false it shows one at the top, in Hindi. Changing `lang` while the control is in use keeps its phase, the transcript text and caret, the focus and the language the user chose to speak.
 - **Typing always works.** If voice is off, unsupported, denied the microphone or fails, the control says so in plain text and nothing else on the page depends on it.
 
 ### Voice evidence
 
 | Concern | Where it is tested |
 |---|---|
-| The control's state machine, the WAV encoder, the recorder, the upload, the messages | 114 Node unit tests in `extras/voice/web_tests/` (run from `test_web.py`), 10 of them on the Hindi draft (`hindi.test.mjs`) |
+| The control's state machine, the WAV encoder, the recorder, the upload, the messages | 114 Node unit tests in `extras/voice/web_tests/` (run from `test_web.py`), 10 of them on the Hindi (`hindi.test.mjs`) |
 | Static checks: no storage calls, no third-party address, no `innerHTML`, files shipped | `test_static.py` |
 | The control in a real browser: keyboard path, consent gate, fake microphone, held and answered requests, error mapping, accessibility tree, focus, contrast, no storage, only own requests | 29 browser tests in `extras/voice/browser_tests/browser.test.mjs` (run from `test_browser.py`), 7 of them in Hindi: from the start, by keyboard, a switch of language in the middle of a review, refusals, voice off, and an unknown `lang` |
 | The 60-second hard cap against a real clock | One browser test that takes 65 seconds; runs only with `VOICE_BROWSER_SLOW=1` (it passed when run) |
@@ -475,7 +475,7 @@ router = build(os.environ, SomeTranscriber())         # empty unless the flag, t
 
 `POST /api/copilot` takes a case, a question in English or Hindi and the earlier turns of the talk. A model reads the question and may call one tool, `route`, with the facts of the case the question changes ("what if there were a will?"). The rule engine answers for the changed case, and the reply holds the engine's own differences and citations next to the model's words.
 
-**The back end and the page element exist, and the host's adapter has been run against a real model.** `<case-copilot>` (`static/extras/copilot/`, with a demo page of its own) asks `POST /api/copilot` and shows the answer; its words are in English and Hindi (`strings.js`). The demo server runs it against `DemoCopilotModel`, a stand-in with fixed turns, and the tests run the back end against `ScriptedModel`. The adapter that calls a real model is the host's (`CopilotModel` in the host's `app/llm.py`); it is not part of this package. The panel's Hindi is an author draft: the lines it shares with the what-if panel and the counter sheet were reviewed by the project owner on 25 November 2026, the new lines are not, and the panel says so on screen while `HINDI_REVIEWED` is false.
+**The back end and the page element exist, and the host's adapter has been run against a real model.** `<case-copilot>` (`static/extras/copilot/`, with a demo page of its own) asks `POST /api/copilot` and shows the answer; its words are in English and Hindi (`strings.js`). The demo server runs it against `DemoCopilotModel`, a stand-in with fixed turns, and the tests run the back end against `ScriptedModel`. The adapter that calls a real model is the host's (`CopilotModel` in the host's `app/llm.py`); it is not part of this package. The panel's Hindi was reviewed by the project owner: the lines it shares with the what-if panel and the counter sheet on 25 November 2026, the new lines on 28 November 2026 (neither is an independent review). `HINDI_REVIEWED` is true, so the panel shows no draft notice; it would show one while the flag is false.
 
 ### Endpoint
 

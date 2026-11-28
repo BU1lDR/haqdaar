@@ -16,7 +16,7 @@
               "status": "met",
               "text": {
                 "en": "A nominee is registered on the account",
-                "hi": "खाते में नामांकित व्यक्ति दर्ज है"
+                "hi": "खाते में नॉमिनी दर्ज है"
               },
               "facts": [
                 "/accounts/0/nominee"
@@ -36,7 +36,7 @@
               "status": "met",
               "text": {
                 "en": "The claimant is the registered nominee",
-                "hi": "दावेदार पंजीकृत नामांकित व्यक्ति है"
+                "hi": "दावेदार खाते में दर्ज नॉमिनी है"
               },
               "facts": [
                 "/claimant_role"
@@ -163,7 +163,7 @@
               "kind": "nominee_trustee",
               "text": {
                 "en": "The nominee receives the payment as a trustee of the legal heirs, so the payment does not affect any right or claim a person may have against the nominee to the extent of the amount paid. The bank must make this clear to the nominee in writing.",
-                "hi": "नामांकित व्यक्ति को यह भुगतान कानूनी वारिसों के न्यासी (ट्रस्टी) के रूप में मिलता है, इसलिए भुगतान की गई राशि की सीमा तक नामांकित व्यक्ति के विरुद्ध किसी का जो भी अधिकार या दावा है, वह इससे प्रभावित नहीं होता। बैंक को यह बात नामांकित व्यक्ति को लिखित में स्पष्ट करनी होती है।"
+                "hi": "नॉमिनी को यह भुगतान कानूनी वारिसों के न्यासी (ट्रस्टी) के रूप में मिलता है, इसलिए भुगतान की गई राशि तक नॉमिनी के विरुद्ध किसी व्यक्ति का जो भी अधिकार या दावा हो, वह इस भुगतान से प्रभावित नहीं होता। बैंक को यह बात नॉमिनी को लिखित में स्पष्ट करनी होती है।"
               },
               "citations": [
                 {
@@ -179,7 +179,7 @@
               "kind": "nominee_any_amount",
               "text": {
                 "en": "The bank cannot insist on legal documents such as a Succession Certificate, Letter of Administration or Probate of Will, or ask for a bond of indemnity or surety from the nominee, the survivor or a third party, whatever the amount in the account.",
-                "hi": "बैंक नामांकित व्यक्ति या जीवित खाताधारक से उत्तराधिकार प्रमाण पत्र, प्रशासन पत्र या वसीयत का प्रोबेट जैसे कानूनी दस्तावेज़ नहीं माँग सकता, और नामांकित व्यक्ति, जीवित खाताधारक या किसी तीसरे व्यक्ति से क्षतिपूर्ति बंधपत्र या जमानत भी नहीं माँग सकता; खाते में चाहे जितनी भी राशि हो।"
+                "hi": "बैंक उत्तराधिकार प्रमाण पत्र, प्रशासन पत्र या वसीयत का प्रोबेट जैसे कानूनी दस्तावेज़ों पर ज़ोर नहीं दे सकता, और नॉमिनी, जीवित खाताधारक या किसी तीसरे व्यक्ति से क्षतिपूर्ति बंधपत्र या जमानत भी नहीं माँग सकता; खाते में चाहे जितनी भी राशि हो।"
               },
               "citations": [
                 {
@@ -225,7 +225,7 @@
       "kind": "bank_policy_governs",
       "text": {
         "en": "This is guidance drawn from the documents retrieved on the date shown. It is not legal advice, and the bank's current policy governs.",
-        "hi": "यह उस तारीख को प्राप्त दस्तावेज़ों पर आधारित मार्गदर्शन है, कानूनी सलाह नहीं है। बैंक की मौजूदा नीति ही अंतिम है।"
+        "hi": "यह मार्गदर्शन दिखाई गई तारीख को प्राप्त दस्तावेज़ों पर आधारित है। यह कानूनी सलाह नहीं है, और बैंक की मौजूदा नीति ही मान्य है।"
       },
       "citations": []
     }

@@ -1,6 +1,6 @@
 // The words the gathering list shows, in English and Hindi, and the two functions that find them.
-// The Hindi of the list's own lines is an unreviewed draft by the author. The names of banks, kinds of account and documents are
-// the same words the what-if panel uses (the project owner reviewed those on 25 November 2026), and the document names are the
+// The Hindi of the list's own lines was reviewed by the project owner on 28 November 2026 (not an independent review). The names of banks,
+// kinds of account and documents are the same words the what-if panel uses (reviewed on 25 November 2026), and the document names are the
 // contract's own (contract/doc_info.json); strings.test.mjs pins every table to the contract's published schemas and to the
 // what-if panel's tables, so a value the contract adds fails there instead of showing up here as a bare key.
 // Plain text only: the list puts every word on the page with textContent, never as markup.
@@ -14,7 +14,7 @@ export const TEXT = {
   // The same closing sentence as the counter sheet's notice.
   policy: {
     en: "This is guidance, not legal advice, and the bank's current policy governs.",
-    hi: 'यह मार्गदर्शन है, कानूनी सलाह नहीं। बैंक की मौजूदा नीति ही लागू होगी।',
+    hi: 'यह मार्गदर्शन है, कानूनी सलाह नहीं। बैंक की मौजूदा नीति ही मान्य है।',
   },
   common: { en: 'Listed for every account', hi: 'हर खाते की सूची में' },
   some: { en: 'Listed for only some accounts', hi: 'केवल कुछ खातों की सूची में' },

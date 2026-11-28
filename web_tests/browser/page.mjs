@@ -986,16 +986,16 @@ scene('of two plans asked for in a row, the one for the answers as they now stan
 // were not changed, and a plan or a message already shown all stay; a plan being asked for is not let go of, since no answer has changed.
 const page_says = async (page) => squash(await page.eval(() => document.body.innerText));
 
-// This scene changes on the day the Hindi has been reviewed (HINDI_REVIEWED in static/strings.js); web_tests/strings.test.mjs says when.
-scene('choosing Hindi puts the page in Hindi, with a notice that the Hindi has not been reviewed; choosing English takes the notice away', async (page) => {
+// The notice that the Hindi has not been reviewed shows only while HINDI_REVIEWED in static/strings.js is false; web_tests/strings.test.mjs pins it true.
+scene('choosing Hindi puts the page in Hindi, with no notice about its review; choosing English puts the English back', async (page) => {
   await page.choose('#lang', 'hi');
   assert.deepEqual(await page.eval(() => ({ html: document.documentElement.lang, title: document.title, chosen: document.getElementById('lang').value })),
     { html: 'hi', title: hi('app.title'), chosen: 'hi' }, 'the page says it is Hindi, in its title too, and the choice shows what was chosen');
   assert.ok((await page.ax()).some((n) => n.role === 'heading' && n.name === hi('app.title') && n.props.level === 1), 'the main heading is Hindi');
   const said = await page_says(page);
   const at = (s) => said.indexOf(squash(s));
-  assert.ok(at(hi('hindi.unreviewed')) >= 0, 'says the Hindi has not been reviewed');
-  assert.ok(at(hi('hindi.unreviewed')) < at(hi('app.purpose')), 'and says it before anything else the page has to say');
+  assert.equal(at(hi('hindi.unreviewed')), -1, 'no notice that the Hindi has not been reviewed');
+  assert.ok(at(hi('app.purpose')) >= 0, 'the Hindi words of the page are there');
   assert.equal(at(en('app.purpose')), -1, 'no English is left in the words of the page');
   assert.equal(await focused(page), 'lang', 'the reader is left on the control they used');
 
@@ -1004,7 +1004,7 @@ scene('choosing Hindi puts the page in Hindi, with a notice that the Hindi has n
     { html: 'en', title: en('app.title'), chosen: 'en' }, 'and back to English');
   const back = await page_says(page);
   assert.ok(back.includes(squash(en('app.purpose'))), 'the English words are back');
-  assert.equal(back.includes(squash(hi('hindi.unreviewed'))) || back.includes(squash(en('hindi.unreviewed'))), false, 'with no notice about the Hindi');
+  assert.equal(back.includes(squash(hi('hindi.unreviewed'))) || back.includes(squash(en('hindi.unreviewed'))), false, 'still with no notice about the Hindi');
   assert.equal(await focused(page), 'lang', 'the reader is still on the control they used');
 });
 
@@ -1559,7 +1559,7 @@ for (const [asked, lang] of [['hi', 'hi'], ['fr', 'en'], ['HI', 'en']]) {
   }, where(`/?lang=${asked}`));
 }
 
-// What the privacy page says, in order. app.notice.* are the main page's own words, said again where they matter. The Hindi notice comes first on a Hindi page.
+// What the privacy page says, in order. app.notice.* are the main page's own words, said again where they matter.
 const PRIVACY_PARTS = ['what', 'send', 'keeps', 'terms', 'contact'];
 const PRIVACY_SAYS = ['privacy.what.heading', 'privacy.what.body', 'privacy.what.operator', 'privacy.what.age', 'privacy.send.heading', 'privacy.send.body', 'app.notice.privacy', 'privacy.send.screen',
   'privacy.send.theirs', 'privacy.send.voice', 'privacy.keeps.heading', 'privacy.keeps.nothing', 'privacy.keeps.logs', 'privacy.keeps.counts', 'privacy.keeps.host', 'privacy.terms.heading', 'privacy.terms.sources',
@@ -1578,13 +1578,13 @@ async function privacyIn(page, lang) {
 
   const said = await page_says(page);
   let from = 0;
-  for (const key of [...(lang === 'hi' ? ['hindi.unreviewed'] : []), ...PRIVACY_SAYS]) {
+  for (const key of PRIVACY_SAYS) {
     const found = said.indexOf(squash(s(key)), from);
     assert.ok(found >= 0, `the page does not say ${key}, or not after the text before it`);
     from = found + 1;
   }
-  if (lang === 'en') assert.equal(said.includes(squash(hi('hindi.unreviewed'))) || said.includes(squash(en('hindi.unreviewed'))), false, 'no notice about the Hindi on the English page');
-  else assert.equal(said.includes(squash(en('privacy.what.body'))), false, 'no English is left in the words of the Hindi page');
+  assert.equal(said.includes(squash(hi('hindi.unreviewed'))) || said.includes(squash(en('hindi.unreviewed'))), false, 'no notice about the Hindi, in either language');
+  if (lang === 'hi') assert.equal(said.includes(squash(en('privacy.what.body'))), false, 'no English is left in the words of the Hindi page');
 
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('a[href^="mailto:"]')].map((a) => [a.getAttribute('href'), a.textContent, a.parentElement.textContent.replace(/\s+/g, ' ').trim()])),
     [[`mailto:${CONTACT}`, CONTACT, `${s('privacy.contact')} ${CONTACT}`]], 'the contact address is a link at the end of the sentence that asks for questions');
@@ -1598,7 +1598,7 @@ async function privacyIn(page, lang) {
 }
 
 scene('the privacy page opens in English, says each part in its order, asks the server for nothing, and keeps nothing', (page) => privacyIn(page, 'en'), where('/privacy'));
-scene('the privacy page opens in Hindi when its address asks for it, with the notice that the Hindi has not been reviewed before everything else', (page) => privacyIn(page, 'hi'), where('/privacy?lang=hi'));
+scene('the privacy page opens in Hindi when its address asks for it, with no notice about the Hindi', (page) => privacyIn(page, 'hi'), where('/privacy?lang=hi'));
 scene('the privacy page opens in English when its address asks for a language the page does not have', (page) => privacyIn(page, 'en'), where('/privacy?lang=fr'));
 
 scene('the privacy page changes its language in place, leaves the reader on the control they used, and its way back follows the language', async (page) => {

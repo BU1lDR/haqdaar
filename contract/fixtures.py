@@ -2,7 +2,7 @@
 
 No real person or account appears. Every document name and form label is the source's own words, and every number in
 a Threshold, Condition or Note sits in a passage that claim cites; test_fixtures.py checks both against the corpus.
-The Hindi is an author draft that nobody has reviewed yet.
+The Hindi was reviewed by the author on 28 November 2026 (not an independent review).
 
 The JSON files next to this module are generated from here: python -m contract.fixtures --write
 """
@@ -57,7 +57,8 @@ def _policy_note():
         "bank_policy_governs",
         "This is guidance drawn from the documents retrieved on the date shown. It is not legal advice, "
         "and the bank's current policy governs.",
-        "यह उस तारीख को प्राप्त दस्तावेज़ों पर आधारित मार्गदर्शन है, कानूनी सलाह नहीं है। बैंक की मौजूदा नीति ही अंतिम है।",
+        "यह मार्गदर्शन दिखाई गई तारीख को प्राप्त दस्तावेज़ों पर आधारित है। यह कानूनी सलाह नहीं है, और बैंक की "
+        "मौजूदा नीति ही मान्य है।",
     )
 
 
@@ -69,7 +70,7 @@ def _heir_conditions(i, balance):
 
     return [
         met("no_nomination", "No nominee is registered on the account",
-            "खाते में कोई नामांकित व्यक्ति दर्ज नहीं है", f"/accounts/{i}/nominee"),
+            "खाते में कोई नॉमिनी दर्ज नहीं है", f"/accounts/{i}/nominee"),
         met("no_will", "The depositor left no will", "जमाकर्ता ने कोई वसीयत नहीं छोड़ी", "/will"),
         met("no_contest", "No one is contesting the claim", "कोई भी इस दावे का विरोध नहीं कर रहा है", "/dispute"),
         met("no_restraining_order", "No court order restrains the payment",
@@ -166,8 +167,8 @@ def _bank_plan(p, i, threshold, notes):
                         "RBI's wording can be read two ways on whether a bond of indemnity is also needed together "
                         "with a Succession Certificate. The checklist shows the reading where it is not needed; ask "
                         "the branch to confirm.",
-                        "आरबीआई के शब्दों को दो तरह से पढ़ा जा सकता है कि उत्तराधिकार प्रमाण पत्र के साथ क्षतिपूर्ति बंधपत्र "
-                        "भी चाहिए या नहीं। सूची में वही अर्थ लिया गया है जिसमें इसकी ज़रूरत नहीं है; शाखा से पुष्टि कर लें।",
+                        "RBI के शब्दों को दो तरह से पढ़ा जा सकता है कि उत्तराधिकार प्रमाण पत्र के साथ क्षतिपूर्ति बंधपत्र भी "
+                        "चाहिए या नहीं। सूची में वही अर्थ लिया गया है जिसमें इसकी ज़रूरत नहीं है; शाखा से पुष्टि कर लें।",
                         ["rbi.290"]),
                     _note(
                         "document_formality",
@@ -199,22 +200,23 @@ def _two_banks():
         1_500_000, "bank_stated",
         "The office-use section of SBI's claim form says sureties are waived for amounts up to ₹15,00,000. "
         "RBI sets the threshold limit at ₹15 lakh or such higher limit as the bank fixes.",
-        "एसबीआई के दावा फॉर्म के कार्यालय-उपयोग वाले भाग में लिखा है कि ₹15,00,000 तक की राशि पर जमानत माफ़ है। "
-        "आरबीआई के अनुसार सीमा ₹15 लाख है, या बैंक द्वारा तय की गई इससे ऊँची सीमा।",
+        "SBI के दावा फॉर्म के कार्यालय-उपयोग वाले भाग में लिखा है कि ₹15,00,000 तक की राशि पर जमानत माफ़ है। "
+        "RBI के अनुसार सीमा ₹15 लाख है, या बैंक द्वारा तय की गई इससे ऊँची सीमा।",
         ["sbi.i-b.office-use", "rbi.283"])
     hdfc = _threshold(
         1_500_000, "rbi_floor",
         "HDFC's policy gives no figure; it refers to a limit approved by the bank's board. RBI's threshold limit is "
         "₹15 lakh or such higher limit as the bank fixes, so ₹15 lakh is shown as the lowest the limit can be.",
-        "एचडीएफसी की नीति में कोई राशि नहीं दी गई है; उसमें बैंक के बोर्ड द्वारा स्वीकृत सीमा का उल्लेख है। आरबीआई के अनुसार "
-        "सीमा ₹15 लाख है, या बैंक द्वारा तय की गई इससे ऊँची सीमा, इसलिए यहाँ ₹15 लाख को न्यूनतम सीमा के रूप में दिखाया गया है।",
+        "HDFC की नीति में कोई राशि नहीं दी गई है; उसमें बैंक के बोर्ड द्वारा स्वीकृत सीमा का उल्लेख है। RBI "
+        "के अनुसार सीमा ₹15 लाख है, या बैंक द्वारा तय की गई इससे ऊँची सीमा, इसलिए यहाँ ₹15 लाख को न्यूनतम "
+        "सीमा के रूप में दिखाया गया है।",
         ["hdfc.policy.5.i.d", "rbi.283"])
     not_stated = _note(
         "threshold_not_stated",
         "HDFC's policy does not state the limit as a figure. Ask the branch for the current limit before relying on "
         "the amount shown.",
-        "एचडीएफसी की नीति में सीमा राशि के रूप में नहीं दी गई है। यहाँ दी गई राशि पर भरोसा करने से पहले शाखा से मौजूदा सीमा "
-        "पूछ लें।",
+        "HDFC की नीति में सीमा राशि के रूप में नहीं दी गई है। यहाँ दी गई राशि पर भरोसा करने से पहले शाखा से "
+        "मौजूदा सीमा पूछ लें।",
         ["hdfc.policy.5.i.d"])
     result = CaseResult(
         corpus_retrieved=corpus_retrieved(),
@@ -237,9 +239,9 @@ def _nominee_icici():
         route="nominee_or_survivor",
         conditions=[
             _cond("nominee_registered", "met", "A nominee is registered on the account",
-                  "खाते में नामांकित व्यक्ति दर्ज है", "/accounts/0/nominee", [route]),
+                  "खाते में नॉमिनी दर्ज है", "/accounts/0/nominee", [route]),
             _cond("claimant_is_nominee", "met", "The claimant is the registered nominee",
-                  "दावेदार पंजीकृत नामांकित व्यक्ति है", "/claimant_role", [route]),
+                  "दावेदार खाते में दर्ज नॉमिनी है", "/claimant_role", [route]),
             _cond("no_restraining_order", "unknown",
                   "No court order restrains the payment as on the date of settlement",
                   "निपटान की तारीख को भुगतान पर रोक लगाने वाला न्यायालय का कोई आदेश नहीं है", "/restraining_order",
@@ -259,18 +261,18 @@ def _nominee_icici():
                 "The nominee receives the payment as a trustee of the legal heirs, so the payment does not affect any "
                 "right or claim a person may have against the nominee to the extent of the amount paid. The bank "
                 "must make this clear to the nominee in writing.",
-                "नामांकित व्यक्ति को यह भुगतान कानूनी वारिसों के न्यासी (ट्रस्टी) के रूप में मिलता है, इसलिए भुगतान की गई राशि "
-                "की सीमा तक नामांकित व्यक्ति के विरुद्ध किसी का जो भी अधिकार या दावा है, वह इससे प्रभावित नहीं होता। बैंक को "
-                "यह बात नामांकित व्यक्ति को लिखित में स्पष्ट करनी होती है।",
+                "नॉमिनी को यह भुगतान कानूनी वारिसों के न्यासी (ट्रस्टी) के रूप में मिलता है, इसलिए भुगतान की गई राशि "
+                "तक नॉमिनी के विरुद्ध किसी व्यक्ति का जो भी अधिकार या दावा हो, वह इस भुगतान से प्रभावित नहीं होता। "
+                "बैंक को यह बात नॉमिनी को लिखित में स्पष्ट करनी होती है।",
                 ["rbi.284"]),
             _note(
                 "nominee_any_amount",
                 "The bank cannot insist on legal documents such as a Succession Certificate, Letter of Administration "
                 "or Probate of Will, or ask for a bond of indemnity or surety from the nominee, the survivor or a third "
                 "party, whatever the amount in the account.",
-                "बैंक नामांकित व्यक्ति या जीवित खाताधारक से उत्तराधिकार प्रमाण पत्र, प्रशासन पत्र या वसीयत का प्रोबेट जैसे कानूनी "
-                "दस्तावेज़ नहीं माँग सकता, और नामांकित व्यक्ति, जीवित खाताधारक या किसी तीसरे व्यक्ति से क्षतिपूर्ति बंधपत्र या जमानत "
-                "भी नहीं माँग सकता; खाते में चाहे जितनी भी राशि हो।",
+                "बैंक उत्तराधिकार प्रमाण पत्र, प्रशासन पत्र या वसीयत का प्रोबेट जैसे कानूनी दस्तावेज़ों पर ज़ोर नहीं "
+                "दे सकता, और नॉमिनी, जीवित खाताधारक या किसी तीसरे व्यक्ति से क्षतिपूर्ति बंधपत्र या जमानत भी नहीं "
+                "माँग सकता; खाते में चाहे जितनी भी राशि हो।",
                 ["rbi.286"]),
         ],
         citations=_cites([route, "rbi.286", docs]),
@@ -374,7 +376,8 @@ def _icici_fd():
             20_000_000, "bank_stated",
             "ICICI Bank states a threshold limit of ₹ 2 crores, up to which claims are settled on simplified "
             "documents.",
-            "आईसीआईसीआई बैंक ने सीमा ₹ 2 करोड़ तय की है; इस राशि तक के दावे सरल दस्तावेज़ों के आधार पर निपटाए जाते हैं।",
+            "ICICI Bank ने सीमा ₹ 2 करोड़ तय की है; इस राशि तक के दावे सरल दस्तावेज़ों के आधार पर निपटाए जाते "
+            "हैं।",
             ["icici.policy.3.1.1.b.threshold", bi]),
         branches=[up, above],
         notes=[
@@ -384,10 +387,10 @@ def _icici_fd():
                 "'above ₹ 2 crores', but its Annex 3 note says surety applies at '2 Crore and above'. At exactly "
                 "₹ 2 crores these statements disagree, so both routes are shown. Confirm with the branch which one "
                 "applies.",
-                "आईसीआईसीआई की नीति में ₹ 2 करोड़ तक की राशि के लिए सरल दस्तावेज़ और ₹ 2 करोड़ से अधिक की राशि के लिए अलग "
-                "दस्तावेज़ बताए गए हैं, पर उसके Annex 3 के नोट में जमानत 2 करोड़ और उससे अधिक की राशि पर लागू बताई गई है। "
-                "ठीक ₹ 2 करोड़ पर ये "
-                "कथन आपस में मेल नहीं खाते, इसलिए दोनों रास्ते दिखाए गए हैं। कौन-सा लागू होगा, यह शाखा से पूछ लें।",
+                "ICICI की नीति में ₹ 2 करोड़ तक की राशि के लिए सरल दस्तावेज़ और ₹ 2 करोड़ से अधिक की राशि के लिए अलग "
+                "दस्तावेज़ बताए गए हैं, पर उसके Annex 3 के नोट में जमानत 2 करोड़ और उससे अधिक की राशि पर लागू बताई गई "
+                "है। ठीक ₹ 2 करोड़ पर ये कथन आपस में मेल नहीं खाते, इसलिए दोनों रास्ते दिखाए गए हैं। कौन-सा लागू "
+                "होगा, यह शाखा से पूछ लें।",
                 [bi, bii, surety]),
             _note(
                 "term_deposit_premature",
@@ -395,9 +398,10 @@ def _icici_fd():
                 "early without penal charge on the depositor's death, even within the lock-in period. ICICI's policy "
                 "says there is no penalty on premature withdrawal of a fixed deposit on account of deceased claim "
                 "settlement.",
-                "आरबीआई के निर्देश के अनुसार बैंक खाता खोलने के फॉर्म में ऐसा खंड रखेंगे कि जमाकर्ता की मृत्यु पर सावधि जमा को "
-                "लॉक-इन अवधि के भीतर भी बिना दंडात्मक शुल्क के समय से पहले बंद किया जा सकता है। आईसीआईसीआई की नीति कहती है कि "
-                "मृतक के दावे के निपटान के कारण फिक्स्ड डिपॉज़िट की समय से पहले निकासी पर कोई दंड नहीं है।",
+                "RBI के निर्देश के अनुसार बैंक खाता खोलने के फॉर्म में ऐसा खंड रखेंगे कि जमाकर्ता की मृत्यु पर सावधि "
+                "जमा को लॉक-इन अवधि के भीतर भी बिना दंडात्मक शुल्क के समय से पहले बंद किया जा सकता है। ICICI की नीति "
+                "कहती है कि जमाकर्ता की मृत्यु के बाद दावे के निपटान के कारण फिक्स्ड डिपॉज़िट की समय से पहले निकासी "
+                "पर कोई दंड नहीं है।",
                 ["rbi.296", "icici.policy.7.1.11"]),
         ],
     )

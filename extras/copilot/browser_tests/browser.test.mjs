@@ -384,7 +384,7 @@ test('a reply of another shape is not shown, and markup inside a reply is only e
   finish();
 });
 
-test('Hindi: the same panel with its draft notice, and a Hindi question answered', async () => {
+test('Hindi: the same panel with no draft notice, and a Hindi question answered', async () => {
   await open();
   await pick('#panel-lang', 'hi');
   await shows({
@@ -394,7 +394,7 @@ test('Hindi: the same panel with its draft notice, and a Hindi question answered
     ai: say(TEXT, 'ai', 'hi'),
     privacy: say(TEXT, 'privacy', 'hi'),
     describedBy: [say(TEXT, 'ai', 'hi'), say(TEXT, 'privacy', 'hi')],
-    draftNotice: 'मसौदा: इस सहायक की हिंदी की अभी समीक्षा नहीं हुई है।',
+    draftNotice: null,
     label: 'आपका सवाल',
     ask: { text: 'पूछें', disabled: true },
     again: 'फिर से शुरू करें',

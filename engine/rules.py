@@ -19,8 +19,13 @@ class Unsupported(ValueError):
 
 
 def _text(key, **fmt):
+    """A value in fmt is an (English, Hindi) pair, each filled into its own language."""
     entry = TEXTS[key]
-    return Text(en=entry["en"].format(**fmt) if fmt else entry["en"], hi=entry.get("hi"))
+    en, hi = entry["en"], entry.get("hi")
+    if fmt:
+        en = en.format(**{k: v[0] for k, v in fmt.items()})
+        hi = hi and hi.format(**{k: v[1] for k, v in fmt.items()})
+    return Text(en=en, hi=hi)
 
 
 def _cites(ids, p="", r=""):
@@ -173,8 +178,8 @@ def _plan(case, i, account):
                        branches=branches, notes=notes)
 
 
-def _join(words):
-    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+def _join(words, and_):
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + f" {and_} " + words[-1]
 
 
 def route(case):
@@ -182,6 +187,7 @@ def route(case):
     plans = [_plan(case, i, a) for i, a in enumerate(case.accounts)]
     notes = [_note("bank_policy_governs", "policy", ())]
     if case.out_of_scope:
-        items = _join([OUT_OF_SCOPE_WORDS[w] for w in dict.fromkeys(case.out_of_scope)])
+        words = [OUT_OF_SCOPE_WORDS[w] for w in dict.fromkeys(case.out_of_scope)]
+        items = (_join([en for en, _ in words], "and"), _join([hi for _, hi in words], "और"))
         notes.append(Note(kind="out_of_scope", text=_text("note.out_of_scope", items=items)))
     return CaseResult(corpus_retrieved=corpus_retrieved(), plans=plans, notes=notes)

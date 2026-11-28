@@ -23,6 +23,18 @@ OLD = {  # old form (a regex) -> the user's word
     "पन्ने": "पेज",
     "हिन्दी": "हिंदी",
     r"प्रशासन[-‐‑–]पत्र": "प्रशासन पत्र",
+    # The review of 28 Nov 2026. A nukta letter is written as escapes, so that this file stays NFC.
+    "नामांकित": "नॉमिनी",  # Decision D: the nominee is नॉमिनी everywhere
+    "\u092b\u093c\u094b\u0928": "फोन",  # Decision B and the WORD line: no nukta, in फ़ोन and in माइक्रोफ़ोन
+    "एसबीआई": "SBI", "एचडीएफसी": "HDFC", "आईसीआईसीआई": "ICICI", "आरबीआई": "RBI",  # Decision A: bank names stay in Latin
+    "सूचीबद्ध": "बताए गए हैं",  # Decision C
+    "तीसरे पक्ष": "बाहरी",
+    "(?<!स्पीच-टू-)टेक्स्ट": "पाठ",  # स्पीच-टू-टेक्स्ट stays as it is
+    "पंजीकृत": "दर्ज",
+    "सीमा से ऊपर": "सीमा से अधिक",
+    "कुछ गलत हो गया": "the words of the review for Something went wrong",
+    "कौन ?से": "कौन-से",  # always with the hyphen
+    "नीति ही लागू होगी": "नीति ही मान्य है",
 }
 # Not scanned: corpus (verbatim source text), extras (the other session's folders, core's static/extras too), and
 # eval/data (what a user types stays as typed). The real .env is never opened.

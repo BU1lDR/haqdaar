@@ -140,13 +140,13 @@ test('every failure the panel can show has words', () => {
   assert.deepEqual(keys(ERROR), sorted([...CODES, 'timeout', 'unexpected']));
 });
 
-test('the Hindi stays marked as a draft until the project owner has reviewed the new lines', () => {
-  assert.equal(HINDI_REVIEWED, false);
+test('the Hindi is marked reviewed (28 Nov 2026), so no draft notice shows; the notice is still there for a day the flag is false', () => {
+  assert.equal(HINDI_REVIEWED, true);
   assert.equal(draftNotice('hi', false), TEXT.draft.hi);
   assert.equal(draftNotice('en', false), null);
   assert.equal(draftNotice('hi', true), null);
   assert.equal(draftNotice('fr', false), null);
-  assert.equal(draftNotice('hi'), TEXT.draft.hi);
+  assert.equal(draftNotice('hi'), null);
   assert.equal(draftNotice('en'), null);
 });
 

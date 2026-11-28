@@ -10,7 +10,7 @@ import pytest
 
 from contract.citations import cite, collect, corpus_retrieved, passage_text
 from contract.fixtures import FIXTURES, NoFixture, fixture_route, generated_files
-from contract.models import Account, Balance, Case, CaseResult
+from contract.models import Account, Balance, Case, CaseResult, Text
 from contract.walk import iter_branches, iter_docs
 
 HERE = Path(__file__).resolve().parent
@@ -38,6 +38,19 @@ NAMES = list(FIXTURES)
 
 def _squash(s):
     return " ".join(s.split())
+
+
+def quote_problems(text, source):
+    """What is wrong with the quotations in a claim; source is the squashed text of the passages it cites. Only the English
+    can be the source's own words. A Hindi quotation translates one, so the Hindi has no more quotations than the English."""
+    found = [("quotation marks", s) for s in (text.en, text.hi or "") if POSSESSIVE.sub("", s).count("'") % 2]
+    if text.hi and len(QUOTED.findall(text.hi)) > len(QUOTED.findall(text.en)):
+        found.append(("hindi quotations", text.hi))
+    for phrase in QUOTED.findall(text.en):
+        whole_words = r"(?<!\w)" + re.escape(_squash(phrase)) + r"(?!\w)"  # not a clipped piece of a word
+        if phrase != phrase.strip() or not re.search(whole_words, source):
+            found.append(("quote", phrase))
+    return found
 
 
 def _amounts(s):
@@ -159,14 +172,23 @@ def test_every_quoted_phrase_in_a_claim_is_the_sources_own_words():
     for name in NAMES:
         for text, citations in _claims(FIXTURES[name][1]):
             source = _squash(" ".join(passage_text(c.passage_id) for c in citations))
-            for s in (text.en, text.hi):
-                assert POSSESSIVE.sub("", s).count("'") % 2 == 0, (name, s)  # every quotation mark has its partner
-                for phrase in QUOTED.findall(s):
-                    quoted += 1
-                    assert phrase == phrase.strip(), (name, phrase)
-                    whole_words = r"(?<!\w)" + re.escape(_squash(phrase)) + r"(?!\w)"  # not a clipped piece of a word
-                    assert re.search(whole_words, source), (name, phrase)
+            quoted += len(QUOTED.findall(text.en))
+            assert quote_problems(text, source) == [], name
     assert quoted
+
+
+def test_the_quotation_check_holds_the_english_to_the_source_and_the_hindi_to_no_more_quotations_than_the_english():
+    source = _squash("The bank may   close it. Pay 'on demand' only.")
+    english = "Pay 'on demand' only"
+    assert quote_problems(Text(en=english, hi="'मांग पर' ही भुगतान करें"), source) == []  # the Hindi translates the quote
+    assert quote_problems(Text(en=english, hi="मांग पर ही भुगतान करें"), source) == []  # or says it without quotation marks
+    assert quote_problems(Text(en="Pay 'at sight' only", hi="'देखते ही' भुगतान करें"), source) == [("quote", "at sight")]
+    assert quote_problems(Text(en="Pay ' on demand' only", hi=None), source) == [("quote", " on demand")]  # padded
+    assert quote_problems(Text(en="Pay 'on dem' only", hi=None), source) == [("quote", "on dem")]  # a clipped word
+    assert quote_problems(Text(en="Pay on demand only", hi="'मांग पर' ही भुगतान करें"), source) == [
+        ("hindi quotations", "'मांग पर' ही भुगतान करें")]  # a quotation the English does not have
+    assert quote_problems(Text(en=english, hi="'मांग पर ही भुगतान करें"), source) == [("quotation marks", "'मांग पर ही भुगतान करें")]
+    assert quote_problems(Text(en="Pay 'on demand only", hi=None), source) == [("quotation marks", "Pay 'on demand only")]
 
 
 @pytest.mark.parametrize("name", NAMES)

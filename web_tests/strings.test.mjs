@@ -122,12 +122,12 @@ const MEANING = [
   ['basis.bank_stated', [/by the bank/], [/बैंक ने/]],
   ['branch.packages', [/plus/i], [/इसके साथ/]],
   ['checklist.any_one', [/any one/i], [/कोई एक/]],
-  ['need.required', [/you need/], [/ज़रूरी/]],
+  ['need.required', [/you need/], [/आवश्यक/]],
   ['need.if_applicable', [/only in some situations/], [/कुछ स्थितियों में ही/]],
   ['need.bank_may_ask', [/may also ask for/], [/माँग सकता है/]],
   ['status.met', [/\bmatches\b/i], [/मेल खाता है/]],
   ['status.unknown', [/not known/i], [/पता नहीं/]],
-  ['ask.none', [/do not answer/], [/जवाब नहीं है/]],
+  ['ask.none', [/do not answer/], [/उत्तर नहीं है/]],
   ['result.several', [/more than one route/], [/एक से अधिक रास्ते/]],
   ['error.not_covered', [/not covered/], [/शामिल नहीं/]],
   ['error.reason', [/in English/], [/अंग्रेज़ी में/]],
@@ -139,7 +139,7 @@ const MEANING = [
   ['privacy.send.screen', [/long number or a PAN/, /turned back before anything is sent/, /cannot catch names/], [/लंबी संख्या या PAN/, /भेजे जाने से पहले लौटा/, /नाम नहीं पहचान/]],
   ['privacy.send.theirs', [/cannot see or control/, /outside India/, /own terms/], [/न देख सकती है और न नियंत्रित/, /भारत के बाहर/, /अपनी शर्तें/]],
   ['privacy.send.voice', [/Where this page offers voice input/, /Meta Model API/, /does not keep it/, /may keep the recording/, /improve its products/, /AI models/, /cannot see or control/, /not screened/, /aged 18 or over/, /type instead/],
-    [/जहाँ यह पेज बोलकर लिखने की सुविधा देता है/, /Meta Model API/, /न उसे रखती है/, /रिकॉर्डिंग को रख सकती है/, /AI मॉडल/, /न देख सकती है और न नियंत्रित/, /जाँच नहीं/, /18 साल/, /टाइप/]],
+    [/जहाँ यह पेज बोलकर लिखने की सुविधा देता है/, /Meta Model API/, /उसके बाद न रिकॉर्डिंग रखती है, न उससे बना पाठ/, /रिकॉर्डिंग को रख सकती है/, /AI मॉडल/, /न देख सकती है और न नियंत्रित/, /जाँच नहीं/, /18 साल/, /टाइप/]],
   ['privacy.keeps.nothing', [/does not keep what you type/, /not written to a file or a database/, /sets no cookies/, /nothing in your browser's storage/, /nothing from any other website/],
     [/आपका लिखा हुआ नहीं रखती/, /फ़ाइल या डेटाबेस में नहीं लिखा/, /कोई कुकी नहीं/, /स्टोरेज में कुछ नहीं/, /दूसरी वेबसाइट से कुछ नहीं/]],
   ['privacy.keeps.logs', [/never holds anything you typed/], [/आपका लिखा कुछ भी कभी नहीं/]],
@@ -248,8 +248,8 @@ test('every route, document need, condition status, limit basis, note group and 
 
 // --- the Hindi ----------------------------------------------------------------------------------------------------------------
 
-test('the Hindi is marked as not reviewed until the person who reads Hindi has reviewed every line', () => {
-  assert.equal(HINDI_REVIEWED, false, 'flip HINDI_REVIEWED, and this test, only after every Hindi text has been reviewed');
+test('the Hindi is marked as reviewed: the author, who reads Hindi, went through every line on 28 Nov 2026', () => {
+  assert.equal(HINDI_REVIEWED, true, 'set HINDI_REVIEWED to false again, and this test, if a Hindi line is added or changed that has not been reviewed');
 });
 
 test('each language is named in its own script, outside the table of page text', () => {

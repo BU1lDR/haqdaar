@@ -239,7 +239,8 @@ BALANCE_KEYS = {
     "legal_heir_above_limit": "balance_above_threshold",
 }
 
-OUT_OF_SCOPE_WORDS = {
-    "current_account": "current accounts", "locker": "lockers", "safe_custody": "articles in safe custody",
-    "loan": "loans", "other": "other products",
+OUT_OF_SCOPE_WORDS = {  # (English, Hindi)
+    "current_account": ("current accounts", "चालू खाते"), "locker": ("lockers", "लॉकर"),
+    "safe_custody": ("articles in safe custody", "सुरक्षित अभिरक्षा में रखी वस्तुएँ"),
+    "loan": ("loans", "ऋण"), "other": ("other products", "अन्य उत्पाद"),
 }

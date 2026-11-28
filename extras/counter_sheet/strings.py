@@ -1,7 +1,8 @@
 """The sheet's own words: headings, labels and fixed notices, in English and in Hindi.
 
 The project owner, a first-language Hindi speaker, reviewed this Hindi on 25 November 2026; that is not an independent review.
-The sheet still says on the page that its Hindi is a draft whenever it is printed in Hindi, because the engine's Hindi text is not reviewed.
+The sheet still says on the page that its Hindi is a draft whenever it is printed in Hindi: that notice is not behind a flag, and the owner has not said it may go.
+The engine's Hindi text, which the sheet also shows, was reviewed on 28 November 2026 (not an independent review).
 Nothing in this file is a rule or a figure: those come only from the engine's result."""
 
 # Proper names: shown as they are in either language. Plain text only, no logos.
@@ -54,7 +55,7 @@ BASIS = {
     "bank_stated": {"en": "Limit stated by the bank", "hi": "बैंक द्वारा बताई गई सीमा"},
     "rbi_floor": {
         "en": "Lowest limit under RBI's rule (the bank's document gives no figure)",
-        "hi": "आरबीआई के नियम के अनुसार न्यूनतम सीमा (बैंक के दस्तावेज़ में कोई आँकड़ा नहीं दिया गया)",
+        "hi": "RBI के नियम के अनुसार न्यूनतम सीमा (बैंक के दस्तावेज़ में कोई आँकड़ा नहीं दिया गया)",
     },
 }
 
@@ -102,7 +103,7 @@ UI = {
         "draft": "मसौदा: इस पेज की हिंदी की अभी समीक्षा नहीं हुई है। दस्तावेज़ों के अंग्रेज़ी नाम बैंक के अपने शब्द हैं।",
         "policy_fallback": (
             "यह ऊपर दी गई तारीख को प्राप्त स्रोत दस्तावेज़ों पर आधारित मार्गदर्शन है, कानूनी सलाह नहीं। "
-            "बैंक की मौजूदा नीति ही लागू होगी।"
+            "बैंक की मौजूदा नीति ही मान्य है।"
         ),
     },
 }

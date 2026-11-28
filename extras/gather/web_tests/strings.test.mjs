@@ -113,7 +113,7 @@ test('the lines the page shows on its own are the ones it needs, and no more', (
 
 test("the notice says what the counter sheet's notice says: guidance, not legal advice, and the bank's current policy governs", () => {
   assert.ok(TEXT.policy.en.includes("not legal advice, and the bank's current policy governs."));
-  assert.ok(TEXT.policy.hi.includes('कानूनी सलाह नहीं। बैंक की मौजूदा नीति ही लागू होगी।'));
+  assert.ok(TEXT.policy.hi.includes('कानूनी सलाह नहीं। बैंक की मौजूदा नीति ही मान्य है।'));
 });
 
 // finding a word

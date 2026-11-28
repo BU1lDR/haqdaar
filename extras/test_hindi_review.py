@@ -20,6 +20,17 @@ OLD_FORMS = {
     "page": f"(?<![{DEVANAGARI}])पन्न[ाेो]",  # पन्ना, पन्ने, पन्नों; the look-behind spares the end of a longer word such as सम्पन्न
     "letter of administration": "प्रशासन[-‐-―]पत्र",  # a hyphen-minus or any dash
     "Hindi": "हिन्दी",
+    # The review of 28 Nov 2026.
+    "nominee, second form": "नामांकित",
+    "governs": "नीति ही लागू होगी",  # now नीति ही मान्य है, here and in the counter sheet, whose closing must match the gathering list's
+    "phone": "\u092b\u093c\u094b\u0928",  # the nukta letter as escapes, so this file stays NFC; फोन has none, also in माइक्रोफोन
+    "third party": "तीसरे पक्ष",
+    "text": "(?<!स्पीच-टू-)टेक्स्ट",  # the word is पाठ; स्पीच-टू-टेक्स्ट stays as it is
+    "registered": "पंजीकृत",
+    "above the limit": "सीमा से ऊपर",
+    "something went wrong": "कुछ गलत हो गया",
+    "which": "कौन ?से",  # always कौन-से
+    "listed": "सूचीबद्ध",
 }
 
 
@@ -43,6 +54,17 @@ def test_the_words_the_user_replaced_are_gone():
             continue
         for number, line in enumerate(unicodedata.normalize("NFC", text).split("\n"), 1):
             found += [f"{path.relative_to(ROOT).as_posix()}:{number}: old word for '{idea}'" for idea, pattern in patterns.items() if pattern.search(line)]
+    assert not found, "\n" + "\n".join(found)
+
+
+BANK_NAMES_IN_DEVANAGARI = ("एसबीआई", "एचडीएफसी", "आईसीआईसीआई", "आरबीआई")
+
+
+def test_the_texts_the_extras_show_keep_the_bank_names_and_rbi_in_latin():
+    """Decision A of 28 Nov 2026. Not the sample sentences a person might type (extras/demo_server.py, the voice browser test): those are input."""
+    shown = [(p, t) for p, t in text_files() if "static/extras/" in p.as_posix() or p.name == "strings.py"]
+    assert shown, "found no file to check"
+    found = [f"{p.relative_to(ROOT).as_posix()}: {name}" for p, t in shown for name in BANK_NAMES_IN_DEVANAGARI if name in unicodedata.normalize("NFC", t)]
     assert not found, "\n" + "\n".join(found)
 
 

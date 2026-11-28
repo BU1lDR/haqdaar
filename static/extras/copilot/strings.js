@@ -1,7 +1,7 @@
 // The case copilot panel's words, and the helpers that turn contract values into words. Plain text only: the element shows every line with textContent.
 // The tables up to DOC, and the lines marked "reused", are word for word the ones in the what-if panel and the counter sheet, which the project owner,
 // a first-language Hindi speaker, reviewed on 25 November 2026 (that is not an independent review); a test pins them to the what-if panel and to the contract.
-// Every line marked "new" is an unreviewed draft. The panel says so in Hindi while HINDI_REVIEWED is false.
+// The lines marked "new" were reviewed by the owner on 28 November 2026 (also not an independent review). The panel says in Hindi that the Hindi is a draft while HINDI_REVIEWED is false.
 
 const TRI = {
   yes: { en: 'Yes', hi: 'हाँ' },
@@ -109,7 +109,7 @@ export const TEXT = {
   },
   ai: {
     en: 'Your question and your answers about the case are sent to a third-party AI service. It picks which answers to change and writes a short summary. The rules decide what changes.',
-    hi: 'आपका सवाल और मामले के बारे में आपके जवाब एक बाहरी AI सेवा को भेजे जाते हैं। वह चुनती है कि कौन से जवाब बदलने हैं और एक छोटा सारांश लिखती है। क्या बदलता है, यह नियम तय करते हैं।',
+    hi: 'आपका सवाल और मामले के बारे में आपके जवाब एक बाहरी AI सेवा को भेजे जाते हैं। वह चुनती है कि कौन-से जवाब बदलने हैं और एक छोटा सारांश लिखती है। क्या बदलता है, यह नियम तय करते हैं।',
   },
   privacy: {
     en: 'Please do not write names, account numbers, Aadhaar, PAN or phone numbers.',
@@ -171,11 +171,11 @@ export const ERROR = {
     hi: 'सहायक अभी उपलब्ध नहीं है। कृपया कुछ देर बाद फिर कोशिश करें।',
   },
   timeout: { en: 'No result arrived in time. The page is as it was.', hi: 'जाँच का नतीजा समय पर नहीं आया। पेज वैसा ही है जैसा था।' },
-  unexpected: { en: 'Something went wrong. Please try again.', hi: 'कुछ गलत हो गया। कृपया फिर कोशिश करें।' },
+  unexpected: { en: 'Something went wrong. Please try again.', hi: 'कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।' },
 };
 
-// False until the project owner has reviewed the new lines; then the draft notice goes.
-export const HINDI_REVIEWED = false;
+// True since the project owner reviewed the new lines on 28 Nov 2026, so the draft notice is not shown. Set it to false when a Hindi line changes without a review.
+export const HINDI_REVIEWED = true;
 
 const language = (lang) => (lang === 'hi' ? 'hi' : 'en');
 const jsonText = (value) => {

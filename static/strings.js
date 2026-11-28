@@ -5,8 +5,9 @@
 export const LANGS = ["en", "hi"];
 export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its own script, so a Hindi reader finds it
 
-// false until the person who reads Hindi has reviewed every Hindi line below; the page says so while it is false.
-export const HINDI_REVIEWED = false;
+// True since the author, who reads Hindi, reviewed every Hindi line below on 28 Nov 2026 (not an independent review, and a language
+// review does not check a bank's rule). Set it to false when a Hindi line changes without a review: the page then says so.
+export const HINDI_REVIEWED = true;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
 // and nothing else (the test enforces it).
@@ -16,15 +17,15 @@ export const STRINGS = {
   "app.title": {en: "Claim Navigator", hi: "क्लेम नेविगेटर"},
   "app.purpose": {
     en: "Find out which claim route and which documents each bank needs when the holder of a savings account or deposit has died.",
-    hi: "जानिए कि बचत खाते या जमा के धारक की मृत्यु के बाद हर बैंक में दावे का कौन-सा रास्ता और कौन-से दस्तावेज़ चाहिए।",
+    hi: "जानिए कि बचत खाते या जमा के धारक की मृत्यु के बाद हर बैंक में दावे का कौन-सा रास्ता लागू होता है और कौन-से दस्तावेज़ चाहिए।",
   },
   "app.scope": {
     en: "Covers savings accounts and deposits at SBI, HDFC Bank and ICICI Bank. It does not cover lockers, loans, insurance or other assets.",
-    hi: "SBI, HDFC Bank और ICICI Bank के बचत खातों और जमा को शामिल करता है। लॉकर, ऋण, बीमा या दूसरी संपत्ति इसमें शामिल नहीं हैं।",
+    hi: "यह पेज SBI, HDFC Bank और ICICI Bank के बचत खातों और जमा को शामिल करता है। लॉकर, ऋण, बीमा या दूसरी संपत्तियाँ इसमें शामिल नहीं हैं।",
   },
   "app.how": {
-    en: "Routes and document lists come from fixed rules applied to RBI and bank documents. An AI model never decides them.",
-    hi: "रास्ते और दस्तावेज़ों की सूची RBI और बैंकों के दस्तावेज़ों पर लागू तय नियमों से बनती है। इन्हें कोई AI मॉडल तय नहीं करता।",
+    en: "Routes and document lists come from fixed rules based on RBI and bank documents. An AI model never decides them.",
+    hi: "रास्ते और दस्तावेज़ों की सूचियाँ RBI और बैंकों के दस्तावेज़ों पर आधारित तय नियमों से बनती हैं। इन्हें कोई AI मॉडल तय नहीं करता।",
   },
   "app.nosave": {
     en: "This page does not save your answers in your browser.",
@@ -93,7 +94,7 @@ export const STRINGS = {
   },
   "notice.balance_approximate": {
     en: "You gave an approximate amount, so a range around it was filled in. Check it.",
-    hi: "आपने अनुमानित राशि बताई थी, इसलिए उसके आसपास की एक सीमा भर दी गई है। उसे जाँच लें।",
+    hi: "आपने अनुमानित राशि बताई थी, इसलिए उसके आसपास का एक दायरा भर दिया गया है। उसे जाँच लें।",
   },
 
   // --- the details card ---
@@ -111,7 +112,7 @@ export const STRINGS = {
   "card.balance.to": {en: "At most", hi: "अधिक से अधिक"},
   "card.balance.hint": {
     en: "Leave both empty if you do not know. For an exact amount, write the same number in both.",
-    hi: "पता न हो तो दोनों खाली छोड़ें। सही राशि पता हो तो दोनों में वही संख्या लिखें।",
+    hi: "पता न हो तो दोनों खाली छोड़ें। ठीक-ठीक राशि पता हो तो दोनों में वही संख्या लिखें।",
   },
   "card.quote": {en: "You wrote:", hi: "आपने लिखा:"},
   "card.missing": {en: "Needs an answer", hi: "जवाब चाहिए"},
@@ -124,19 +125,19 @@ export const STRINGS = {
 
   // --- the questions and their answers ---
   "q.claimant_role": {en: "Who is making the claim?", hi: "दावा कौन कर रहा है?"},
-  "q.will": {en: "Did the person leave a will?", hi: "क्या दिवंगत व्यक्ति ने वसीयत छोड़ी थी?"},
+  "q.will": {en: "Did the person leave a will?", hi: "जिनका निधन हुआ है, क्या उन्होंने वसीयत छोड़ी थी?"},
   "q.will_probated": {
     en: "Has a court granted probate (formal approval) of the will?",
     hi: "क्या न्यायालय ने वसीयत का प्रोबेट (औपचारिक मान्यता) दे दिया है?",
   },
-  "q.dispute": {en: "Does anyone object to or dispute the claim?", hi: "क्या किसी को इस दावे पर आपत्ति या विवाद है?"},
+  "q.dispute": {en: "Does anyone object to or dispute the claim?", hi: "क्या किसी को इस दावे पर आपत्ति है, या इस पर कोई विवाद है?"},
   "q.restraining_order": {
     en: "Is there a court order that stops the bank from paying?",
     hi: "क्या न्यायालय का कोई आदेश बैंक को भुगतान करने से रोकता है?",
   },
   "q.out_of_scope": {
     en: "Did the person also have any of these at the bank? This page does not cover them.",
-    hi: "क्या दिवंगत व्यक्ति का बैंक में इनमें से कुछ और भी था? यह पेज इन्हें शामिल नहीं करता।",
+    hi: "जिनका निधन हुआ है, क्या उनका बैंक में इनमें से कुछ और भी था? यह पेज इन्हें शामिल नहीं करता।",
   },
   "q.bank": {en: "Bank", hi: "बैंक"},
   "q.kind": {en: "Type of account", hi: "खाते का प्रकार"},
@@ -146,12 +147,12 @@ export const STRINGS = {
     en: "Does the joint account have a survivor clause, such as “either or survivor”?",
     hi: "क्या संयुक्त खाते में लिखा है कि जीवित खाताधारक को राशि मिलेगी (जैसे “Either or Survivor”)?",
   },
-  "q.other_holder_alive": {en: "Is another holder of the account still alive?", hi: "क्या खाते का कोई और धारक जीवित है?"},
+  "q.other_holder_alive": {en: "Is another holder of the account still alive?", hi: "क्या कोई और खाताधारक जीवित है?"},
   "opt.yes": {en: "Yes", hi: "हाँ"},
   "opt.no": {en: "No", hi: "नहीं"},
   "opt.unknown": {en: "Not sure", hi: "पक्का नहीं"},
   "opt.nominee": {en: "A nominee of the account", hi: "खाते का नॉमिनी"},
-  "opt.surviving_holder": {en: "A surviving holder of the account", hi: "खाते का जीवित धारक"},
+  "opt.surviving_holder": {en: "A surviving holder of the account", hi: "जीवित खाताधारक"},
   "opt.legal_heir": {en: "A legal heir", hi: "कानूनी वारिस"},
   "opt.current_account": {en: "Current account", hi: "चालू खाता"},
   "opt.locker": {en: "Locker", hi: "लॉकर"},
@@ -175,18 +176,18 @@ export const STRINGS = {
   "result.retrieved": {en: "Based on documents retrieved on {date}.", hi: "{date} को प्राप्त दस्तावेज़ों पर आधारित।"},
   "result.several": {
     en: "Where an answer is still open, more than one route is shown. Answer it in the details above to narrow it down.",
-    hi: "जहाँ कोई जवाब बाकी है, वहाँ एक से अधिक रास्ते दिखते हैं। ऊपर के विवरण में उसका जवाब भरें, तो रास्ता तय हो जाएगा।",
+    hi: "जहाँ कोई जवाब बाकी है, वहाँ एक से अधिक रास्ते दिखते हैं। ऊपर के विवरण में उसका जवाब भरें, ताकि दिखाए गए रास्ते कम हो सकें।",
   },
   "plan.title": {en: "Account {n}: {bank}, {kind}", hi: "खाता {n}: {bank}, {kind}"},
   "threshold.label": {en: "Limit for the simplified procedure", hi: "सरल प्रक्रिया की सीमा"},
   "basis.bank_stated": {en: "Stated by the bank", hi: "बैंक ने बताई है"},
   "basis.rbi_floor": {
     en: "The lowest limit the RBI allows, not the bank's own figure",
-    hi: "RBI की अनुमत सबसे कम सीमा, बैंक की अपनी राशि नहीं",
+    hi: "RBI द्वारा अनुमत न्यूनतम सीमा, बैंक की अपनी राशि नहीं",
   },
-  "route.nominee_or_survivor": {en: "Claim by the nominee or the surviving holder", hi: "नॉमिनी या जीवित धारक द्वारा दावा"},
+  "route.nominee_or_survivor": {en: "Claim by the nominee or the surviving holder", hi: "नॉमिनी या जीवित खाताधारक द्वारा दावा"},
   "route.legal_heir_up_to_limit": {en: "Claim by a legal heir, amount within the limit", hi: "कानूनी वारिस द्वारा दावा, राशि सीमा के भीतर"},
-  "route.legal_heir_above_limit": {en: "Claim by a legal heir, amount above the limit", hi: "कानूनी वारिस द्वारा दावा, राशि सीमा से ऊपर"},
+  "route.legal_heir_above_limit": {en: "Claim by a legal heir, amount above the limit", hi: "कानूनी वारिस द्वारा दावा, राशि सीमा से अधिक"},
   "route.will_with_probate": {en: "Claim under a will, with probate", hi: "वसीयत के तहत दावा, प्रोबेट के साथ"},
   "route.will_without_probate": {en: "Claim under a will, without probate", hi: "वसीयत के तहत दावा, बिना प्रोबेट के"},
   "route.disputed_or_restrained": {
@@ -198,18 +199,18 @@ export const STRINGS = {
   "branch.package": {en: "Set {n}", hi: "सेट {n}"},
   "status.met": {en: "Matches your answers", hi: "आपके जवाबों से मेल खाता है"},
   "status.unknown": {en: "Not known yet", hi: "अभी पता नहीं"},
-  "need.required": {en: "Documents you need", hi: "ज़रूरी दस्तावेज़"},
-  "need.if_applicable": {en: "Documents needed only in some situations", hi: "कुछ स्थितियों में ही ज़रूरी दस्तावेज़"},
-  "need.bank_may_ask": {en: "Documents the bank may also ask for", hi: "जो दस्तावेज़ बैंक और माँग सकता है"},
+  "need.required": {en: "Documents you need", hi: "आवश्यक दस्तावेज़"},
+  "need.if_applicable": {en: "Documents needed only in some situations", hi: "कुछ स्थितियों में ही आवश्यक दस्तावेज़"},
+  "need.bank_may_ask": {en: "Documents the bank may also ask for", hi: "बैंक ये दस्तावेज़ भी माँग सकता है"},
   "checklist.any_one": {en: "Any one of these:", hi: "इनमें से कोई एक:"},
-  "doc.name": {en: "Bank's own name:", hi: "बैंक का अपना नाम:"},
+  "doc.name": {en: "Its name at the bank:", hi: "बैंक में इसका नाम:"},
   "doc.form": {en: "Form:", hi: "फॉर्म:"},
   "group.check": {en: "Check with the bank", hi: "बैंक से पूछ लें"},
   "group.know": {en: "Good to know", hi: "जानने लायक"},
   "group.policy": {en: "Bank policy", hi: "बैंक की नीति"},
   "sources.heading": {en: "Sources", hi: "स्रोत"},
   "ref.label": {en: "Source {n}", hi: "स्रोत {n}"},
-  "dated.as_of": {en: "as of {date}", hi: "{date} तक"},
+  "dated.as_of": {en: "as of {date}", hi: "{date} की स्थिति के अनुसार"},
   "dated.retrieved": {en: "retrieved {date}", hi: "{date} को प्राप्त"},
 
   // --- questions about the documents ---
@@ -217,19 +218,19 @@ export const STRINGS = {
   "ask.label": {en: "Your question", hi: "आपका सवाल"},
   "ask.hint": {
     en: "The answer is the passage from the RBI or bank document that matches your question, with its source. If the documents do not cover it, you are told so.",
-    hi: "जवाब में RBI या बैंक के दस्तावेज़ का वह अंश दिखाया जाता है जो आपके सवाल से मेल खाता है, स्रोत के साथ। दस्तावेज़ों में वह न हो तो यही बताया जाता है।",
+    hi: "उत्तर में RBI या बैंक के दस्तावेज़ का वह अंश दिखाया जाता है जो आपके सवाल से मेल खाता है, स्रोत के साथ। दस्तावेज़ों में वह न हो तो यही बताया जाता है।",
   },
   "ask.send": {en: "Find the passage", hi: "अंश खोजें"},
   "ask.working": {en: "Looking in the documents", hi: "दस्तावेज़ों में खोजा जा रहा है"},
   "ask.found": {en: "From the documents:", hi: "दस्तावेज़ों से:"},
   "ask.none": {
     en: "The documents held here do not answer this. Ask the bank branch.",
-    hi: "यहाँ रखे दस्तावेज़ों में इसका जवाब नहीं है। बैंक की शाखा से पूछें।",
+    hi: "यहाँ रखे दस्तावेज़ों में इसका उत्तर नहीं है। बैंक की शाखा से पूछें।",
   },
   "ask.source": {en: "Source:", hi: "स्रोत:"},
   "ask.ai": {
     en: "Your question is sent to a third-party AI service to find the matching passage. Leave out names, account numbers, Aadhaar, PAN and phone numbers.",
-    hi: "आपका सवाल मेल खाता अंश खोजने के लिए एक बाहरी AI सेवा को भेजा जाता है। नाम, खाता संख्या, आधार, PAN और फोन नंबर न लिखें।",
+    hi: "मेल खाने वाला अंश खोजने के लिए आपका सवाल एक बाहरी AI सेवा को भेजा जाता है। नाम, खाता संख्या, आधार, PAN और फोन नंबर न लिखें।",
   },
 
   // --- when the text is refused or something goes wrong ---
@@ -275,14 +276,14 @@ export const STRINGS = {
     hi: "आपका पाठ इस बार पढ़ा नहीं जा सका। फिर कोशिश करें, या जवाब खुद भरें।",
   },
   "error.ask_unavailable": {en: "Questions about the documents are switched off on this site.", hi: "इस साइट पर दस्तावेज़ों के बारे में सवाल पूछना बंद है।"},
-  "error.ask_failed": {en: "Your question could not be answered this time. Try again.", hi: "आपके सवाल का जवाब इस बार नहीं मिल सका। फिर कोशिश करें।"},
+  "error.ask_failed": {en: "Your question could not be answered this time. Try again.", hi: "आपके सवाल का उत्तर इस बार नहीं मिल सका। फिर कोशिश करें।"},
   "error.rate_limited": {
     en: "Too many requests from your connection. Wait a minute, then try again.",
     hi: "आपके कनेक्शन से बहुत ज़्यादा अनुरोध आए हैं। एक मिनट रुककर फिर कोशिश करें।",
   },
   "error.daily_limit": {
     en: "The limit for reading text and answering questions has been reached for today. Try again tomorrow.",
-    hi: "आज के लिए पाठ पढ़ने और सवालों के जवाब देने की सीमा पूरी हो गई है। कल फिर कोशिश करें।",
+    hi: "आज के लिए पाठ पढ़ने और सवालों के उत्तर देने की सीमा पूरी हो गई है। कल फिर कोशिश करें।",
   },
   "error.server_error": {en: "Something went wrong on the server. Try again in a moment.", hi: "सर्वर पर कुछ गड़बड़ हो गई। थोड़ी देर बाद फिर कोशिश करें।"},
   "error.network": {
@@ -322,7 +323,7 @@ export const STRINGS = {
   },
   "privacy.send.voice": {
     en: "Where this page offers voice input, your recording is sent from your browser to this site's server, and from there to a third-party speech-to-text service, the Meta Model API, which turns it into text. This site holds the recording only while the request is handled and does not keep it or the text that comes back. The text is put in the box on the page for you to check, and goes anywhere else only as text you typed would. The speech service may keep the recording and may use it to improve its products, including AI models. This site cannot see or control that, and the service's own terms apply. A recording is not screened before it is sent, so do not say names, account numbers, Aadhaar, PAN or phone numbers. Voice input is for people aged 18 or over. You can type instead.",
-    hi: "जहाँ यह पेज बोलकर लिखने की सुविधा देता है, वहाँ आपकी रिकॉर्डिंग आपके ब्राउज़र से इस साइट के सर्वर को भेजी जाती है, और वहाँ से तीसरे पक्ष की एक स्पीच-टू-टेक्स्ट सेवा, Meta Model API, को, जो उसे टेक्स्ट में बदलती है। रिकॉर्डिंग केवल तब तक रहती है जब तक अनुरोध संभाला जाता है; यह साइट न उसे रखती है, न उससे बना टेक्स्ट। वह टेक्स्ट पेज के बॉक्स में आपके जाँचने के लिए रखा जाता है, और आगे केवल उसी तरह जाता है जैसे आपका टाइप किया हुआ टेक्स्ट। वह स्पीच-टू-टेक्स्ट सेवा रिकॉर्डिंग को रख सकती है और अपने उत्पादों को बेहतर बनाने में, जिनमें AI मॉडल भी शामिल हैं, उसका इस्तेमाल कर सकती है। इसे यह साइट न देख सकती है और न नियंत्रित कर सकती है, और उस सेवा की अपनी शर्तें लागू होती हैं। भेजे जाने से पहले रिकॉर्डिंग की जाँच नहीं होती, इसलिए नाम, खाता संख्या, आधार, PAN या फोन नंबर न बोलें। बोलकर लिखने की सुविधा 18 साल या उससे अधिक उम्र के लोगों के लिए है। आप चाहें तो इसकी जगह टाइप कर सकते हैं।",
+    hi: "जहाँ यह पेज बोलकर लिखने की सुविधा देता है, वहाँ आपकी रिकॉर्डिंग आपके ब्राउज़र से इस साइट के सर्वर को भेजी जाती है, और फिर सर्वर से एक बाहरी स्पीच-टू-टेक्स्ट सेवा (Meta Model API) को, जो उसे पाठ में बदलती है। यह साइट रिकॉर्डिंग को केवल अनुरोध पूरा होने तक रखती है; उसके बाद न रिकॉर्डिंग रखती है, न उससे बना पाठ। वह पाठ पेज के बॉक्स में आपके जाँचने के लिए रखा जाता है, और आगे केवल उसी तरह जाता है जैसे आपका टाइप किया हुआ पाठ जाता है। वह स्पीच-टू-टेक्स्ट सेवा रिकॉर्डिंग को रख सकती है और अपने उत्पादों को बेहतर बनाने में, जिनमें AI मॉडल भी शामिल हैं, उसका इस्तेमाल कर सकती है। इसे यह साइट न देख सकती है और न नियंत्रित कर सकती है, और उस सेवा की अपनी शर्तें लागू होती हैं। भेजे जाने से पहले रिकॉर्डिंग की जाँच नहीं होती, इसलिए नाम, खाता संख्या, आधार, PAN या फोन नंबर न बोलें। बोलकर लिखने की सुविधा 18 साल या उससे अधिक उम्र के लोगों के लिए है। आप चाहें तो इसकी जगह टाइप कर सकते हैं।",
   },
   "privacy.keeps.heading": {en: "What this site keeps", hi: "यह साइट क्या रखती है"},
   "privacy.keeps.nothing": {

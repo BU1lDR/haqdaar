@@ -10,6 +10,7 @@ from extras.counter_sheet import strings
 
 DEVANAGARI = re.compile("[ऀ-ॿ]")
 LATIN = re.compile("[A-Za-z]")
+KEPT_IN_LATIN = re.compile(r"\b(?:SBI|HDFC|ICICI|RBI)\b")  # the review of 28 Nov 2026: these names are not written in Devanagari
 
 
 def placeholders(s):
@@ -71,7 +72,7 @@ def test_the_hindi_words_hold_no_english_ones():
     """The sheet marks an English word as English (lang="en") wherever it prints one, such as a bank's name. Its own Hindi
     is all Hindi, so a string that is half English is a slip, and the script test above would not see it."""
     for where, text in hindi_words():
-        assert not LATIN.search(re.sub(r"\{\w+\}", "", text)), where  # a placeholder such as {date} is not a word
+        assert not LATIN.search(KEPT_IN_LATIN.sub("", re.sub(r"\{\w+\}", "", text))), where  # a placeholder such as {date} is not a word
 
 
 def test_bank_names_are_plain_names_with_no_script_of_their_own():
@@ -88,7 +89,8 @@ REVIEWED = [
     ("D2 English", strings.UI["en"]["retrieved"], "Source documents retrieved on"),
     ("D3", strings.UI["hi"]["path"], "निर्णय की शर्तें"),
     ("D17", strings.UI["hi"]["draft"], "मसौदा: इस पेज की हिंदी की अभी समीक्षा नहीं हुई है। दस्तावेज़ों के अंग्रेज़ी नाम बैंक के अपने शब्द हैं।"),
-    ("D18", strings.UI["hi"]["policy_fallback"], "यह ऊपर दी गई तारीख को प्राप्त स्रोत दस्तावेज़ों पर आधारित मार्गदर्शन है, कानूनी सलाह नहीं। बैंक की मौजूदा नीति ही लागू होगी।"),
+    # D18's closing was changed by the review of 28 Nov 2026 (governs = मान्य, as in the page notice and the gathering list).
+    ("D18", strings.UI["hi"]["policy_fallback"], "यह ऊपर दी गई तारीख को प्राप्त स्रोत दस्तावेज़ों पर आधारित मार्गदर्शन है, कानूनी सलाह नहीं। बैंक की मौजूदा नीति ही मान्य है।"),
     ("D20", strings.STATUS["unknown"]["hi"], "अभी तय नहीं"),
 ]
 

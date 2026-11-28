@@ -27,7 +27,7 @@ test('every Hindi string is Devanagari text, stored in NFC and trimmed', () => {
 
 test('the consent notice says the recording goes to a third-party service and names what not to say', () => {
   assert.ok(hi.LABELS, 'LABELS_HI is missing');
-  for (const word of ['तीसरे पक्ष', 'आवाज़', 'टेक्स्ट', 'नाम', 'खाता संख्या', 'आधार', 'PAN', 'फ़ोन नंबर']) {
+  for (const word of ['बाहरी', 'आवाज़', 'पाठ', 'नाम', 'खाता संख्या', 'आधार', 'PAN', 'फोन नंबर']) {
     assert.ok(hi.LABELS.notice.includes(word), `the notice lacks ${word}`);
   }
 });
@@ -76,12 +76,13 @@ test('the language names use the spellings the owner chose', () => {
   assert.equal(hi.LABELS?.english, 'अंग्रेज़ी');
 });
 
-test('the Hindi is marked a draft until the owner has reviewed it', () => {
-  assert.equal(M.HINDI_REVIEWED, false);
-  assert.ok(M.DRAFT_HI?.includes('मसौदा'), 'DRAFT_HI');
-  assert.equal(M.draftNotice?.('hi'), M.DRAFT_HI);
+test('the Hindi is marked reviewed (28 Nov 2026), so no draft notice shows; the notice is still there for a day the flag is false', () => {
+  assert.equal(M.HINDI_REVIEWED, true);
+  assert.equal(M.draftNotice?.('hi'), null);
   assert.equal(M.draftNotice('en'), null);
-  assert.equal(M.draftNotice('hi', true), null);
+  assert.ok(M.DRAFT_HI?.includes('मसौदा'), 'DRAFT_HI');
+  assert.equal(M.draftNotice('hi', false), M.DRAFT_HI);
+  assert.equal(M.draftNotice('en', false), null);
 });
 
 test('tables() gives the Hindi tables for hi and the English ones for anything else', () => {

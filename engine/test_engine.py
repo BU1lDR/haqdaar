@@ -10,8 +10,8 @@ import pytest
 from contract.citations import passage_text
 from contract.fixtures import FIXTURES
 from contract.models import Account, Balance, Case
-from contract.test_fixtures import (FACT_OF, NUMBER, POSSESSIVE, QUOTED, _amounts, _annexes, _citation_lists, _claims,
-                                    _resolve, _squash)
+from contract.test_fixtures import (FACT_OF, NUMBER, _amounts, _annexes, _citation_lists, _claims, _resolve, _squash,
+                                    quote_problems)
 from contract.walk import iter_branches, iter_docs
 from engine import Unsupported, route
 from engine.rules import TEXTS
@@ -68,11 +68,7 @@ def _problems(case, result):
         for s in (text.en, text.hi or ""):
             if not set(NUMBER.findall(s)) <= set(NUMBER.findall(source)):
                 found.append(("number", s))
-            if POSSESSIVE.sub("", s).count("'") % 2:
-                found.append(("quotation marks", s))
-            for phrase in QUOTED.findall(s):
-                if phrase != phrase.strip() or not re.search(r"(?<!\w)" + re.escape(_squash(phrase)) + r"(?!\w)", quoted):
-                    found.append(("quote", phrase))
+        found += quote_problems(text, quoted)
     for citations in _citation_lists(result):
         ids = [c.passage_id for c in citations]
         if len(ids) != len(set(ids)):
@@ -232,6 +228,26 @@ def test_what_the_guidance_leaves_out_is_said_once_after_the_banks_policy_note()
         ("out_of_scope", head + "current accounts, lockers, articles in safe custody, loans and other products" + tail)]
     assert said("locker", "locker")[1:] == said("locker")[1:]
     assert route(make(acct("sbi"), out_of_scope=["locker"])).notes[1].citations == []
+
+
+def test_every_text_the_engine_has_comes_with_its_hindi():
+    assert [key for key, entry in TEXTS.items() if not entry.get("hi")] == []
+
+
+def test_the_hindi_of_what_the_guidance_leaves_out_is_filled_in_like_the_english():
+    words = {"current_account": "चालू खाते", "locker": "लॉकर", "safe_custody": "सुरक्षित अभिरक्षा में रखी वस्तुएँ",
+             "loan": "ऋण", "other": "अन्य उत्पाद"}
+    head, tail = TEXTS["note.out_of_scope"]["hi"].split("{items}")
+
+    def said(*keys):
+        return route(make(acct("sbi"), out_of_scope=list(keys))).notes[1].text.hi
+    for key, hindi in words.items():
+        assert said(key) == head + hindi + tail, key
+    assert said("current_account", "locker") == head + "चालू खाते और लॉकर" + tail
+    assert said("current_account", "locker", "loan") == head + "चालू खाते, लॉकर और ऋण" + tail
+    assert said(*words) == head + "चालू खाते, लॉकर, सुरक्षित अभिरक्षा में रखी वस्तुएँ, ऋण और अन्य उत्पाद" + tail
+    assert said("locker", "locker") == said("locker")
+    assert "{" not in said(*words)
 
 
 @pytest.mark.parametrize("facts, want", [

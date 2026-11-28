@@ -11,7 +11,7 @@
         "basis": "bank_stated",
         "text": {
           "en": "The office-use section of SBI's claim form says sureties are waived for amounts up to ₹15,00,000. RBI sets the threshold limit at ₹15 lakh or such higher limit as the bank fixes.",
-          "hi": "एसबीआई के दावा फॉर्म के कार्यालय-उपयोग वाले भाग में लिखा है कि ₹15,00,000 तक की राशि पर जमानत माफ़ है। आरबीआई के अनुसार सीमा ₹15 लाख है, या बैंक द्वारा तय की गई इससे ऊँची सीमा।"
+          "hi": "SBI के दावा फॉर्म के कार्यालय-उपयोग वाले भाग में लिखा है कि ₹15,00,000 तक की राशि पर जमानत माफ़ है। RBI के अनुसार सीमा ₹15 लाख है, या बैंक द्वारा तय की गई इससे ऊँची सीमा।"
         },
         "citations": [
           {
@@ -39,7 +39,7 @@
               "status": "met",
               "text": {
                 "en": "No nominee is registered on the account",
-                "hi": "खाते में कोई नामांकित व्यक्ति दर्ज नहीं है"
+                "hi": "खाते में कोई नॉमिनी दर्ज नहीं है"
               },
               "facts": [
                 "/accounts/0/nominee"
@@ -414,7 +414,7 @@
               "status": "met",
               "text": {
                 "en": "No nominee is registered on the account",
-                "hi": "खाते में कोई नामांकित व्यक्ति दर्ज नहीं है"
+                "hi": "खाते में कोई नॉमिनी दर्ज नहीं है"
               },
               "facts": [
                 "/accounts/0/nominee"
@@ -787,7 +787,7 @@
               "kind": "not_stated",
               "text": {
                 "en": "RBI's wording can be read two ways on whether a bond of indemnity is also needed together with a Succession Certificate. The checklist shows the reading where it is not needed; ask the branch to confirm.",
-                "hi": "आरबीआई के शब्दों को दो तरह से पढ़ा जा सकता है कि उत्तराधिकार प्रमाण पत्र के साथ क्षतिपूर्ति बंधपत्र भी चाहिए या नहीं। सूची में वही अर्थ लिया गया है जिसमें इसकी ज़रूरत नहीं है; शाखा से पुष्टि कर लें।"
+                "hi": "RBI के शब्दों को दो तरह से पढ़ा जा सकता है कि उत्तराधिकार प्रमाण पत्र के साथ क्षतिपूर्ति बंधपत्र भी चाहिए या नहीं। सूची में वही अर्थ लिया गया है जिसमें इसकी ज़रूरत नहीं है; शाखा से पुष्टि कर लें।"
               },
               "citations": [
                 {
@@ -866,7 +866,7 @@
         "basis": "rbi_floor",
         "text": {
           "en": "HDFC's policy gives no figure; it refers to a limit approved by the bank's board. RBI's threshold limit is ₹15 lakh or such higher limit as the bank fixes, so ₹15 lakh is shown as the lowest the limit can be.",
-          "hi": "एचडीएफसी की नीति में कोई राशि नहीं दी गई है; उसमें बैंक के बोर्ड द्वारा स्वीकृत सीमा का उल्लेख है। आरबीआई के अनुसार सीमा ₹15 लाख है, या बैंक द्वारा तय की गई इससे ऊँची सीमा, इसलिए यहाँ ₹15 लाख को न्यूनतम सीमा के रूप में दिखाया गया है।"
+          "hi": "HDFC की नीति में कोई राशि नहीं दी गई है; उसमें बैंक के बोर्ड द्वारा स्वीकृत सीमा का उल्लेख है। RBI के अनुसार सीमा ₹15 लाख है, या बैंक द्वारा तय की गई इससे ऊँची सीमा, इसलिए यहाँ ₹15 लाख को न्यूनतम सीमा के रूप में दिखाया गया है।"
         },
         "citations": [
           {
@@ -894,7 +894,7 @@
               "status": "met",
               "text": {
                 "en": "No nominee is registered on the account",
-                "hi": "खाते में कोई नामांकित व्यक्ति दर्ज नहीं है"
+                "hi": "खाते में कोई नॉमिनी दर्ज नहीं है"
               },
               "facts": [
                 "/accounts/1/nominee"
@@ -1269,7 +1269,7 @@
               "status": "met",
               "text": {
                 "en": "No nominee is registered on the account",
-                "hi": "खाते में कोई नामांकित व्यक्ति दर्ज नहीं है"
+                "hi": "खाते में कोई नॉमिनी दर्ज नहीं है"
               },
               "facts": [
                 "/accounts/1/nominee"
@@ -1642,7 +1642,7 @@
               "kind": "not_stated",
               "text": {
                 "en": "RBI's wording can be read two ways on whether a bond of indemnity is also needed together with a Succession Certificate. The checklist shows the reading where it is not needed; ask the branch to confirm.",
-                "hi": "आरबीआई के शब्दों को दो तरह से पढ़ा जा सकता है कि उत्तराधिकार प्रमाण पत्र के साथ क्षतिपूर्ति बंधपत्र भी चाहिए या नहीं। सूची में वही अर्थ लिया गया है जिसमें इसकी ज़रूरत नहीं है; शाखा से पुष्टि कर लें।"
+                "hi": "RBI के शब्दों को दो तरह से पढ़ा जा सकता है कि उत्तराधिकार प्रमाण पत्र के साथ क्षतिपूर्ति बंधपत्र भी चाहिए या नहीं। सूची में वही अर्थ लिया गया है जिसमें इसकी ज़रूरत नहीं है; शाखा से पुष्टि कर लें।"
               },
               "citations": [
                 {
@@ -1715,7 +1715,7 @@
           "kind": "threshold_not_stated",
           "text": {
             "en": "HDFC's policy does not state the limit as a figure. Ask the branch for the current limit before relying on the amount shown.",
-            "hi": "एचडीएफसी की नीति में सीमा राशि के रूप में नहीं दी गई है। यहाँ दी गई राशि पर भरोसा करने से पहले शाखा से मौजूदा सीमा पूछ लें।"
+            "hi": "HDFC की नीति में सीमा राशि के रूप में नहीं दी गई है। यहाँ दी गई राशि पर भरोसा करने से पहले शाखा से मौजूदा सीमा पूछ लें।"
           },
           "citations": [
             {
@@ -1735,7 +1735,7 @@
       "kind": "bank_policy_governs",
       "text": {
         "en": "This is guidance drawn from the documents retrieved on the date shown. It is not legal advice, and the bank's current policy governs.",
-        "hi": "यह उस तारीख को प्राप्त दस्तावेज़ों पर आधारित मार्गदर्शन है, कानूनी सलाह नहीं है। बैंक की मौजूदा नीति ही अंतिम है।"
+        "hi": "यह मार्गदर्शन दिखाई गई तारीख को प्राप्त दस्तावेज़ों पर आधारित है। यह कानूनी सलाह नहीं है, और बैंक की मौजूदा नीति ही मान्य है।"
       },
       "citations": []
     }

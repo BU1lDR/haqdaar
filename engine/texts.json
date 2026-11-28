@@ -1,23 +1,23 @@
 {
  "policy": {
   "en": "This is guidance drawn from the documents retrieved on the date shown. It is not legal advice, and the bank's current policy governs.",
-  "hi": "यह उस तारीख को प्राप्त दस्तावेज़ों पर आधारित मार्गदर्शन है, कानूनी सलाह नहीं है। बैंक की मौजूदा नीति ही अंतिम है।"
+  "hi": "यह मार्गदर्शन दिखाई गई तारीख को प्राप्त दस्तावेज़ों पर आधारित है। यह कानूनी सलाह नहीं है, और बैंक की मौजूदा नीति ही मान्य है।"
  },
  "threshold.sbi": {
   "en": "The office-use section of SBI's claim form says sureties are waived for amounts up to ₹15,00,000. RBI sets the threshold limit at ₹15 lakh or such higher limit as the bank fixes.",
-  "hi": "एसबीआई के दावा फॉर्म के कार्यालय-उपयोग वाले भाग में लिखा है कि ₹15,00,000 तक की राशि पर जमानत माफ़ है। आरबीआई के अनुसार सीमा ₹15 लाख है, या बैंक द्वारा तय की गई इससे ऊँची सीमा।"
+  "hi": "SBI के दावा फॉर्म के कार्यालय-उपयोग वाले भाग में लिखा है कि ₹15,00,000 तक की राशि पर जमानत माफ़ है। RBI के अनुसार सीमा ₹15 लाख है, या बैंक द्वारा तय की गई इससे ऊँची सीमा।"
  },
  "threshold.hdfc": {
   "en": "HDFC's policy gives no figure; it refers to a limit approved by the bank's board. RBI's threshold limit is ₹15 lakh or such higher limit as the bank fixes, so ₹15 lakh is shown as the lowest the limit can be.",
-  "hi": "एचडीएफसी की नीति में कोई राशि नहीं दी गई है; उसमें बैंक के बोर्ड द्वारा स्वीकृत सीमा का उल्लेख है। आरबीआई के अनुसार सीमा ₹15 लाख है, या बैंक द्वारा तय की गई इससे ऊँची सीमा, इसलिए यहाँ ₹15 लाख को न्यूनतम सीमा के रूप में दिखाया गया है।"
+  "hi": "HDFC की नीति में कोई राशि नहीं दी गई है; उसमें बैंक के बोर्ड द्वारा स्वीकृत सीमा का उल्लेख है। RBI के अनुसार सीमा ₹15 लाख है, या बैंक द्वारा तय की गई इससे ऊँची सीमा, इसलिए यहाँ ₹15 लाख को न्यूनतम सीमा के रूप में दिखाया गया है।"
  },
  "note.hdfc_threshold_not_stated": {
   "en": "HDFC's policy does not state the limit as a figure. Ask the branch for the current limit before relying on the amount shown.",
-  "hi": "एचडीएफसी की नीति में सीमा राशि के रूप में नहीं दी गई है। यहाँ दी गई राशि पर भरोसा करने से पहले शाखा से मौजूदा सीमा पूछ लें।"
+  "hi": "HDFC की नीति में सीमा राशि के रूप में नहीं दी गई है। यहाँ दी गई राशि पर भरोसा करने से पहले शाखा से मौजूदा सीमा पूछ लें।"
  },
  "cond.no_nomination": {
   "en": "No nominee is registered on the account",
-  "hi": "खाते में कोई नामांकित व्यक्ति दर्ज नहीं है"
+  "hi": "खाते में कोई नॉमिनी दर्ज नहीं है"
  },
  "cond.no_will": {
   "en": "The depositor left no will",
@@ -45,7 +45,7 @@
  },
  "note.rbi290_two_readings": {
   "en": "RBI's wording can be read two ways on whether a bond of indemnity is also needed together with a Succession Certificate. The checklist shows the reading where it is not needed; ask the branch to confirm.",
-  "hi": "आरबीआई के शब्दों को दो तरह से पढ़ा जा सकता है कि उत्तराधिकार प्रमाण पत्र के साथ क्षतिपूर्ति बंधपत्र भी चाहिए या नहीं। सूची में वही अर्थ लिया गया है जिसमें इसकी ज़रूरत नहीं है; शाखा से पुष्टि कर लें।"
+  "hi": "RBI के शब्दों को दो तरह से पढ़ा जा सकता है कि उत्तराधिकार प्रमाण पत्र के साथ क्षतिपूर्ति बंधपत्र भी चाहिए या नहीं। सूची में वही अर्थ लिया गया है जिसमें इसकी ज़रूरत नहीं है; शाखा से पुष्टि कर लें।"
  },
  "note.formality_above": {
   "en": "When the claim is above the threshold limit, the declaration has to be sworn as an affidavit before a Notary Public, Judge or Magistrate. The bond, the letter of disclaimer and the declaration are printed with the line 'To be duly stamped as per the Stamp Act applicable to the State'. The sources do not give the stamp amount, so ask the branch.",
@@ -53,11 +53,11 @@
  },
  "cond.nominee.nominee_registered": {
   "en": "A nominee is registered on the account",
-  "hi": "खाते में नामांकित व्यक्ति दर्ज है"
+  "hi": "खाते में नॉमिनी दर्ज है"
  },
  "cond.nominee.claimant_is_nominee": {
   "en": "The claimant is the registered nominee",
-  "hi": "दावेदार पंजीकृत नामांकित व्यक्ति है"
+  "hi": "दावेदार खाते में दर्ज नॉमिनी है"
  },
  "cond.nominee.no_restraining_order": {
   "en": "No court order restrains the payment as on the date of settlement",
@@ -65,15 +65,15 @@
  },
  "note.nominee_trustee": {
   "en": "The nominee receives the payment as a trustee of the legal heirs, so the payment does not affect any right or claim a person may have against the nominee to the extent of the amount paid. The bank must make this clear to the nominee in writing.",
-  "hi": "नामांकित व्यक्ति को यह भुगतान कानूनी वारिसों के न्यासी (ट्रस्टी) के रूप में मिलता है, इसलिए भुगतान की गई राशि की सीमा तक नामांकित व्यक्ति के विरुद्ध किसी का जो भी अधिकार या दावा है, वह इससे प्रभावित नहीं होता। बैंक को यह बात नामांकित व्यक्ति को लिखित में स्पष्ट करनी होती है।"
+  "hi": "नॉमिनी को यह भुगतान कानूनी वारिसों के न्यासी (ट्रस्टी) के रूप में मिलता है, इसलिए भुगतान की गई राशि तक नॉमिनी के विरुद्ध किसी व्यक्ति का जो भी अधिकार या दावा हो, वह इस भुगतान से प्रभावित नहीं होता। बैंक को यह बात नॉमिनी को लिखित में स्पष्ट करनी होती है।"
  },
  "note.nominee_any_amount": {
   "en": "The bank cannot insist on legal documents such as a Succession Certificate, Letter of Administration or Probate of Will, or ask for a bond of indemnity or surety from the nominee, the survivor or a third party, whatever the amount in the account.",
-  "hi": "बैंक नामांकित व्यक्ति या जीवित खाताधारक से उत्तराधिकार प्रमाण पत्र, प्रशासन पत्र या वसीयत का प्रोबेट जैसे कानूनी दस्तावेज़ नहीं माँग सकता, और नामांकित व्यक्ति, जीवित खाताधारक या किसी तीसरे व्यक्ति से क्षतिपूर्ति बंधपत्र या जमानत भी नहीं माँग सकता; खाते में चाहे जितनी भी राशि हो।"
+  "hi": "बैंक उत्तराधिकार प्रमाण पत्र, प्रशासन पत्र या वसीयत का प्रोबेट जैसे कानूनी दस्तावेज़ों पर ज़ोर नहीं दे सकता, और नॉमिनी, जीवित खाताधारक या किसी तीसरे व्यक्ति से क्षतिपूर्ति बंधपत्र या जमानत भी नहीं माँग सकता; खाते में चाहे जितनी भी राशि हो।"
  },
  "threshold.icici": {
   "en": "ICICI Bank states a threshold limit of ₹ 2 crores, up to which claims are settled on simplified documents.",
-  "hi": "आईसीआईसीआई बैंक ने सीमा ₹ 2 करोड़ तय की है; इस राशि तक के दावे सरल दस्तावेज़ों के आधार पर निपटाए जाते हैं।"
+  "hi": "ICICI Bank ने सीमा ₹ 2 करोड़ तय की है; इस राशि तक के दावे सरल दस्तावेज़ों के आधार पर निपटाए जाते हैं।"
  },
  "cond.up.boundary": {
   "en": "The amount payable is up to the bank's limit (the balance is exactly at the limit, and the bank's documents differ on which side that falls)",
@@ -89,65 +89,82 @@
  },
  "note.icici_threshold_boundary": {
   "en": "ICICI's policy lists simplified documents for amounts 'up to ₹ 2 crores' and a different set 'above ₹ 2 crores', but its Annex 3 note says surety applies at '2 Crore and above'. At exactly ₹ 2 crores these statements disagree, so both routes are shown. Confirm with the branch which one applies.",
-  "hi": "आईसीआईसीआई की नीति में ₹ 2 करोड़ तक की राशि के लिए सरल दस्तावेज़ और ₹ 2 करोड़ से अधिक की राशि के लिए अलग दस्तावेज़ बताए गए हैं, पर उसके Annex 3 के नोट में जमानत 2 करोड़ और उससे अधिक की राशि पर लागू बताई गई है। ठीक ₹ 2 करोड़ पर ये कथन आपस में मेल नहीं खाते, इसलिए दोनों रास्ते दिखाए गए हैं। कौन-सा लागू होगा, यह शाखा से पूछ लें।"
+  "hi": "ICICI की नीति में ₹ 2 करोड़ तक की राशि के लिए सरल दस्तावेज़ और ₹ 2 करोड़ से अधिक की राशि के लिए अलग दस्तावेज़ बताए गए हैं, पर उसके Annex 3 के नोट में जमानत 2 करोड़ और उससे अधिक की राशि पर लागू बताई गई है। ठीक ₹ 2 करोड़ पर ये कथन आपस में मेल नहीं खाते, इसलिए दोनों रास्ते दिखाए गए हैं। कौन-सा लागू होगा, यह शाखा से पूछ लें।"
  },
  "note.term_deposit_premature_icici": {
   "en": "RBI directs banks to put a clause in the account opening form allowing a term deposit to be closed early without penal charge on the depositor's death, even within the lock-in period. ICICI's policy says there is no penalty on premature withdrawal of a fixed deposit on account of deceased claim settlement.",
-  "hi": "आरबीआई के निर्देश के अनुसार बैंक खाता खोलने के फॉर्म में ऐसा खंड रखेंगे कि जमाकर्ता की मृत्यु पर सावधि जमा को लॉक-इन अवधि के भीतर भी बिना दंडात्मक शुल्क के समय से पहले बंद किया जा सकता है। आईसीआईसीआई की नीति कहती है कि मृतक के दावे के निपटान के कारण फिक्स्ड डिपॉज़िट की समय से पहले निकासी पर कोई दंड नहीं है।"
+  "hi": "RBI के निर्देश के अनुसार बैंक खाता खोलने के फॉर्म में ऐसा खंड रखेंगे कि जमाकर्ता की मृत्यु पर सावधि जमा को लॉक-इन अवधि के भीतर भी बिना दंडात्मक शुल्क के समय से पहले बंद किया जा सकता है। ICICI की नीति कहती है कि जमाकर्ता की मृत्यु के बाद दावे के निपटान के कारण फिक्स्ड डिपॉज़िट की समय से पहले निकासी पर कोई दंड नहीं है।"
  },
  "note.term_deposit_premature_rbi": {
   "en": "RBI directs banks to put a clause in the account opening form allowing a term deposit to be closed early without penal charge on the depositor's death, even within the lock-in period.",
-  "hi": "आरबीआई के निर्देश के अनुसार बैंक खाता खोलने के फॉर्म में ऐसा खंड रखेंगे कि जमाकर्ता की मृत्यु पर सावधि जमा को लॉक-इन अवधि के भीतर भी बिना दंडात्मक शुल्क के समय से पहले बंद किया जा सकता है।"
+  "hi": "RBI के निर्देश के अनुसार बैंक खाता खोलने के फॉर्म में ऐसा खंड रखेंगे कि जमाकर्ता की मृत्यु पर सावधि जमा को लॉक-इन अवधि के भीतर भी बिना दंडात्मक शुल्क के समय से पहले बंद किया जा सकता है।"
  },
  "cond.up.met": {
-  "en": "The amount payable is within the bank's limit for the simplified procedure"
+  "en": "The amount payable is within the bank's limit for the simplified procedure",
+  "hi": "देय राशि बैंक की सरल प्रक्रिया की सीमा के भीतर है"
  },
  "cond.above.met": {
-  "en": "The amount payable is above the bank's limit"
+  "en": "The amount payable is above the bank's limit",
+  "hi": "देय राशि बैंक की सीमा से अधिक है"
  },
  "cond.up.range": {
-  "en": "The amount payable is within the bank's limit for the simplified procedure (the balance range you gave includes the limit)"
+  "en": "The amount payable is within the bank's limit for the simplified procedure (the balance range you gave includes the limit)",
+  "hi": "देय राशि बैंक की सरल प्रक्रिया की सीमा के भीतर है (आपने शेष राशि का जो दायरा बताया है, उसमें यह सीमा भी आती है)"
  },
  "cond.above.range": {
-  "en": "The amount payable is above the bank's limit (the balance range you gave includes the limit)"
+  "en": "The amount payable is above the bank's limit (the balance range you gave includes the limit)",
+  "hi": "देय राशि बैंक की सीमा से अधिक है (आपने शेष राशि का जो दायरा बताया है, उसमें यह सीमा भी आती है)"
  },
  "note.rbi_threshold_boundary": {
-  "en": "RBI's wording differs at exactly the limit: the simplified procedure in paragraph 287 is for amounts 'less than the threshold limit', the documents in paragraph 288 are listed for claims 'up to the threshold limit', and paragraph 290 starts at 'above the threshold limit'. At exactly the limit these statements do not settle which route applies, so both are shown. Confirm with the branch which one applies."
+  "en": "RBI's wording differs at exactly the limit: the simplified procedure in paragraph 287 is for amounts 'less than the threshold limit', the documents in paragraph 288 are listed for claims 'up to the threshold limit', and paragraph 290 starts at 'above the threshold limit'. At exactly the limit these statements do not settle which route applies, so both are shown. Confirm with the branch which one applies.",
+  "hi": "ठीक सीमा पर RBI के शब्द अलग-अलग हैं: पैराग्राफ 287 में सरल प्रक्रिया उन राशियों के लिए है जो 'सीमा से कम' हैं, पैराग्राफ 288 में दस्तावेज़ उन दावों के लिए बताए गए हैं जो 'सीमा तक' हैं, और पैराग्राफ 290 'सीमा से अधिक' से शुरू होता है। ठीक सीमा पर इन कथनों से तय नहीं होता कि कौन-सा रास्ता लागू होगा, इसलिए दोनों दिखाए गए हैं। कौन-सा लागू होगा, यह शाखा से पूछ लें।"
  },
  "cond.up.boundary_rbi": {
-  "en": "The amount payable is up to the bank's limit (the balance is exactly at the limit, and the wording of RBI differs on which side that falls)"
+  "en": "The amount payable is up to the bank's limit (the balance is exactly at the limit, and the wording of RBI differs on which side that falls)",
+  "hi": "देय राशि बैंक की सीमा तक है (शेष राशि ठीक सीमा पर है, और RBI के शब्द इस बारे में अलग-अलग हैं कि यह किस ओर आती है)"
  },
  "cond.above.boundary_rbi": {
-  "en": "The amount payable is above the bank's limit (the balance is exactly at the limit, and the wording of RBI differs on which side that falls)"
+  "en": "The amount payable is above the bank's limit (the balance is exactly at the limit, and the wording of RBI differs on which side that falls)",
+  "hi": "देय राशि बैंक की सीमा से अधिक है (शेष राशि ठीक सीमा पर है, और RBI के शब्द इस बारे में अलग-अलग हैं कि यह किस ओर आती है)"
  },
  "cond.up.floor": {
-  "en": "The amount payable is within the bank's limit for the simplified procedure (the bank's limit is not stated, so this depends on the limit the bank has fixed)"
+  "en": "The amount payable is within the bank's limit for the simplified procedure (the bank's limit is not stated, so this depends on the limit the bank has fixed)",
+  "hi": "देय राशि बैंक की सरल प्रक्रिया की सीमा के भीतर है (बैंक की सीमा बताई नहीं गई है, इसलिए यह उस सीमा पर निर्भर है जो बैंक ने तय की है)"
  },
  "cond.above.floor": {
-  "en": "The amount payable is above the bank's limit (the bank's limit is not stated, so this depends on the limit the bank has fixed)"
+  "en": "The amount payable is above the bank's limit (the bank's limit is not stated, so this depends on the limit the bank has fixed)",
+  "hi": "देय राशि बैंक की सीमा से अधिक है (बैंक की सीमा बताई नहीं गई है, इसलिए यह उस सीमा पर निर्भर है जो बैंक ने तय की है)"
  },
  "note.aggregation_unstated": {
-  "en": "RBI compares the limit with 'the aggregate amount payable' and does not say which accounts are added up. The balances of the accounts you listed at this bank, other than any that have a registered nominee, have been added together for the comparison with the limit, which can place the claim above the limit sooner than looking at each account alone. Ask the branch whether it adds the accounts together."
+  "en": "RBI compares the limit with 'the aggregate amount payable' and does not say which accounts are added up. The balances of the accounts you listed at this bank, other than any that have a registered nominee, have been added together for the comparison with the limit, which can place the claim above the limit even if each account on its own is within the limit. Ask the branch whether it adds the accounts together.",
+  "hi": "RBI सीमा की तुलना 'कुल देय राशि' से करता है और यह नहीं बताता कि कौन-से खाते जोड़े जाएँ। इस बैंक में आपके बताए खातों की शेष राशि, उन खातों को छोड़कर जिनमें नॉमिनी दर्ज है, सीमा से तुलना के लिए जोड़ दी गई है; इससे दावा सीमा से अधिक हो सकता है, भले ही हर खाता अलग से देखने पर सीमा के भीतर हो। शाखा से पूछें कि क्या बैंक खातों की राशि जोड़कर देखता है।"
  },
  "note.recurring_deposit_not_stated": {
-  "en": "The documents retrieved say nothing specific about recurring deposits. RBI defines a depositor as a person who has 'any type of deposit account', so the same routes are shown. Ask the branch whether anything differs for a recurring deposit."
+  "en": "The documents retrieved say nothing specific about recurring deposits. RBI defines a depositor as a person who has 'any type of deposit account', so the same routes are shown. Ask the branch whether anything differs for a recurring deposit.",
+  "hi": "प्राप्त दस्तावेज़ों में आवर्ती जमा के लिए अलग से कुछ नहीं लिखा है। RBI जमाकर्ता को 'किसी भी प्रकार के जमा खाते' वाला व्यक्ति मानता है, इसलिए वही रास्ते दिखाए गए हैं। शाखा से पूछें कि आवर्ती जमा में कुछ अलग है या नहीं।"
  },
  "note.out_of_scope": {
-  "en": "This guidance covers savings accounts, term deposits and recurring deposits only. It does not cover {items}. Ask the bank about those."
+  "en": "This guidance covers savings accounts, term deposits and recurring deposits only. It does not cover {items}. Ask the bank about those.",
+  "hi": "यह मार्गदर्शन केवल बचत खातों, सावधि जमा और आवर्ती जमा के लिए है। इसमें {items} शामिल नहीं हैं। इनके बारे में बैंक से पूछें।"
  },
  "cond.dispute.contest": {
-  "en": "The claim is contested, or the legal heirs or the beneficiaries named in a will are in dispute"
+  "en": "The claim is contested, or the legal heirs or the beneficiaries named in a will are in dispute",
+  "hi": "दावे का विरोध किया जा रहा है, या कानूनी वारिसों या वसीयत के लाभार्थियों के बीच विवाद है"
  },
  "cond.dispute.court_order": {
-  "en": "A court order restrains the bank from making the payment"
+  "en": "A court order restrains the bank from making the payment",
+  "hi": "न्यायालय का आदेश बैंक को भुगतान करने से रोकता है"
  },
  "note.claim_on_hold": {
-  "en": "A court order restraining payment is in force, so the bank will not entertain the claim until that order ends. The claim is then considered on the basis of a later court order."
+  "en": "A court order restraining payment is in force, so the bank will not entertain the claim until that order ends. The claim is then considered on the basis of a later court order.",
+  "hi": "भुगतान पर रोक लगाने वाला न्यायालय का आदेश लागू है, इसलिए जब तक वह आदेश खत्म नहीं होता, बैंक दावे पर विचार नहीं करेगा। फिर दावे पर न्यायालय के बाद के किसी आदेश के आधार पर विचार किया जाता है।"
  },
  "note.no_route": {
-  "en": "The sources retrieved give no route and no list of documents for this combination of facts. Confirm with the branch."
+  "en": "The sources retrieved give no route and no list of documents for this combination of facts. Confirm with the branch.",
+  "hi": "प्राप्त स्रोतों में इन तथ्यों के मेल के लिए कोई रास्ता या दस्तावेज़ों की सूची नहीं दी गई है। शाखा से पुष्टि कर लें।"
  },
  "note.dispute_papers_differ": {
-  "en": "RBI lists these papers for a contested claim: Probate of Will, Letter of Administration, Succession Certificate or a Court order / decree. The bank document names only a Court order / decree and Probate of the Will, so the list above follows the bank. If you hold a Letter of Administration or a Succession Certificate, raise it with the branch."
+  "en": "RBI lists these papers for a contested claim: Probate of Will, Letter of Administration, Succession Certificate or a Court order / decree. The bank document names only a Court order / decree and Probate of the Will, so the list above follows the bank. If you hold a Letter of Administration or a Succession Certificate, raise it with the branch.",
+  "hi": "RBI विवादित दावे के लिए ये दस्तावेज़ बताता है: वसीयत का प्रोबेट, प्रशासन पत्र, उत्तराधिकार प्रमाण पत्र या न्यायालय का आदेश या डिक्री। बैंक के अपने दस्तावेज़ में केवल न्यायालय का आदेश या डिक्री और वसीयत का प्रोबेट लिखा है, इसलिए ऊपर की सूची बैंक के अनुसार है। यदि आपके पास प्रशासन पत्र या उत्तराधिकार प्रमाण पत्र है, तो उसकी बात शाखा से करें।"
  }
 }

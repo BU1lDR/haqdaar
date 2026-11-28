@@ -93,7 +93,7 @@ def test_doc_info_gives_every_document_key_its_plain_label_in_both_languages_and
     for key, item in info.items():
         assert set(item) == {"label", "hi_reviewed"} and set(item["label"]) == {"en", "hi"}
         assert item["label"]["en"] == DOC_INFO[key].label.en and item["label"]["hi"] == DOC_INFO[key].label.hi
-        assert item["hi_reviewed"] is False  # nobody has reviewed the Hindi yet
+        assert item["hi_reviewed"] is False  # the labels' flag stays false until the Hindi reviewer says it may flip
 
 
 # --- /api/route --------------------------------------------------------------------------------------------------------

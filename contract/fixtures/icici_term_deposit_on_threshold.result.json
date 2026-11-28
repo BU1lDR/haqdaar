@@ -11,7 +11,7 @@
         "basis": "bank_stated",
         "text": {
           "en": "ICICI Bank states a threshold limit of ₹ 2 crores, up to which claims are settled on simplified documents.",
-          "hi": "आईसीआईसीआई बैंक ने सीमा ₹ 2 करोड़ तय की है; इस राशि तक के दावे सरल दस्तावेज़ों के आधार पर निपटाए जाते हैं।"
+          "hi": "ICICI Bank ने सीमा ₹ 2 करोड़ तय की है; इस राशि तक के दावे सरल दस्तावेज़ों के आधार पर निपटाए जाते हैं।"
         },
         "citations": [
           {
@@ -39,7 +39,7 @@
               "status": "met",
               "text": {
                 "en": "No nominee is registered on the account",
-                "hi": "खाते में कोई नामांकित व्यक्ति दर्ज नहीं है"
+                "hi": "खाते में कोई नॉमिनी दर्ज नहीं है"
               },
               "facts": [
                 "/accounts/0/nominee"
@@ -391,7 +391,7 @@
               "status": "met",
               "text": {
                 "en": "No nominee is registered on the account",
-                "hi": "खाते में कोई नामांकित व्यक्ति दर्ज नहीं है"
+                "hi": "खाते में कोई नॉमिनी दर्ज नहीं है"
               },
               "facts": [
                 "/accounts/0/nominee"
@@ -786,7 +786,7 @@
           "kind": "threshold_boundary",
           "text": {
             "en": "ICICI's policy lists simplified documents for amounts 'up to ₹ 2 crores' and a different set 'above ₹ 2 crores', but its Annex 3 note says surety applies at '2 Crore and above'. At exactly ₹ 2 crores these statements disagree, so both routes are shown. Confirm with the branch which one applies.",
-            "hi": "आईसीआईसीआई की नीति में ₹ 2 करोड़ तक की राशि के लिए सरल दस्तावेज़ और ₹ 2 करोड़ से अधिक की राशि के लिए अलग दस्तावेज़ बताए गए हैं, पर उसके Annex 3 के नोट में जमानत 2 करोड़ और उससे अधिक की राशि पर लागू बताई गई है। ठीक ₹ 2 करोड़ पर ये कथन आपस में मेल नहीं खाते, इसलिए दोनों रास्ते दिखाए गए हैं। कौन-सा लागू होगा, यह शाखा से पूछ लें।"
+            "hi": "ICICI की नीति में ₹ 2 करोड़ तक की राशि के लिए सरल दस्तावेज़ और ₹ 2 करोड़ से अधिक की राशि के लिए अलग दस्तावेज़ बताए गए हैं, पर उसके Annex 3 के नोट में जमानत 2 करोड़ और उससे अधिक की राशि पर लागू बताई गई है। ठीक ₹ 2 करोड़ पर ये कथन आपस में मेल नहीं खाते, इसलिए दोनों रास्ते दिखाए गए हैं। कौन-सा लागू होगा, यह शाखा से पूछ लें।"
           },
           "citations": [
             {
@@ -816,7 +816,7 @@
           "kind": "term_deposit_premature",
           "text": {
             "en": "RBI directs banks to put a clause in the account opening form allowing a term deposit to be closed early without penal charge on the depositor's death, even within the lock-in period. ICICI's policy says there is no penalty on premature withdrawal of a fixed deposit on account of deceased claim settlement.",
-            "hi": "आरबीआई के निर्देश के अनुसार बैंक खाता खोलने के फॉर्म में ऐसा खंड रखेंगे कि जमाकर्ता की मृत्यु पर सावधि जमा को लॉक-इन अवधि के भीतर भी बिना दंडात्मक शुल्क के समय से पहले बंद किया जा सकता है। आईसीआईसीआई की नीति कहती है कि मृतक के दावे के निपटान के कारण फिक्स्ड डिपॉज़िट की समय से पहले निकासी पर कोई दंड नहीं है।"
+            "hi": "RBI के निर्देश के अनुसार बैंक खाता खोलने के फॉर्म में ऐसा खंड रखेंगे कि जमाकर्ता की मृत्यु पर सावधि जमा को लॉक-इन अवधि के भीतर भी बिना दंडात्मक शुल्क के समय से पहले बंद किया जा सकता है। ICICI की नीति कहती है कि जमाकर्ता की मृत्यु के बाद दावे के निपटान के कारण फिक्स्ड डिपॉज़िट की समय से पहले निकासी पर कोई दंड नहीं है।"
           },
           "citations": [
             {
@@ -843,7 +843,7 @@
       "kind": "bank_policy_governs",
       "text": {
         "en": "This is guidance drawn from the documents retrieved on the date shown. It is not legal advice, and the bank's current policy governs.",
-        "hi": "यह उस तारीख को प्राप्त दस्तावेज़ों पर आधारित मार्गदर्शन है, कानूनी सलाह नहीं है। बैंक की मौजूदा नीति ही अंतिम है।"
+        "hi": "यह मार्गदर्शन दिखाई गई तारीख को प्राप्त दस्तावेज़ों पर आधारित है। यह कानूनी सलाह नहीं है, और बैंक की मौजूदा नीति ही मान्य है।"
       },
       "citations": []
     }
