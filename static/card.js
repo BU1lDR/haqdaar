@@ -5,6 +5,7 @@
 // the pointers the server answers `incomplete` with and the card's own errors all find their field without a lookup table.
 
 export const MAX_ACCOUNTS = 12; // the contract's limit (case.schema.json: accounts.maxItems)
+export const MAX_TEXT = 2000; // the longest text the server reads (intake/core.py MAX_TEXT); app/test_page_strings.py pins the two together
 
 const TRI = ["yes", "no", "unknown"];
 

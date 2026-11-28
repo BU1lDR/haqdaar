@@ -56,6 +56,7 @@ textarea, select, input[type="text"] {
   border: 1px solid var(--line);
   border-radius: 4px;
   padding: .5rem .75rem;
+  max-width: 100%; /* a long choice never makes the page wider than the screen (WCAG 1.4.10, 1.4.12) */
 }
 textarea { display: block; width: 100%; min-height: 9rem; resize: vertical; }
 select { min-height: 2.75rem; }
@@ -83,6 +84,19 @@ button[aria-disabled="true"] { cursor: progress; } /* asked for a plan and waiti
 #problem ul { margin: .5rem 0 0; padding-left: 1.25rem; }
 #problem li { margin: .35rem 0; }
 #problem a { color: var(--error-ink); display: block; } /* a link of its own line: a larger target, and one a pointer press lands on */
+
+/* The extras that work from the plan (the counter sheet link, the gathering list, the case copilot) sit under it, a line apart. Each paints its own box; one with
+   nothing to show is hidden, and the space is on the extra, not on this box, so it leaves no gap. */
+#extras > * { margin: 1.5rem 0 0; }
+
+/* The answer to a question about the documents: each passage in the document's own words (line breaks kept), then where it comes from. */
+#question { min-height: 5.5rem; }
+.passage { margin: 1rem 0; }
+.passage blockquote { margin: 0; padding: .25rem 1rem; border-left: 4px solid var(--line); font-family: var(--serif); white-space: pre-line; }
+.passage figcaption { color: var(--muted); font-size: 1rem; margin: .35rem 0 0 1rem; }
+#answer.error { background: var(--error-bg); border-left: 4px solid var(--error-ink); padding: .25rem 1rem 1rem; margin: 1.5rem 0; }
+#answer.error h3 { color: var(--error-ink); font-size: 1.25rem; margin: .75rem 0 .5rem; }
+#answer.error p { margin: .5rem 0; }
 
 /* The details card. Each account and the claim itself is one bordered group; each question is a group of its own. */
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }

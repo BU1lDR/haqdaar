@@ -17,6 +17,7 @@ ALL_ON = {variable: "1" for variable in main.SWITCHES.values()}
 
 SITE = {  # relative path -> content: the page, the other files a folder can hold, and the extras' folders
     "index.html": "<!doctype html><title>x</title>",
+    "privacy.html": "<!doctype html><title>privacy</title>",
     "app.js": "export const hello = '" + HINDI + "';",
     "style.css": "body { color: #123; }",
     "icon.svg": "<svg xmlns='http://www.w3.org/2000/svg'/>",
@@ -81,6 +82,24 @@ def test_the_page_is_the_index_file_and_the_browser_must_check_it_each_time(site
     assert r.headers["cache-control"] == "no-cache"
 
 
+def test_the_privacy_page_is_its_own_file_at_its_own_address_whatever_language_it_is_asked_for_in(site):
+    for path in ("/privacy", "/privacy?lang=hi", "/privacy?lang=xx"):  # the language is the page's own to read: the server sends the same file
+        r = client(site).get(path)
+        assert (r.status_code, r.content) == (200, SITE["privacy.html"].encode()), path
+        assert r.headers["content-type"] == "text/html; charset=utf-8"
+        assert r.headers["cache-control"] == "no-cache"
+
+
+def test_the_real_privacy_page_is_a_shell_that_loads_its_own_script_and_says_what_it_needs():
+    c = TestClient(create_app(environ={}))
+    page = c.get("/privacy")
+    assert page.status_code == 200
+    for needle in ('<html lang="en">', "<title>Privacy and terms - Claim Navigator</title>", 'src="/static/privacy.js"', 'href="/static/style.css"',
+                   '<main id="main" tabindex="-1" aria-busy="true">', "<noscript>"):
+        assert needle in page.text, needle
+    assert c.get("/static/privacy.js").status_code == 200
+
+
 @pytest.mark.parametrize("name, type_", [
     ("index.html", "text/html; charset=utf-8"), ("app.js", "text/javascript; charset=utf-8"),
     ("style.css", "text/css; charset=utf-8"), ("icon.svg", "image/svg+xml"),
@@ -122,6 +141,18 @@ def test_no_path_reaches_a_file_the_table_does_not_list(site, path):
     assert status == 404 and b"SECRET-OUTSIDE" not in body and b"export" not in body
 
 
+@pytest.mark.parametrize("path", [
+    "/.env", "/.env.example", "/.git/config", "/.git/HEAD", "/.gitignore",  # settings and history: these are on disk, in the folder the tests run from
+    "/requirements.txt", "/README.md", "/pytest.ini", "/app/main.py", "/engine/texts.json", "/corpus/passages.json",  # source and data, by the folder's own path
+    "/static/main.py", "/static/.env", "/static/app/main.py", "/static/app.js.map", "/static/style.css.map",  # the same, asked for under the page's folder; a source map is the page's own code laid out again
+    "/admin", "/debug", "/metrics", "/health", "/server-status", "/api/admin", "/api/debug", "/api/health",  # what a probe tries first
+    "/phpinfo.php", "/wp-login.php", "/actuator/env", "/backup.zip", "/dump.sql"])  # what other stacks leave lying about
+def test_the_paths_a_probe_tries_find_nothing(path):
+    r = TestClient(create_app(environ=ALL_ON), follow_redirects=False).get(path)  # the real page folder, every extra on
+    assert (r.status_code, r.json()["error"]) == (404, "not_found")
+    assert "location" not in r.headers
+
+
 def test_a_folder_that_is_not_there_serves_nothing_and_does_not_stop_the_app(tmp_path):
     c = client(tmp_path / "nope")
     assert c.get("/").status_code == 404 and c.get("/static/app.js").status_code == 404
@@ -132,8 +163,7 @@ def test_the_default_folder_is_the_one_at_the_top_of_the_repo():
     assert web.STATIC == Path(__file__).resolve().parent.parent / "static"
 
 
-@pytest.mark.parametrize("name, path", [("whatif", "what-if-panel.js"), ("whatif", "what-if-panel.css"),
-                                        ("voice", "voice-input.js")])
+@pytest.mark.parametrize("name, path", [("whatif", "what-if-panel.js"), ("whatif", "what-if-panel.css")])  # voice needs wiring: test_mount.py
 def test_an_extras_files_are_served_only_while_it_is_switched_on(site, name, path):
     url = f"/static/extras/{name}/{path}"
     assert client(site).get(url).status_code == 404
@@ -159,7 +189,7 @@ def test_the_switches_are_read_on_every_request_so_an_extra_that_failed_to_mount
     assert c.get(url).status_code == 404
 
 
-@pytest.mark.parametrize("path", ["/", "/static/app.js"])
+@pytest.mark.parametrize("path", ["/", "/privacy", "/static/app.js"])
 def test_any_method_but_get_on_a_file_is_told_which_one_is_allowed(site, path):
     r = client(site).post(path)
     assert (r.status_code, r.headers["allow"], r.json()["error"]) == (405, "GET", "method_not_allowed")
@@ -173,6 +203,7 @@ def boom(case):
 
 ANSWERS = {  # one answer of each kind the app gives
     "page": lambda site: client(site).get("/"),
+    "privacy page": lambda site: client(site).get("/privacy"),
     "file": lambda site: client(site).get("/static/app.js"),
     "no such file": lambda site: client(site).get("/static/missing.js"),
     "api answer": lambda site: client(site).get("/api/features"),
@@ -211,9 +242,14 @@ def test_the_microphone_stays_available_to_the_page_and_the_rest_of_what_it_neve
     assert directives == {"camera": "()", "geolocation": "()", "payment": "()", "usb": "()"}  # no `microphone`: the default holds
 
 
-@pytest.mark.parametrize("kind", [k for k in ANSWERS if k not in ("page", "file")])
+@pytest.mark.parametrize("kind", [k for k in ANSWERS if k not in ("page", "privacy page", "file")])
 def test_an_answer_that_is_not_a_page_file_is_never_stored(site, kind):
     assert ANSWERS[kind](site).headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("kind", ANSWERS)
+def test_no_answer_sets_a_cookie(site, kind):  # the privacy page says so
+    assert "set-cookie" not in ANSWERS[kind](site).headers
 
 
 def test_a_route_that_sets_its_own_header_keeps_it_and_still_gets_the_rest(site):

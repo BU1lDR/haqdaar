@@ -56,3 +56,8 @@ def test_each_way_to_refuse_a_text_is_known_and_gives_its_own_reason():
         with pytest.raises(Rejected) as e:
             screen(text)
         assert e.value.reason == reason
+
+
+def test_the_length_the_page_names_for_a_text_is_the_one_the_server_allows():
+    said = re.search(r"export const MAX_TEXT = (\d+);", (TABLE.parent / "card.js").read_text(encoding="utf-8"))
+    assert said and int(said.group(1)) == MAX_TEXT

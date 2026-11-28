@@ -75,6 +75,10 @@ def pages(static_dir, on) -> APIRouter:
     def index():
         return serve("index.html")
 
+    @router.get("/privacy")  # the page reads its own language from ?lang=: the server sends the same file for every query
+    def privacy():
+        return serve("privacy.html")
+
     @router.get("/static/{name:path}")
     def file(name: str):
         return serve(name)

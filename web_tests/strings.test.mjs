@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { HINDI_REVIEWED, LANGS, LANG_NAMES, STRINGS, has, t } from '../static/strings.js';
+import { HINDI_REVIEWED, LANGS, LANG_NAMES, STRINGS, has, startLang, t } from '../static/strings.js';
 import { ACCOUNT_FIELDS, CASE_FIELDS, blankValues, buildDraft } from '../static/card.js';
 import { NOTE_GROUPS } from '../static/view.js';
 
@@ -60,7 +60,8 @@ test('a text is plain: one line, no angle brackets, no control or invisible char
 // Bank names are written the same in both languages; these are the only other Latin words a Hindi text may hold.
 const SAME = new Set(['opt.sbi', 'opt.hdfc', 'opt.icici']);
 // 'Either or Survivor' is the passbook's own wording (the user's review, C30): quoted, so a family can match it on the papers.
-const LATIN = ['SBI', 'HDFC', 'ICICI', 'Bank', 'RBI', 'PAN', 'AI', 'Either or Survivor'];
+// The privacy page names the service that reads the words, as its owner names it; the longer names come first, so the shorter one is not taken out of them.
+const LATIN = ['SBI', 'HDFC', 'ICICI', 'Bank', 'RBI', 'PAN', 'AI', 'Either or Survivor', 'Amazon Web Services', 'Amazon Bedrock', 'Amazon'];
 const withoutSlots = (s) => s.replace(/\{\w+\}/g, '');
 
 test('English text is Latin and Hindi text is Devanagari, apart from the few names the page keeps in Latin', () => {
@@ -131,6 +132,20 @@ const MEANING = [
   ['error.not_covered', [/not covered/], [/शामिल नहीं/]],
   ['error.reason', [/in English/], [/अंग्रेज़ी में/]],
   ['sample.note', [/invented/, /not a real/], [/काल्पनिक/]],
+  // The privacy and terms page: what each paragraph must keep saying, because each is a claim about the code and a test somewhere shows it.
+  ['privacy.what.body', [/free guide/, /no login/, /no adverts/, /takes no payment/], [/मुफ़्त/, /लॉगिन/, /विज्ञापन/, /कोई भुगतान नहीं/]],
+  ['privacy.what.operator', [/run by \{operator\}/, /31 December 2026/, /may change or stop/], [/\{operator\}/, /31 दिसंबर 2026/, /बंद हो सकता है/]],
+  ['privacy.send.body', [/sent from your browser/, /Amazon Bedrock/, /Amazon Web Services/, /nothing to a model/], [/भेजे जाते हैं/, /Amazon Bedrock/, /Amazon Web Services/, /नहीं भेजा जाता/]],
+  ['privacy.send.screen', [/long number or a PAN/, /turned back before anything is sent/, /cannot catch names/], [/लंबी संख्या या PAN/, /भेजे जाने से पहले लौटा/, /नाम नहीं पहचान/]],
+  ['privacy.send.theirs', [/cannot see or control/, /outside India/, /own terms/], [/न देख सकती है और न नियंत्रित/, /भारत के बाहर/, /अपनी शर्तें/]],
+  ['privacy.keeps.nothing', [/does not keep what you type/, /not written to a file or a database/, /sets no cookies/, /nothing in your browser's storage/, /nothing from any other website/],
+    [/आपका लिखा हुआ नहीं रखती/, /फ़ाइल या डेटाबेस में नहीं लिखा/, /कोई कुकी नहीं/, /स्टोरेज में कुछ नहीं/, /दूसरी वेबसाइट से कुछ नहीं/]],
+  ['privacy.keeps.logs', [/never holds anything you typed/], [/आपका लिखा कुछ भी कभी नहीं/]],
+  ['privacy.keeps.counts', [/in its memory only/, /lost when the server restarts/], [/केवल अपनी मेमोरी में/, /मिट जाती हैं/]],
+  ['privacy.keeps.host', [/may keep ordinary logs/, /does not control those logs/], [/लॉग रख सकती है/, /नियंत्रण नहीं है/]],
+  ['privacy.terms.sources', [/published documents/, /date each plan shows/, /Check with the branch/], [/प्रकाशित दस्तावेज़ों/, /हर योजना में दिखाई गई/, /शाखा से पूछ लें/]],
+  ['privacy.terms.access', [/cannot reach any account or move any money/, /only from the bank/, /never asks for a password, an account number or a login/],
+    [/किसी खाते तक नहीं पहुँच सकती/, /केवल बैंक से/, /कभी पासवर्ड, खाता संख्या या लॉगिन नहीं माँगती/]],
 ];
 const nfc = (s) => s.normalize('NFC');
 const kept = (key, lang, p) => has(key) && new RegExp(nfc(p.source), p.flags).test(nfc(STRINGS[key][lang]));
@@ -187,6 +202,16 @@ test('t() refuses a key the page does not have, including the names every object
 test('has() is true only for the page\'s own keys, never for the names every object has', () => {
   assert.equal(has('app.title'), true);
   for (const key of ['no.such.key', '', 'constructor', '__proto__', 'toString', 'hasOwnProperty']) assert.equal(has(key), false, key);
+});
+
+test('startLang() takes the language a link asks for from its query, and only one of the page\'s own two', () => {
+  assert.equal(startLang('?lang=hi'), 'hi');
+  assert.equal(startLang('?lang=en'), 'en');
+  assert.equal(startLang('?a=1&lang=hi'), 'hi');
+  assert.equal(startLang('?lang=hi&lang=en'), 'hi', 'the first one counts');
+  for (const odd of ['', '?', '?lang=', '?lang=fr', '?lang=HI', '?lang=hi%20', '?lang[]=hi', '?language=hi', '?lang=__proto__', '?lang=hi,en', undefined, null]) {
+    assert.equal(startLang(odd), 'en', String(odd));
+  }
 });
 
 // --- everything the page can be asked to say has a text --------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 // The message the page puts where the plan would go: what is wrong and, for answers on the card, a way to each answer to fix. Every word is the
 // page's own (strings.js) except one: the engine's reason for a case it does not cover, which is English and is marked so.
 import { errorView } from './api.js';
+import { MAX_TEXT } from './card.js';
 import { h } from './dom.js';
 import { t } from './strings.js';
 
@@ -34,5 +35,6 @@ export function renderProblem(problem, lang) {
     h('h2', { id: 'problem-h', tabindex: -1 }, say(listed ? 'error.heading' : view.key)),
     listed && h('p', null, say(view.key)),
     items.some(Boolean) && h('ul', null, items),
+    view.reasonKey && h('p', null, say(view.reasonKey, { max: MAX_TEXT })), // why the words were refused: the server's reason, in the page's own words
     view.english && h('p', null, say('error.reason'), ' ', h('span', { lang: 'en' }, view.english)));
 }

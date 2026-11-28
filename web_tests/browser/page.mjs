@@ -1,5 +1,10 @@
 // The page, driven in a real headless browser (see cdp.mjs) against the real app with fake model clients.
-// app/test_browser.py serves the app and runs this file, with PAGE_URL (intake and Q&A on), BARE_URL (no model at all) and BROWSER.
+// app/test_browser.py serves the app and runs this file, with PAGE_URL (intake and Q&A on), BARE_URL (no model at all), BROWSER, READ_TEXTS
+// (as JSON: the texts the fake intake model has a reading for, by name), ASK_TEXTS (the questions the fake Q&A model has passages for, by name)
+// and ASK_ANSWERS (what the app answers to each of those it can answer, as its API sends it). EXTRAS_URL is the app with every extra switched on
+// (a fake voice transcriber and a scripted copilot that always asks the rules about a dispute, then says COPILOT_SENTENCE); NO_MODEL_URL is the
+// same with no model for reading words or for questions, and no copilot. MINUTE_CAP_URL and DAY_CAP_URL are PAGE_URL's app with an allowance of one call
+// to the model for each address, for a minute and for a day.
 // NAVIGATOR_SHOTS=<folder> saves a full-page screenshot of every scene, for looking at.
 // Not named *.test.mjs on purpose: it needs a server and a browser, so a plain `node --test` leaves it alone.
 import { after, before, test } from 'node:test';
@@ -8,18 +13,240 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { launch } from './cdp.mjs';
-import { SAMPLE, blankValues, buildDraft, draftToValues, valuesFromFormData } from '../../static/card.js';
+import { MAX_TEXT, SAMPLE, blankValues, buildDraft, draftToValues, valuesFromFormData } from '../../static/card.js';
 import { t } from '../../static/strings.js';
 import { fmtDate, resultView } from '../../static/view.js';
 
-const { PAGE_URL, BARE_URL, BROWSER, NAVIGATOR_SHOTS } = process.env;
+const { PAGE_URL, BARE_URL, EXTRAS_URL, NO_MODEL_URL, MINUTE_CAP_URL, DAY_CAP_URL, COPILOT_SENTENCE, BROWSER, NAVIGATOR_SHOTS, READ_TEXTS, ASK_TEXTS, ASK_ANSWERS } = process.env;
+const TEXTS = JSON.parse(READ_TEXTS);
+const ASK = JSON.parse(ASK_TEXTS);
+const ANSWERS = JSON.parse(ASK_ANSWERS);
 
 let browser;
 before(async () => { browser = await launch(BROWSER); });
 after(async () => { await browser?.close(); });
 
+// A value that was meant to leave a gap, written out on the page as a word: "false" or "null" from a missing part (replaceChildren writes them out), or
+// "[object HTMLElement]" from a list handed to it. Found as a text that says nothing else.
+const strays = (page) => page.eval(() => {
+  const found = [];
+  for (const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); walker.nextNode();) {
+    const said = walker.currentNode.textContent.trim();
+    if (/^(false|true|null|undefined|NaN)$/.test(said) || said.includes('[object ')) found.push(said);
+  }
+  return found;
+});
+
+// What a reader who cannot see the page, has no mouse, or sees poorly meets on it (WCAG 2.x AA). These helpers are put into the page as window.a11y, so what runs
+// there can use them: colours and their contrast, what is behind a text, and where Tab should stop.
+const HELPERS = () => {
+  const shown = (el) => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+  const label = (el) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/\s+/)[0]}` : ''} "${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 30)}"`;
+  const rgb = (s) => {
+    const m = /^rgba?\(([^)]+)\)$/.exec(s);
+    if (m === null) return null;
+    const [r, g, b, a = 1] = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+    return { r, g, b, a };
+  };
+  const over = (top, under) => ({ r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1 });
+  const light = ({ r, g, b }) => {
+    const f = (c) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const ratio = (a, b) => {
+    const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  // What is behind an element: its own background and those of what holds it, nearest first until one that is solid, laid over white; null where it cannot be
+  // worked out (an image behind it).
+  const behind = (el) => {
+    const layers = [];
+    for (let e = el; e; e = e.parentElement) {
+      const style = getComputedStyle(e);
+      const c = rgb(style.backgroundColor);
+      if (style.backgroundImage !== 'none' || c === null) return null;
+      if (c.a > 0) layers.push(c);
+      if (c.a === 1) break;
+    }
+    return layers.reduceRight((under, c) => over(c, under), { r: 255, g: 255, b: 255, a: 1 });
+  };
+  const opacity = (el) => { let o = 1; for (let e = el; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o; };
+  // Where Tab should stop, in the order it should: what can be focused and is on the page, with one stop for a group of radio buttons (the one chosen, else the first).
+  const tabStops = () => [...document.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')].filter((el) => {
+    if (el.tabIndex < 0 || el.disabled || el.type === 'hidden' || !shown(el)) return false;
+    if (el.type !== 'radio' || !el.name) return true;
+    const group = [...document.querySelectorAll('input[type=radio]')].filter((r) => r.name === el.name && r.form === el.form && !r.disabled && shown(r));
+    return el === (group.find((r) => r.checked) ?? group[0]);
+  });
+  return { shown, label, rgb, over, ratio, behind, opacity, tabStops };
+};
+const useHelpers = (page) => page.eval(`window.a11y = (${HELPERS})()`);
+
+const NAMED = new Set(['button', 'link', 'textbox', 'combobox', 'checkbox', 'radio', 'searchbox', 'spinbutton', 'switch', 'slider', 'menuitem', 'tab', 'listbox']);
+
+// Each way the page, as it stands, lets a reader down, as a line saying what and where; none is what is wanted.
+async function faults(page) {
+  await useHelpers(page);
+  const unnamed = (await page.ax()).filter((n) => NAMED.has(n.role) && n.name.trim() === '').map((n) => `a ${n.role} has no name`);
+  const found = await page.eval(() => {
+    const { shown, label, rgb, over, ratio, behind, opacity } = window.a11y;
+    const found = [];
+
+    // What points at an id finds it, and no id is twice on the page.
+    const ids = [...document.querySelectorAll('[id]')].map((e) => e.id);
+    for (const id of new Set(ids.filter((id, i) => ids.indexOf(id) !== i))) found.push(`more than one element has the id ${id}`);
+    for (const el of document.querySelectorAll('[aria-labelledby], [aria-describedby], [aria-controls], [aria-owns], label[for]')) {
+      for (const attr of ['aria-labelledby', 'aria-describedby', 'aria-controls', 'aria-owns', 'for']) {
+        for (const id of (el.getAttribute(attr) ?? '').split(/\s+/).filter(Boolean)) if (document.getElementById(id) === null) found.push(`${label(el)} points at ${id} (${attr}), and nothing has that id`);
+      }
+    }
+
+    // A group of answers has a name, and the headings go down one level at a time from the one h1.
+    for (const f of document.querySelectorAll('fieldset')) if (shown(f) && (f.querySelector(':scope > legend')?.textContent ?? '').trim() === '') found.push(`${label(f)} is a group with no legend`);
+    for (const r of document.querySelectorAll('input[type=radio]')) if (shown(r) && r.closest('fieldset, [role=radiogroup]') === null) found.push(`${label(r)} is a radio button in no group`);
+    const levels = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(shown).map((e) => Number(e.tagName[1]));
+    if (levels.filter((n) => n === 1).length !== 1 || levels[0] !== 1) found.push(`the headings are ${levels.join(', ')}: one h1, first`);
+    levels.forEach((n, i) => { if (i > 0 && n > levels[i - 1] + 1) found.push(`a heading goes from h${levels[i - 1]} down to h${n}`); });
+    for (const el of document.querySelectorAll('[tabindex]')) if (Number(el.getAttribute('tabindex')) > 0) found.push(`${label(el)} has a tabindex above 0, which puts it out of order`);
+    for (const el of document.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea, summary')) if (shown(el) && !el.disabled && el.tabIndex < 0) found.push(`${label(el)} cannot be reached with Tab`);
+    for (const a of document.querySelectorAll('a[href^="#"]')) {
+      const id = decodeURIComponent(a.getAttribute('href').slice(1));
+      if (id !== '' && document.getElementById(id) === null) found.push(`${label(a)} points at #${id}, and nothing has that id`);
+    }
+
+    // Words in another language are marked as it: Hindi where it is Hindi, and a run of English words is not under lang=hi.
+    const holders = new Set();
+    for (const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); walker.nextNode();) {
+      const el = walker.currentNode.parentElement;
+      const said = walker.currentNode.textContent;
+      if (said.trim() === '' || !shown(el) || el.closest('option, script, style, noscript')) continue;
+      holders.add(el);
+      const lang = el.closest('[lang]')?.getAttribute('lang') ?? '';
+      if (/[\u0900-\u097F]/.test(said) && !lang.startsWith('hi')) found.push(`${label(el)} has Hindi text that is not marked lang=hi`);
+      // (a quote on the card is the person's own words, in whatever language they wrote; the names of a service and the passbook's own phrase are proper names, which WCAG 3.1.2 leaves unmarked)
+      const bare = said.replace(/Amazon Web Services|Amazon Bedrock|Amazon|Either or Survivor/g, '');
+      if (lang.startsWith('hi') && !el.closest('q') && /[A-Za-z]{2,}(?:[ ,.;:'()-]+[A-Za-z]{2,}){3,}/.test(bare)) found.push(`${label(el)} has a run of English words under lang=hi`);
+    }
+
+    // Contrast: text 4.5:1 (3:1 when large), and the edge of a field or a button against what is around it 3:1.
+    const fields = 'textarea, select, input:not([type=hidden], [type=radio], [type=checkbox])';
+    for (const el of document.querySelectorAll(fields)) if (shown(el)) holders.add(el);
+    for (const el of holders) {
+      if (el.closest(':disabled, [aria-disabled="true"]')) continue; // WCAG 1.4.3: an inactive component has no contrast requirement
+      const style = getComputedStyle(el);
+      const back = behind(el);
+      const ink = rgb(style.color);
+      if (back === null || ink === null) { found.push(`${label(el)}: its colours cannot be worked out`); continue; }
+      const size = parseFloat(style.fontSize);
+      const min = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700) ? 3 : 4.5;
+      const got = ratio(over({ ...ink, a: ink.a * opacity(el) }, back), back);
+      if (got < min) found.push(`${label(el)}: text is ${got.toFixed(2)}:1 against what is behind it, needs ${min}:1`);
+    }
+    const clear = (colours, around) => colours.some((c) => c !== null && c.a > 0 && around !== null && ratio(over(c, around), around) >= 3);
+    for (const el of document.querySelectorAll(`${fields}, button`)) {
+      if (!shown(el) || el.matches(':disabled, [aria-disabled="true"]')) continue;
+      const style = getComputedStyle(el);
+      const edge = parseFloat(style.borderTopWidth) >= 1 ? rgb(style.borderTopColor) : null;
+      if (!clear(el.matches('button') ? [edge, rgb(style.backgroundColor)] : [edge], behind(el.parentElement))) found.push(`${label(el)}: its edge is not 3:1 against what is around it`);
+    }
+
+    // Size of what is pressed: controls 44 px each way (a radio button or a box counts with its label), a link of its own 24 px; a link in a line of text is left out.
+    for (const el of document.querySelectorAll('button, select, textarea, input:not([type=hidden]), summary, [role=button], a[href]')) {
+      if (!shown(el) || el.matches('.skip') || (el.matches('a[href]') && getComputedStyle(el).display === 'inline')) continue;
+      const min = el.matches('a[href], summary') ? 24 : 44;
+      const r = (el.matches('input[type=radio], input[type=checkbox]') ? el.labels?.[0] ?? el : el).getBoundingClientRect();
+      if (r.width < min - 0.5 || r.height < min - 0.5) found.push(`${label(el)} is ${Math.round(r.width)} by ${Math.round(r.height)} px, under ${min}`);
+    }
+    return found;
+  });
+  return [...unnamed, ...found];
+}
+
+// The page at 320 px wide (a 1280 px window at 400% zoom) goes down, not sideways; and with the spacing a reader may ask for (WCAG 1.4.12) nothing is cut off.
+async function reflow(page) {
+  await useHelpers(page);
+  const [width, height] = await page.eval(() => [innerWidth, innerHeight]);
+  await page.setViewport(320, 640);
+  try {
+    const looks = () => page.eval(() => {
+      const root = document.documentElement;
+      const found = [];
+      if (root.scrollWidth > root.clientWidth) {
+        const inScroller = (e) => { for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX)) return true; return false; };
+        const out = [...document.body.querySelectorAll('*')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().right > root.clientWidth + 1 && !inScroller(e));
+        found.push(`the page goes sideways (${root.scrollWidth} px in 320): ${out.slice(0, 3).map(window.a11y.label).join('; ')}`);
+      }
+      for (const e of document.body.querySelectorAll('*')) {
+        const s = getComputedStyle(e);
+        if (e.checkVisibility() && /hidden|clip/.test(s.overflowX + s.overflowY) && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) found.push(`${window.a11y.label(e)} is cut off`);
+      }
+      return found;
+    });
+    const spaced = (on) => page.eval((on) => {
+      for (const e of document.body.querySelectorAll('*')) {
+        for (const [name, value] of [['line-height', '1.5'], ['letter-spacing', '.12em'], ['word-spacing', '.16em'], ...(e.tagName === 'P' ? [['margin-bottom', '2em']] : [])]) {
+          if (on) e.style.setProperty(name, value, 'important'); else e.style.removeProperty(name);
+        }
+      }
+    }, on);
+    const found = (await looks()).map((s) => `at 320 px: ${s}`);
+    await spaced(true);
+    found.push(...(await looks()).map((s) => `at 320 px with the spacing asked for: ${s}`));
+    await spaced(false);
+    return found;
+  } finally {
+    await page.setViewport(width, height);
+  }
+}
+
+// The keyboard path (WCAG 2.1.1, 2.1.2, 2.4.3, 2.4.7, 2.4.11): with the real Tab key from the top of the page, focus lands on each thing that can be focused,
+// in the order they stand on the page, and does not stay on one (a trap). Each stop is in the window and not covered, and is marked by a ring 2 px or more wide
+// that is 3:1 against what is around it. Each way it fails is a line saying what and where.
+async function keyboard(page) {
+  await useHelpers(page);
+  await page.eval(() => { document.body.tabIndex = -1; document.body.focus(); document.body.removeAttribute('tabindex'); scrollTo(0, 0); }); // Tab starts from the top
+  const stops = await page.eval(() => window.a11y.tabStops().map(window.a11y.label));
+  const walked = [];
+  for (let i = 0; i <= stops.length; i++) { // one Tab more than there are stops: it must get out
+    await page.key('Tab');
+    walked.push(await page.eval(() => {
+      const { label, rgb, over, ratio, behind } = window.a11y;
+      const el = document.activeElement;
+      if (el === document.body || el === document.documentElement) return { label: '(nothing)' };
+      const style = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      const top = document.elementFromPoint(Math.min(Math.max(r.left + r.width / 2, 0), innerWidth - 1), Math.min(Math.max(r.top + r.height / 2, 0), innerHeight - 1));
+      const ring = rgb(style.outlineColor);
+      const around = behind(el.parentElement);
+      return {
+        label: label(el), at: r.top + scrollY, left: r.left,
+        inWindow: r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth,
+        covered: !(el === top || el.contains(top)),
+        width: style.outlineStyle === 'none' ? 0 : parseFloat(style.outlineWidth),
+        contrast: ring !== null && around !== null ? ratio(over(ring, around), around) : 0,
+      };
+    }));
+  }
+  const found = stops.length === 0 ? ['nothing on the page can be reached with Tab'] : [];
+  const wrong = stops.findIndex((label, i) => walked[i].label !== label);
+  if (wrong >= 0) found.push(`Tab ${wrong + 1} goes to ${walked[wrong].label}, where ${stops[wrong]} stands next on the page`);
+  if (stops.length > 0 && walked[stops.length].label === walked[stops.length - 1].label) found.push(`Tab cannot get out of ${walked[stops.length].label}`);
+  walked.slice(0, stops.length).forEach((w, i) => {
+    if (w.label === '(nothing)') return;
+    if (!w.inWindow) found.push(`${w.label} is out of the window when Tab reaches it`);
+    else if (w.covered) found.push(`${w.label} is covered by something else when Tab reaches it`);
+    if (w.width < 2) found.push(`${w.label} shows no focus ring of 2 px or more`);
+    else if (w.contrast < 3) found.push(`${w.label}: its focus ring is ${w.contrast.toFixed(2)}:1 against what is around it, needs 3:1`);
+    const before = walked[i - 1];
+    if (i > 0 && w.at < before.at - 4) found.push(`focus goes up the page, from ${before.label} to ${w.label}`);
+    else if (i > 0 && Math.abs(w.at - before.at) <= 4 && w.left < before.left - 4) found.push(`focus goes back along the line, from ${before.label} to ${w.label}`);
+  });
+  return found;
+}
+
 /** One scene: a fresh page in a fresh browser context, opened at `url` and given time to ask the server what it can do;
- *  whatever the browser complained about fails it, except what `allow` names (the browser logs a refusal from the server as a failed load). */
+ *  whatever the browser complained about fails it, except what `allow` names (the browser logs a refusal from the server as a failed load).
+ *  Wherever the scene ends, no stray word is written on the page, and it holds up for a reader who cannot see it, has no mouse or sees poorly. */
 function scene(name, fn, { url = PAGE_URL, allow = [] } = {}) {
   test(name, async () => {
     const page = await browser.newPage();
@@ -28,6 +255,9 @@ function scene(name, fn, { url = PAGE_URL, allow = [] } = {}) {
       await page.until('the page to be ready', () => { const m = document.querySelector('main'); return m !== null && !m.hasAttribute('aria-busy'); });
       await fn(page);
       assert.deepEqual(page.problems({ allow }), [], 'the browser complained');
+      assert.deepEqual(await strays(page), [], 'a value meant to leave a gap is written on the page as a word');
+      assert.deepEqual(await faults(page), [], 'a reader with no mouse, no sight or poor sight is let down (WCAG 2.x AA)');
+      assert.deepEqual(await reflow(page), [], 'the page does not hold at 320 px wide, or with the text spacing a reader may ask for');
     } finally {
       if (NAVIGATOR_SHOTS) await page.shot(join(NAVIGATOR_SHOTS, `${name.replace(/[^a-z0-9]+/gi, '-')}.png`)).catch(() => {});
       await page.close();
@@ -484,7 +714,9 @@ scene('every claim says which sources it rests on, and each plan lists its own, 
 // The page's own render, put into the page by hand: for what the engine does not give today (a note about the whole case that cites sources) and for Hindi.
 const renderedIn = (page, result, lang, docs = DOC_INFO) => page.eval(async (r, l, d) => {
   const { renderResult } = await import(`${location.origin}/static/render.js`);
-  document.body.append(renderResult(r, l, d));
+  const view = renderResult(r, l, d);
+  view.setAttribute('lang', l); // the page sets its language on the whole document; this page is English, so what is put into it brings its own
+  document.body.append(view);
 }, result, lang, docs);
 
 scene('a note about the whole case that rests on sources has them listed and numbered, above the accounts', async (page) => {
@@ -553,7 +785,9 @@ async function submitUncovered(page) {
 // The page's own render of a message, put into the page by hand: for Hindi, and for wording the server is not made to produce.
 const problemIn = (page, problem, lang) => page.eval(async (p, l) => {
   const { renderProblem } = await import(`${location.origin}/static/problem.js`);
-  document.body.append(renderProblem(p, l));
+  const view = renderProblem(p, l);
+  view.setAttribute('lang', l); // as in renderedIn
+  document.body.append(view);
 }, problem, lang);
 // Chrome logs every refusal from the server (a 4xx) as a failed load, whatever the page does with it. A scene that gets one on purpose says so;
 // the paths it asked are checked by the scene itself (posted).
@@ -650,6 +884,7 @@ scene('on a Hindi page the reason for a case that is not covered stays in Englis
 });
 
 scene('on a Hindi page the missing answers are listed in Hindi, and the ones on the card lead to it', async (page) => {
+  await exampleCard(page); // the card the message leads to
   await problemIn(page, { ok: false, status: 422, slug: 'incomplete', pointers: ['/accounts/1/kind', '/accounts'] }, 'hi');
   const item = `${hi('card.account', { n: 2 })}, ${hi('q.kind')}: ${hi('card.missing')}`;
   assert.equal(await problemSays(page), `${hi('error.heading')} ${hi('error.incomplete')} ${item} ${hi('card.missing.accounts')}`);
@@ -657,6 +892,7 @@ scene('on a Hindi page the missing answers are listed in Hindi, and the ones on 
 });
 
 scene('on a Hindi page the amounts that are not valid are listed in Hindi, each leading to its box', async (page) => {
+  await exampleCard(page); // the card the message leads to
   await problemIn(page, { slug: 'amounts', amounts: [{ pointer: '/accounts/0/balance/low', slug: 'number' }, { pointer: '/accounts/1/balance/high', slug: 'order' }] }, 'hi');
   const items = [
     [`${hi('card.account', { n: 1 })}, ${hi('card.balance')}, ${hi('card.balance.from')}: ${hi('amount.number')}`, '#/accounts/0/balance/low'],
@@ -680,7 +916,7 @@ const heldNow = (page) => page.eval(() => window.held.length);
 const letGo = (page, i = 0) => page.eval((n) => window.letGo(n), i);
 const settle = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms)); // for a "nothing happened" check: it can only miss a late change, never fail on its own
 // The words in the place the page keeps for telling you it is working: null if the page has no such place, '' if it has and it is empty.
-const working = (page) => page.eval(() => { const el = document.querySelector('[role="status"]'); return el === null ? null : el.innerText.trim(); });
+const working = (page) => page.eval(() => { const el = document.getElementById('working'); return el === null ? null : el.innerText.trim(); });
 const buttonBusy = (page) => page.eval(() => document.getElementById('submit').getAttribute('aria-disabled') === 'true');
 
 scene('while the plan is being worked out the page says so and keeps the button where it is, and pressing it again asks for nothing more', async (page) => {
@@ -945,3 +1181,584 @@ scene('asking to fill the answers in by hand while a card is on the page leaves 
   assert.ok(squash(await page.eval(() => document.body.innerText)).includes(squash(en('sample.note'))), 'it is still the example, and says so');
   assert.deepEqual(posted(page), [], 'nothing was asked of the server');
 });
+
+// "Read my situation": the words in the box go to the server's reader, and what comes back fills the details card, with the person's own words
+// behind each answer and a note for whatever could not be read. Nothing is sent until the button is pressed, and the person sees the card before any plan.
+// `reading` is the place the page keeps for saying it is reading (null: no such place, '': it is there and empty); `notices` is the list of notes under the card.
+const reading = (page) => page.eval(() => { const el = document.getElementById('reading'); return el === null ? null : el.innerText.trim(); });
+const readBusy = (page) => page.eval(() => document.getElementById('read').getAttribute('aria-disabled') === 'true');
+const notices = (page) => page.eval(() => {
+  const el = document.getElementById('notices');
+  return el === null ? null : [...el.querySelectorAll('li')].map((li) => li.innerText.replace(/\s+/g, ' ').trim());
+});
+const quotesShown = (page) => page.eval(() => Object.fromEntries([...document.querySelectorAll('form#card .quote')]
+  .filter((q) => q.checkVisibility()).map((q) => [q.dataset.pointer, q.querySelector('q').textContent])));
+async function readThe(page, text) {
+  await page.fill('#situation', text);
+  await page.click('#read');
+}
+const theCard = (page) => page.until('the details card', () => document.querySelector('form#card') !== null);
+const theMessage = (page) => page.until('the message', () => document.getElementById('problem') !== null);
+
+scene('reading the words fills the card with what was said, shows the words behind each answer, and takes the reader to the card', async (page) => {
+  await readThe(page, TEXTS.found);
+  await theCard(page);
+  const expected = blankValues();
+  expected.claimant_role = 'legal_heir';
+  Object.assign(expected.accounts[0], { bank: 'sbi', kind: 'savings', nominee: 'no' });
+  assert.deepEqual(valuesOf(await answersOn(page)), expected, 'what was said is answered, and what was not said is not');
+  assert.deepEqual(await quotesShown(page), {
+    '/accounts/0/bank': 'SBI', '/accounts/0/kind': 'savings account', '/accounts/0/nominee': 'nominee nahi hai', '/claimant_role': 'Main unka beta hoon',
+  }, 'the words behind each answer are shown');
+  assert.equal(await focused(page), 'card-h', 'the reader is taken to the card');
+  assert.equal(await page.eval(() => document.getElementById('situation').value), TEXTS.found, 'their words are still in the box');
+  assert.equal((await page_says(page)).includes(squash(en('sample.note'))), false, 'it is not said to be the example');
+  assert.equal(await notices(page), null, 'nothing was left unread, so there is nothing to check');
+  assert.equal(await reading(page), '', 'it no longer says it is reading');
+  assert.equal(await readBusy(page), false, 'and the button is available again');
+  assert.deepEqual(posted(page), ['/api/intake'], 'the server was asked to read the words, and nothing else');
+});
+
+scene('words that could not be matched leave the card unanswered, and the reader is told to check', async (page) => {
+  await readThe(page, TEXTS.unmatched);
+  await theCard(page);
+  assert.deepEqual(valuesOf(await answersOn(page)), blankValues(), 'nothing is answered');
+  assert.deepEqual(await quotesShown(page), {}, 'and no words are shown behind an answer');
+  assert.deepEqual(await notices(page), [en('notice.quote_not_found')], 'the reader is asked to check');
+  assert.equal(await focused(page), 'card-h', 'the reader is taken to the card');
+});
+
+scene('a bank the page does not cover is left out, and the reader is told so', async (page) => {
+  await readThe(page, TEXTS.other_bank);
+  await theCard(page);
+  assert.deepEqual(valuesOf(await answersOn(page)), blankValues(), 'that account is not on the card');
+  assert.deepEqual(await notices(page), [en('notice.bank_not_covered')]);
+});
+
+scene('when the words cannot be read the reader is told so, keeps what they wrote, and can fill the card in by hand', async (page) => {
+  await readThe(page, TEXTS.unusable);
+  await theMessage(page);
+  assert.equal(await problemSays(page), squash(en('error.intake_failed')));
+  assert.equal(await focused(page), 'problem-h', 'the reader is taken to the message');
+  assert.equal(await page.eval(() => document.querySelector('form#card')), null, 'there is no card');
+  assert.equal(await page.eval(() => document.getElementById('situation').value), TEXTS.unusable, 'their words are still in the box');
+  assert.equal(await reading(page), '', 'it no longer says it is reading');
+  assert.equal(await readBusy(page), false, 'and the button is available again');
+  assert.deepEqual(posted(page), ['/api/intake']);
+  await page.click('#manual');
+  await theCard(page);
+  assert.deepEqual(valuesOf(await answersOn(page)), blankValues(), 'the card can still be filled in by hand');
+}, { allow: ['status of 502 (Bad Gateway)'] });
+
+for (const [what, text, key, vars] of [
+  ['nothing written', '', 'reject.empty', {}],
+  ['a long number', 'papa guzar gaye. account 123456789012 hai.', 'reject.long_number', {}],
+  ['more than the reader takes', 'a'.repeat(MAX_TEXT + 1), 'reject.too_long', { max: MAX_TEXT }],
+]) {
+  scene(`a text the server will not read (${what}) is turned back with the reason, and there is no card`, async (page) => {
+    await readThe(page, text);
+    await theMessage(page);
+    assert.equal(await problemSays(page), squash(`${en('error.rejected')} ${en(key, vars)}`));
+    assert.equal(await focused(page), 'problem-h', 'the reader is taken to the message');
+    assert.equal(await page.eval(() => document.querySelector('form#card')), null, 'there is no card');
+    assert.equal(await reading(page), '', 'it no longer says it is reading');
+    assert.deepEqual(posted(page), ['/api/intake']);
+  }, REFUSED);
+}
+
+scene('while the words are being read the page says so and keeps the button where it is, and pressing it again sends nothing more', async (page) => {
+  assert.equal(await reading(page), '', 'the place for the message is on the page before it is needed, so a screen reader will say what is put in it');
+  await holdRequests(page);
+  await readThe(page, TEXTS.found);
+  await page.until('the words to be sent', () => window.held.length === 1);
+  assert.equal(await reading(page), en('intake.working'), 'it says it is reading');
+  assert.equal(await readBusy(page), true, 'the button is marked as not available');
+  assert.equal(await focused(page), 'read', 'and the reader is not moved off it');
+
+  await page.click('#read');
+  await settle(150);
+  assert.equal(await heldNow(page), 1, 'a second press sends nothing more');
+
+  await letGo(page);
+  await theCard(page);
+  assert.equal(await reading(page), '', 'the message goes when the card comes');
+  assert.equal(await readBusy(page), false, 'and the button is available again');
+});
+
+scene('a reading that comes back after the reader has moved on to the example is not shown', async (page) => {
+  await holdRequests(page);
+  await readThe(page, TEXTS.found);
+  await page.until('the words to be sent', () => window.held.length === 1);
+  await page.click('#sample');
+  await theCard(page);
+  assert.equal(await reading(page), '', 'the example ends the reading');
+  const before = await answersOn(page);
+  await letGo(page);
+  await settle();
+  assert.deepEqual(await answersOn(page), before, 'the late reading changes nothing');
+  assert.equal(await notices(page), null);
+  assert.equal(await reading(page), '');
+});
+
+scene('changing the language while the words are being read keeps the message and the busy button, in the new language', async (page) => {
+  await holdRequests(page);
+  await readThe(page, TEXTS.found);
+  await page.until('the words to be sent', () => window.held.length === 1);
+  await page.choose('#lang', 'hi');
+  assert.equal(await reading(page), hi('intake.working'));
+  assert.equal(await readBusy(page), true);
+  await letGo(page);
+  await theCard(page);
+  assert.equal(await reading(page), '');
+  assert.equal(await focused(page), 'card-h');
+});
+
+// "Ask about the documents": a question goes to the server, and what comes back is shown as the documents' own words with where each comes from, or as
+// the plain statement that the documents do not say, or as what went wrong. Nothing is sent until the button is pressed, and the answer is for the
+// question as it was sent. `asking` is the place the page keeps for saying it is looking (null: no such place, '': it is there and empty).
+const asking = (page) => page.eval(() => { const el = document.getElementById('asking'); return el === null ? null : el.innerText.trim(); });
+const askBusy = (page) => page.eval(() => document.getElementById('ask-send').getAttribute('aria-disabled') === 'true');
+const questionIn = (page) => page.eval(() => document.getElementById('question').value);
+async function askThe(page, question) {
+  await page.fill('#question', question);
+  await page.click('#ask-send');
+}
+const theAnswer = (page) => page.until('the answer', () => document.getElementById('answer') !== null);
+const answerShown = (page) => page.eval(() => document.getElementById('answer') !== null);
+const answerSays = (page) => page.eval(() => document.getElementById('answer').innerText.replace(/\s+/g, ' ').trim());
+const answerHeading = (page) => page.eval(() => document.getElementById('answer-h').innerText.trim());
+const passagesShown = (page) => page.eval(() => [...document.querySelectorAll('#answer figure')].map((f) => ({
+  text: f.querySelector('blockquote').innerText.replace(/\s+/g, ' ').trim(),
+  lang: f.querySelector('blockquote').lang,
+  source: f.querySelector('figcaption').innerText.replace(/\s+/g, ' ').trim(),
+  sourceLang: f.querySelector('figcaption [lang]')?.lang,
+})));
+// A passage as the page should show it: the document's words, marked English, and under them where they come from (a date only where there is one).
+const passageView = ({ citation: c, text }, lang) => ({
+  text: squash(text),
+  lang: 'en',
+  source: squash(`${t('ask.source', lang)} ${c.source_title}, ${c.locator}${c.as_of ? ` (${t('dated.as_of', lang, { date: fmtDate(c.as_of, lang) })})` : ''}`),
+  sourceLang: 'en',
+});
+
+scene('the question box has its label, what the answer will be, and the notice that the question goes to an AI service', async (page) => {
+  const tree = await page.ax();
+  assert.ok(tree.some((n) => n.role === 'heading' && n.name === en('ask.heading') && n.props.level === 2), 'the section has its heading');
+  assert.ok(has(tree, 'textbox', en('ask.label')), 'the box for the question, named by its label');
+  assert.ok(has(tree, 'button', en('ask.send')), 'the button that asks');
+  assert.deepEqual(await page.eval(() => document.getElementById('question').getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).innerText.trim())),
+    [en('ask.hint'), en('ask.ai')], 'what the answer will be and where the question goes are tied to the box');
+  assert.equal(await asking(page), '', 'the place for the message is on the page before it is needed, so a screen reader will say what is put in it');
+  assert.equal(await answerShown(page), false, 'no answer before a question is asked');
+  assert.deepEqual(posted(page), [], 'nothing is sent until the button is pressed');
+});
+
+scene('a question is answered with the documents\' own words and where each comes from, and the reader is taken to the answer', async (page) => {
+  const shown = ANSWERS.several.passages;
+  assert.ok(shown.length === 3 && shown.some((p) => p.citation.as_of) && shown.some((p) => !p.citation.as_of), 'the test question has dated and undated sources');
+  await askThe(page, ASK.several);
+  await theAnswer(page);
+  assert.equal(await answerHeading(page), en('ask.found'));
+  assert.deepEqual(await passagesShown(page), shown.map((p) => passageView(p, 'en')), 'each passage as the server sent it, in its order, marked English, with its source');
+  assert.equal(await focused(page), 'answer-h', 'the reader is taken to the answer');
+  assert.equal(await questionIn(page), ASK.several, 'their question is still in the box');
+  assert.equal(await asking(page), '', 'it no longer says it is looking');
+  assert.equal(await askBusy(page), false, 'and the button is available again');
+  assert.deepEqual(posted(page), ['/api/ask'], 'the server was asked the question, and nothing else');
+  assert.equal((await answerSays(page)).includes(squash(en('hindi.fallback'))), false, 'on the English page there is no notice about English');
+});
+
+scene('a question the documents do not answer is told so, with no passage shown in their name', async (page) => {
+  await askThe(page, ASK.none);
+  await theAnswer(page);
+  assert.equal(await answerHeading(page), en('ask.none'));
+  assert.equal(await answerSays(page), squash(en('ask.none')), 'it says that, and nothing else');
+  assert.deepEqual(await passagesShown(page), []);
+  assert.equal(await focused(page), 'answer-h', 'the reader is taken to the answer');
+  assert.deepEqual(posted(page), ['/api/ask']);
+});
+
+scene('a question that could not be answered is said so, the question is kept, and it can be asked again', async (page) => {
+  await askThe(page, ASK.unusable);
+  await theAnswer(page);
+  assert.equal(await answerSays(page), squash(en('error.ask_failed')));
+  assert.equal(await focused(page), 'answer-h', 'the reader is taken to the message');
+  assert.equal(await questionIn(page), ASK.unusable, 'their question is still in the box');
+  assert.equal(await asking(page), '', 'it no longer says it is looking');
+  assert.equal(await askBusy(page), false, 'and the button is available again');
+  await page.click('#ask-send');
+  await page.until('the second ask', () => performance.getEntriesByType('resource').filter((r) => r.name.endsWith('/api/ask')).length === 2);
+}, { allow: ['status of 502 (Bad Gateway)'] });
+
+for (const [what, question, key, vars] of [
+  ['nothing written', '', 'reject.empty', {}],
+  ['a long number', 'papa ka account 123456789012 hai, kya claim ho sakta hai?', 'reject.long_number', {}],
+  ['more than the reader takes', 'a'.repeat(MAX_TEXT + 1), 'reject.too_long', { max: MAX_TEXT }],
+]) {
+  scene(`a question the server will not take (${what}) is turned back with the reason`, async (page) => {
+    await askThe(page, question);
+    await theAnswer(page);
+    assert.equal(await answerSays(page), squash(`${en('error.rejected')} ${en(key, vars)}`));
+    assert.equal(await focused(page), 'answer-h', 'the reader is taken to the message');
+    assert.equal(await asking(page), '', 'it no longer says it is looking');
+    assert.deepEqual(posted(page), ['/api/ask']);
+  }, REFUSED);
+}
+
+scene('while a question is looked up the page says so and keeps the button where it is, and pressing it again sends nothing more', async (page) => {
+  await holdRequests(page);
+  await askThe(page, ASK.found);
+  await page.until('the question to be sent', () => window.held.length === 1);
+  assert.equal(await asking(page), en('ask.working'), 'it says it is looking');
+  assert.equal(await askBusy(page), true, 'the button is marked as not available');
+  assert.equal(await focused(page), 'ask-send', 'and the reader is not moved off it');
+
+  await page.click('#ask-send');
+  await settle(150);
+  assert.equal(await heldNow(page), 1, 'a second press sends nothing more');
+
+  await letGo(page);
+  await theAnswer(page);
+  assert.equal(await asking(page), '', 'the message goes when the answer comes');
+  assert.equal(await askBusy(page), false, 'and the button is available again');
+});
+
+scene('an answer that comes back after the question was changed is not shown, and the reader is left where they were', async (page) => {
+  await holdRequests(page);
+  await askThe(page, ASK.found);
+  await page.until('the question to be sent', () => window.held.length === 1);
+  await page.fill('#question', ASK.none);
+  assert.equal(await asking(page), '', 'the message about looking is gone with the old question');
+  assert.equal(await askBusy(page), false, 'and the button is ready for the new one');
+
+  await letGo(page);
+  await settle();
+  assert.equal(await heldNow(page), 0, 'nothing more was asked');
+  assert.equal(await answerShown(page), false, 'nothing is shown for the old question');
+  assert.equal(await focused(page), 'question', 'the reader was not taken away from the question they were changing');
+});
+
+scene('changing the question takes away the answer to the old one', async (page) => {
+  await askThe(page, ASK.found);
+  await theAnswer(page);
+  await page.fill('#question', ASK.none);
+  assert.equal(await answerShown(page), false, 'an answer is only for the question it was found for');
+  assert.equal(await questionIn(page), ASK.none, 'and what they are typing is left alone');
+});
+
+scene('choosing Hindi draws the answer in Hindi: the passages stay English and marked, with a notice, and the question stays', async (page) => {
+  await askThe(page, ASK.found);
+  await theAnswer(page);
+  await page.choose('#lang', 'hi');
+  assert.equal(await answerHeading(page), hi('ask.found'));
+  assert.ok((await answerSays(page)).includes(squash(hi('hindi.fallback'))), 'it says some of the text is only in English');
+  assert.deepEqual(await passagesShown(page), ANSWERS.found.passages.map((p) => passageView(p, 'hi')));
+  assert.equal(await questionIn(page), ASK.found, 'their question is still in the box');
+  assert.ok(has(await page.ax(), 'textbox', hi('ask.label')), 'and the box is in Hindi');
+
+  await page.choose('#lang', 'en');
+  assert.equal((await answerSays(page)).includes(squash(en('hindi.fallback'))), false, 'back in English the notice goes');
+  assert.deepEqual(await passagesShown(page), ANSWERS.found.passages.map((p) => passageView(p, 'en')));
+});
+
+scene('with no model the page says questions are switched off and has no question box', async (page) => {
+  assert.ok((await page.ax()).some((n) => n.role === 'heading' && n.name === en('ask.heading')), 'the section is still there');
+  assert.ok(squash(await page.eval(() => document.body.innerText)).includes(squash(en('error.ask_unavailable'))), 'and says so');
+  assert.equal(await page.eval(() => document.getElementById('question')), null, 'there is no box');
+  assert.equal(await page.eval(() => document.getElementById('ask-send')), null, 'and no button');
+}, { url: BARE_URL });
+
+// ---- the allowance on calls to the model (app/limits.py): reading words and asking questions draw on the same one. MINUTE_CAP_URL and DAY_CAP_URL are apps
+// whose allowance, for a minute and for a day, is a single call: the first call is answered and the next one is turned away with a 429 (which the browser logs).
+const TOO_MANY = { allow: ['status of 429 (Too Many Requests)'] };
+for (const [what, url, key] of [['a minute', MINUTE_CAP_URL, 'error.rate_limited'], ['a day', DAY_CAP_URL, 'error.daily_limit']]) {
+  scene(`a question over the allowance for ${what} is turned back with the reason, in either language; the question and the card from before are kept, and it can be asked again`, async (page) => {
+    await readThe(page, TEXTS.found);
+    await theCard(page);
+    const answers = await answersOn(page);
+    await askThe(page, ASK.found);
+    await theAnswer(page);
+    assert.equal(await answerSays(page), squash(en(key)));
+    assert.equal(await focused(page), 'answer-h', 'the reader is taken to the message');
+    assert.equal(await questionIn(page), ASK.found, 'their question is still in the box');
+    assert.equal(await asking(page), '', 'it no longer says it is looking');
+    assert.equal(await askBusy(page), false, 'and the button is available again');
+    assert.deepEqual(await answersOn(page), answers, 'the card read from the words is as it was');
+    assert.deepEqual(posted(page), ['/api/intake', '/api/ask']);
+
+    await page.choose('#lang', 'hi');
+    assert.equal(await answerSays(page), squash(hi(key)), 'a switch says it in Hindi');
+    await page.choose('#lang', 'en');
+    assert.equal(await answerSays(page), squash(en(key)), 'and back in English');
+
+    await page.click('#ask-send');
+    await page.until('the second ask', () => performance.getEntriesByType('resource').filter((r) => r.name.endsWith('/api/ask')).length === 2);
+  }, { url, ...TOO_MANY });
+
+  scene(`words read over the allowance for ${what} are turned back with the reason, in either language; their words are kept and the card can still be filled in by hand`, async (page) => {
+    await askThe(page, ASK.found);
+    await theAnswer(page);
+    await readThe(page, TEXTS.found);
+    await theMessage(page);
+    assert.equal(await problemSays(page), squash(en(key)));
+    assert.equal(await focused(page), 'problem-h', 'the reader is taken to the message');
+    assert.equal(await page.eval(() => document.querySelector('form#card')), null, 'there is no card');
+    assert.equal(await page.eval(() => document.getElementById('situation').value), TEXTS.found, 'their words are still in the box');
+    assert.equal(await reading(page), '', 'it no longer says it is reading');
+    assert.equal(await readBusy(page), false, 'and the button is available again');
+    assert.deepEqual(posted(page), ['/api/ask', '/api/intake']);
+
+    await page.choose('#lang', 'hi');
+    assert.equal(await problemSays(page), squash(hi(key)), 'a switch says it in Hindi');
+    await page.choose('#lang', 'en');
+
+    await page.click('#manual');
+    await theCard(page);
+    assert.deepEqual(valuesOf(await answersOn(page)), blankValues(), 'the card can still be filled in by hand');
+  }, { url, ...TOO_MANY });
+}
+
+// What a reading could not do is said under the card, and it stays true when an answer is changed (the notes are about the words, not the card), and when
+// the language is switched, when it is said again in the new language.
+scene('the notes about what could not be read stay when an answer is changed, and are said again in the other language after a switch', async (page) => {
+  await readThe(page, TEXTS.unmatched);
+  await theCard(page);
+  assert.deepEqual(await notices(page), [en('notice.quote_not_found')]);
+  await page.choose(byId('/accounts/0/bank'), 'icici');
+  assert.deepEqual(await notices(page), [en('notice.quote_not_found')], 'changing an answer leaves the note');
+  await page.choose('#lang', 'hi');
+  assert.deepEqual(await notices(page), [hi('notice.quote_not_found')], 'a switch says it in Hindi');
+  await page.choose('#lang', 'en');
+  assert.deepEqual(await notices(page), [en('notice.quote_not_found')], 'and back in English');
+});
+
+// ---- the privacy and terms page (/privacy): a page of its own with its own script, in the language its address asks for (?lang=), and the link to it at the foot of the page.
+// static/privacy.js draws a page when it is loaded, so the operator and the contact address are written here as the page shows them.
+const OPERATOR = 'Aryan';
+const CONTACT = 'aryan.verma.contacts@gmail.com';
+const where = (path) => ({ url: new URL(path, PAGE_URL).href });
+const footLinks = (page) => page.eval(() => [...document.querySelectorAll('#foot a')].map((a) => ({ text: a.textContent, href: a.getAttribute('href'), target: a.target, rel: a.rel })));
+const privacyLink = (lang) => ({ text: t('app.privacy_link', lang), href: `/privacy?lang=${lang}`, target: '_blank', rel: 'noopener noreferrer' });
+const pageIs = (page) => page.eval(() => ({ html: document.documentElement.lang, title: document.title, chosen: document.getElementById('lang').value }));
+
+scene('the foot of the page links to the privacy and terms page, in a new tab, asking for the language the page is in', async (page) => {
+  assert.deepEqual(await footLinks(page), [privacyLink('en')]);
+  assert.ok(has(await page.ax(), 'link', en('app.privacy_link')), 'a screen reader finds it by a name that says it opens in a new tab');
+  await page.choose('#lang', 'hi');
+  assert.deepEqual(await footLinks(page), [privacyLink('hi')]);
+  assert.ok(has(await page.ax(), 'link', hi('app.privacy_link')));
+  await page.choose('#lang', 'en');
+  assert.deepEqual(await footLinks(page), [privacyLink('en')]);
+});
+
+for (const [asked, lang] of [['hi', 'hi'], ['fr', 'en'], ['HI', 'en']]) {
+  scene(`the page opens in ${lang === 'hi' ? 'Hindi' : 'English'} when its address asks for ?lang=${asked}`, async (page) => {
+    assert.deepEqual(await pageIs(page), { html: lang, title: t('app.title', lang), chosen: lang });
+    assert.ok((await page_says(page)).includes(squash(t('app.purpose', lang))), 'and says what it is for in that language');
+  }, where(`/?lang=${asked}`));
+}
+
+// What the privacy page says, in order. app.notice.* are the main page's own words, said again where they matter. The Hindi notice comes first on a Hindi page.
+const PRIVACY_PARTS = ['what', 'send', 'keeps', 'terms', 'contact'];
+const PRIVACY_SAYS = ['privacy.what.heading', 'privacy.what.body', 'privacy.what.operator', 'privacy.what.age', 'privacy.send.heading', 'privacy.send.body', 'app.notice.privacy', 'privacy.send.screen',
+  'privacy.send.theirs', 'privacy.keeps.heading', 'privacy.keeps.nothing', 'privacy.keeps.logs', 'privacy.keeps.counts', 'privacy.keeps.host', 'privacy.terms.heading', 'privacy.terms.sources',
+  'app.notice.guide', 'privacy.terms.access', 'privacy.contact.heading', 'privacy.contact', 'privacy.home', 'app.notice.affiliation'];
+
+async function privacyIn(page, lang) {
+  const s = (key) => t(key, lang, { operator: OPERATOR });
+  assert.deepEqual(await pageIs(page), { html: lang, title: `${s('privacy.title')} - ${s('app.title')}`, chosen: lang }, 'the page says what language it is, in its title too');
+
+  const tree = await page.ax();
+  assert.deepEqual(tree.filter((n) => n.role === 'heading' && n.props.level === 1).map((n) => n.name), [s('privacy.title')], 'one top heading');
+  assert.deepEqual(tree.filter((n) => n.role === 'heading' && n.props.level === 2).map((n) => n.name), PRIVACY_PARTS.map((p) => s(`privacy.${p}.heading`)), 'five parts, each under its heading, in order');
+  assert.deepEqual(tree.filter((n) => n.role === 'heading' && n.props.level > 2), [], 'and no heading below them');
+  for (const role of ['banner', 'main', 'contentinfo']) assert.ok(tree.some((n) => n.role === role), `a ${role} landmark`);
+  assert.ok(has(tree, 'link', s('nav.skip')) && has(tree, 'combobox', s('lang.label')), 'the skip link and the language choice');
+
+  const said = await page_says(page);
+  let from = 0;
+  for (const key of [...(lang === 'hi' ? ['hindi.unreviewed'] : []), ...PRIVACY_SAYS]) {
+    const found = said.indexOf(squash(s(key)), from);
+    assert.ok(found >= 0, `the page does not say ${key}, or not after the text before it`);
+    from = found + 1;
+  }
+  if (lang === 'en') assert.equal(said.includes(squash(hi('hindi.unreviewed'))) || said.includes(squash(en('hindi.unreviewed'))), false, 'no notice about the Hindi on the English page');
+  else assert.equal(said.includes(squash(en('privacy.what.body'))), false, 'no English is left in the words of the Hindi page');
+
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('a[href^="mailto:"]')].map((a) => [a.getAttribute('href'), a.textContent, a.parentElement.textContent.replace(/\s+/g, ' ').trim()])),
+    [[`mailto:${CONTACT}`, CONTACT, `${s('privacy.contact')} ${CONTACT}`]], 'the contact address is a link at the end of the sentence that asks for questions');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#foot a')].map((a) => [a.getAttribute('href'), a.textContent])), [[`/?lang=${lang}`, s('privacy.home')]], 'the way back to the page, in the same language');
+
+  const origin = new URL(PAGE_URL).origin;
+  assert.deepEqual(page.requests().filter((r) => new URL(r.url).origin !== origin), [], 'everything comes from this page\'s own server');
+  assert.deepEqual(page.requests().filter((r) => new URL(r.url).pathname.startsWith('/api/')), [], 'the page asks the server for nothing');
+  assert.deepEqual(await page.cookies(), [], 'no cookies');
+  assert.equal(await page.eval(() => localStorage.length + sessionStorage.length), 0, 'nothing kept in the browser');
+}
+
+scene('the privacy page opens in English, says each part in its order, asks the server for nothing, and keeps nothing', (page) => privacyIn(page, 'en'), where('/privacy'));
+scene('the privacy page opens in Hindi when its address asks for it, with the notice that the Hindi has not been reviewed before everything else', (page) => privacyIn(page, 'hi'), where('/privacy?lang=hi'));
+scene('the privacy page opens in English when its address asks for a language the page does not have', (page) => privacyIn(page, 'en'), where('/privacy?lang=fr'));
+
+scene('the privacy page changes its language in place, leaves the reader on the control they used, and its way back follows the language', async (page) => {
+  await page.choose('#lang', 'hi');
+  await privacyIn(page, 'hi');
+  assert.equal(await focused(page), 'lang', 'the reader is left on the control they used');
+  await page.choose('#lang', 'en');
+  await privacyIn(page, 'en');
+  assert.equal(await focused(page), 'lang', 'and is still on it');
+}, where('/privacy'));
+
+// ---- the extras, wired into the page. The three that work from the plan sit between it and the questions; the voice control sits with the words.
+const EXTRAS = { url: EXTRAS_URL };
+const FROM_THE_PLAN = ['counter-sheet-link', 'gather-list', 'case-copilot'];
+const hiddenNow = (page, tag) => page.eval((n) => document.querySelector(n)?.hidden ?? null, tag); // null: no such element on the page
+const hiddenAll = (page) => Promise.all(FROM_THE_PLAN.map((tag) => hiddenNow(page, tag)));
+const follows = (page, first, second) => page.eval((a, b) => Boolean(document.querySelector(a).compareDocumentPosition(document.querySelector(b)) & Node.DOCUMENT_POSITION_FOLLOWING), first, second);
+const caseFor = async (draft) => (await fetch(new URL('/api/case', PAGE_URL), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(buildDraft(draftToValues(draft)).draft) })).json();
+const hear = (page, text) => page.eval((s) => document.querySelector('voice-input').dispatchEvent(new CustomEvent('voice-transcript', { detail: { text: s }, bubbles: true, composed: true })), text);
+const boxHolds = (page) => page.eval(() => document.getElementById('situation').value);
+
+scene('with the extras on, the counter sheet link, the gathering list and the copilot wait, hidden, for a plan, then sit between it and the questions', async (page) => {
+  assert.deepEqual(await hiddenAll(page), [true, true, true], 'no plan yet: there is nothing to make a sheet or a list from');
+  await planFor(page);
+  assert.deepEqual(await hiddenAll(page), [false, false, false], 'a plan: all three show');
+  assert.ok(await follows(page, '#outcome', 'counter-sheet-link') && await follows(page, 'counter-sheet-link', 'gather-list')
+    && await follows(page, 'gather-list', 'case-copilot') && await follows(page, 'case-copilot', '#ask-h'), 'after the plan and before the questions, in that order');
+
+  const form = await page.eval(() => { const f = document.querySelector('counter-sheet-link form'); return { action: new URL(f.action).pathname, method: f.method, target: f.target }; });
+  assert.deepEqual(form, { action: '/api/sheet', method: 'post', target: '_blank' }, 'the link is a form that posts the case to the sheet, in a new tab');
+  const given = await page.eval(() => { const l = document.querySelector('counter-sheet-link'); return { case: l.case, retrieved: l.result.corpus_retrieved, plans: l.result.plans.length }; });
+  assert.deepEqual(given, { case: await caseFor(SAMPLE.draft), retrieved: FIXTURE.corpus_retrieved, plans: FIXTURE.plans.length }, 'the link has the case that was routed, and the plan that came back');
+  assert.equal(await page.eval(() => document.querySelector('gather-list').result.plans.length), FIXTURE.plans.length, 'the list has the plan');
+
+  assert.equal(await page.eval(() => document.querySelector('gather-list button').getAttribute('aria-expanded')), 'false', 'the list starts closed');
+  await page.click('gather-list button');
+  assert.equal(await page.eval(() => document.querySelector('gather-list button').getAttribute('aria-expanded')), 'true');
+  assert.deepEqual(await page.eval(() => { const r = document.querySelector('gather-list .gl-region'); return [r.hidden, r.innerText.trim().length > 0]; }), [false, true], 'and then says what to gather');
+}, EXTRAS);
+
+scene('changing an answer, or starting again, takes the plan away from the counter sheet link, the gathering list and the copilot, and they hide', async (page) => {
+  const held = () => page.eval(() => [document.querySelector('counter-sheet-link').case, document.querySelector('counter-sheet-link').result,
+    document.querySelector('gather-list').result, document.querySelector('case-copilot').case]);
+  await planFor(page);
+  await page.click(byId('/will/yes'));
+  assert.deepEqual(await hiddenAll(page), [true, true, true]);
+  assert.deepEqual(await held(), [null, null, null, null], 'none of them keeps the old case or plan');
+
+  await planFor(page);
+  assert.deepEqual(await hiddenAll(page), [false, false, false], 'the next plan brings them back');
+  await page.click('#sample');
+  assert.deepEqual(await hiddenAll(page), [true, true, true]);
+  assert.deepEqual(await held(), [null, null, null, null]);
+}, EXTRAS);
+
+scene('a case the engine does not cover leaves no sheet link, list or copilot under its message', async (page) => {
+  await submitUncovered(page);
+  assert.deepEqual(await hiddenAll(page), [true, true, true]);
+}, { ...EXTRAS, ...REFUSED });
+
+scene('the copilot on the page asks the rules about the person\'s own case, and shows what its answer changed', async (page) => {
+  await planFor(page);
+  await page.fill('case-copilot textarea', 'What if someone disputes the claim?');
+  await page.click('case-copilot button');
+  await page.until('the reply', () => document.querySelector('case-copilot .cc-turn') !== null);
+  const said = squash(await page.eval(() => document.querySelector('case-copilot .cc-turns').innerText));
+  assert.ok(said.includes('Was: No. Now: Yes.'), 'the rules were asked about this case, where nobody disputes the claim');
+  assert.ok(said.includes(squash(COPILOT_SENTENCE)), 'and the model\'s sentence is shown');
+  assert.ok(posted(page).includes('/api/copilot'));
+}, EXTRAS);
+
+scene('choosing Hindi gives every extra the page\'s language and takes nothing from them; the copilot is not started over', async (page) => {
+  const langs = () => page.eval((tags) => tags.map((n) => document.querySelector(n).lang), [...FROM_THE_PLAN, 'voice-input']);
+  await planFor(page);
+  await page.fill('case-copilot textarea', 'What if someone disputes the claim?');
+  assert.deepEqual(await langs(), ['en', 'en', 'en', 'en']);
+
+  await page.choose('#lang', 'hi');
+  assert.deepEqual(await langs(), ['hi', 'hi', 'hi', 'hi']);
+  assert.deepEqual(await hiddenAll(page), [false, false, false], 'the plan is still there, so are they');
+  assert.equal(await page.eval(() => document.querySelector('counter-sheet-link').case !== null), true, 'with the case');
+  assert.equal(await page.eval(() => document.querySelector('case-copilot textarea').value), 'What if someone disputes the claim?', 'and what was being written to the copilot');
+
+  await page.choose('#lang', 'en');
+  assert.deepEqual(await langs(), ['en', 'en', 'en', 'en']);
+}, EXTRAS);
+
+scene('words the voice control hears go into the box after what is there, are kept across a language switch, and are read only when Read is pressed', async (page) => {
+  assert.equal(await page.eval(() => document.getElementById('intake-h').parentElement.contains(document.querySelector('voice-input'))), true, 'the voice control is in the section where the words are written');
+  await hear(page, TEXTS.found);
+  assert.equal(await boxHolds(page), TEXTS.found);
+  assert.equal(await focused(page), 'situation', 'the reader is taken to the box to check what was heard');
+  assert.deepEqual(posted(page), [], 'nothing is sent until they press Read');
+
+  await page.fill('#situation', 'Papa guzar gaye.');
+  await hear(page, 'SBI mein account hai.');
+  assert.equal(await boxHolds(page), 'Papa guzar gaye.\n\nSBI mein account hai.', 'after what was there, a blank line between');
+  await hear(page, '   ');
+  assert.equal(await boxHolds(page), 'Papa guzar gaye.\n\nSBI mein account hai.', 'a transcript with nothing in it changes nothing');
+  await page.choose('#lang', 'hi');
+  assert.equal(await boxHolds(page), 'Papa guzar gaye.\n\nSBI mein account hai.', 'and the page keeps them when it is drawn again');
+
+  await page.choose('#lang', 'en');
+  await page.fill('#situation', '');
+  await hear(page, TEXTS.found);
+  await page.click('#read');
+  await page.until('the details card', () => document.querySelector('form#card') !== null);
+  assert.deepEqual(posted(page), ['/api/intake'], 'the words went to be read, once');
+}, EXTRAS);
+
+scene('with no extra switched on, the page has none of them and asks for none of their files', async (page) => {
+  assert.equal(await page.eval((tags) => tags.some((n) => document.querySelector(n) !== null), [...FROM_THE_PLAN, 'voice-input', 'what-if-panel']), false);
+  await planFor(page);
+  assert.deepEqual(page.requests().filter((r) => new URL(r.url).pathname.startsWith('/static/extras/')), []);
+});
+
+scene('with the extras on and no model, there is no voice control (no box to fill) and no copilot, and the rest still comes with a plan', async (page) => {
+  assert.equal(await page.eval(() => document.querySelector('voice-input')), null);
+  assert.equal(await page.eval(() => document.querySelector('case-copilot')), null, 'the copilot has no model of its own to use here');
+  await planFor(page);
+  assert.deepEqual(await Promise.all(['counter-sheet-link', 'gather-list'].map((tag) => hiddenNow(page, tag))), [false, false]);
+}, { url: NO_MODEL_URL });
+
+// ---- the keyboard: Tab, from the top of the page, in each state it comes to
+const NO_MOUSE = 'a reader with no mouse does not reach everything, in order, and see where they are (WCAG 2.1.1, 2.1.2, 2.4.3, 2.4.7, 2.4.11)';
+
+scene('with Tab alone, the first page is reached in order, with the place shown', async (page) => {
+  assert.deepEqual(await keyboard(page), [], NO_MOUSE);
+});
+
+scene('with Tab alone, the details card and the plan are reached in order, with the place shown', async (page) => {
+  await planFor(page);
+  assert.deepEqual(await keyboard(page), [], NO_MOUSE);
+});
+
+scene('with Tab alone, the page in Hindi is reached in order, with the place shown', async (page) => {
+  await planFor(page);
+  assert.deepEqual(await keyboard(page), [], NO_MOUSE);
+}, where('/?lang=hi'));
+
+scene('with Tab alone, an answer to a question is reached in order, with the place shown', async (page) => {
+  await askThe(page, ASK.found);
+  await theAnswer(page);
+  assert.deepEqual(await keyboard(page), [], NO_MOUSE);
+});
+
+scene('with Tab alone, a message about a case the engine does not cover is reached in order, with the place shown', async (page) => {
+  await submitUncovered(page);
+  assert.deepEqual(await keyboard(page), [], NO_MOUSE);
+}, REFUSED);
+
+scene('with Tab alone, the privacy page is reached in order, with the place shown', async (page) => {
+  assert.deepEqual(await keyboard(page), [], NO_MOUSE);
+}, where('/privacy'));
+
+scene('with Tab alone, the page with every extra on is reached in order, with the place shown', async (page) => {
+  assert.deepEqual(await keyboard(page), [], NO_MOUSE);
+  await planFor(page);
+  await page.fill('case-copilot textarea', 'What if someone disputes the claim?');
+  await page.click('case-copilot button');
+  await page.until('the reply', () => document.querySelector('case-copilot .cc-turn') !== null);
+  await page.click('gather-list button');
+  assert.deepEqual(await keyboard(page), [], NO_MOUSE);
+}, EXTRAS);

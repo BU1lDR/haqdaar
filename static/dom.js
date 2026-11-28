@@ -8,6 +8,12 @@ export function h(tag, attrs, ...children) {
     if (name.startsWith('on') && typeof value === 'function') el.addEventListener(name.slice(2), value);
     else el.setAttribute(name, value === true ? '' : value);
   }
-  el.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+  return fill(el, ...children);
+}
+
+// fill(el, ...children): what an element already on the page holds is replaced by the children, as h() takes them. Never call replaceChildren with a part
+// that may be false or a list: it writes them out as words ("false", "[object HTMLElement]"). The element is given back.
+export function fill(el, ...children) {
+  el.replaceChildren(...children.flat(Infinity).filter((c) => c != null && c !== false));
   return el;
 }

@@ -1,7 +1,7 @@
 // A small driver for a real headless browser (Chrome or Edge) over the DevTools protocol, for the page scenes in page.mjs.
 // Node's own WebSocket and nothing else. It sends real mouse and key events, so a click lands where the layout puts the element
 // (a button under another element is a failure here, as it would be for a person).
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -38,6 +38,15 @@ const KEYS = {
   ArrowDown: { key: 'ArrowDown', code: 'ArrowDown', vk: 40 },
 };
 
+/** End every process that was given the profile folder `dir`: the browser and its helpers, wherever they were started from. */
+function stopBrowserIn(dir) {
+  const [command, args] = process.platform === 'win32'
+    ? ['powershell', ['-NoProfile', '-NonInteractive', '-Command',
+      'Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($env:BROWSER_DIR) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }']]
+    : ['pkill', ['-f', '--', dir]];
+  spawnSync(command, args, { env: { ...process.env, BROWSER_DIR: dir }, stdio: 'ignore' });
+}
+
 export async function launch(executable) {
   const dir = mkdtempSync(join(tmpdir(), 'navigator-browser-'));
   const child = spawn(executable, [
@@ -45,12 +54,14 @@ export async function launch(executable) {
     '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update', '--disable-default-apps',
     '--mute-audio', 'about:blank',
   ], { stdio: 'ignore' });
-  const exited = new Promise((done) => child.once('exit', done));
-  let gone = false;
-  exited.then(() => { gone = true; });
+  // Edge 158 starts a detached copy of itself and exits with code 0 within a few milliseconds, so the first process going is a failure only
+  // when its exit code is not 0. The copy is the browser: it writes the port file, and it is stopped by the profile folder it was given.
+  let failed = false;
+  const exited = new Promise((done) => child.once('exit', (code) => { failed = code !== 0; done(); }));
   const cleanUp = async () => {
     child.kill();
     await Promise.race([exited, sleep(5000)]);
+    stopBrowserIn(dir);
     rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   };
 
@@ -58,7 +69,7 @@ export async function launch(executable) {
   try {
     const file = join(dir, 'DevToolsActivePort');
     const [port, path] = await waitFor(() => {
-      if (gone) throw fatal('the browser exited before it was ready');
+      if (failed) throw fatal('the browser exited before it was ready');
       if (!existsSync(file)) return null;
       const lines = readFileSync(file, 'utf8').trim().split(/\r?\n/);
       return lines.length >= 2 ? lines : null;
@@ -133,7 +144,7 @@ export async function launch(executable) {
       /** Wait until the function, run in the page, gives something truthy; give that back. */
       until: (label, fn, ...args) => waitFor(() => page.eval(fn, ...args), label),
       async click(selector) {
-        const at = await page.eval((s) => {
+        const place = () => page.eval((s) => {
           const el = document.querySelector(s);
           if (!el) return { why: 'is not on the page' };
           el.scrollIntoView({ block: 'center', inline: 'center' });
@@ -144,6 +155,16 @@ export async function launch(executable) {
           const top = document.elementFromPoint(x, y);
           return el === top || el.contains(top) ? { x, y } : { why: `is covered by ${top?.tagName}${top?.id ? `#${top.id}` : ''}` };
         }, selector);
+        // A control that fills in when the server's first reply comes (the voice control asks what it can do, each time it is put on the page) moves what is
+        // below it. So the click goes where the element has stopped moving: the same place twice, a moment apart.
+        let at = await place();
+        for (let tries = 0; tries < 25 && !at.why; tries++) {
+          await new Promise((resolve) => setTimeout(resolve, 30));
+          const again = await place();
+          const still = !again.why && again.x === at.x && again.y === at.y;
+          at = again;
+          if (still) break;
+        }
         if (at.why) throw new Error(`cannot click ${selector}: it ${at.why}`);
         await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
         for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 });

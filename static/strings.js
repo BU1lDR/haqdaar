@@ -42,6 +42,7 @@ export const STRINGS = {
     en: "Do not type names, account numbers, Aadhaar, PAN or phone numbers. You do not need them here.",
     hi: "नाम, खाता संख्या, आधार, PAN या फोन नंबर न लिखें। यहाँ इनकी ज़रूरत नहीं है।",
   },
+  "app.privacy_link": {en: "Privacy and terms (opens in a new tab)", hi: "गोपनीयता और शर्तें (नए टैब में खुलता है)"},
   "lang.label": {en: "Language", hi: "भाषा"},
   "nav.skip": {en: "Skip to the main content", hi: "मुख्य सामग्री पर जाएँ"},
   "hindi.unreviewed": {
@@ -275,12 +276,78 @@ export const STRINGS = {
   },
   "error.ask_unavailable": {en: "Questions about the documents are switched off on this site.", hi: "इस साइट पर दस्तावेज़ों के बारे में सवाल पूछना बंद है।"},
   "error.ask_failed": {en: "Your question could not be answered this time. Try again.", hi: "आपके सवाल का जवाब इस बार नहीं मिल सका। फिर कोशिश करें।"},
+  "error.rate_limited": {
+    en: "Too many requests from your connection. Wait a minute, then try again.",
+    hi: "आपके कनेक्शन से बहुत ज़्यादा अनुरोध आए हैं। एक मिनट रुककर फिर कोशिश करें।",
+  },
+  "error.daily_limit": {
+    en: "The limit for reading text and answering questions has been reached for today. Try again tomorrow.",
+    hi: "आज के लिए पाठ पढ़ने और सवालों के जवाब देने की सीमा पूरी हो गई है। कल फिर कोशिश करें।",
+  },
   "error.server_error": {en: "Something went wrong on the server. Try again in a moment.", hi: "सर्वर पर कुछ गड़बड़ हो गई। थोड़ी देर बाद फिर कोशिश करें।"},
   "error.network": {
     en: "The site could not be reached. Check your connection and try again.",
     hi: "साइट से संपर्क नहीं हो सका। अपना कनेक्शन जाँचकर फिर कोशिश करें।",
   },
   "error.generic": {en: "Something went wrong. Try again.", hi: "कुछ गड़बड़ हो गई। फिर कोशिश करें।"},
+
+  // The privacy and terms page (privacy.js). Each paragraph is a claim about the code: web_tests/strings.test.mjs pins the words it rests on, and a test elsewhere shows it.
+  "privacy.title": {en: "Privacy and terms", hi: "गोपनीयता और शर्तें"},
+  "privacy.home": {en: "Back to Claim Navigator", hi: "क्लेम नेविगेटर पर वापस जाएँ"},
+  "privacy.what.heading": {en: "What this is", hi: "यह क्या है"},
+  "privacy.what.body": {
+    en: "Claim Navigator is a free guide for families. It shows the claim route and the documents that SBI, HDFC Bank and ICICI Bank ask for when the holder of a savings account or deposit has died. There is no login and there are no adverts, and it takes no payment.",
+    hi: "क्लेम नेविगेटर परिवारों के लिए एक मुफ़्त मार्गदर्शिका है। यह बताती है कि बचत खाते या जमा के धारक की मृत्यु होने पर SBI, HDFC Bank और ICICI Bank में दावे का कौन-सा रास्ता है और कौन-से दस्तावेज़ माँगे जाते हैं। इसमें न लॉगिन है, न विज्ञापन, और यह कोई भुगतान नहीं लेती।",
+  },
+  "privacy.what.operator": {
+    en: "It is run by {operator}, an individual. It is planned to stay up until 31 December 2026 and may change or stop before then.",
+    hi: "इसका संचालन एक व्यक्ति, {operator}, द्वारा किया जाता है। इसे 31 दिसंबर 2026 तक चालू रखने का इरादा है; उससे पहले यह बदल सकता है या बंद हो सकता है।",
+  },
+  "privacy.what.age": {
+    en: "It is written for adults. It is not meant for children to use.",
+    hi: "यह वयस्कों के लिए लिखी गई है। इसे बच्चों के उपयोग के लिए नहीं बनाया गया है।",
+  },
+  "privacy.send.heading": {en: "What you type, and where it goes", hi: "आप जो लिखते हैं और वह कहाँ जाता है"},
+  "privacy.send.body": {
+    en: "The text you write about your situation, and any question you ask, are sent from your browser to this site's server, and from there through a gateway to a language model on Amazon Bedrock (part of Amazon Web Services). The reply comes back the same way. The assistant that answers questions about your case, where this page offers one, works the same way and also sends the answers on your card and what the rules worked out from them. Working out the plan from the card is done on this site's server by fixed rules and sends nothing to a model.",
+    hi: "अपनी स्थिति के बारे में आप जो लिखते हैं और जो सवाल पूछते हैं, वे आपके ब्राउज़र से इस साइट के सर्वर को भेजे जाते हैं, और वहाँ से एक गेटवे के ज़रिए Amazon Bedrock (Amazon Web Services का हिस्सा) पर एक भाषा मॉडल को। जवाब उसी रास्ते से लौटता है। आपके मामले पर सवालों के जवाब देने वाला सहायक, जहाँ यह पेज उसे देता है, इसी तरह काम करता है और आपके कार्ड के जवाब और उनसे नियमों के निकाले नतीजे भी भेजता है। कार्ड से योजना बनाने का काम इस साइट का सर्वर तय नियमों से करता है, और उसमें कुछ भी किसी मॉडल को नहीं भेजा जाता।",
+  },
+  "privacy.send.screen": {
+    en: "Text that looks like a long number or a PAN is turned back before anything is sent. This cannot catch names, so leave those out yourself.",
+    hi: "लंबी संख्या या PAN जैसा दिखने वाला पाठ भेजे जाने से पहले लौटा दिया जाता है। यह नाम नहीं पहचान सकता, इसलिए नाम आप खुद न लिखें।",
+  },
+  "privacy.send.theirs": {
+    en: "This site cannot see or control what the gateway or Amazon keeps, or where in the world your text is processed, which may be outside India. Their own terms apply.",
+    hi: "गेटवे या Amazon क्या रखता है, और आपका लिखा पाठ दुनिया में कहाँ प्रोसेस होता है, जो भारत के बाहर भी हो सकता है, इसे यह साइट न देख सकती है और न नियंत्रित कर सकती है। उन पर उनकी अपनी शर्तें लागू होती हैं।",
+  },
+  "privacy.keeps.heading": {en: "What this site keeps", hi: "यह साइट क्या रखती है"},
+  "privacy.keeps.nothing": {
+    en: "This site does not keep what you type. It is held only while your request is handled and is not written to a file or a database. This site sets no cookies and puts nothing in your browser's storage. It loads nothing from any other website: no analytics, no adverts, no outside fonts or scripts.",
+    hi: "यह साइट आपका लिखा हुआ नहीं रखती। वह केवल तब तक रहता है जब तक आपका अनुरोध संभाला जाता है, और किसी फ़ाइल या डेटाबेस में नहीं लिखा जाता। यह साइट कोई कुकी नहीं बनाती और आपके ब्राउज़र के स्टोरेज में कुछ नहीं रखती। यह किसी दूसरी वेबसाइट से कुछ नहीं लेती: न एनालिटिक्स, न विज्ञापन, न बाहरी फ़ॉन्ट या स्क्रिप्ट।",
+  },
+  "privacy.keeps.logs": {
+    en: "If something fails, the server writes a short log line that names the kind of failure and the place in the code. That log never holds anything you typed.",
+    hi: "कुछ गड़बड़ होने पर सर्वर एक छोटी लॉग पंक्ति लिखता है, जिसमें लिखा होता है कि गड़बड़ किस तरह की थी और कोड में कहाँ। उस लॉग में आपका लिखा कुछ भी कभी नहीं होता।",
+  },
+  "privacy.keeps.counts": {
+    en: "To stop one person using up the service for everyone, the server counts, in its memory only, how many times each network address has used the model. The counts are lost when the server restarts.",
+    hi: "कोई एक व्यक्ति सबके लिए सेवा खत्म न कर दे, इसलिए सर्वर केवल अपनी मेमोरी में गिनता है कि हर नेटवर्क पते से मॉडल कितनी बार इस्तेमाल हुआ। सर्वर के दोबारा चालू होने पर ये गिनतियाँ मिट जाती हैं।",
+  },
+  "privacy.keeps.host": {
+    en: "The company that hosts this site may keep ordinary logs of visits (network address, page asked for, time). This site does not control those logs.",
+    hi: "जो कंपनी इस साइट को होस्ट करती है, वह साइट पर हुई विज़िट के सामान्य लॉग रख सकती है (नेटवर्क पता, माँगा गया पेज, समय)। इन लॉग पर इस साइट का नियंत्रण नहीं है।",
+  },
+  "privacy.terms.heading": {en: "Terms", hi: "शर्तें"},
+  "privacy.terms.sources": {
+    en: "Routes and document lists come from the published documents of the banks and the RBI, as they stood on the date each plan shows. Banks change their rules and may decide a case differently, and this guide can be incomplete or wrong for your case. Check with the branch before you act.",
+    hi: "रास्ते और दस्तावेज़ों की सूची बैंकों और RBI के प्रकाशित दस्तावेज़ों से ली गई है, उस तारीख़ के अनुसार जो हर योजना में दिखाई गई है। बैंक अपने नियम बदलते हैं और किसी मामले में अलग फ़ैसला ले सकते हैं, और यह मार्गदर्शिका आपके मामले के लिए अधूरी या गलत हो सकती है। कोई कदम उठाने से पहले शाखा से पूछ लें।",
+  },
+  "privacy.terms.access": {
+    en: "This site cannot reach any account or move any money. Access comes only from the bank, through its own claim process. This site never asks for a password, an account number or a login.",
+    hi: "यह साइट किसी खाते तक नहीं पहुँच सकती और कोई पैसा नहीं निकाल या भेज सकती। खाते तक पहुँच केवल बैंक से, उसकी अपनी दावा प्रक्रिया के ज़रिए मिलती है। यह साइट कभी पासवर्ड, खाता संख्या या लॉगिन नहीं माँगती।",
+  },
+  "privacy.contact.heading": {en: "Contact", hi: "संपर्क"},
+  "privacy.contact": {en: "Questions, or something on this page that looks wrong:", hi: "सवाल हों, या इस पेज पर कुछ गलत दिखे, तो लिखें:"},
 };
 
 export const has = (key) => Object.hasOwn(STRINGS, key);
@@ -290,4 +357,10 @@ export const has = (key) => Object.hasOwn(STRINGS, key);
 export function t(key, lang, vars = {}) {
   if (!has(key)) throw new Error(`no page string "${key}"`);
   return STRINGS[key][lang === "hi" ? "hi" : "en"].replace(/\{(\w+)\}/g, (m, k) => (Object.hasOwn(vars, k) ? String(vars[k]) : m));
+}
+
+// The language a link asks for in its query (?lang=hi): one of the page's own, else English. Nothing is kept; a link carries the choice to the next page.
+export function startLang(search) {
+  const asked = new URLSearchParams(search).get("lang");
+  return LANGS.includes(asked) ? asked : "en";
 }
