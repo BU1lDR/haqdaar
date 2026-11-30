@@ -112,7 +112,8 @@ export async function launch(executable) {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const call = (method, params) => send(method, params, sessionId);
-    const seen = { problems: [], requests: [], loads: 0 };
+    const seen = { problems: [], requests: [], responses: new Map(), loads: 0 };
+    let held = null; // where the left button is held down (press), until release
     const hear = ({ sessionId: from, method, params: p }) => {
       if (from !== sessionId) return;
       if (method === 'Page.loadEventFired') seen.loads += 1;
@@ -122,6 +123,11 @@ export async function launch(executable) {
       } else if (method === 'Log.entryAdded' && ['error', 'warning'].includes(p.entry.level)) seen.problems.push(`log.${p.entry.level}: ${p.entry.text} ${p.entry.url ?? ''}`.trim());
       else if (method === 'Network.loadingFailed' && !p.canceled) seen.problems.push(`request failed: ${p.errorText} ${p.blockedReason ?? ''}`.trim());
       else if (method === 'Network.requestWillBeSent') seen.requests.push({ url: p.request.url, method: p.request.method, type: p.type });
+      else if (method === 'Network.responseReceived') {
+        const encoding = Object.entries(p.response.headers).find(([name]) => name.toLowerCase() === 'content-encoding')?.[1];
+        seen.responses.set(p.requestId, { url: p.response.url, status: p.response.status, type: p.type, encoding, body: 0, bytes: 0 });
+      } else if (method === 'Network.dataReceived' && seen.responses.has(p.requestId)) seen.responses.get(p.requestId).body += p.encodedDataLength;
+      else if (method === 'Network.loadingFinished' && seen.responses.has(p.requestId)) seen.responses.get(p.requestId).bytes = p.encodedDataLength;
     };
     listeners.add(hear);
     await Promise.all(['Page', 'Runtime', 'Log', 'Network', 'Accessibility'].map((d) => call(`${d}.enable`)));
@@ -141,9 +147,12 @@ export async function launch(executable) {
         if (r.exceptionDetails) throw new Error(`in the page: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
         return r.result.value;
       },
+      /** Run a function in every page this scene opens, before the page's own scripts do: a stand-in for what the browser would have there (its speech, say). Its arguments must be JSON. */
+      before: (fn, ...args) => call('Page.addScriptToEvaluateOnNewDocument', { source: `(${fn})(...${JSON.stringify(args)})` }),
       /** Wait until the function, run in the page, gives something truthy; give that back. */
       until: (label, fn, ...args) => waitFor(() => page.eval(fn, ...args), label),
-      async click(selector) {
+      /** Move onto the element and hold the left button down on it, so what the page shows while it is pressed can be read. `release()` lets go. */
+      async press(selector) {
         const place = () => page.eval((s) => {
           const el = document.querySelector(s);
           if (!el) return { why: 'is not on the page' };
@@ -167,8 +176,23 @@ export async function launch(executable) {
         }
         if (at.why) throw new Error(`cannot click ${selector}: it ${at.why}`);
         await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
-        for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 });
+        await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'left', clickCount: 1 });
+        held = at;
       },
+      /** Let go of the button `press` holds: on the element, which is a click, or with `away` somewhere else on the page, which is not a click on it. */
+      async release({ away = false } = {}) {
+        const at = away ? { x: 1, y: 1 } : held;
+        if (!at) throw new Error('no button is held');
+        held = null;
+        if (away) await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
+        await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y, button: 'left', clickCount: 1 });
+      },
+      async click(selector) {
+        await page.press(selector);
+        await page.release();
+      },
+      /** Pretend the reader has set a preference in the system, such as { 'prefers-reduced-motion': 'reduce' }. */
+      media: (features) => call('Emulation.setEmulatedMedia', { features: Object.entries(features).map(([name, value]) => ({ name, value })) }),
       focus: (selector) => page.eval((s) => { const el = document.querySelector(s); if (!el) throw new Error(`no ${s}`); el.focus(); return document.activeElement === el; }, selector),
       type: (text) => call('Input.insertText', { text }),
       /** Replace what is in a field by typing `text` into it. */
@@ -215,6 +239,8 @@ export async function launch(executable) {
         return (await call('Network.getAllCookies')).cookies;
       },
       requests: () => seen.requests.slice(),
+      /** What the server answered, in the order the answers began: the status the browser reports (a file it already holds shows as 304 for a script or a style, and as 200 for a page), the content-encoding named, the body bytes that came over the wire (none for a file the browser holds) and all the bytes that came (headers too). */
+      responses: () => [...seen.responses.values()],
       /** What the browser complained about (script errors, console errors and warnings, blocked or failed loads), less what a scene expects. */
       problems: ({ allow = [] } = {}) => seen.problems.filter((p) => !allow.some((a) => p.includes(a))),
       async close() {

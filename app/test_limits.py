@@ -78,6 +78,15 @@ def test_a_turn_away_is_never_reported_as_zero_even_when_float_rounding_loses_th
     assert cap.wait(request()) >= 1
 
 
+@pytest.mark.parametrize("window, now", [(60.0, 1000.003), (86400.0, 54862.031)])
+def test_the_wait_is_never_longer_than_the_window_even_when_float_rounding_adds_to_it(window, now):
+    # The clock ticks every 15.6 ms on Windows, so a second request can see the very time of the first. For these clock values
+    # (a machine's uptime in seconds) time + window - now then computes to a hair over the window, and rounding up made it one second more.
+    cap = PerAddress(1, window=window, clock=lambda: now)
+    assert cap.wait(request()) == 0
+    assert cap.wait(request()) == int(window)
+
+
 def test_too_many_distinct_addresses_fails_closed_and_recovers_when_the_window_passes():
     clock = Clock()
     cap = PerAddress(5, clock=clock, max_keys=3)

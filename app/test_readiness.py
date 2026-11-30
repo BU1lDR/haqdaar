@@ -47,3 +47,13 @@ def test_the_readme_quotes_the_total_row():
     assert f"{total}-item production checklist" in readme
     assert f"{passed} pass, {na} not applicable, {partial} partial, {unverified} unverified" in readme
     assert failed == "0", "a failing row must be said in the README too"
+
+
+def test_the_docs_say_the_hindi_is_not_yet_reviewed_exactly_while_the_page_does():
+    """static/strings.js says whether all the Hindi has been reviewed, and the Hindi page shows a notice while it has not. The README and this file must say the same,
+    so the commit that sets HINDI_REVIEWED to true has to change them as well (and the one that sets it to false, add the sentence)."""
+    root = Path(__file__).resolve().parent.parent
+    flag = re.search(r"export const HINDI_REVIEWED = (true|false);", (root / "static" / "strings.js").read_text(encoding="utf-8")).group(1)
+    for name, text in (("README.md", (root / "README.md").read_text(encoding="utf-8")), ("docs/READINESS.md", TEXT)):
+        assert ("not yet reviewed" in text) == (flag == "false"), f"{name} must say 'not yet reviewed' exactly while HINDI_REVIEWED is false (it is {flag})"
+        assert flag == "true" or "no longer says the Hindi is unreviewed" not in text, f"{name} says the page no longer calls the Hindi unreviewed, and it does"

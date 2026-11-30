@@ -10,7 +10,7 @@ const CONTACT = 'aryan.verma.contacts@gmail.com';
 // Each part is a heading (privacy.<part>.heading) and its paragraphs. app.notice.* are the main page's own words, said again where they matter.
 const PARTS = [
   ['what', ['privacy.what.body', 'privacy.what.operator', 'privacy.what.age']],
-  ['send', ['privacy.send.body', 'app.notice.privacy', 'privacy.send.screen', 'privacy.send.theirs', 'privacy.send.voice']],
+  ['send', ['privacy.send.body', 'app.notice.privacy', 'privacy.send.screen', 'privacy.send.theirs', 'privacy.send.voice', 'privacy.send.listen']],
   ['keeps', ['privacy.keeps.nothing', 'privacy.keeps.logs', 'privacy.keeps.counts', 'privacy.keeps.host']],
   ['terms', ['privacy.terms.sources', 'privacy.terms.extracts', 'app.notice.guide', 'privacy.terms.access']],
 ];

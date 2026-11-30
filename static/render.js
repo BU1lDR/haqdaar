@@ -1,9 +1,15 @@
 // The result as elements. view.js has already decided what is said and in what order; nothing here decides what the engine decided.
 import { h } from './dom.js';
+import { icon } from './icons.js';
 import { t } from './strings.js';
 import { NOTE_GROUPS, resultView } from './view.js';
 
-export function renderResult(result, lang, docInfo) {
+// Each document on the page gets a box to tick with a name of its own, which the box's name points to.
+let docs = 0;
+
+// ticked holds the reader's own note of the documents they have ready, as "account id/document key". It belongs to the page (app.js) and lives in its memory only: it is
+// never sent and never stored, so it is gone when the page is opened again. A document the plan lists more than once is one tick for its account, shown in each place.
+export function renderResult(result, lang, docInfo, ticked = new Set()) {
   const say = (key, vars) => t(key, lang, vars);
   const view = resultView(result, lang, docInfo);
 
@@ -31,30 +37,50 @@ export function renderResult(result, lang, docInfo) {
     h('p', { class: 'limit-basis' }, say(`basis.${th.basis}`)),
     h('p', null, said(th.text), m(th.refs)));
 
+  // A name for a kind of line (a need, a group of notes, how sure a condition is): its drawing first, then its words and nothing between, in the colour of
+  // its kind (style.css). The kind is the name of the drawing and of the words, the same in every account, whichever the bank.
+  const kinded = (tag, attrs, kind) => h(tag, { ...attrs, class: 'kind', 'data-kind': kind }, icon(kind), say(kind));
+  // The list under such a heading wears the colour of its kind and has no bullets of its own (the role keeps it a list for a screen reader that drops one without them).
+  const under = (kind, id, items) => h('ul', { 'aria-labelledby': id, 'data-under': kind, role: 'list', class: 'by-kind' }, items);
+
   // Notes under the heading for their group, in the fixed order; a group with nothing in it is left out.
   const notes = (list, id, heading, m) => Object.keys(NOTE_GROUPS).map((g) => {
     const these = list.filter((n) => n.group === g);
-    return these.length > 0 && [h(heading, { id: `${id}-${g}` }, say(`group.${g}`)),
-      h('ul', { 'aria-labelledby': `${id}-${g}` }, these.map((n) => h('li', null, said(n.text), m(n.refs))))];
+    return these.length > 0 && [kinded(heading, { id: `${id}-${g}` }, `group.${g}`),
+      under(`group.${g}`, `${id}-${g}`, these.map((n) => h('li', null, said(n.text), m(n.refs))))];
   });
 
-  // A document: our plain name for it, then what the bank's own papers call it and the form it comes on, when it has one, then its sources.
-  const named = (d, m) => [h('span', { class: 'doc-label' }, said(d.label)), ' ',
-    h('span', { class: 'doc-name' }, say('doc.name'), ' ', bankWords(d.name)),
-    d.form && [' ', h('span', { class: 'doc-form' }, say('doc.form'), ' ', bankWords(d.form))],
-    m(d.refs)];
+  // A document: a box to tick (a label of its own with no words, so all of it can be pressed; the box takes its name from ours for the document), its drawing, then our
+  // plain name for it, what the bank's own papers call it and the form it comes on, when it has one, then its sources. The box comes first so the keyboard meets it before the words.
+  const named = (d, m) => {
+    const id = `doc-${++docs}`;
+    return h('div', { class: 'doc' },
+      h('label', { class: 'tick' }, h('input', { type: 'checkbox', 'data-doc': d.key, 'aria-labelledby': id })),
+      icon(d.key), h('div', { class: 'doc-text' },
+        h('span', { class: 'doc-label', id }, said(d.label)), ' ',
+        h('span', { class: 'doc-name' }, say('doc.name'), ' ', bankWords(d.name)),
+        d.form && [' ', h('span', { class: 'doc-form' }, say('doc.form'), ' ', bankWords(d.form))],
+        m(d.refs)));
+  };
   // One line of a checklist: a document, or several of which any one will do.
   const line = (it, m) => h('li', null, it.anyOne
     ? [say('checklist.any_one'), h('ul', null, it.docs.map((d) => h('li', null, named(d, m))))]
     : named(it.docs[0], m));
   // Documents under a title for how sure the need is, in the order view.js gives them; a kind with nothing in it is left out.
-  const documents = (groups, id, m, title = 'h5') => groups.map((g) => [h(title, { id: `${id}-${g.need}` }, say(`need.${g.need}`)),
-    h('ul', { 'aria-labelledby': `${id}-${g.need}` }, g.items.map((it) => line(it, m)))]);
+  const documents = (groups, id, m, title = 'h5') => groups.map((g) => [kinded(title, { id: `${id}-${g.need}` }, `need.${g.need}`),
+    under(`need.${g.need}`, `${id}-${g.need}`, g.items.map((it) => line(it, m)))]);
   // The sets of documents of which one is added to the route's own: each is a title and its documents by need (paragraphs, not headings).
   const sets = (packages, id, m) => packages.length > 0 && [h('h5', { id: `${id}-packages` }, say('branch.packages')),
     h('ol', { 'aria-labelledby': `${id}-packages` }, packages.map((groups, k) => h('li', null,
       h('p', { class: 'set-title', id: `${id}-set${k}` }, say('branch.package', { n: k + 1 })),
       documents(groups, `${id}-set${k}`, m, 'p'))))];
+
+  // A tick (or its undoing) is the account's: every box for that document in its plan follows it, and no other account's plan does.
+  const tick = (plan, section, box) => {
+    if (!box.matches('input[data-doc]')) return;
+    ticked[box.checked ? 'add' : 'delete'](`${plan.id}/${box.dataset.doc}`);
+    for (const other of section.querySelectorAll('input[data-doc]')) if (other.dataset.doc === box.dataset.doc) other.checked = box.checked;
+  };
 
   // One way the claim could go: the sources for the route as a whole, what it depends on (and which of that is still open), what it takes,
   // the sets to add, then what is said about it.
@@ -63,26 +89,32 @@ export function renderResult(result, lang, docInfo) {
     h('p', { class: 'route-sources' }, `${say('sources.heading')}:`, m(b.refs)),
     h('h5', { id: `${id}-conditions` }, say('branch.conditions')),
     h('ul', { 'aria-labelledby': `${id}-conditions` }, b.conditions.map((c) => h('li', null,
-      said(c.text), m(c.refs), ' ', h('span', { class: `status ${c.status}` }, say(`status.${c.status}`))))),
+      said(c.text), m(c.refs), ' ', kinded('span', null, `status.${c.status}`)))),
     documents(b.needs, id, m),
     sets(b.packages, id, m),
     notes(b.notes, id, 'h5', m));
 
+  const sections = view.plans.map((plan, i) => {
+    const m = marks(`plan-${i}`);
+    const section = h('section', { 'aria-labelledby': `plan-${i}`, onchange: (e) => tick(plan, section, e.target) },
+      h('h3', { id: `plan-${i}` }, say('plan.title', { n: i + 1, bank: say(`opt.${plan.bank}`), kind: say(`kind.${plan.kind}`) })),
+      limit(plan.threshold, m),
+      notes(plan.notes, `plan-${i}`, 'h4', m),
+      plan.branches.map((b, j) => route(b, `plan-${i}-b${j}`, m)),
+      plan.sources.length > 0 && sourceList(`plan-${i}`, plan.sources, 'h4')); // an account that rests on no source has no list
+    for (const box of section.querySelectorAll('input[data-doc]')) box.checked = ticked.has(`${plan.id}/${box.dataset.doc}`);
+    return section;
+  });
+  const boxes = sections.flatMap((section) => [...section.querySelectorAll('input[data-doc]')]);
+
   return h('section', { id: 'result', 'aria-labelledby': 'result-h' },
-    h('h2', { id: 'result-h', tabindex: -1 }, say('result.heading')),
+    h('h2', { id: 'result-h', class: 'step', tabindex: -1 }, icon('step.plan'), say('result.heading')),
     view.fallbackCount > 0 && h('p', { class: 'notice' }, say('hindi.fallback')), // before any of the English it is about
     h('p', null, say('result.retrieved', { date: view.retrieved })),
     view.policy && h('p', { class: 'notice' }, said(view.policy)),
     notes(view.notices, 'result', 'h3', marks('result')), // what is said about the whole case, above its accounts
     view.noticeSources.length > 0 && sourceList('result', view.noticeSources, 'h3'),
     view.plans.some((p) => p.branches.length > 1) && h('p', null, say('result.several')),
-    view.plans.map((plan, i) => {
-      const m = marks(`plan-${i}`);
-      return h('section', { 'aria-labelledby': `plan-${i}` },
-        h('h3', { id: `plan-${i}` }, say('plan.title', { n: i + 1, bank: say(`opt.${plan.bank}`), kind: say(`kind.${plan.kind}`) })),
-        limit(plan.threshold, m),
-        notes(plan.notes, `plan-${i}`, 'h4', m),
-        plan.branches.map((b, j) => route(b, `plan-${i}-b${j}`, m)),
-        plan.sources.length > 0 && sourceList(`plan-${i}`, plan.sources, 'h4')); // an account that rests on no source has no list
-    }));
+    boxes.length > 0 && h('p', { id: 'ticks-hint', class: 'hint' }, say('ticks.hint')), // before the first box
+    sections);
 }

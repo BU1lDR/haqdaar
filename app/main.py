@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
+from starlette.middleware.gzip import GZipMiddleware
 
 import engine
 import qa
@@ -66,6 +67,9 @@ def create_app(route: RouteFn = engine.route, client=None, qa_client=None, envir
     # that), and one over MAX_BODY is turned away unread.
     app = web.App(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False,
                   strict_content_type=True, max_body_size=MAX_BODY)
+    # Every answer over 1,000 bytes goes packed to a browser that takes gzip (a plan is 50 KB of text that packs to 4): added first, so inside CatchAll, which then sees an answer
+    # begin only when it really has. Nothing in an answer is secret (no cookie, no token), so packing it gives nothing to an attacker who can see its length.
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
     app.add_middleware(CatchAll)
     app.include_router(web.pages(static_dir, on))
     mount(app, on, environ, route, transcriber, copilot_model, caps={"voice": voice_cap, "copilot": cap})

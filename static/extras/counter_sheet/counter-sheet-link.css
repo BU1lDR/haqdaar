@@ -33,7 +33,7 @@ counter-sheet-link :focus-visible {
 
 .csl-button {
   display: block;
-  min-height: 2.75rem;
+  min-height: 3.5rem;
   padding: 0.5rem 1rem;
   border: 1px solid var(--csl-primary-bg);
   border-radius: 0.375rem;

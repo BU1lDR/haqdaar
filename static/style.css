@@ -33,6 +33,7 @@ h1, h2, h3 { font-family: var(--serif); line-height: 1.25; margin: 0; }
 h1 { font-size: 1.75rem; }
 h2 { font-size: 1.4rem; margin: 2rem 0 .75rem; }
 h3 { font-size: 1.15rem; margin: 1.5rem 0 .5rem; }
+h4, h5 { font-size: 1.125rem; margin: 1.5rem 0 .5rem; } /* never smaller than the text under them */
 p { margin: .75rem 0; max-width: 40rem; }
 .lead { font-size: 1.25rem; }
 
@@ -43,6 +44,29 @@ a { color: var(--blue); }
 .skip:focus { top: .5rem; }
 
 .lang { display: flex; align-items: baseline; gap: .5rem; font-size: 1rem; }
+
+/* The bar under the heading (app.js, draw): "Start again" and "Help", each a drawing and its words, in reach from every part of the page, and the four steps (in a narrow window
+   they wrap under the buttons). In a window tall enough to spare the room it stays at the top as the page is scrolled, and the page keeps clear of it, so what Tab or a link or a
+   step takes the reader to is never under it: the bar is as tall as it wraps, and app.js (keepClearOfBar) says how tall in --bar-height. */
+#bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; max-width: 44rem; margin: .75rem auto 0; padding: .5rem 1rem; background: #fff; border-bottom: 1px solid var(--line); }
+#bar:empty { display: none; }
+#bar button { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .75rem; }
+/* The steps, in the bar after the buttons (app.js, drawSteps): each a box of 44 px (a button when its step is on the page, a drawing when it is not) round a circle of 28 px. The
+   boxes touch, and the list takes back the bar's gap with a margin of the same size (a circle has 8 px of its box round it anyway), so that four fit beside the Listen button at
+   320 px, with 2 px to spare: a wider font there, and they wrap to a row of their own, which the bar's height (--bar-height) allows for. A step done is filled, the reader's step
+   has a heavy ring and a tint, the steps ahead are dashed and plain: the three differ in more than colour. */
+#steps { display: flex; flex-wrap: wrap; list-style: none; margin: 0 0 0 -.5rem; padding: 0; }
+#steps li > * { display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; }
+#steps .dot { display: flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border: 2px dashed var(--line); border-radius: 50%; background: #fff; color: var(--muted); }
+#steps .ico { width: 1.1rem; height: 1.1rem; }
+#steps button:hover .dot { transform: scale(1.1); }
+#steps button:active .dot { transform: scale(.92); }
+#steps [data-state="done"] .dot { border: 2px solid var(--blue); background: var(--blue); color: #fff; }
+#steps [data-state="now"] .dot { border: 4px solid var(--blue); background: #e6f0fa; color: var(--blue); }
+@media (min-height: 30rem) {
+  #bar { position: sticky; top: 0; z-index: 2; }
+  html { scroll-padding-top: calc(var(--bar-height, 7.5rem) + 1rem); }
+}
 
 .notice { background: var(--banner); border-left: 4px solid var(--focus); padding: .75rem 1rem; margin: 1.25rem 0; max-width: none; }
 
@@ -59,11 +83,11 @@ textarea, select, input[type="text"] {
   max-width: 100%; /* a long choice never makes the page wider than the screen (WCAG 1.4.10, 1.4.12) */
 }
 textarea { display: block; width: 100%; min-height: 9rem; resize: vertical; }
-select { min-height: 2.75rem; }
+select { min-height: 3.25rem; } /* what is tapped is large: a thumb, a shaky hand and a small screen are all met (a button 3.5 rem, a list or a box 3.25 rem, a choice 3.5 rem) */
 
 button {
   font: inherit;
-  min-height: 2.75rem;
+  min-height: 3.5rem;
   padding: .5rem 1.25rem;
   border-radius: 4px;
   border: 2px solid var(--blue);
@@ -76,6 +100,15 @@ button:disabled, button[aria-disabled="true"] { cursor: default; border-color: v
 button[aria-disabled="true"] { cursor: progress; } /* asked for a plan and waiting: busy, not disabled, so it keeps the focus */
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
 .working { color: var(--muted); font-size: 1rem; min-height: 1.6em; margin: .5rem 0 0; } /* on the page empty, so a screen reader announces it; its line is kept so nothing jumps */
+
+/* The question asked before something the reader wrote is thrown away (app.js, sure): a box over the page, which the browser holds still behind it. */
+dialog { width: calc(100% - 2rem); max-width: 28rem; padding: 1rem 1.25rem; border: 2px solid var(--blue); border-radius: 6px; background: #fff; color: var(--ink); font: inherit; }
+dialog::backdrop { background: rgb(0 0 0 / .55); }
+dialog p { margin-top: 0; }
+#help h2 { margin: 0 0 .75rem; }
+.steps { list-style: none; margin: .5rem 0; padding: 0; }
+.steps li { display: flex; align-items: center; gap: .6rem; margin: .5rem 0; font-weight: 600; }
+.steps .ico { width: 2rem; height: 2rem; color: var(--blue); }
 
 /* What the page says in place of a plan when it cannot give one: what is wrong, then a link to each answer that needs fixing. */
 #problem { background: var(--error-bg); border-left: 4px solid var(--error-ink); padding: .25rem 1rem 1rem; margin: 1.5rem 0; }
@@ -105,12 +138,14 @@ legend { padding: 0; font-weight: 600; }
 .scope > legend { font: 700 1.15rem/1.3 var(--serif); padding: 0 .5rem; }
 .q { margin: 1.25rem 0 0; }
 .q > label { margin-top: 0; }
-.opts { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
-.opt { display: flex; align-items: center; gap: .6rem; font-weight: 400; margin: 0; min-height: 2.75rem; }
-input[type="radio"], input[type="checkbox"] { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--blue); }
+/* A choice is a bordered block, tapped anywhere on it; the one chosen is tinted and has a blue edge (a browser without :has() shows the radio button's own mark). */
+.opts { display: flex; flex-wrap: wrap; gap: .75rem; }
+.opt { display: flex; align-items: center; gap: .75rem; font-weight: 400; margin: 0; min-height: 3.5rem; padding: .5rem 1rem; border: 2px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+.opt:has(input:checked) { border-color: var(--blue); background: #e6f0fa; }
+input[type="radio"], input[type="checkbox"] { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--blue); }
 .pair { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .pair label { margin-top: .5rem; font-weight: 400; }
-input[type="text"] { width: 12rem; max-width: 100%; min-height: 2.75rem; }
+input[type="text"] { width: 12rem; max-width: 100%; min-height: 3.25rem; }
 .quote { color: var(--muted); font-size: 1rem; margin: .25rem 0 0; }
 .quote q { color: var(--ink); }
 
@@ -119,4 +154,50 @@ input[type="text"] { width: 12rem; max-width: 100%; min-height: 2.75rem; }
 .scope:not(:has(input[name$="/holders"][value="joint"]:checked)) .when-holders-joint,
 .scope:not(:has(input[name="/will"][value="yes"]:checked)) .when-will-yes { display: none; }
 
-@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+/* The drawings (icons.js) stand beside words, never alone, and take the colour of the words they stand with. */
+.ico { width: 1.75rem; height: 1.75rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.step { display: flex; align-items: center; gap: .6rem; } /* the heading of a step of the page: its drawing, then its words */
+.step .ico { width: 2rem; height: 2rem; color: var(--blue); }
+
+/* A plan's lines come in kinds, and each kind has a colour of its own, the same whichever bank the plan is about (never a bank's colours): how sure a document
+   is, what else is said, how sure a condition is. Each ink is 6.6:1 or more on white and 5.6:1 or more on its tint; the drawing and the words always come with it. */
+[data-kind="need.required"], [data-under="need.required"] { --k-ink: #0a4f9e; --k-tint: #e4eefa; }
+[data-kind="need.if_applicable"], [data-under="need.if_applicable"] { --k-ink: #6a2fa0; --k-tint: #efe7f8; }
+[data-kind="need.bank_may_ask"], [data-under="need.bank_may_ask"] { --k-ink: #00695c; --k-tint: #def3ef; }
+[data-kind="group.check"], [data-under="group.check"] { --k-ink: #a33b00; --k-tint: #fdeadd; }
+[data-kind="group.know"], [data-under="group.know"] { --k-ink: #6b5400; --k-tint: #fbf1c9; }
+[data-kind="group.policy"], [data-under="group.policy"] { --k-ink: #44546a; --k-tint: #e8ecf1; }
+[data-kind="status.met"] { --k-ink: #1b6b2f; --k-tint: #e1f3e5; }
+[data-kind="status.unknown"] { --k-ink: #8e2a62; --k-tint: #f9e6f0; }
+.kind { color: var(--k-ink); }
+h3.kind, h4.kind, h5.kind, p.kind { display: flex; align-items: center; gap: .6rem; margin: 1.5rem 0 .5rem; padding: .4rem .75rem; background: var(--k-tint); border-left: 6px solid var(--k-ink); border-radius: 4px; font: 700 1.125rem/1.35 var(--sans); }
+span.kind { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; padding: .1rem .65rem .1rem .45rem; background: var(--k-tint); border: 2px solid var(--k-ink); border-radius: 999px; font: 700 1rem/1.4 var(--sans); vertical-align: middle; }
+span.kind .ico { width: 1.25rem; height: 1.25rem; }
+.by-kind { list-style: none; margin: 0 0 1rem; padding: 0 0 0 1rem; border-left: 3px solid var(--k-ink); } /* a list under such a heading: no bullets, its kind's colour down its side */
+.by-kind > li { margin: .9rem 0; }
+.doc { display: flex; align-items: flex-start; gap: .75rem; }
+.doc .ico { width: 2rem; height: 2rem; margin-top: .1rem; color: var(--k-ink, var(--ink)); }
+/* The box to tick beside a document (render.js): the whole bordered square is what is pressed, and a ticked one is tinted and edged in blue as a chosen answer on the card is. */
+label.tick { display: flex; align-items: center; justify-content: center; flex: none; width: 3.25rem; height: 3.25rem; margin: 0; border: 2px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+label.tick:has(input:checked) { border-color: var(--blue); background: #e6f0fa; }
+label.tick input { width: 1.75rem; height: 1.75rem; }
+.doc-text { min-width: 0; }
+.doc-label { display: block; font-weight: 700; } /* the name we give a document stands out; the bank's own name and form follow in plainer type */
+.doc-name, .doc-form { color: var(--muted); font-size: 1rem; }
+
+/* Clear feedback for a reader who reads little. A control that is pressed shows it for as long as it is held, by its colours (never by moving or growing). A button that is
+   waiting for the server is not pressed by pressing it. */
+button:not([aria-disabled="true"]):not(:disabled):active { background: var(--blue); color: #fff; }
+button.primary:not([aria-disabled="true"]):not(:disabled):active { background: #073b73; border-color: #073b73; }
+.opt:active, label.tick:active { background: #cfe0f3; }
+.opt:has(input:checked):active, label.tick:has(input:checked):active { background: #cfe0f3; } /* a rule of its own: a browser without :has() drops this one and keeps the one above */
+
+/* A button waiting for the server shows a ring beside its words, turning once a second, so a reader who does not read the line under it still sees that something is going on.
+   Only the three buttons that wait: another button marked unavailable (the case copilot's, while there is no question yet) is not waiting. */
+:is(#submit, #read, #ask-send)[aria-disabled="true"]::after { content: ""; display: inline-block; box-sizing: border-box; width: 1.1em; height: 1.1em; margin-left: .6rem; vertical-align: -.2em; border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ring 1s linear infinite; }
+@keyframes ring { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; }
+  :is(#submit, #read, #ask-send)[aria-disabled="true"]::after { animation: none; } /* a reader who asked for less motion gets the ring standing still */
+}

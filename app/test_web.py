@@ -38,7 +38,9 @@ SITE = {  # relative path -> content: the page, the other files a folder can hol
     "a" * 64 + ".js": "export const longest = 1;",  # the longest name that is served ...
     "a" * 65 + ".js": "x",  # ... and one letter more, which is on disk and still not served
     ".js": "x",  # no name at all before the extension
+    "big.js": "// " + "the same words again and again, so it packs small. " * 400,  # a file worth compressing (the others are under the size that is)
 }
+BIG = "big.js"
 
 
 @pytest.fixture
@@ -133,6 +135,86 @@ def test_the_folder_itself_has_no_address(site):
     assert (r.status_code, r.json()["error"]) == (404, "not_found")
 
 
+# --- the weight: packed on the way, and checked with the browser's copy rather than sent again --------------------------------
+
+def wire(r):
+    """What went over the wire for this answer: the length the server said."""
+    return int(r.headers["content-length"])
+
+
+def test_a_large_file_goes_packed_to_a_browser_that_takes_gzip(site):
+    r = client(site).get(f"/static/{BIG}", headers={"Accept-Encoding": "gzip, deflate, br"})
+    assert r.headers["content-encoding"] == "gzip"
+    assert "accept-encoding" in r.headers["vary"].lower()  # a cache must not hand the packed file to a browser that cannot unpack it
+    assert r.content == SITE[BIG].encode()  # the client unpacks it: the file is as it was
+    assert wire(r) < len(SITE[BIG]) / 10
+
+
+def test_a_browser_that_does_not_take_gzip_gets_the_file_as_it_is(site):
+    r = client(site).get(f"/static/{BIG}", headers={"Accept-Encoding": "identity"})
+    assert "content-encoding" not in r.headers
+    assert (r.content, wire(r)) == (SITE[BIG].encode(), len(SITE[BIG]))
+
+
+def test_a_small_file_is_sent_as_it_is_since_packing_it_saves_nothing(site):
+    assert "content-encoding" not in client(site).get("/static/app.js").headers
+
+
+def test_a_large_answer_of_the_api_is_packed_too_and_still_never_stored(site):
+    case = FIXTURES["two_banks_no_nominee"][0].model_dump(mode="json")  # about 50 KB of plan
+    got = client(site).post("/api/route", json=case)
+    plain = client(site).post("/api/route", json=case, headers={"Accept-Encoding": "identity"})
+    assert got.headers["content-encoding"] == "gzip" and got.headers["cache-control"] == "no-store"
+    assert got.json() == plain.json() and wire(got) < wire(plain) / 5
+
+
+def test_a_file_carries_a_weak_tag_made_from_what_is_in_it(site):
+    c = client(site)
+    first = c.get("/static/style.css").headers["etag"]
+    assert first.startswith('W/"') and first.endswith('"')
+    assert c.get("/static/style.css").headers["etag"] == first  # the same file, the same tag
+    assert c.get("/static/app.js").headers["etag"] != first  # another file, another tag
+    (site / "style.css").write_text("body { color: #456; }")  # a new release changes the file under the running app
+    now = c.get("/static/style.css", headers={"If-None-Match": first})  # a browser that holds the old copy is sent the new one
+    assert (now.status_code, now.text) == (200, "body { color: #456; }") and now.headers["etag"] != first
+
+
+def test_the_tag_is_the_same_whether_or_not_the_file_is_packed(site):
+    c = client(site)
+    packed = c.get(f"/static/{BIG}", headers={"Accept-Encoding": "gzip"})
+    plain = c.get(f"/static/{BIG}", headers={"Accept-Encoding": "identity"})
+    assert packed.headers["etag"] == plain.headers["etag"]  # weak: the same words, however they are packed
+
+
+@pytest.mark.parametrize("path", ["/", "/privacy", "/static/style.css", f"/static/{BIG}"])
+def test_a_file_the_browser_already_holds_is_not_sent_again(site, path):
+    c = client(site)
+    tag = c.get(path).headers["etag"]
+    r = c.get(path, headers={"If-None-Match": tag})
+    assert (r.status_code, r.content) == (304, b"")
+    assert (r.headers["etag"], r.headers.get_list("cache-control")) == (tag, ["no-cache"])  # still checked again on the next visit
+    for name, value in web.HEADERS.items():
+        if name != "Cache-Control":
+            assert r.headers.get_list(name) == [value], name
+
+
+@pytest.mark.parametrize("sent, status", [
+    ('W/"other"', 200), ('"other"', 200), ("", 200), ("garbage", 200), ("{tag}x", 200),  # not this file as it is now
+    ("{tag}", 304), ("{bare}", 304),  # the tag, or the same tag said strongly: they are compared weakly
+    ('"x", {tag}', 304), ('W/"x" , {tag} , "y"', 304), ("*", 304)])  # one of a list; any copy at all
+def test_only_a_tag_the_file_has_now_saves_sending_it_again(site, sent, status):
+    c = client(site)
+    tag = c.get("/static/style.css").headers["etag"]
+    r = c.get("/static/style.css", headers={"If-None-Match": sent.format(tag=tag, bare=tag[2:])})
+    assert r.status_code == status
+    assert r.content == (b"" if status == 304 else SITE["style.css"].encode())
+
+
+def test_a_file_that_is_not_served_is_not_found_whatever_the_browser_holds(site):
+    r = client(site).get("/static/extras/whatif/what-if-panel.js", headers={"If-None-Match": "*"})  # that extra is off
+    assert (r.status_code, r.json()["error"]) == (404, "not_found")
+
+
 @pytest.mark.parametrize("path", [
     "/static/../secret.js", "/static/extras/../../secret.js", "/static/..\\secret.js", "/static//secret.js",
     "/static/./app.js", "/static/app.js/", "/static/app.js%00.txt", "/static/app.js\x00.txt"])
@@ -201,10 +283,18 @@ def boom(case):
     raise RuntimeError("x")
 
 
+def unchanged(site):
+    c = client(site)
+    return c.get("/static/app.js", headers={"If-None-Match": c.get("/static/app.js").headers["etag"]})
+
+
+FILES = ("page", "privacy page", "file", "packed file", "file not sent again")  # the kinds that are checked again each visit, not never stored
 ANSWERS = {  # one answer of each kind the app gives
     "page": lambda site: client(site).get("/"),
     "privacy page": lambda site: client(site).get("/privacy"),
     "file": lambda site: client(site).get("/static/app.js"),
+    "packed file": lambda site: client(site).get(f"/static/{BIG}"),
+    "file not sent again": unchanged,
     "no such file": lambda site: client(site).get("/static/missing.js"),
     "api answer": lambda site: client(site).get("/api/features"),
     "api refusal": lambda site: client(site).post("/api/route", json={}),
@@ -242,7 +332,7 @@ def test_the_microphone_stays_available_to_the_page_and_the_rest_of_what_it_neve
     assert directives == {"camera": "()", "geolocation": "()", "payment": "()", "usb": "()"}  # no `microphone`: the default holds
 
 
-@pytest.mark.parametrize("kind", [k for k in ANSWERS if k not in ("page", "privacy page", "file")])
+@pytest.mark.parametrize("kind", [k for k in ANSWERS if k not in FILES])
 def test_an_answer_that_is_not_a_page_file_is_never_stored(site, kind):
     assert ANSWERS[kind](site).headers["cache-control"] == "no-store"
 

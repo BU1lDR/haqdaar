@@ -56,6 +56,15 @@ def test_a_refusal_is_never_reported_as_zero_even_when_float_rounding_loses_the_
     assert limiter.hit("a") >= 1
 
 
+@pytest.mark.parametrize("window, now", [(60.0, 1000.003), (86400.0, 54862.031)])
+def test_the_wait_is_never_longer_than_the_window_even_when_float_rounding_adds_to_it(window, now):
+    # The clock ticks every 15.6 ms on Windows, so a second hit can see the very time of the first. For these clock values
+    # (a machine's uptime in seconds) hit time + window - now then computes to a hair over the window, and rounding up made it one second more.
+    limiter = RateLimiter(1, window=window, clock=lambda: now)
+    assert limiter.hit("a") == 0
+    assert limiter.hit("a") == int(window)
+
+
 @pytest.mark.parametrize("limit", [0, -1, 1.5, True, None, "5"])
 def test_a_limit_that_is_not_a_whole_number_of_at_least_one_is_refused_at_construction(limit):
     with pytest.raises(ValueError):

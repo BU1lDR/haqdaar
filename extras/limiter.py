@@ -27,7 +27,7 @@ class RateLimiter:
         while hits and now - hits[0] >= self.window:
             hits.popleft()
         if len(hits) >= self.limit:
-            return max(1, math.ceil(hits[0] + self.window - now))  # never 0: the caller reads 0 as "allowed"
+            return max(1, math.ceil(self.window - (now - hits[0])))  # never 0: the caller reads 0 as "allowed"; this form cannot exceed the window, which `hits[0] + window - now` can by a rounding error
         hits.append(now)
         return 0
 

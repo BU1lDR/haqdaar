@@ -9,7 +9,7 @@ const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 // The controls a quote backs: an amount has two, and a ticked list is one group.
 const controlsFor = (p) => (p.endsWith('/balance') ? [`${p}/low`, `${p}/high`] : p.startsWith('/out_of_scope/') ? ['/out_of_scope'] : [p]);
 
-export function cardForm({ values, evidence, lang, onsubmit, oninput }) {
+export function cardForm({ values, evidence, lang, onsubmit, oninput, onclear }) {
   const say = (key, vars) => t(key, lang, vars);
 
   const quotes = (pointer) => Object.entries(evidence)
@@ -56,7 +56,9 @@ export function cardForm({ values, evidence, lang, onsubmit, oninput }) {
     h('fieldset', { class: 'scope', id: '/claim', tabindex: -1 },
       h('legend', null, say('card.case')),
       CASE_FIELDS.map((f) => ask(f, '', values[f.key]))),
-    h('div', { class: 'actions' }, h('button', { type: 'submit', class: 'primary', id: 'submit' }, say('card.submit'))));
+    h('div', { class: 'actions' },
+      h('button', { type: 'submit', class: 'primary', id: 'submit' }, say('card.submit')),
+      h('button', { type: 'button', id: 'clear', onclick: onclear }, say('card.reset'))));
 
   const was = new FormData(form);
   form.addEventListener('input', () => {

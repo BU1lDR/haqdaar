@@ -98,7 +98,7 @@ class PerAddress:
         while hits and now - hits[0] >= self.window:
             hits.popleft()
         if len(hits) >= self.per_min:
-            return max(1, math.ceil(hits[0] + self.window - now))  # never 0: the caller reads 0 as "go on"
+            return max(1, math.ceil(self.window - (now - hits[0])))  # never 0: the caller reads 0 as "go on"; this form cannot exceed the window, which `hits[0] + window - now` can by a rounding error
         if take:
             hits.append(now)
         return 0

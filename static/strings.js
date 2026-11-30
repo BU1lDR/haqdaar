@@ -7,7 +7,8 @@ export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its
 
 // True since the author, who reads Hindi, reviewed every Hindi line below on 28 Nov 2026 (not an independent review, and a language
 // review does not check a bank's rule). Set it to false when a Hindi line changes without a review: the page then says so.
-export const HINDI_REVIEWED = true;
+// False from 29 Nov 2026: the lines added for the low-literacy polish wait for the author's review (the sheet lists them); true again after it.
+export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
 // and nothing else (the test enforces it).
@@ -16,8 +17,8 @@ export const STRINGS = {
   // --- the page and what it always says ---
   "app.title": {en: "Claim Navigator", hi: "क्लेम नेविगेटर"},
   "app.purpose": {
-    en: "Find out which claim route and which documents each bank needs when the holder of a savings account or deposit has died.",
-    hi: "जानिए कि बचत खाते या जमा के धारक की मृत्यु के बाद हर बैंक में दावे का कौन-सा रास्ता लागू होता है और कौन-से दस्तावेज़ चाहिए।",
+    en: "Find out how to make a claim on a savings account or deposit after the holder has died. See which documents each bank needs.",
+    hi: "बचत खाते या जमा के धारक की मृत्यु के बाद दावा कैसे करें, यह जानिए। देखिए कि हर बैंक को कौन-से दस्तावेज़ चाहिए।",
   },
   "app.scope": {
     en: "Covers savings accounts and deposits at SBI, HDFC Bank and ICICI Bank. It does not cover lockers, loans, insurance or other assets.",
@@ -46,6 +47,20 @@ export const STRINGS = {
   "app.privacy_link": {en: "Privacy and terms (opens in a new tab)", hi: "गोपनीयता और शर्तें (नए टैब में खुलता है)"},
   "lang.label": {en: "Language", hi: "भाषा"},
   "nav.skip": {en: "Skip to the main content", hi: "मुख्य सामग्री पर जाएँ"},
+  "bar.label": {en: "Start again and help", hi: "फिर से शुरू करें और मदद"},
+  "bar.home": {en: "Start again", hi: "फिर से शुरू करें"},
+  "bar.help": {en: "Help", hi: "मदद"},
+  "bar.listen": {en: "Listen", hi: "सुनें"},
+  "bar.stop": {en: "Stop", hi: "रोकें"},
+  "help.title": {en: "Help", hi: "मदद"},
+  "help.steps": {en: "The page has four steps, one under the other:", hi: "इस पेज में चार चरण हैं, एक के नीचे एक:"},
+  "help.again": {en: "To clear everything and begin again, press “{button}”.", hi: "सब कुछ मिटाकर फिर से शुरू करने के लिए “{button}” दबाएँ।"},
+  "help.close": {en: "Close", hi: "बंद करें"},
+  "steps.label": {en: "Steps", hi: "चरण"},
+  "ticks.hint": {
+    en: "Tick a document when you have it ready. The ticks stay on this page only: if you open the page again, they are gone.",
+    hi: "जब कोई दस्तावेज़ आपके पास तैयार हो, तो उसे टिक करें। टिक सिर्फ़ इसी पेज पर रहते हैं: पेज दोबारा खोलने पर वे मिट जाते हैं।",
+  },
   "hindi.unreviewed": {
     en: "The Hindi text on this page has not been reviewed yet. If in doubt, read the English.",
     hi: "इस पेज का हिंदी पाठ अभी जाँचा नहीं गया है। शंका हो तो अंग्रेज़ी देखें।",
@@ -120,6 +135,11 @@ export const STRINGS = {
   "card.submit": {en: "Show my claim plan", hi: "मेरी दावा योजना दिखाएँ"},
   "card.working": {en: "Working out your plan", hi: "योजना बनाई जा रही है"},
   "card.reset": {en: "Clear everything and start again", hi: "सब कुछ मिटाकर फिर से शुरू करें"},
+  // Asked before a button fills the card in again over answers the reader changed, or clears the page: a statement, then what each button does.
+  "confirm.replace": {en: "The answers you changed will be replaced.", hi: "आपके बदले हुए जवाब हटा दिए जाएँगे।"},
+  "confirm.keep": {en: "Keep my answers", hi: "मेरे जवाब रहने दें"},
+  "confirm.yes": {en: "Replace my answers", hi: "मेरे जवाब बदल दें"},
+  "confirm.clear": {en: "Everything you wrote or chose will be cleared.", hi: "आपका लिखा या चुना हुआ सब कुछ मिटा दिया जाएगा।"},
   "choose.bank": {en: "Choose a bank", hi: "बैंक चुनें"},
   "choose.kind": {en: "Choose the type of account", hi: "खाते का प्रकार चुनें"},
 
@@ -324,6 +344,10 @@ export const STRINGS = {
   "privacy.send.voice": {
     en: "Where this page offers voice input, your recording is sent from your browser to this site's server, and from there to a third-party speech-to-text service, the Meta Model API, which turns it into text. This site holds the recording only while the request is handled and does not keep it or the text that comes back. The text is put in the box on the page for you to check, and goes anywhere else only as text you typed would. The speech service may keep the recording and may use it to improve its products, including AI models. This site cannot see or control that, and the service's own terms apply. A recording is not screened before it is sent, so do not say names, account numbers, Aadhaar, PAN or phone numbers. Voice input is for people aged 18 or over. You can type instead.",
     hi: "जहाँ यह पेज बोलकर लिखने की सुविधा देता है, वहाँ आपकी रिकॉर्डिंग आपके ब्राउज़र से इस साइट के सर्वर को भेजी जाती है, और फिर सर्वर से एक बाहरी स्पीच-टू-टेक्स्ट सेवा (Meta Model API) को, जो उसे पाठ में बदलती है। यह साइट रिकॉर्डिंग को केवल अनुरोध पूरा होने तक रखती है; उसके बाद न रिकॉर्डिंग रखती है, न उससे बना पाठ। वह पाठ पेज के बॉक्स में आपके जाँचने के लिए रखा जाता है, और आगे केवल उसी तरह जाता है जैसे आपका टाइप किया हुआ पाठ जाता है। वह स्पीच-टू-टेक्स्ट सेवा रिकॉर्डिंग को रख सकती है और अपने उत्पादों को बेहतर बनाने में, जिनमें AI मॉडल भी शामिल हैं, उसका इस्तेमाल कर सकती है। इसे यह साइट न देख सकती है और न नियंत्रित कर सकती है, और उस सेवा की अपनी शर्तें लागू होती हैं। भेजे जाने से पहले रिकॉर्डिंग की जाँच नहीं होती, इसलिए नाम, खाता संख्या, आधार, PAN या फोन नंबर न बोलें। बोलकर लिखने की सुविधा 18 साल या उससे अधिक उम्र के लोगों के लिए है। आप चाहें तो इसकी जगह टाइप कर सकते हैं।",
+  },
+  "privacy.send.listen": {
+    en: "This page shows a “Listen” button only when your browser has a voice for the page's language. The button reads out the page's own fixed text. It never reads out what you typed, a plan or an answer. The voice is your browser's, not this site's, and this site sends nothing to any speech service for it. If your browser uses an online voice, the browser sends the text being read to its maker's text-to-speech service. This site cannot see or control that, and the browser maker's own terms apply.",
+    hi: "“सुनें” बटन तभी दिखता है जब आपके ब्राउज़र में पेज की भाषा के लिए आवाज़ हो। यह बटन पेज का अपना तय पाठ पढ़कर सुनाता है। आपका टाइप किया हुआ पाठ, कोई योजना या कोई उत्तर इससे कभी नहीं पढ़ा जाता। आवाज़ आपके ब्राउज़र की है, इस साइट की नहीं, और इसके लिए यह साइट किसी स्पीच सेवा को कुछ नहीं भेजती। अगर आपका ब्राउज़र ऑनलाइन आवाज़ इस्तेमाल करता है, तो पढ़ा जा रहा पाठ ब्राउज़र की ओर से उसके निर्माता की उस सेवा को भेजा जाता है जो पाठ को आवाज़ में बदलती है। इसे यह साइट न देख सकती है और न नियंत्रित कर सकती है, और ब्राउज़र के निर्माता की अपनी शर्तें लागू होती हैं।",
   },
   "privacy.keeps.heading": {en: "What this site keeps", hi: "यह साइट क्या रखती है"},
   "privacy.keeps.nothing": {

@@ -6,6 +6,8 @@ import { SAMPLE, blankValues, buildDraft, draftToValues, valuesFromFormData } fr
 import { cardForm } from './card-form.js';
 import { fill, h } from './dom.js';
 import { TAG, loadExtras } from './extras.js';
+import { STEPS, icon } from './icons.js';
+import { LISTEN, voiceFor } from './listen.js';
 import { renderProblem } from './problem.js';
 import { renderResult } from './render.js';
 import { HINDI_REVIEWED, LANGS, LANG_NAMES, startLang, t } from './strings.js';
@@ -15,8 +17,11 @@ import { HINDI_REVIEWED, LANGS, LANG_NAMES, startLang, t } from './strings.js';
 // notices are what the reading left for the person to check; they stay until the card is replaced.
 // question is what is in the question box; answer is what /api/ask last gave back for it (as api.js gives it, passages or a refusal), asking is true while
 // it is being looked up. case is the case the server made from the card, for the plan in result: the extras work from both.
+// edited is true once the reader has changed an answer on the card, until the card is filled in anew.
+// ticked is the reader's own note of the documents they have ready ("account id/document key", see render.js). It is in the page's memory only: never sent, never stored,
+// kept through a language switch and a changed answer, and emptied when the card is filled in anew.
 const state = { lang: startLang(location.search), features: {}, docInfo: {}, text: '', values: null, evidence: {}, notices: [], sample: false, result: null, case: null, problem: null, working: false, reading: false,
-  question: '', answer: null, asking: false };
+  question: '', answer: null, asking: false, edited: false, ticked: new Set() };
 
 // The extras on the page (see extras.js). The three that work from the plan are made once and moved with the page each time it is drawn, so what they hold (an open
 // list, a question being written) survives a redraw; the voice control is made afresh by each drawing, as it starts afresh whenever it is put on a page.
@@ -31,15 +36,15 @@ let askRun = 0;
 
 function useSample() {
   run++;
-  Object.assign(state, { text: SAMPLE.text, values: draftToValues(SAMPLE.draft), evidence: SAMPLE.draft.evidence, notices: [], sample: true, result: null, problem: null, working: false, reading: false });
+  Object.assign(state, { text: SAMPLE.text, values: draftToValues(SAMPLE.draft), evidence: SAMPLE.draft.evidence, notices: [], sample: true, edited: false, result: null, problem: null, working: false, reading: false });
+  state.ticked.clear();
   draw();
   document.getElementById('card-h').focus();
 }
 
 // A card with nothing answered on it, for a person who would rather not describe the case in words, and the only way on when no model reads the words.
 // A card already on the page is the reader's own to change, and state.values is out of date between language switches, so drawing again would lose
-// their answers: it is left as it is and the reader is taken to it.
-// ponytail: after the example, the card stays the example's (a blank one needs a reload); a button that blanks a card needs a way to say "keep my answers".
+// their answers: it is left as it is and the reader is taken to it. A blank card over answers is "Clear everything and start again" (startAgain, which asks first).
 function useManual() {
   if (!state.values) {
     state.values = blankValues();
@@ -49,9 +54,43 @@ function useManual() {
 }
 
 function drawOutcome() {
-  const shown = state.problem ? renderProblem(state.problem, state.lang) : state.result ? renderResult(state.result, state.lang, state.docInfo) : null;
+  const shown = state.problem ? renderProblem(state.problem, state.lang) : state.result ? renderResult(state.result, state.lang, state.docInfo, state.ticked) : null;
   document.getElementById('outcome').replaceChildren(...(shown ? [shown] : []));
+  drawSteps();
   syncExtras();
+}
+
+// Where the reader is, as the four drawings of the steps in the bar: the steps behind them are done, theirs is marked (to a screen reader as well), the rest are ahead. The words
+// box is the first step, a card the second, a plan the third, and a question about the plan the last. A changed answer takes the plan away, and the reader is back at the card.
+// A step whose heading is on the page is a button that takes the reader to it (back to an earlier step, or on to a later one); a step not on the page yet is only a drawing.
+const STEP_HEADS = ['intake-h', 'card-h', 'result-h', 'ask-h'];
+function drawSteps() {
+  const now = state.result && state.question.trim() ? 3 : state.result ? 2 : state.values ? 1 : 0;
+  fill(document.getElementById('steps'), STEPS.map((name, i) => {
+    const named = { 'aria-label': t(STEP_HEADINGS[i], state.lang), 'aria-current': i === now && 'step' };
+    const dot = h('span', { class: 'dot' }, icon(name));
+    return h('li', { 'data-state': i < now ? 'done' : i === now ? 'now' : 'next' },
+      document.getElementById(STEP_HEADS[i])
+        ? h('button', { type: 'button', ...named, onclick: () => goToStep(STEP_HEADS[i]) }, dot)
+        : h('span', { class: 'part', role: 'img', ...named }, dot));
+  }));
+}
+
+// Nothing is asked of the server and nothing changes but where the reader is: the step they have reached is what they have done, not where they are looking. The style sheet
+// keeps the heading clear of the bar.
+function goToStep(id) {
+  const head = document.getElementById(id);
+  if (!head) return; // a step button is drawn only for a heading that is there, and drawn again when the page changes; this is for the moment between
+  head.scrollIntoView({ block: 'start' });
+  head.focus({ preventScroll: true });
+}
+
+// The page keeps clear of the bar when it is stuck at the top (style.css, scroll-padding-top), and the bar is as tall as it wraps: a narrow window, the Listen button, larger text.
+// So the style sheet is told how tall it is now. A script sets a property of the page's style; that is not an inline style, which the page's policy forbids.
+function keepClearOfBar() {
+  if (!window.ResizeObserver) return; // the style sheet's own guess (style.css) stands
+  const bar = document.getElementById('bar');
+  new ResizeObserver(() => document.documentElement.style.setProperty('--bar-height', `${bar.getBoundingClientRect().height}px`)).observe(bar);
 }
 
 // The extras that work from the plan are handed the case and the plan each time the outcome is drawn, and the language when it differs. An extra ignores what it does
@@ -100,22 +139,28 @@ function drawReading() {
 // A plan is only for the answers it was worked out from, so changing one takes it away, and lets go of any plan or reading still being asked for.
 function forget() {
   run++;
-  Object.assign(state, { result: null, problem: null, working: false, reading: false });
+  Object.assign(state, { result: null, problem: null, working: false, reading: false, edited: true });
   drawWorking();
   drawReading();
   drawOutcome();
 }
 
+// A phone buzzes when what the reader asked for has come (one short pulse) and when the page has to say something is wrong (three): feedback for a reader who does not
+// read the message at once. A browser with no way to buzz (an iPhone, a computer) does nothing, and there is no sound.
+const ARRIVED = [60];
+const WRONG = [80, 60, 80, 60, 80];
+const buzz = (pattern) => navigator.vibrate?.(pattern);
+
 function show(problem) {
   Object.assign(state, { problem, result: null });
   drawOutcome();
   document.getElementById('problem-h').focus();
+  buzz(WRONG);
 }
 
 // The words go to the server to be read into a draft of the card; the server decides what it will read and what it could not match. A text it
 // refuses, or cannot read, leaves the card as it was and says so where the plan would go. The words stay in their box either way. Pressing
 // again while they are being read sends nothing more.
-// ponytail: reading again replaces a card the reader has changed, as the example does; a warning needs a way to say "keep my answers".
 async function read() {
   if (state.reading) return;
   const mine = ++run;
@@ -128,9 +173,157 @@ async function read() {
   drawReading();
   if (!res.ok) return show(res);
   const { draft } = res.data;
-  Object.assign(state, { values: draftToValues(draft), evidence: draft.evidence, notices: draft.notices, sample: false, result: null, problem: null });
+  Object.assign(state, { values: draftToValues(draft), evidence: draft.evidence, notices: draft.notices, sample: false, edited: false, result: null, problem: null });
+  state.ticked.clear();
   draw();
   document.getElementById('card-h').focus();
+  buzz(ARRIVED);
+}
+
+// A box over the page: it is a dialog, so the browser holds the page still behind it, keeps Tab inside it and lets Escape close it. When it closes the reader is put back
+// on the button they pressed, found again by its id because the page may have been drawn again while the box was open (a reading that finished, a language switch).
+// Gives what the box was closed with (its returnValue, "" for Escape).
+function modal(opener, dialog) {
+  const back = opener.id;
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      document.getElementById(back)?.focus();
+      resolve(dialog.returnValue);
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+
+// What is asked before something the reader wrote or answered is thrown away. The answer that loses nothing comes first, has the focus and is what Escape means.
+// Gives true only for the answer that throws it away.
+// ponytail: a browser without <dialog> (before Safari 15.4) is asked with its own confirm box, whose buttons are the browser's words, not the page's.
+function sure(opener, question, yes) {
+  const say = (key) => t(key, state.lang);
+  const dialog = h('dialog', { id: 'confirm', 'aria-labelledby': 'confirm-q' },
+    h('p', { id: 'confirm-q' }, say(question)),
+    h('div', { class: 'actions' },
+      h('button', { type: 'button', id: 'confirm-keep', class: 'primary', autofocus: true, onclick: () => dialog.close('keep') }, say('confirm.keep')),
+      h('button', { type: 'button', id: 'confirm-yes', onclick: () => dialog.close('yes') }, say(yes))));
+  if (!dialog.showModal) return Promise.resolve(confirm(say(question)));
+  return modal(opener, dialog).then((answer) => answer === 'yes');
+}
+
+// "Help": what the page is for and its four steps, in the page's own words, and how to begin again. It explains this page and sends the reader nowhere: the documents
+// the page rests on name no helpline, so none is given. The reader starts at its heading, and closing it (button or Escape) puts them back on the button they pressed.
+// ponytail: a browser without <dialog> is told the same words in its own box.
+const STEP_HEADINGS = ['intake.heading', 'card.heading', 'result.heading', 'ask.heading'];
+function help(e) {
+  const say = (key, vars) => t(key, state.lang, vars);
+  const [privacy, again] = [`${say('app.notice.privacy')} ${say('app.nosave')}`, say('help.again', { button: say('bar.home') })];
+  const dialog = h('dialog', { id: 'help', 'aria-labelledby': 'help-h' },
+    h('h2', { id: 'help-h', tabindex: -1 }, say('help.title')),
+    h('p', null, say('app.purpose')),
+    h('p', null, say('help.steps')),
+    h('ol', { class: 'steps' }, STEPS.map((name, i) => h('li', null, icon(name), say(STEP_HEADINGS[i])))),
+    h('p', null, privacy),
+    h('p', null, again),
+    h('div', { class: 'actions' }, h('button', { type: 'button', id: 'help-close', class: 'primary', onclick: () => dialog.close() }, say('help.close'))));
+  if (!dialog.showModal) return alert([say('help.title'), say('app.purpose'), say('help.steps'), ...STEP_HEADINGS.map((key, i) => `${i + 1}. ${say(key)}`), privacy, again].join('\n\n'));
+  modal(e.currentTarget, dialog);
+  document.getElementById('help-h').focus();
+}
+
+// "Start again" in the bar. A page with something on it that the reader wrote or answered asks first, as the card's own "Clear everything and start again" does;
+// a page with nothing on it has nothing to lose, so nothing is asked and the reader is only taken to the top.
+function home(e) {
+  if (state.text.trim() || state.values || state.question.trim()) return startAgain(e);
+  scrollTo(0, 0);
+  document.getElementById('main').focus({ preventScroll: true });
+}
+
+// "Listen" in the bar: the page's own fixed texts (LISTEN, see listen.js) read aloud in the browser's own voice (speechSynthesis), for a reader who reads little. Nothing is asked
+// of the server for it, and what the reader wrote, a plan and an answer are never read. The button is there only while the browser has a voice for the page's language (and,
+// for Hindi, once the Hindi has been reviewed); a browser with none gets the bar as it was. While it reads, the same button says Stop.
+// listenRun counts the readings begun and stopped: the browser reports a reading it was told to cancel only afterwards, and that word must not end the next reading.
+// listenHeld keeps the utterances until they are done, as a browser may stop speaking one that nothing holds any more.
+let listenRun = 0;
+let listenOn = false;
+let listenHeld = [];
+const synth = () => globalThis.speechSynthesis;
+const voiceNow = () => voiceFor(state.lang, synth()?.getVoices?.() ?? [], HINDI_REVIEWED);
+
+function stopListening() {
+  listenRun++;
+  if (!listenOn) return;
+  listenOn = false;
+  listenHeld = [];
+  synth().cancel();
+}
+
+function paintListen() {
+  document.getElementById('bar-listen')?.replaceChildren(icon(listenOn ? 'nav.stop' : 'nav.listen'), t(listenOn ? 'bar.stop' : 'bar.listen', state.lang));
+}
+
+function listen() {
+  if (listenOn) {
+    stopListening();
+    paintListen();
+    return;
+  }
+  const voice = voiceNow();
+  if (!voice) return syncListen(); // the voice went and the page was not told
+  const mine = ++listenRun;
+  listenOn = true;
+  listenHeld = LISTEN.map((key, i) => {
+    const u = new SpeechSynthesisUtterance(t(key, state.lang));
+    u.voice = voice;
+    u.lang = voice.lang;
+    u.onend = () => {
+      if (mine !== listenRun || i < LISTEN.length - 1) return;
+      listenOn = false;
+      listenHeld = [];
+      paintListen();
+    };
+    u.onerror = () => {
+      if (mine !== listenRun) return;
+      stopListening();
+      paintListen();
+    };
+    return u;
+  });
+  listenHeld.forEach((u) => synth().speak(u));
+  paintListen();
+}
+
+// The button follows the voices, in place so the other buttons are not touched: put in the bar when the browser has a voice for the page's language, taken out (and the
+// reading stopped) when it has not. Run each time the bar is drawn and whenever the browser says its voices have changed, as they may load after the page.
+function syncListen() {
+  if (!voiceNow()) {
+    stopListening();
+    document.getElementById('bar-listen')?.remove();
+    return;
+  }
+  if (document.getElementById('bar-listen')) return;
+  document.getElementById('bar').insertBefore(h('button', { type: 'button', id: 'bar-listen', onclick: listen }), document.getElementById('steps'));
+  paintListen();
+}
+
+// A press on the voice control (the microphone) ends a reading: the microphone would hear the page. In the capture phase, so nothing in the control can stop it first.
+document.addEventListener('click', (e) => {
+  if (!listenOn || !e.target.closest?.('voice-input')) return;
+  stopListening();
+  paintListen();
+}, true);
+
+// The two buttons that fill the card in over again. A card the reader has changed is theirs, so they are asked first; nothing is sent or replaced until they answer.
+const fillIn = { read, sample: useSample };
+async function press(e, name) {
+  if (name === 'read' && state.reading) return;
+  if (state.edited && !(await sure(e.currentTarget, 'confirm.replace', 'confirm.yes'))) return;
+  fillIn[name]();
+}
+
+// "Clear everything and start again": the page is loaded anew, in the language it is in. Nothing is kept in the browser, so that is all it takes, and it clears
+// what the extras hold as well. It asks first, even of a card nobody changed: the reader put that card there.
+async function startAgain(e) {
+  if (await sure(e.currentTarget, 'confirm.clear', 'card.reset')) location.assign(`${location.pathname}?lang=${state.lang}`);
 }
 
 // While a question is looked up the page says so, and the button asks for nothing more: marked busy, not disabled, like the others, so it keeps the
@@ -164,6 +357,7 @@ async function ask() {
   Object.assign(state, { asking: false, answer: res });
   drawAnswer();
   document.getElementById('answer-h').focus();
+  buzz(res.ok ? ARRIVED : WRONG);
 }
 
 // The card goes to the server as a draft, comes back as a case, and the case is routed; the server decides each step. Amounts the card
@@ -186,6 +380,7 @@ async function submit(e) {
     Object.assign(state, { result: step.data, case: made, problem: null });
     drawOutcome();
     document.getElementById('result-h').focus();
+    buzz(ARRIVED);
   } finally {
     if (mine === run) {
       state.working = false;
@@ -213,11 +408,12 @@ function switchLanguage(e) {
 }
 
 function draw() {
+  stopListening(); // a reading is of the page as it was: a new drawing (another language, an example put in) ends it
   const { lang, features } = state;
   const say = (key, vars) => t(key, lang, vars);
   const situation = h('textarea', { id: 'situation', rows: 6, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'situation-hint situation-ai', oninput: (e) => { state.text = e.target.value; } });
   situation.value = state.text;
-  const question = h('textarea', { id: 'question', rows: 3, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'question-hint question-ai', oninput: (e) => { state.question = e.target.value; forgetAnswer(); } });
+  const question = h('textarea', { id: 'question', rows: 3, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'question-hint question-ai', oninput: (e) => { state.question = e.target.value; forgetAnswer(); drawSteps(); } });
   question.value = state.question;
   document.documentElement.lang = lang;
   document.title = say('app.title');
@@ -229,6 +425,16 @@ function draw() {
       h('label', { for: 'lang' }, say('lang.label')),
       h('select', { id: 'lang', onchange: switchLanguage }, LANGS.map((code) => h('option', { value: code, lang: code, selected: code === lang }, LANG_NAMES[code])))));
 
+  // The bar under the heading (index.html has its place): buttons, each a drawing and its words, in reach from every part of the page (Listen comes after Help, when the browser
+  // has a voice: syncListen), and the four steps as drawings (drawSteps).
+  const bar = document.getElementById('bar');
+  bar.setAttribute('aria-label', say('bar.label'));
+  fill(bar,
+    h('button', { type: 'button', id: 'bar-home', onclick: home }, icon('nav.home'), say('bar.home')),
+    h('button', { type: 'button', id: 'bar-help', onclick: help }, icon('nav.help'), say('bar.help')),
+    h('ol', { id: 'steps', role: 'list', 'aria-label': say('steps.label') }));
+  syncListen();
+
   fill(document.getElementById('main'),
     lang === 'hi' && !HINDI_REVIEWED && h('p', { class: 'notice' }, say('hindi.unreviewed')),
     h('p', { class: 'lead' }, say('app.purpose')),
@@ -236,7 +442,7 @@ function draw() {
     h('p', null, say('app.how')),
     h('p', { class: 'notice' }, say('app.notice.guide')),
     h('section', { 'aria-labelledby': 'intake-h' },
-      h('h2', { id: 'intake-h' }, say('intake.heading')),
+      h('h2', { id: 'intake-h', class: 'step', tabindex: -1 }, icon('step.describe'), say('intake.heading')),
       h('p', null, say('app.notice.privacy'), ' ', say('app.nosave')),
       features.intake
         ? [h('label', { for: 'situation' }, say('intake.label')),
@@ -246,23 +452,23 @@ function draw() {
           features.voice && h('voice-input', { lang, 'onvoice-transcript': heard })]
         : h('p', null, say('intake.off')),
       h('div', { class: 'actions' },
-        features.intake && h('button', { type: 'button', id: 'read', class: 'primary', onclick: read }, say('intake.read')),
-        h('button', { type: 'button', id: 'sample', onclick: useSample }, say('intake.sample')),
+        features.intake && h('button', { type: 'button', id: 'read', class: 'primary', onclick: (e) => press(e, 'read') }, say('intake.read')),
+        h('button', { type: 'button', id: 'sample', onclick: (e) => press(e, 'sample') }, say('intake.sample')),
         h('button', { type: 'button', id: 'manual', onclick: useManual }, say('intake.manual'))),
       features.intake && h('p', { id: 'reading', role: 'status', class: 'working' })),
     state.values && h('section', { 'aria-labelledby': 'card-h' },
-      h('h2', { id: 'card-h', tabindex: -1 }, say('card.heading')),
+      h('h2', { id: 'card-h', class: 'step', tabindex: -1 }, icon('step.details'), say('card.heading')),
       h('p', { class: 'hint' }, say('card.hint')),
       state.sample && h('p', { class: 'notice' }, say('sample.note')),
       state.notices.length > 0 && h('section', { id: 'notices', class: 'notice', 'aria-labelledby': 'notices-h' },
         h('h3', { id: 'notices-h' }, say('notices.heading')),
         h('ul', null, state.notices.map((n) => h('li', null, say(`notice.${n.kind}`))))),
-      cardForm({ values: state.values, evidence: state.evidence, lang, onsubmit: submit, oninput: forget }),
+      cardForm({ values: state.values, evidence: state.evidence, lang, onsubmit: submit, oninput: forget, onclear: startAgain }),
       h('p', { id: 'working', role: 'status', class: 'working' })),
     h('div', { id: 'outcome' }),
     Object.keys(extras).length > 0 && h('div', { id: 'extras' }, Object.values(extras)),
     h('section', { 'aria-labelledby': 'ask-h' },
-      h('h2', { id: 'ask-h' }, say('ask.heading')),
+      h('h2', { id: 'ask-h', class: 'step', tabindex: -1 }, icon('step.ask'), say('ask.heading')),
       features.ask
         ? [h('label', { for: 'question' }, say('ask.label')),
           h('p', { id: 'question-hint', class: 'hint' }, say('ask.hint')),
@@ -289,6 +495,8 @@ async function boot() {
   if (docInfo.ok) state.docInfo = docInfo.data;
   extras = Object.fromEntries(['counter_sheet', 'gather', 'copilot'].filter((name) => state.features[name]).map((name) => [name, document.createElement(TAG[name])]));
   draw();
+  keepClearOfBar();
+  synth()?.addEventListener?.('voiceschanged', syncListen); // after the first draw, which is what asks the browser for its voices
   document.getElementById('main').removeAttribute('aria-busy');
 }
 

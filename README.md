@@ -2,7 +2,7 @@
 
 *After the loss of a loved one, navigating their finances can be challenging. Get a clear, cited, bank-by-bank plan to claim their savings and deposits.*
 
-> **Draft.** The live link, demo video and screenshots are filled in at submission.
+> **Draft.** The live link and the demo video are filled in at submission.
 
 **When someone dies, tell it which banks held their savings or deposits. It shows, bank by bank, which claim route applies and which documents to bring, with every line tied to an RBI or bank document. Where those documents are silent, it says so instead of guessing.**
 
@@ -14,9 +14,30 @@ A guide, not legal advice: the bank's current policy governs. Not affiliated wit
 | Live app | not deployed yet |
 | Demo video | not recorded yet |
 
+The demo video (about three minutes, with a narrator) is a scripted capture of this app: a script types, clicks and scrolls in a real browser, and the model's replies are real, with their waits shown as measured. [docs/DEMO.md](docs/DEMO.md) has the narration, what is real in the video and the steps to repeat it yourself. [docs/DECK.md](docs/DECK.md) outlines the slides.
+
 ## See it
 
-Screenshots and a short screen recording go here at submission. Until then, the [Quick start](#quick-start) runs the app on your own computer.
+One real run on 30 Nov 2026, with the model on. The case was typed in Hinglish: a father's savings accounts at SBI and ICICI Bank and a term deposit at HDFC Bank, all in his name alone, with no nominee and no will. The person checks what the model read, answers the two questions it left open (who is claiming, whether a court order stops the payment), and gets one plan per bank. Each screenshot is one window of the running page, unedited. The [Quick start](#quick-start) runs the app on your own computer.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/describe.png" alt="The first page: a box to describe the case in your own words, filled in with a Hinglish text about three accounts."><br><sub><b>1.</b> Describe the case in your own words. English, Hindi or Hinglish; the page asks you to leave out names and numbers.</sub></td>
+<td width="50%"><img src="docs/img/check-details.png" alt="The card the model filled in: bank SBI, savings account, one name, with the words the person wrote shown under each answer."><br><sub><b>2.</b> Check what was read. Every fact the model filled in shows the words it came from ("You wrote: ...").</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/plan-sbi.png" alt="The claim plan for the SBI savings account, with the limit for the simplified procedure of 15,00,000 rupees, stated by the bank."><br><sub><b>3.</b> One plan per bank. SBI's limit for the simplified procedure is the bank's own figure.</sub></td>
+<td width="50%"><img src="docs/img/plan-hdfc.png" alt="The plan for the HDFC Bank term deposit: the limit of 15,00,000 rupees is labelled as the lowest limit the RBI allows, not the bank's own figure."><br><sub><b>4.</b> HDFC states no figure, so the page shows the RBI's floor and labels it as such.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/plan-icici-ticks.png" alt="The plan for the ICICI Bank savings account with a limit of 2,00,00,000 rupees and a checklist of documents, two of them ticked."><br><sub><b>5.</b> A checklist of documents with ticks you control. The ticks stay on the page and are not saved.</sub></td>
+<td width="50%"><img src="docs/img/cited-answer.png" alt="A question typed in Hinglish and the answer: the RBI sentence on the 15 calendar days to settle a claim, with its source below."><br><sub><b>6.</b> A follow-up is answered with the document's own words and its source.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/refusal.png" alt="A question about inheritance tax and the reply that the documents held here do not answer it, so ask the bank branch."><br><sub><b>7.</b> When the documents are silent, the app says so and sends you to the branch.</sub></td>
+<td width="50%"><img src="docs/img/phone-plan.png" alt="The SBI plan on a phone-sized screen."><br><sub><b>8.</b> The same page on a phone-sized screen.</sub></td>
+</tr>
+</table>
 
 ## The problem
 
@@ -60,7 +81,7 @@ Three rules the code is built around:
  plan per account: route, open questions, checklist, amount limit, notes; a citation on every line
 ```
 
-## Features and status (28 Nov 2026)
+## Features and status (30 Nov 2026)
 
 | Feature | What it does | Status |
 |---|---|---|
@@ -68,12 +89,13 @@ Three rules the code is built around:
 | Confirmation card | The person fills in or checks every fact before a plan is shown. "Try an example" fills in a sample case. | Done in the page. Works with the model off. |
 | Reading free text | The model turns words into a draft card; a fact is kept only if its quote is in the person's text. | Done. Run live against both candidate models (see [Choosing the model](#choosing-the-model)). |
 | Cite-or-refuse questions | The model only picks passages; the app shows the document's own words with citations, or says the documents do not say. | Done: a question box in the page, and `POST /api/ask`, tested against stand-in models and, for the model's side, run live (see [Choosing the model](#choosing-the-model)). With the model off the box says so. |
-| English and Hindi | Page text and document labels in both. | Done. The author, a first-language Hindi speaker, reviewed the Hindi on 28 Nov 2026. That review is not independent, and it does not verify any bank's rule (see [Known limits](#known-limits)). |
+| English and Hindi | Page text and document labels in both. | Done. The author, a first-language Hindi speaker, reviewed the Hindi on 28 Nov 2026; the lines added since are not yet reviewed. That review is not independent, and it does not verify any bank's rule (see [Known limits](#known-limits)). |
+| Made for people who read little | A drawing beside each document and step. One colour for each kind of line, always with its drawing and words, and never a bank's colours. Single-tap choices and large buttons. A bar that stays at the top with "Start again" (which asks first), Help and the four steps, each a button to its part of the page. Boxes to tick the documents already in hand, kept in the page's memory and gone on refresh. A ring on a button that is waiting. On a phone, one short buzz when a reading, plan or answer arrives and three when something is wrong; no sound. "Listen" reads the page's fixed texts with the browser's own voice. | Done, and tested in a real browser, 320 px wide included: every button, list, box and choice is at least 52 px high and wide, except the four step circles, which are 44 px (the size WCAG 2.5.5 asks for) so that four fit beside "Listen" on a narrow phone. A test holds a first visit to 60 KB (110 KB with every extra on). Not tried with real users or a screen reader. Its Hindi lines are not yet reviewed (see [Known limits](#known-limits)). |
 | Counter sheet, what-if toggles, cross-bank gathering list | A printable sheet for the branch visit; change one fact and see what changes; one list of documents to collect across banks. | Back ends built and tested, off by default. The link to the sheet and the gathering list are in the page, under the plan, for the person's own case. The what-if panel is built and tested but is left out of the page on purpose: it would redraw the plan from a changed fact, and the page keeps the person's own plan as the plan. |
 | Case copilot | A tool-calling assistant that works through the same engine and the same cited passages. | Built; tested with stand-in models, and the host's adapter has been run against a real model. Off unless `FEATURE_COPILOT=1`. In the page, under the plan, working from the person's own case, with a notice above the question box that the question goes to an AI service. It shares the model allowance with reading and questions. |
 | Hindi voice input | Record up to 60 seconds; the person reviews the transcript before it is used. | Built and tested; off unless `FEATURE_VOICE=1`. In the page, under the box for the words: the person first accepts a notice (the speech service, that it may keep the recording and use it to improve its products including AI models, that this site cannot see or control that, 18 or over, no names or numbers); what is heard goes into the box, and nothing is read until the person presses Read. It has day allowances of its own. |
 | Evaluation | 62 hand-written cases and ten pass bars for the two candidate models. | Done: both models were run on the same cases; one passed every bar on the held-out half and the other failed five. The sets are small, so this is a smoke check, not an accuracy figure (see [Choosing the model](#choosing-the-model)). |
-| Privacy and terms page | Where typed text goes, what is kept (nothing) and what is counted in memory, and the terms of use. Served at `/privacy`. | Done, in English and Hindi. The author reviewed the Hindi; that review is not independent (see [Known limits](#known-limits)). |
+| Privacy and terms page | Where typed text goes, what is kept (nothing) and what is counted in memory, and the terms of use. Served at `/privacy`. | Done, in English and Hindi. The author reviewed the Hindi on 28 Nov; the sentence on "Listen" added since is not yet reviewed, and that review is not independent (see [Known limits](#known-limits)). |
 | Readiness review | A 115-item production checklist, with the test, scan or file that shows each item ([docs/READINESS.md](docs/READINESS.md)). | Done as the author's own check: 62 pass, 34 not applicable, 16 partial, 3 unverified. No outside review. |
 
 ## Quick start
@@ -130,7 +152,7 @@ All settings are environment variables; `.env` is read at start-up and a variabl
 | `FEATURE_COUNTER_SHEET`, `FEATURE_WHATIF`, `FEATURE_GATHER`, `FEATURE_COPILOT`, `FEATURE_VOICE` | off | Set to `1` to switch an extra on. An extra that fails to start switches itself off alone. The extras have their own settings; see [extras/README.md](extras/README.md). |
 | `VOICE_LEDGER_PATH`, `VOICE_LIMIT_USD`, `SPEECH_API_URL`, `SPEECH_MODEL`, `SPEECH_API_KEY` | unset | Voice input only. |
 | `VOICE_PER_IP_PER_DAY` | `10` | Voice requests one address may make in any 24 hours. Over it, the reply is 429 (`rate_limited`) with `Retry-After`. Every POST counts, valid or not; the status check does not. |
-| `VOICE_PER_DAY` | `100` | Voice requests the whole site may make in any 24 hours. The counts are kept in memory and start again at a restart, as does the spend ledger on a host whose disk does not last, so the speech service's own balance is the hard stop. |
+| `VOICE_PER_DAY` | `100` | Voice requests the whole site may make in any 24 hours. The counts are kept in memory and start again at a restart, as does the spend ledger on a host whose disk does not last, so the speech service's own balance is a hard stop only if no payment card is on its account. |
 
 On a host: run one process (the allowances are counted in memory, so several workers or instances would each count on their own), add `--no-access-log` to the `uvicorn` command (its access log records each visitor's address and the page asked for), set `MODEL_TRUSTED_PROXY_HOPS` for the host's proxy, and set the gateway key in the host's secret settings, never in a file in the repository. A `Dockerfile` is included (tested on a laptop only). [docs/DEPLOY.md](docs/DEPLOY.md) has the host choice, the settings and the deploy-day checks; [docs/READINESS.md](docs/READINESS.md) lists what else to check on the day.
 
@@ -141,7 +163,7 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-One command runs everything: the Python tests, the page's Node tests and a run of the page in a real headless browser. The Node and browser tests skip themselves when Node or Edge/Chrome is not installed. No test calls a live model. On 28 Nov 2026, 2,919 tests passed in about 2 minutes on the author's machine (Windows 11, Python 3.11.9); the run in the real browser is one of them and plays 89 scenes. A run in a clean copy of the project files with a fresh virtual environment was done earlier in the build, on a smaller suite, and is to be repeated before the submission.
+One command runs everything: the Python tests, the page's Node tests and a run of the page in a real headless browser. The Node and browser tests skip themselves when Node or Edge/Chrome is not installed. No test calls a live model. On 30 Nov 2026, 2,957 tests passed in about 3 minutes on the author's machine (Windows 11, Python 3.11.9); the run in the real browser is one of them and plays 165 scenes. A run in a clean copy of the project files with a fresh virtual environment was done earlier in the build, on a smaller suite, and is to be repeated before the submission.
 
 `eval/` holds 62 hand-written cases (15 for reading text, 19 for questions, 28 for the input checks) and ten pass bars a model has to clear, for example: reading gets at least 95% of fields right in each language, a question the documents do not cover is never answered, and there are no errors. `python -m eval.run --oracle` and `--null` check the harness itself and call no model. `python -m eval.run --model haiku --split decide --repeats 3` runs a real model through the gateway (it needs the gateway settings in `.env` and spends from that key's budget). The results are in [Choosing the model](#choosing-the-model).
 
@@ -192,12 +214,13 @@ What this does not show:
 
 ## Privacy and safety by design
 
-- The page keeps nothing in the browser: no cookies, no local storage, no accounts. Text a person types is shown as text, never as markup. Tests check the page's files for both.
+- The page keeps nothing in the browser: no cookies, no local storage, no accounts. Text a person types is shown as text, never as markup. Tests check the page's files for both. The documents a person ticks as already in hand are held in the page's memory only: never sent, never stored, gone on refresh.
 - The server keeps no case data and writes no files, except the optional voice feature's running cost total. Failures are logged without the person's text and without a traceback.
 - Before any model call, text that holds a long run of digits (an account, Aadhaar or phone number), a PAN-shaped code or an email address is refused, and the page asks people not to type names or numbers.
 - Model output is never trusted. Replies are checked against a strict schema, a fact is kept only if its quote is found, as whole words, in the person's text, and a citation is only ever built from the corpus by passage id.
 - Model calls have allowances: a minute's and a day's for each address, and a day's for the whole site (reading, questions and the case copilot share them). Voice has day allowances of its own.
 - The page loads only its own files: no third-party scripts, fonts or trackers.
+- The "Listen" button reads only the page's own fixed texts, with a voice the browser already has, and this site sends nothing to any speech service for it. A browser's online voice may send the text being read to its maker; the privacy page says so.
 
 When the model is switched on, the words a person types are sent to a model on Amazon Bedrock through the gateway. When voice input is switched on, the recording goes to the speech provider listed below, which may keep it and may use it to improve its products, including AI models. This project cannot see or control that, and which of the provider's terms apply to this use is not verified. The notice before the first recording and the privacy page say so; voice input is for people aged 18 or over. The privacy and terms page is at `/privacy`. [docs/READINESS.md](docs/READINESS.md) goes through a production checklist item by item (115 of them): what the repository shows, what does not apply to an app with no accounts or database, and what is still unverified, with the tests and scans behind each. These are design choices with tests behind them, not a guarantee; that review is the author's own and no outside review has been done.
 
@@ -205,7 +228,7 @@ When the model is switched on, the words a person types are sent to a model on A
 
 - **Coverage.** SBI and HDFC have the three legal-heir routes (up to the amount limit, above it, and disputed or restrained); ICICI also has the nominee route. These situations are refused with a reason, not guessed: a joint account, a surviving account holder as the claimant, any will (or one that may exist), and a nominee's claim at SBI or HDFC.
 - **A snapshot.** The corpus was retrieved on 21 Nov 2026. Banks change their policies; the bank's current policy governs.
-- **Hindi and Hinglish.** The author, whose first language is Hindi, reviewed the Hindi of the page, the privacy page, the engine's texts, the voice control, the case copilot and the gathering list on 28 Nov 2026, and rewrote three of the document labels on 25 Nov 2026. Nobody else has read it, so that review is not independent. A language review also does not verify a bank's rule: only RBI and bank documents do. Not covered by it: the Hindi and Hinglish cases in the evaluation data, and the counter sheet's Hindi page, which still prints its own draft notice.
+- **Hindi and Hinglish.** The author, whose first language is Hindi, reviewed the Hindi of the page, the privacy page, the engine's texts, the voice control, the case copilot and the gathering list on 28 Nov 2026, and rewrote three of the document labels on 25 Nov 2026. Nobody else has read it, so that review is not independent. A language review also does not verify a bank's rule: only RBI and bank documents do. **The Hindi lines added or changed since then (the bar and its Help, the steps, the questions asked before typed text is thrown away, the tick hint, one line of the page's purpose and the privacy page's sentence on "Listen") are not yet reviewed.** Until they are, the page says in a notice above its Hindi text that the Hindi has not been reviewed, and "Listen" does not read Hindi. Not covered by the 28 Nov review: the Hindi and Hinglish cases in the evaluation data, and the counter sheet's Hindi page, which still prints its own draft notice.
 - **The model.** Reading text and questions are only as good as the model behind them. The checks above limit what a wrong reading can do, but the comparison that picked the model used fewer than 100 cases (see [Choosing the model](#choosing-the-model)), so it is not an accuracy figure. The public gateway key also has a fixed monthly request cap shared by every visitor. Daily allowances per address and for the whole site (see [Settings](#settings)) are there so that one visitor, or one bad day, does not use it all; they are kept in memory and start again at a restart. When the monthly cap is used up the model switches off and the rest of the app keeps working.
 - **Voice.** The speech provider's data-use terms for this use are not verified, so the notice says it "may" keep a recording and use it to improve its products. In this project the one live test call used a silent clip, so how well it recognises Hindi or Hinglish speech is untested.
 - **No deployment yet.** There is no live app, so nothing here has met real users.
@@ -220,6 +243,8 @@ When the model is switched on, the words a person types are sent to a model on A
 | Amazon Nova 2 Lite (`global.amazon.nova-2-lite-v1:0`) | The other candidate in the comparison (it failed five of ten bars). Still selectable with `LLM_MODEL=nova`. |
 | Amazon Bedrock Converse API, through a gateway | How both models are called: plain HTTPS from the Python standard library, no provider SDK. |
 | Meta Model API speech-to-text (`muse-voice-transcribe-1.0`) | Optional Hindi voice input. Off by default; needs its own key. |
+| The browser's own speech (Web Speech API, `speechSynthesis`) | The "Listen" button in the bar reads the page's fixed texts aloud, only when the browser has a voice for the page's language. It is not a service of this project and needs no key. Pronunciation is the browser voice's own and has not been reviewed. |
+| The browser's own vibration (`navigator.vibrate`) | On a phone, one short buzz when a reading, plan or answer arrives and three when something is wrong. Not a service: no key, nothing sent. A browser without it (an iPhone, a computer) does nothing. There is no sound. |
 | Public RBI and bank documents | The corpus. Each source, with its date and address, is in [corpus/SOURCES.md](corpus/SOURCES.md). |
 
 **AI coding tool:** Claude Code (Claude Sonnet 5.5, through Amazon Bedrock), used to write code, tests and documentation. It is the only AI coding tool used. The author has reviewed the code base.

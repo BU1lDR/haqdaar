@@ -27,7 +27,7 @@ gather-list :focus {
 }
 
 gather-list button {
-  min-height: 2.75rem;
+  min-height: 3.5rem;
   padding: 0.5rem 1rem;
   border: 1px solid var(--gl-primary-bg);
   border-radius: 0.375rem;

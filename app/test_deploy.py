@@ -53,3 +53,24 @@ def test_the_guide_keeps_the_checks_for_deploy_day():
     guide = (ROOT / "docs" / "DEPLOY.md").read_text(encoding="utf-8")
     for part in ("10000", "MODEL_TRUSTED_PROXY_HOPS", "--no-access-log", "VOICE_LEDGER_PATH", "31 Dec", "unverified", "frame-ancestors"):
         assert part in guide, part
+
+
+def test_the_guide_records_what_the_owner_found_in_the_speech_console():
+    # Owner's console check, 29 Nov 2026: no tier shown, a payment card on the account, content listed with no way to delete it.
+    guide = (ROOT / "docs" / "DEPLOY.md").read_text(encoding="utf-8")
+    for part in ("console check of 29 Nov 2026", "payment card", "no delete option", "no tier or data-use setting"):
+        assert part in guide, part
+
+
+def test_no_doc_calls_the_speech_balance_a_hard_stop_while_a_card_is_on_the_account():
+    stale = (
+        "the speech service's own balance is the hard stop.",
+        "credit balance is the hard stop.",
+        "credit balance, not the app's counters",
+        "and the speech credits stop the spending regardless",
+        "in the end by the speech account's credits, which the app cannot see",
+    )
+    for name in ("README.md", "docs/DEPLOY.md", "docs/READINESS.md", "extras/README.md"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        for part in stale:
+            assert part not in text, (name, part)

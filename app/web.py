@@ -1,8 +1,9 @@
 """The page's files, and the headers every answer carries."""
+import hashlib
 import re
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI, HTTPException
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.responses import Response
 from starlette.datastructures import MutableHeaders
 
@@ -56,31 +57,43 @@ class App(FastAPI):
         return SecurityHeaders(super().build_middleware_stack())
 
 
+def holds(request, tag) -> bool:
+    """True when the browser's If-None-Match names this tag (or is *): it already has this file, whole. Tags are compared weakly (a W/ is ignored)."""
+    sent = [t.strip().removeprefix("W/") for t in request.headers.get("if-none-match", "").split(",")]
+    return "*" in sent or tag.removeprefix("W/") in sent
+
+
 def pages(static_dir, on) -> APIRouter:
     """`/` and `/static/...`. `on` is the dict of the extras' switches that /api/features reports, shared, not copied:
     an extra's files open only while its flag is true, and a flag turned off later closes them at once."""
     router = APIRouter()
 
-    def serve(name):
+    def serve(name, request):
         m = FILE.fullmatch(name)
         if not m or m["stem"] == "demo" or (m["extra"] and not on.get(m["extra"])):  # an extra's own demo page is not ours to serve
             raise HTTPException(404)
         path = Path(static_dir) / name
         if not path.is_file():  # a folder, a missing file, a device name on Windows
             raise HTTPException(404)
-        # ponytail: whole file read per request and no ETag or 304: the files are small and must be re-checked anyway; add both if the page grows
-        return Response(path.read_bytes(), media_type=TYPES[m["ext"]], headers={"Cache-Control": "no-cache"})
+        # Checked each visit (no-cache) with a weak tag made from the bytes, so a browser that holds the file is told "not changed" in a few hundred bytes. The tag is weak
+        # because the same words go out packed or not (main.py packs the large answers).
+        # ponytail: the whole file is read on every request, for the tag; the files are small (the largest 45 KB), so read and hash cost a fraction of a millisecond
+        body = path.read_bytes()
+        headers = {"Cache-Control": "no-cache", "ETag": 'W/"%s"' % hashlib.sha256(body).hexdigest()[:20]}
+        if holds(request, headers["ETag"]):
+            return Response(status_code=304, headers=headers)
+        return Response(body, media_type=TYPES[m["ext"]], headers=headers)
 
     @router.get("/")
-    def index():
-        return serve("index.html")
+    def index(request: Request):
+        return serve("index.html", request)
 
     @router.get("/privacy")  # the page reads its own language from ?lang=: the server sends the same file for every query
-    def privacy():
-        return serve("privacy.html")
+    def privacy(request: Request):
+        return serve("privacy.html", request)
 
     @router.get("/static/{name:path}")
-    def file(name: str):
-        return serve(name)
+    def file(name: str, request: Request):
+        return serve(name, request)
 
     return router

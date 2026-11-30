@@ -103,6 +103,20 @@ test('no text promises what the page cannot', () => {
   }
 });
 
+// Everyday language for a reader who reads little (row 6 of the polish): no sentence on the page runs past 20 words. The privacy and terms page is left out: it is
+// the law's own text, read by choice. A sentence ends at a full stop, a question mark, an exclamation mark or a colon that a capital letter follows.
+test('every sentence the page says is short: 20 words at most, apart from the privacy page', () => {
+  const long = [];
+  for (const [key, { en }] of entries) {
+    if (key.startsWith('privacy.')) continue;
+    for (const sentence of en.split(/(?<=[.!?:])\s+(?=[A-Z“"])/)) {
+      const words = sentence.trim().split(/\s+/).length;
+      if (words > 20) long.push(`${key} (${words} words): ${sentence.trim()}`);
+    }
+  }
+  assert.deepEqual(long, [], 'shorten these, or split them in two');
+});
+
 // What the page must always say, and what each label means. A pin is a word whose loss, or whose turning round ("governs" to
 // "may apply", a dropped "not"), would make the page say something else. Both sides are compared after NFC, so a pasted nukta
 // (ज़ as one letter or as two) does not matter. A Hindi line the reviewer rewrites fails here on purpose: check the meaning, then change the pin.
@@ -116,6 +130,12 @@ const MEANING = [
   ['hindi.unreviewed', [/Hindi/, /has not been reviewed/], [/हिंदी/, /जाँचा नहीं/]],
   ['hindi.fallback', [/\bonly\b/], [/केवल/]],
   ['app.nosave', [/does not save/], [/सहेजता नहीं/]],
+  ['bar.home', [/start again/i], [/फिर से शुरू/]],
+  ['bar.listen', [/^listen$/i], [/सुनें/]],
+  ['bar.stop', [/^stop$/i], [/रोकें/]],
+  ['help.again', [/\{button\}/, /clear everything/], [/\{button\}/, /मिटाकर/]],
+  ['steps.label', [/steps/i], [/चरण/]],
+  ['ticks.hint', [/Tick a document/, /stay on this page only/, /they are gone/], [/टिक करें/, /सिर्फ़ इसी पेज पर/, /मिट जाते हैं/]], // the ticks are the reader's own note, in memory only: it must say they do not last
   ['app.how', [/never decides/], [/तय नहीं करता/]],
   ['card.hint', [/cannot be worked out/, /this page says so/], [/नहीं बन पाती/, /यह पेज आपको बता देगा/]], // it promises no more than a plan or a reason why there is none
   ['basis.rbi_floor', [/not the bank/], [/बैंक की अपनी राशि नहीं/]],
@@ -140,6 +160,8 @@ const MEANING = [
   ['privacy.send.theirs', [/cannot see or control/, /outside India/, /own terms/], [/न देख सकती है और न नियंत्रित/, /भारत के बाहर/, /अपनी शर्तें/]],
   ['privacy.send.voice', [/Where this page offers voice input/, /Meta Model API/, /does not keep it/, /may keep the recording/, /improve its products/, /AI models/, /cannot see or control/, /not screened/, /aged 18 or over/, /type instead/],
     [/जहाँ यह पेज बोलकर लिखने की सुविधा देता है/, /Meta Model API/, /उसके बाद न रिकॉर्डिंग रखती है, न उससे बना पाठ/, /रिकॉर्डिंग को रख सकती है/, /AI मॉडल/, /न देख सकती है और न नियंत्रित/, /जाँच नहीं/, /18 साल/, /टाइप/]],
+  ['privacy.send.listen', [/“Listen” button/, /fixed text/, /never reads out what you typed/, /online voice/, /sends the text being read/, /cannot see or control/, /only when your browser has a voice/],
+    [/“सुनें” बटन/, /तय पाठ/, /कभी नहीं पढ़ा जाता/, /ऑनलाइन आवाज़/, /भेजा जाता है/, /न देख सकती है और न नियंत्रित/, /तभी दिखता है/]],
   ['privacy.keeps.nothing', [/does not keep what you type/, /not written to a file or a database/, /sets no cookies/, /nothing in your browser's storage/, /nothing from any other website/],
     [/आपका लिखा हुआ नहीं रखती/, /फ़ाइल या डेटाबेस में नहीं लिखा/, /कोई कुकी नहीं/, /स्टोरेज में कुछ नहीं/, /दूसरी वेबसाइट से कुछ नहीं/]],
   ['privacy.keeps.logs', [/never holds anything you typed/], [/आपका लिखा कुछ भी कभी नहीं/]],
@@ -165,9 +187,10 @@ test('a text that quotes a label quotes it as the page shows it', () => {
   const quoted = (s) => `“${s}”`;
   const lost = [];
   for (const lang of LANGS) {
-    for (const [key, label] of [['card.hint', 'opt.unknown'], ['amount.order', 'card.balance.to'], ['amount.order', 'card.balance.from']]) {
+    for (const [key, label] of [['card.hint', 'opt.unknown'], ['amount.order', 'card.balance.to'], ['amount.order', 'card.balance.from'], ['privacy.send.listen', 'bar.listen']]) {
       if (!STRINGS[key][lang].includes(quoted(STRINGS[label][lang]))) lost.push(`${key}.${lang} does not quote ${label}`);
     }
+    if (!STRINGS['help.again'][lang].includes(quoted('{button}'))) lost.push(`help.again.${lang} does not quote the button it is told`); // the page puts the bar's own label there
   }
   assert.deepEqual(lost, []);
 });
@@ -249,8 +272,10 @@ test('every route, document need, condition status, limit basis, note group and 
 
 // --- the Hindi ----------------------------------------------------------------------------------------------------------------
 
-test('the Hindi is marked as reviewed: the author, who reads Hindi, went through every line on 28 Nov 2026', () => {
-  assert.equal(HINDI_REVIEWED, true, 'set HINDI_REVIEWED to false again, and this test, if a Hindi line is added or changed that has not been reviewed');
+// The author, who reads Hindi, went through every line on 28 Nov 2026. The lines added since for the low-literacy polish (from 30 Nov) wait for the same review,
+// so the page says its Hindi is not reviewed. After the review set HINDI_REVIEWED to true, and this test with it.
+test('the Hindi is marked as not reviewed while lines the author has not seen are in the table', () => {
+  assert.equal(HINDI_REVIEWED, false, 'set HINDI_REVIEWED to false, and this test, whenever a Hindi line is added or changed that has not been reviewed');
 });
 
 test('each language is named in its own script, outside the table of page text', () => {
