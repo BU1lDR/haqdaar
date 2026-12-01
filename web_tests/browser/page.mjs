@@ -14,6 +14,8 @@ import { join } from 'node:path';
 
 import { launch, waitFor } from './cdp.mjs';
 import { MAX_TEXT, SAMPLE, blankValues, buildDraft, draftToValues, valuesFromFormData } from '../../static/card.js';
+import { answer, screens } from '../../static/flow.js';
+import { answerFrom } from '../flow-walk.mjs';
 import { LISTEN } from '../../static/listen.js';
 import { HINDI_REVIEWED, t } from '../../static/strings.js';
 import { TEXT as COPILOT_TEXT } from '../../static/extras/copilot/strings.js';
@@ -327,7 +329,7 @@ function scene(name, fn, { url = PAGE_URL, allow = [], speech = [], worker = fal
 const squash = (s) => s.replace(/\s+/g, ' ').trim();
 const en = (key, vars) => t(key, 'en', vars);
 
-scene('the page opens with its purpose, its notices and the three ways to start', async (page) => {
+scene('the page opens with its purpose, its notices and the four ways to start', async (page) => {
   assert.equal(await page.eval(() => document.title), en('app.title'));
   assert.equal(await page.eval(() => document.documentElement.lang), 'en');
 
@@ -341,7 +343,7 @@ scene('the page opens with its purpose, its notices and the three ways to start'
   }
 
   assert.ok(named('textbox', en('intake.label')), 'the box for the situation, named by its label');
-  for (const key of ['intake.read', 'intake.sample', 'intake.manual']) assert.ok(named('button', en(key)), `the button ${key}`);
+  for (const key of ['flow.start', 'intake.read', 'intake.sample', 'intake.manual']) assert.ok(named('button', en(key)), `the button ${key}`);
   assert.ok(named('combobox', en('lang.label')), 'the language choice');
   assert.ok(named('link', en('nav.skip')), 'the skip link');
 
@@ -2092,8 +2094,10 @@ const onDisk = (href) => {
 // Waits until every answer the page has been given has finished arriving, so what it weighed is known.
 const arrived = async (page) => { for (let i = 0; i < 100 && page.responses().some((r) => r.bytes === 0); i++) await new Promise((resolve) => setTimeout(resolve, 20)); };
 // A ceiling to raise on purpose, not by the way. Every file costs about 520 bytes of headers on top of its body, so a new file weighs more than its text. The page with every extra
-// on went from 100 KB to 110 KB on 29 Nov for Listen: a file of its own, the button, a privacy paragraph in two languages and two drawings (3.6 KB on the wire).
-const WEIGHED = [['the page', PAGE_URL, 60_000], ['the page with every extra on', EXTRAS_URL, 110_000]];
+// on went from 100 KB to 110 KB on 29 Nov for Listen: a file of its own, the button, a privacy paragraph in two languages and two drawings (3.6 KB on the wire). The page went from 60 KB to
+// 62 KB on 1 Dec for "Answer with pictures": its button and wording, a drawing for the button and the few lines that start and end the questions (the questions themselves, their pictures and
+// their style sheet are fetched only when asked for). A first visit then weighed 60.4 KB when the tab's icon (0.7 KB, the browser's own request, counted when it has come) was in the sum.
+const WEIGHED = [['the page', PAGE_URL, 62_000], ['the page with every extra on', EXTRAS_URL, 110_000]];
 
 for (const [what, url, budget] of WEIGHED) {
   scene(`a first visit is light: ${what} comes packed and weighs under ${budget / 1000} KB`, async (page) => {
@@ -2933,6 +2937,361 @@ for (const lang of ['en', 'hi']) {
     }, { ...where(`/?lang=${lang}`), speech });
   }
 }
+
+// ---- picture questions (for readers who read little): the details card asked one question at a time, each with a picture, the question in its own words and "Not sure".
+// They fill in the same details card, which the reader still checks before any plan; they work with no model on the server and send nothing. The screens and their order are
+// static/flow.js (its own tests: web_tests/flow.test.mjs); what is drawn is static/flow-view.js, which the page loads only when the reader asks for the questions.
+const flowAt = (page) => page.eval(() => document.getElementById('flow')?.dataset.screen ?? null);
+// The answers on the screen as a reader meets them: id, words, and whether it is marked as the answer given (null: nothing is marked).
+const choicesOf = (page) => page.eval(() => [...document.querySelectorAll('#flow .choices button')].map((b) => [b.id, b.textContent.trim(), b.getAttribute('aria-pressed')]));
+const marks = async (page) => (await choicesOf(page)).map(([, , marked]) => marked);
+const progressOf = (page) => page.eval(() => document.getElementById('flow-progress')?.textContent ?? null);
+const movedFrom = (page, was) => page.until(`the question after ${was}`, (from) => (document.getElementById('flow')?.dataset.screen ?? null) !== from, was);
+const startPictures = async (page) => {
+  await page.click('#pictures');
+  await page.until('the first picture question', () => document.getElementById('flow') !== null);
+};
+// A press, and the wait until the page is on another question (or on the card, after the last).
+const pressAnswer = async (page, id) => {
+  const was = await flowAt(page);
+  await page.click(id);
+  await movedFrom(page, was);
+};
+// What a reader gives on a screen, in the form the screen takes it (static/flow.js, `answer`): a press on an answer, the two boxes and "Next", or the ticks and "Next".
+async function give(page, screen, given) {
+  if (screen.kind === 'another') return page.click(`#flow-opt-${given ? 'yes' : 'no'}`);
+  if (screen.kind === 'balance') {
+    await page.fill(byId(`${screen.id}/low`), given.low);
+    await page.fill(byId(`${screen.id}/high`), given.high);
+    return page.click('#flow-next');
+  }
+  if (screen.field.control === 'check') {
+    for (const option of given) await page.click(`#flow-opt-${option}`);
+    return page.click('#flow-next');
+  }
+  return page.click(given === '' || given === 'unknown' ? '#flow-unsure' : `#flow-opt-${given}`);
+}
+// Answers every question as `want` (the card's values) has it, stopping at the question `until` (or when the questions end in the card). Gives the values the answers make
+// by flow.js, which is how the walk knows what the page should ask next: a question that is not the one it works out fails the scene. `each` is run on every screen first.
+async function walkThrough(page, want, { until = null, each = null } = {}) {
+  let values = blankValues();
+  for (;;) {
+    const at = await flowAt(page);
+    if (at === null || at === until) return values;
+    const screen = screens(values).find((s) => s.id === at);
+    assert.ok(screen, `the page asks ${at}, which is not among the questions for the answers given so far`);
+    if (each) await each(at, screen);
+    const given = answerFrom(want, screen);
+    await give(page, screen, given);
+    values = answer(values, screen, given);
+    await movedFrom(page, at);
+  }
+}
+// The case with the answers the engine needs for one SBI savings account, and the rest as a new card has it.
+const smallCase = () => {
+  const want = blankValues();
+  Object.assign(want, { claimant_role: 'legal_heir', will: 'no', dispute: 'no', restraining_order: 'no' });
+  Object.assign(want.accounts[0], { bank: 'sbi', kind: 'savings', holders: 'single', nominee: 'no' });
+  return want;
+};
+
+for (const [what, url] of [['a model reads the words', PAGE_URL], ['no model on the server', BARE_URL]]) {
+  scene(`"Answer with pictures" is the first thing to press on the page, a large button above the box for writing; it opens the first question and sends nothing (${what})`, async (page) => {
+    assert.ok(has(await page.ax(), 'button', en('flow.start')), 'a button, with its words');
+    assert.equal(await page.eval(() => document.querySelector('main button, main textarea').id), 'pictures', 'before the box for writing and the other buttons');
+    assert.equal(await flowAt(page), null, 'no question until it is pressed');
+
+    await startPictures(page);
+    assert.equal(await flowAt(page), '/accounts/0/bank', 'the bank is asked first');
+    assert.equal(await focused(page), 'flow-h', 'the reader is on the question');
+    assert.equal(await page.eval(() => ['situation', 'read', 'sample', 'manual', 'pictures', 'question', 'ask-send'].filter((id) => document.getElementById(id) !== null).join()), '', 'the page is the question, and nothing else of the page');
+    assert.equal(await page.eval(() => document.querySelector('form#card')), null, 'no card yet');
+    assert.deepEqual(posted(page), [], 'nothing was sent');
+  }, { url });
+}
+
+scene('a picture question is one screen: how far the reader is, which account, the question in its own words with a picture, each answer with a picture and its words, and "Not sure"', async (page) => {
+  await startPictures(page);
+  assert.ok((await page.ax()).some((n) => n.role === 'heading' && n.name === en('q.bank') && n.props.level === 2), 'the question is the heading');
+  assert.equal(await progressOf(page), en('flow.progress', { n: 1, total: 11 }), 'says how far the reader is');
+  assert.equal(await page.eval(() => document.getElementById('flow-account')?.textContent), en('card.account', { n: 1 }), 'and which account the question is about');
+  assert.deepEqual(await choicesOf(page), [['flow-opt-sbi', en('opt.sbi'), null], ['flow-opt-hdfc', en('opt.hdfc'), null], ['flow-opt-icici', en('opt.icici'), null], ['flow-unsure', en('opt.unknown'), null]]);
+  assert.equal(await page.eval(() => document.getElementById('flow-back')), null, 'there is nothing to go back to');
+  // A picture is for the eye: hidden from a screen reader, which has the words. One for the question, and one first in each answer.
+  const pictures = await page.eval(() => [...document.querySelectorAll('#flow svg')].map((s) => [s.getAttribute('aria-hidden'), s.textContent, s.querySelector('title') === null, s.closest('button') === null || s.closest('button').firstElementChild === s]));
+  assert.deepEqual(pictures, Array(5).fill(['true', '', true, true]));
+});
+
+scene('pressing an answer records it and moves on, the reader on the new question; Back shows the answer that was given, and another press changes it', async (page) => {
+  await startPictures(page);
+  await pressAnswer(page, '#flow-opt-hdfc');
+  assert.equal(await flowAt(page), '/accounts/0/kind');
+  assert.equal(await focused(page), 'flow-h', 'the reader is on the new question');
+  assert.equal(await progressOf(page), en('flow.progress', { n: 2, total: 11 }));
+  assert.deepEqual(await choicesOf(page), [['flow-opt-savings', en('opt.savings'), null], ['flow-opt-term_deposit', en('opt.term_deposit'), null], ['flow-opt-recurring_deposit', en('opt.recurring_deposit'), null], ['flow-unsure', en('opt.unknown'), null]]);
+
+  await pressAnswer(page, '#flow-back');
+  assert.equal(await flowAt(page), '/accounts/0/bank');
+  assert.equal(await focused(page), 'flow-h');
+  assert.deepEqual(await marks(page), ['false', 'true', 'false', 'false'], 'HDFC is marked as the answer given');
+  await pressAnswer(page, '#flow-opt-icici');
+  await pressAnswer(page, '#flow-back');
+  assert.deepEqual(await marks(page), ['false', 'false', 'true', 'false'], 'and the change is what is kept');
+  await pressAnswer(page, '#flow-unsure');
+  await pressAnswer(page, '#flow-back');
+  assert.deepEqual(await marks(page), ['false', 'false', 'false', 'true'], '"Not sure" is an answer too');
+  assert.deepEqual(posted(page), []);
+});
+
+scene('a joint account brings the two questions about it right after the one that calls for them; going back and answering differently takes them out again', async (page) => {
+  await startPictures(page);
+  const want = blankValues();
+  Object.assign(want.accounts[0], { bank: 'sbi', kind: 'savings', holders: 'joint' });
+  await walkThrough(page, want, { until: '/accounts/0/nominee' });
+  assert.equal(await progressOf(page), en('flow.progress', { n: 4, total: 13 }), 'two more questions for a joint account');
+  await pressAnswer(page, '#flow-opt-no');
+  assert.equal(await flowAt(page), '/accounts/0/survivorship');
+  await pressAnswer(page, '#flow-opt-yes');
+  assert.equal(await flowAt(page), '/accounts/0/other_holder_alive');
+  for (let i = 0; i < 3; i++) await pressAnswer(page, '#flow-back');
+  assert.equal(await flowAt(page), '/accounts/0/holders');
+  await pressAnswer(page, '#flow-opt-single');
+  assert.equal(await flowAt(page), '/accounts/0/nominee');
+  assert.equal(await progressOf(page), en('flow.progress', { n: 4, total: 11 }), 'the two questions are gone');
+  await pressAnswer(page, '#flow-opt-no');
+  assert.equal(await flowAt(page), '/accounts/0/balance', 'nothing about survivorship is asked of a single account');
+});
+
+scene('the amount is asked in the card\'s own two boxes; an amount that is wrong is said in the card\'s own words and the reader stays; what was typed is there on the way back', async (page) => {
+  await startPictures(page);
+  await walkThrough(page, smallCase(), { until: '/accounts/0/balance' });
+  const [low, high] = ['low', 'high'].map((end) => `/accounts/0/balance/${end}`);
+  const boxes = () => page.eval((ids) => ids.map((id) => document.getElementById(id).value), [low, high]);
+  const tree = await page.ax();
+  assert.ok(tree.some((n) => n.role === 'heading' && n.name === en('card.balance') && n.props.level === 2), 'the question is the heading');
+  for (const key of ['card.balance.from', 'card.balance.to']) assert.ok(has(tree, 'textbox', en(key)), `a box named ${key}`);
+  assert.ok(squash(await page.eval(() => document.getElementById('flow').innerText)).includes(squash(en('card.balance.hint'))), 'says what to do when the amount is not known');
+  assert.deepEqual(await choicesOf(page), [['flow-unsure', en('opt.unknown'), null]]);
+
+  await page.fill(byId(low), 'lots');
+  await page.click('#flow-next');
+  assert.equal(await page.eval(() => document.getElementById('flow-error').textContent), en('amount.number'), 'the card\'s own words for an amount that is not a number');
+  assert.equal(await flowAt(page), '/accounts/0/balance', 'the reader stays');
+  assert.equal(await focused(page), low, 'on the box that is wrong');
+  await page.fill(byId(low), '500');
+  await page.fill(byId(high), '100');
+  await page.click('#flow-next');
+  assert.equal(await page.eval(() => document.getElementById('flow-error').textContent), en('amount.order'));
+  assert.equal(await focused(page), high);
+  await page.fill(byId(high), '1,50,000');
+  await pressAnswer(page, '#flow-next');
+  assert.equal(await flowAt(page), '/accounts/0/another');
+  await pressAnswer(page, '#flow-back');
+  assert.deepEqual(await boxes(), ['500', '1,50,000'], 'what was typed is there on the way back');
+  assert.equal(await page.eval(() => document.getElementById('flow-error').textContent), '', 'and no complaint');
+  await pressAnswer(page, '#flow-unsure');
+  await pressAnswer(page, '#flow-back');
+  assert.deepEqual(await boxes(), ['', ''], '"Not sure" leaves both empty');
+});
+
+scene('the last question is a list to tick: a press ticks, another unticks, "Next" ends the questions; "Not sure" all the way gives a card with nothing answered but the ticks', async (page) => {
+  await startPictures(page);
+  await walkThrough(page, blankValues(), { until: '/out_of_scope' });
+  assert.equal(await progressOf(page), en('flow.progress', { n: 11, total: 11 }));
+  const options = ['current_account', 'locker', 'safe_custody', 'loan', 'other'];
+  assert.deepEqual(await choicesOf(page), options.map((o) => [`flow-opt-${o}`, en(`opt.${o}`), 'false']), 'five to tick and none ticked; no "Not sure", as ticking nothing says it');
+  for (const o of ['loan', 'locker', 'other', 'other']) await page.click(`#flow-opt-${o}`);
+  assert.deepEqual(await marks(page), ['false', 'true', 'false', 'true', 'false']);
+  assert.equal(await flowAt(page), '/out_of_scope', 'ticking does not move on');
+
+  await page.click('#flow-next');
+  await page.until('the card', () => document.querySelector('form#card') !== null);
+  assert.equal(await focused(page), 'card-h', 'the reader is taken to the card');
+  assert.deepEqual(valuesOf(await answersOn(page)), { ...blankValues(), out_of_scope: ['locker', 'loan'] }, 'the card holds the answers, the ticks in the card\'s order');
+  assert.deepEqual(posted(page), []);
+});
+
+scene('after each account the reader is asked whether there is another: yes brings that account\'s questions, no goes on to the claim, and going back changes the answer', async (page) => {
+  await startPictures(page);
+  await walkThrough(page, draftToValues(SAMPLE.draft), { until: '/accounts/0/another' });
+  assert.equal(await progressOf(page), en('flow.progress', { n: 6, total: 11 }));
+  assert.ok((await page.ax()).some((n) => n.role === 'heading' && n.name === en('flow.another') && n.props.level === 2), 'the question is the heading');
+  assert.deepEqual(await choicesOf(page), [['flow-opt-yes', en('opt.yes'), null], ['flow-opt-no', en('opt.no'), null]], 'yes or no; not answering is no');
+
+  await pressAnswer(page, '#flow-opt-yes');
+  assert.equal(await flowAt(page), '/accounts/1/bank');
+  assert.equal(await page.eval(() => document.getElementById('flow-account').textContent), en('card.account', { n: 2 }), 'the second account says so');
+  assert.equal(await progressOf(page), en('flow.progress', { n: 7, total: 17 }));
+  assert.deepEqual(await marks(page), [null, null, null, null], 'a new account has nothing answered');
+  await pressAnswer(page, '#flow-back');
+  assert.deepEqual(await marks(page), ['true', 'false'], 'yes is marked as the answer given');
+  await pressAnswer(page, '#flow-opt-no');
+  assert.equal(await flowAt(page), '/claimant_role');
+  assert.equal(await progressOf(page), en('flow.progress', { n: 7, total: 11 }), 'one account');
+  assert.equal(await page.eval(() => document.getElementById('flow-account')), null, 'a question about the claim is not about an account');
+});
+
+scene('answering with the example\'s answers gives the example\'s card, for the reader to check; the plan from it is the example\'s plan, and the card is the reader\'s own', async (page) => {
+  await startPictures(page);
+  await walkThrough(page, draftToValues(SAMPLE.draft));
+  await page.until('the card', () => document.querySelector('form#card') !== null);
+  assert.equal(await focused(page), 'card-h', 'the reader is taken to the card');
+  assert.deepEqual(valuesOf(await answersOn(page)), draftToValues(SAMPLE.draft), 'every answer on the card is the one given');
+  assert.equal(await page.eval(() => document.querySelectorAll('form#card .quote').length), 0, 'no words are shown behind an answer: none were written');
+  assert.equal(squash(await page.eval(() => document.body.innerText)).includes(squash(en('sample.note'))), false, 'and the card does not say it is an example');
+  assert.equal(await page.eval(() => document.getElementById('situation').value), '', 'the box for writing is as it was');
+  assert.deepEqual(posted(page), [], 'nothing was sent');
+
+  await page.click('#submit');
+  await page.until('the plan', () => document.querySelector('#result') !== null);
+  const tree = await page.ax();
+  FIXTURE.plans.forEach((plan, i) => assert.ok(has(tree, 'region', titleOf(plan, i)), `a plan titled "${titleOf(plan, i)}"`));
+  assert.deepEqual(posted(page), ['/api/case', '/api/route']);
+
+  await page.click('#sample');
+  assert.deepEqual(await asked(page), askedIn(en), 'the card is the reader\'s own now: the example asks before it replaces it');
+  await page.click('#confirm-keep');
+  await answered(page);
+});
+
+scene('with no model on the server the questions work as ever: a walk through them, the card, and a plan', async (page) => {
+  await startPictures(page);
+  await walkThrough(page, smallCase());
+  await page.until('the card', () => document.querySelector('form#card') !== null);
+  assert.deepEqual(valuesOf(await answersOn(page)), smallCase());
+  await page.click('#submit');
+  await page.until('the plan', () => document.querySelector('#result') !== null);
+  assert.ok(has(await page.ax(), 'heading', titleOf({ bank: 'sbi', kind: 'savings' }, 0)), 'a plan for the account that was answered');
+  assert.deepEqual(posted(page), ['/api/case', '/api/route'], 'the server was asked for the case and then the route, and nothing else');
+}, { url: BARE_URL });
+
+scene('a card nobody changed is replaced by the picture questions without a question', async (page) => {
+  await exampleCard(page);
+  await page.click('#pictures');
+  assert.equal(await asked(page), null);
+  await page.until('the first question', () => document.getElementById('flow') !== null);
+  assert.equal(await page.eval(() => document.querySelector('form#card')), null, 'the card is gone');
+});
+
+scene('a card the reader has changed is asked about before the picture questions replace it: keeping leaves it as it is, replacing opens the first question', async (page) => {
+  await exampleCard(page);
+  await page.click(byId('/will/yes'));
+  const mine = await answersOn(page);
+  await page.click('#pictures');
+  assert.deepEqual(await asked(page), askedIn(en), 'it asks first, with the answer that loses nothing first');
+  assert.equal(await focused(page), 'confirm-keep');
+  await page.click('#confirm-keep');
+  await answered(page);
+  assert.equal(await focused(page), 'pictures', 'the reader is back on the button they pressed');
+  assert.deepEqual(await answersOn(page), mine, 'and their answers are as they were');
+  assert.equal(await flowAt(page), null);
+
+  await page.click('#pictures');
+  await page.click('#confirm-yes');
+  await answered(page);
+  await page.until('the first question', () => document.getElementById('flow') !== null);
+  assert.equal(await progressOf(page), en('flow.progress', { n: 1, total: 11 }), 'a new set of questions, not the old card');
+});
+
+scene('"Start again" in the bar on the first question, with nothing answered, takes the reader back to the page they began on, and asks nothing', async (page) => {
+  await startPictures(page);
+  await page.click('#bar-home');
+  assert.equal(await asked(page), null);
+  assert.equal(await flowAt(page), null, 'the questions are gone');
+  assert.equal(await page.eval(() => ['pictures', 'situation', 'read', 'sample', 'manual'].every((id) => document.getElementById(id) !== null)), true, 'the page is as it was at the start');
+  assert.deepEqual([await page.eval(() => scrollY), await focused(page)], [0, 'main'], 'at the top, on the page\'s main part');
+  assert.deepEqual(posted(page), []);
+});
+
+scene('"Start again" in the bar after an answer asks first: keeping stays on the same question, clearing gives the page as new', async (page) => {
+  await startPictures(page);
+  await pressAnswer(page, '#flow-opt-sbi');
+  await page.click('#bar-home');
+  assert.deepEqual(await asked(page), askedIn(en, 'confirm.clear', 'card.reset'));
+  assert.equal(await focused(page), 'confirm-keep', 'with the reader on the answer that loses nothing');
+  await page.click('#confirm-keep');
+  await answered(page);
+  assert.equal(await focused(page), 'bar-home', 'the reader is back on the button they pressed');
+  assert.equal(await flowAt(page), '/accounts/0/kind', 'on the question they were on');
+
+  await page.click('#bar-home');
+  await page.click('#confirm-yes');
+  await page.until('the page to start again', () => document.getElementById('situation') !== null && document.getElementById('flow') === null && !document.querySelector('main').hasAttribute('aria-busy'));
+  assert.equal(await page.eval(() => location.search), '?lang=en', 'in the language it was in');
+});
+
+scene('switching the language in the middle keeps the question, how far the reader is and the answers given, and draws the screen in the other language', async (page) => {
+  await startPictures(page);
+  await pressAnswer(page, '#flow-opt-hdfc');
+  await page.choose('#lang', 'hi');
+  await page.until('the page in Hindi', () => document.documentElement.lang === 'hi');
+  assert.equal(await flowAt(page), '/accounts/0/kind', 'the same question');
+  assert.equal(await progressOf(page), hi('flow.progress', { n: 2, total: 11 }));
+  assert.ok(has(await page.ax(), 'heading', hi('q.kind')), 'its words in Hindi');
+  assert.deepEqual((await choicesOf(page)).map(([, said]) => said), ['opt.savings', 'opt.term_deposit', 'opt.recurring_deposit', 'opt.unknown'].map((key) => hi(key)));
+  await pressAnswer(page, '#flow-back');
+  assert.deepEqual(await marks(page), ['false', 'true', 'false', 'false'], 'the answer given in English is still the answer');
+  await page.choose('#lang', 'en');
+  await page.until('the page in English', () => document.documentElement.lang === 'en');
+  assert.equal(await flowAt(page), '/accounts/0/bank');
+});
+
+scene('the Hindi page says that its Hindi is not reviewed on the questions too, for as long as that is so', async (page) => {
+  await startPictures(page);
+  assert.equal(squash(await page.eval(() => document.getElementById('main').innerText)).includes(squash(hi('hindi.unreviewed'))), !HINDI_REVIEWED);
+}, where('/?lang=hi'));
+
+scene('on a picture question Listen reads the account, the question and each answer in the voice on the device; the next question ends the reading', async (page) => {
+  await startPictures(page);
+  const words = (keys) => keys.map(([key, vars]) => ({ text: en(key, vars), lang: EN_VOICE.lang, voice: EN_VOICE.name }));
+  const bank = [['card.account', { n: 1 }], ['q.bank'], ['opt.sbi'], ['opt.hdfc'], ['opt.icici'], ['opt.unknown']];
+  await page.click('#bar-listen');
+  assert.deepEqual(await readOut(page), words(bank), 'what is on the screen, in the order it stands, and not how far the reader is');
+  assert.deepEqual(await listenFace(page), FACE(en, 'stop', true));
+  await pressAnswer(page, '#flow-opt-sbi');
+  assert.deepEqual(await speechState(page), [1, 0], 'the reading of the old question ended');
+  assert.deepEqual(await listenFace(page), FACE(en, 'listen', false), 'Listen is ready for the new one');
+  await page.click('#bar-listen');
+  assert.deepEqual((await readOut(page)).slice(bank.length), words([['card.account', { n: 1 }], ['q.kind'], ['opt.savings'], ['opt.term_deposit'], ['opt.recurring_deposit'], ['opt.unknown']]));
+}, { speech: [EN_VOICE] });
+
+scene('at 320 px each kind of question fits the screen and holds up for a reader with no mouse, no sight or poor sight', async (page) => {
+  await page.setViewport(320, 640, true);
+  await startPictures(page);
+  const seen = new Set();
+  await walkThrough(page, draftToValues(SAMPLE.draft), {
+    each: async (at, screen) => {
+      const kind = screen.kind === 'field' ? screen.field.control : screen.kind;
+      if (seen.has(kind)) return;
+      seen.add(kind);
+      assert.deepEqual(await faults(page), [], `the ${kind} question ${at}`);
+      assert.deepEqual(await reflow(page), [], `the ${kind} question ${at}`);
+      if (kind === 'select' || kind === 'balance') assert.deepEqual(await keyboard(page), [], `the ${kind} question ${at}`);
+    },
+  });
+  assert.deepEqual([...seen].sort(), ['another', 'balance', 'check', 'radio', 'select']);
+});
+
+scene('the questions can be answered with the keyboard alone: an answer is reached with Tab and pressed with Enter or Space', async (page) => {
+  await startPictures(page);
+  await page.focus('#flow-opt-hdfc');
+  await page.key('Enter');
+  await movedFrom(page, '/accounts/0/bank');
+  assert.equal(await flowAt(page), '/accounts/0/kind');
+  await page.focus('#flow-opt-savings');
+  await page.key(' ');
+  await movedFrom(page, '/accounts/0/kind');
+  assert.equal(await flowAt(page), '/accounts/0/holders');
+});
+
+scene('the picture questions are loaded when they are asked for, so a visit that does not ask for them is no heavier', async (page) => {
+  const loaded = () => page.requests().map((r) => new URL(r.url).pathname.split('/').pop()).filter((file) => ['flow.js', 'flow-view.js', 'pictures.js', 'flow.css'].includes(file)).sort();
+  assert.deepEqual(loaded(), [], 'nothing of them before the reader asks');
+  await startPictures(page);
+  assert.deepEqual(loaded(), ['flow-view.js', 'flow.css', 'flow.js', 'pictures.js']);
+  // Their style sheet is in before the first question is drawn, so that no question is ever seen bare.
+  assert.equal(await page.eval(() => getComputedStyle(document.querySelector('.choices')).display), 'flex');
+});
 
 // ---- the copy the browser keeps of the page's own files (static/floor.js asks for it once the page has loaded, app/sw.js is the worker that keeps it), so that the page opens when the
 // connection has dropped. It holds the page's code, wording and styles, and nothing of the case. These scenes are the only ones whose browser has workers (`worker` in scene()).

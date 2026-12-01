@@ -1,0 +1,21 @@
+/* The picture questions (flow-view.js), fetched with them: one question to a screen, in the page's own colours. A drawing (pictures.js) is two tones, a tint with an ink outline, and stands beside words, never
+   alone: one beside the question, one in each answer. An answer is a whole row to press, the picture then its words, "Not sure" last with a dashed edge; the one given is tinted and edged
+   in blue and has a tick drawn in it, so it is told by more than colour. The ticks on a list are the same, and ticking one leaves the list where it is. */
+.pic { width: 3.5rem; height: 3.5rem; flex: none; }
+.pic-solid { fill: #cfe3f7; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.pic-line { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+#flow { margin-top: 1rem; }
+.flow-progress { margin: 0; color: var(--muted); font-size: 1rem; font-weight: 600; }
+.flow-account { margin: .25rem 0 0; font: 700 1.15rem/1.3 var(--serif); }
+.flow-ask { display: flex; align-items: center; gap: 1rem; margin: .75rem 0 1rem; }
+.flow-ask .pic { width: 5rem; height: 5rem; }
+.flow-ask h2 { min-width: 0; margin: 0; font-size: 1.5rem; }
+.flow-error { margin: .5rem 0; }
+.flow-error:not(:empty) { background: var(--error-bg); border-left: 4px solid var(--error-ink); color: var(--error-ink); padding: .5rem 1rem; }
+.choices { display: flex; flex-direction: column; gap: .75rem; margin: 1rem 0; }
+.choices button { display: flex; align-items: center; gap: 1rem; width: 100%; min-height: 4.5rem; padding: .5rem 1rem; border-color: var(--line); color: var(--ink); font-size: 1.2rem; font-weight: 600; text-align: left; }
+.choices button span { flex: 1; min-width: 0; }
+#flow-unsure { border-style: dashed; }
+.choices button[aria-pressed="true"] { border-color: var(--blue); background: #e6f0fa; box-shadow: inset 0 0 0 2px var(--blue); }
+.choices button[aria-pressed="true"]::after { content: ""; flex: none; width: .6rem; height: 1.2rem; margin: 0 .5rem 0 0; border: solid var(--blue); border-width: 0 .3rem .3rem 0; transform: translateY(-.15rem) rotate(45deg); }
+.choices button:not([aria-disabled="true"]):not(:disabled):active { background: #cfe0f3; color: var(--ink); }

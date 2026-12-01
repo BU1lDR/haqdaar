@@ -55,7 +55,7 @@ export function parseRupees(text) {
 
 // --- from the card to a draft -----------------------------------------------------------------------------------------------
 
-const shown = (f, answers) => !f.when || Object.entries(f.when).every(([key, want]) => answers[key] === want);
+export const shown = (f, answers) => !f.when || Object.entries(f.when).every(([key, want]) => answers[key] === want);
 
 // What goes to the server for one question: a ticked list as a copy; a question the card does not show, or one left blank, as
 // "unknown"; a bank or kind not chosen as null, so the server can say what is missing.

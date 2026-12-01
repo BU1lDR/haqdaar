@@ -5,10 +5,12 @@
 export const LANGS = ["en", "hi"];
 export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its own script, so a Hindi reader finds it
 
-// True since the author, who reads Hindi, reviewed every Hindi line below: on 28 Nov 2026 and, for the lines added since, on 30 Nov 2026
-// (not an independent review, and a language review does not check a bank's rule). Set it to false when a Hindi line changes without
-// a review: the page then says so.
-export const HINDI_REVIEWED = true;
+// The author, who reads Hindi, reviewed every Hindi line below on 28 Nov 2026 and, for the lines added since, on 30 Nov 2026 (not an
+// independent review, and a language review does not check a bank's rule), apart from the lines in UNREVIEWED: written on 1 Dec 2026 and
+// not yet seen by the author. While one waits the flag is false, the page says so, and "Listen" stays silent in Hindi. When the author has
+// seen them, empty the list and set the flag to true (web_tests/strings.test.mjs ties the two).
+export const UNREVIEWED = ["flow.start", "flow.progress", "flow.another", "flow.back", "flow.next"];
+export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
 // and nothing else (the test enforces it).
@@ -82,6 +84,11 @@ export const STRINGS = {
   "intake.read": {en: "Fill in the details from my text", hi: "मेरे लिखे से विवरण भरें"},
   "intake.sample": {en: "Try an example", hi: "एक उदाहरण आज़माएँ"},
   "intake.manual": {en: "Fill in the answers myself", hi: "जवाब खुद भरें"},
+  "flow.start": {en: "Answer with pictures", hi: "तस्वीरों से जवाब दें"},
+  "flow.progress": {en: "Question {n} of {total}", hi: "{total} में से सवाल {n}"},
+  "flow.another": {en: "Is there another account?", hi: "क्या कोई और खाता है?"},
+  "flow.back": {en: "Back", hi: "पीछे"},
+  "flow.next": {en: "Next", hi: "आगे"},
   "intake.ai": {
     en: "Your text is sent to a third-party AI service to be read. Leave out names, account numbers, Aadhaar, PAN and phone numbers.",
     hi: "आपका लिखा पाठ पढ़ने के लिए एक बाहरी AI सेवा को भेजा जाता है। नाम, खाता संख्या, आधार, PAN और फोन नंबर न लिखें।",

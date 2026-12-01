@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { HINDI_REVIEWED, LANGS, LANG_NAMES, STRINGS, has, startLang, t } from '../static/strings.js';
+import { HINDI_REVIEWED, LANGS, LANG_NAMES, STRINGS, UNREVIEWED, has, startLang, t } from '../static/strings.js';
 import { ACCOUNT_FIELDS, CASE_FIELDS, blankValues, buildDraft } from '../static/card.js';
 import { NOTE_GROUPS } from '../static/view.js';
 
@@ -253,6 +253,10 @@ test('every question and option the card shows has its text', () => {
   need(ACCOUNT_FIELDS.find((f) => f.key === 'kind').options.map((o) => `kind.${o}`), 'kinds of account in a title');
 });
 
+test('every text the picture questions show has its own line', () => {
+  need(['flow.start', 'flow.progress', 'flow.another', 'flow.back', 'flow.next'], 'picture questions');
+});
+
 test('every way an amount can be refused has its text', () => {
   const slugs = new Set();
   for (const [low, high] of [['1,5', ''], ['9'.repeat(14), ''], ['10', '5']]) {
@@ -276,9 +280,13 @@ test('every route, document need, condition status, limit basis, note group and 
 // --- the Hindi ----------------------------------------------------------------------------------------------------------------
 
 // The author, who reads Hindi, went through every line on 28 Nov 2026 and the lines added since for the low-literacy polish on 30 Nov 2026 (not an independent review),
-// so the page shows no "not reviewed" notice and "Listen" may read its Hindi. A Hindi line added or changed without that review sets the flag to false, and this test with it.
-test('the Hindi is marked as reviewed: every line in the table is one the author has seen', () => {
-  assert.equal(HINDI_REVIEWED, true, 'set HINDI_REVIEWED to false, and this test, whenever a Hindi line is added or changed that has not been reviewed');
+// so the page shows no "not reviewed" notice and "Listen" may read its Hindi. A Hindi line added or changed without that review goes on the UNREVIEWED list, which
+// keeps the flag false (the page then says so, and "Listen" stays silent in Hindi) until the author has seen the line and the list is emptied.
+test('the Hindi is marked as reviewed exactly when no line waits for the author, and every line that waits is in the table', () => {
+  assert.ok(Array.isArray(UNREVIEWED), 'strings.js has no UNREVIEWED list');
+  need(UNREVIEWED, 'lines waiting for review');
+  assert.equal(new Set(UNREVIEWED).size, UNREVIEWED.length, 'a line is listed twice');
+  assert.equal(HINDI_REVIEWED, UNREVIEWED.length === 0, 'HINDI_REVIEWED must be false while a line waits for review, and true when none does');
 });
 
 test('each language is named in its own script, outside the table of page text', () => {

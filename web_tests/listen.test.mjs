@@ -51,7 +51,7 @@ test('the list the browser gives is read, not changed, and what comes back is on
 // What the Listen button reads: the page's own fixed texts, in the order the page shows them (the opening, the four steps, what to leave out), and nothing a person writes,
 // no plan and no answer. A change to this list is a change to what the page says aloud: the Hindi of each line has to be reviewed before it is read (voiceFor, above).
 test('what is read aloud is the page\'s own fixed text, in the order the page shows it, and each is a text the page has', () => {
-  assert.deepEqual(LISTEN, ['app.purpose', 'app.scope', 'app.how', 'app.notice.guide', 'help.steps', 'intake.heading', 'card.heading', 'result.heading', 'ask.heading', 'app.notice.privacy', 'app.nosave']);
+  assert.deepEqual(LISTEN, ['app.purpose', 'app.scope', 'app.how', 'app.notice.guide', 'help.steps', 'intake.heading', 'flow.start', 'card.heading', 'result.heading', 'ask.heading', 'app.notice.privacy', 'app.nosave']);
   for (const key of LISTEN) assert.ok(has(key), `the page has no text ${key}`);
   assert.equal(new Set(LISTEN).size, LISTEN.length, 'no text twice');
 });

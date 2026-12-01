@@ -185,6 +185,10 @@ label.tick input { width: 1.75rem; height: 1.75rem; }
 .doc-label { display: block; font-weight: 700; } /* the name we give a document stands out; the bank's own name and form follow in plainer type */
 .doc-name, .doc-form { color: var(--muted); font-size: 1rem; }
 
+/* "Answer with pictures" (flow-view.js): a button as large as a question's answer, above the box for writing. The look of the questions themselves is flow.css, fetched with them. */
+#pictures { display: flex; align-items: center; justify-content: center; gap: .75rem; width: 100%; min-height: 5rem; margin: 1rem 0; font-size: 1.3rem; font-weight: 700; }
+#pictures .ico { width: 2.25rem; height: 2.25rem; }
+
 /* Clear feedback for a reader who reads little. A control that is pressed shows it for as long as it is held, by its colours (never by moving or growing). A button that is
    waiting for the server is not pressed by pressing it. */
 button:not([aria-disabled="true"]):not(:disabled):active { background: var(--blue); color: #fff; }

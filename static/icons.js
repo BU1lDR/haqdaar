@@ -46,11 +46,12 @@ export const DRAWINGS = {
   'step.ask': ['M4 4h16v12h-8l-4 4v-4H4z', 'M10 8.5a2 2 0 1 1 3 1.7c-0.7 0.4-1 0.8-1 1.6', 'M12 14h0.01'],
 
   // The buttons of the bar at the top: a house (back to the start), the plain mark for help (a question mark in a ring), and the two faces of Listen:
-  // a speaker with its sound, and a square for stop.
+  // a speaker with its sound, and a square for stop. The button that starts the picture questions is a picture too: a frame with a hill and a sun.
   'nav.home': ['M3 11.5L12 4l9 7.5', 'M5.5 10v10.5h13V10', 'M10 20.5v-5.5h4v5.5'],
   'nav.help': ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-0.8 0.5-1.1 1-1.1 1.8', 'M12 17h0.01'],
   'nav.listen': ['M4 9.5h3.5L12 5.5v13l-4.5-4H4z', 'M15.5 9.2a4 4 0 0 1 0 5.6', 'M18.2 6.5a8 8 0 0 1 0 11'],
   'nav.stop': ['M7 7h10v10H7z'],
+  'nav.pictures': ['M3.5 5.5h17v13h-17z', 'M3.5 16l5-5 4 4 3-3 5 5', 'M14.5 9.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0z'],
 };
 
 export const STEPS = ['step.describe', 'step.details', 'step.plan', 'step.ask'];

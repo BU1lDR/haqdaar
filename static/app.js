@@ -22,8 +22,9 @@ import { HINDI_REVIEWED, LANGS, LANG_NAMES, startLang, t } from './strings.js';
 // and then the page says the site could not be reached, not that reading and questions are switched off.
 // ticked is the reader's own note of the documents they have ready ("account id/document key", see render.js). It is in the page's memory only: never sent, never stored,
 // kept through a language switch and a changed answer, and emptied when the card is filled in anew.
+// flow is the picture questions (flow-view.js) while they are answered, null otherwise; the page shows them in place of the rest, and the answers become the card (values) after the last.
 const state = { lang: startLang(location.search), features: {}, docInfo: {}, text: '', values: null, evidence: {}, notices: [], sample: false, result: null, case: null, problem: null, working: false, reading: false,
-  question: '', answer: null, asking: false, edited: false, offline: false, ticked: new Set() };
+  question: '', answer: null, asking: false, edited: false, offline: false, ticked: new Set(), flow: null };
 
 // The extras on the page (see extras.js). The three that work from the plan are made once and moved with the page each time it is drawn, so what they hold (an open
 // list, a question being written) survives a redraw; the voice control is made afresh by each drawing, as it starts afresh whenever it is put on a page.
@@ -55,9 +56,40 @@ function useManual() {
   document.getElementById('card-h').focus();
 }
 
+// "Answer with pictures": the card's questions one to a screen, each with a picture (flow-view.js). Fetched only now, so a reader who writes never pays for it. Nothing is sent from here;
+// a card on the page is the reader's own to keep, so press() asks first.
+let flowView = null;
+async function startPictures() {
+  if (!flowView) {
+    try {
+      flowView = await import('./flow-view.js');
+      await flowView.styled;
+    } catch {
+      return show({ ok: false, status: 0, slug: 'network' }); // said as any other file the page could not get
+    }
+  }
+  run++; // a reading or a plan still being asked for is for a card that is gone
+  Object.assign(state, { values: null, evidence: {}, notices: [], sample: false, edited: false, result: null, problem: null, working: false, reading: false, flow: flowView.start() });
+  state.ticked.clear();
+  flowMoved();
+}
+
+// Draws the screen, puts its top just under the bar (the same place on every screen) and the reader at its question.
+function flowMoved() {
+  draw();
+  document.getElementById('flow').scrollIntoView({ block: 'start' });
+  document.getElementById('flow-h').focus({ preventScroll: true });
+}
+
+function endPictures(values) {
+  Object.assign(state, { flow: null, values, evidence: {}, notices: [], sample: false, edited: true, result: null, problem: null });
+  draw();
+  document.getElementById('card-h').focus();
+}
+
 function drawOutcome() {
   const shown = state.problem ? renderProblem(state.problem, state.lang) : state.result ? renderResult(state.result, state.lang, state.docInfo, state.ticked) : null;
-  document.getElementById('outcome').replaceChildren(...(shown ? [shown] : []));
+  document.getElementById('outcome')?.replaceChildren(...(shown ? [shown] : []));
   drawSteps();
   syncExtras();
 }
@@ -236,7 +268,12 @@ function help(e) {
 // "Start again" in the bar. A page with something on it that the reader wrote or answered asks first, as the card's own "Clear everything and start again" does;
 // a page with nothing on it has nothing to lose, so nothing is asked and the reader is only taken to the top.
 function home(e) {
-  if (state.text.trim() || state.values || state.question.trim()) return startAgain(e);
+  const answered = state.flow && Object.keys(state.flow.answered).length > 0;
+  if (state.text.trim() || state.values || state.question.trim() || answered) return startAgain(e);
+  if (state.flow) { // nothing answered, nothing to lose
+    state.flow = null;
+    draw();
+  }
   scrollTo(0, 0);
   document.getElementById('main').focus({ preventScroll: true });
 }
@@ -274,12 +311,13 @@ function listen() {
   if (!voice) return syncListen(); // the voice went and the page was not told
   const mine = ++listenRun;
   listenOn = true;
-  listenHeld = LISTEN.map((key, i) => {
-    const u = new SpeechSynthesisUtterance(t(key, state.lang));
+  const lines = state.flow ? flowView.lines(state.flow, state.lang) : LISTEN.map((key) => t(key, state.lang));
+  listenHeld = lines.map((line, i) => {
+    const u = new SpeechSynthesisUtterance(line);
     u.voice = voice;
     u.lang = voice.lang;
     u.onend = () => {
-      if (mine !== listenRun || i < LISTEN.length - 1) return;
+      if (mine !== listenRun || i < lines.length - 1) return;
       listenOn = false;
       listenHeld = [];
       paintListen();
@@ -316,7 +354,7 @@ document.addEventListener('click', (e) => {
 }, true);
 
 // The two buttons that fill the card in over again. A card the reader has changed is theirs, so they are asked first; nothing is sent or replaced until they answer.
-const fillIn = { read, sample: useSample };
+const fillIn = { read, sample: useSample, pictures: startPictures };
 async function press(e, name) {
   if (name === 'read' && state.reading) return;
   if (state.edited && !(await sure(e.currentTarget, 'confirm.replace', 'confirm.yes'))) return;
@@ -359,7 +397,7 @@ async function ask() {
   if (mine !== askRun) return;
   Object.assign(state, { asking: false, answer: res });
   drawAnswer();
-  document.getElementById('answer-h').focus();
+  document.getElementById('answer-h')?.focus();
   buzz(res.ok ? ARRIVED : WRONG);
 }
 
@@ -439,8 +477,10 @@ function draw() {
     h('ol', { id: 'steps', role: 'list', 'aria-label': say('steps.label') }));
   syncListen();
 
-  fill(document.getElementById('main'),
-    lang === 'hi' && !HINDI_REVIEWED && h('p', { class: 'notice' }, say('hindi.unreviewed')),
+  const notice = lang === 'hi' && !HINDI_REVIEWED && h('p', { class: 'notice' }, say('hindi.unreviewed'));
+  if (state.flow) fill(document.getElementById('main'), notice, flowView.view(state.flow, { lang, moved: flowMoved, finished: endPictures }));
+  else fill(document.getElementById('main'),
+    notice,
     h('p', { class: 'lead' }, say('app.purpose')),
     h('p', null, say('app.scope')),
     h('p', null, say('app.how')),
@@ -448,6 +488,7 @@ function draw() {
     h('section', { 'aria-labelledby': 'intake-h' },
       h('h2', { id: 'intake-h', class: 'step', tabindex: -1 }, icon('step.describe'), say('intake.heading')),
       h('p', null, say('app.notice.privacy'), ' ', say('app.nosave')),
+      h('button', { type: 'button', id: 'pictures', class: 'primary', onclick: (e) => press(e, 'pictures') }, icon('nav.pictures'), say('flow.start')),
       features.intake
         ? [h('label', { for: 'situation' }, say('intake.label')),
           h('p', { id: 'situation-hint', class: 'hint' }, say('intake.hint')),

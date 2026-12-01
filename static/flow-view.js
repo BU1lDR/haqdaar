@@ -1,0 +1,117 @@
+// The picture questions as the page draws them: the details card's questions one to a screen (the screens and their order are flow.js), each with a picture, the question in its
+// own words, and an answer to press for each choice, "Not sure" last. An answer is recorded where the card holds it and the page goes on; after the last question the answers are
+// the card, for the reader to check before any plan. Nothing is sent from here. The page loads this file only when the reader asks for the questions (app.js).
+import { blankValues, buildDraft } from './card.js';
+import { h } from './dom.js';
+import { answer, screens } from './flow.js';
+import { picture } from './pictures.js';
+import { t } from './strings.js';
+
+// The style sheet of the questions comes with the file; a question is not drawn until it is in (styled), so none is seen bare. One that fails to come leaves them plain, and they work.
+export const styled = new Promise((done) => document.head.append(h('link', { rel: 'stylesheet', href: '/static/flow.css', onload: done, onerror: done })));
+
+// What the questions hold: values (the card's answers so far), at (the id of the question on the screen), answered (the ids the reader has answered, "Not sure" included: only an
+// answered question marks an answer as the one given), and typed (what is in the two boxes of the amount, so that drawing the page again does not lose it).
+export const start = () => ({ values: blankValues(), at: '/accounts/0/bank', answered: {}, typed: null });
+
+const here = (flow) => {
+  const list = screens(flow.values);
+  const i = list.findIndex((s) => s.id === flow.at);
+  return { list, i, screen: list[i] };
+};
+const askKey = (s) => (s.kind === 'balance' ? 'card.balance' : s.kind === 'another' ? 'flow.another' : `q.${s.field.key}`);
+// What the card holds for this question now (for "another account": whether there is one).
+const held = (flow, s) => (s.kind === 'another' ? flow.values.accounts.length > s.account + 1
+  : (s.account === undefined ? flow.values : flow.values.accounts[s.account])[s.field.key]);
+const isList = (s) => s.kind === 'field' && s.field.control === 'check';
+// The answers to press, as [name, what the screen takes]; "Not sure" is not among them (the amount has only that, a list of ticks has none).
+const choices = (s) => (s.kind === 'another' ? [['yes', true], ['no', false]]
+  : s.kind === 'balance' ? [] : s.field.options.filter((o) => o !== 'unknown').map((o) => [o, o]));
+const hasUnsure = (s) => s.kind === 'balance' || (s.kind === 'field' && !isList(s));
+
+// Whether an answer is marked as the one given: null (no mark) while the question is not answered, and always a mark on a list to tick.
+function pressed(flow, s, name) {
+  if (isList(s)) return String(held(flow, s).includes(name));
+  if (!flow.answered[s.id]) return null;
+  if (s.kind === 'balance') return String(flow.values.accounts[s.account].low === '' && flow.values.accounts[s.account].high === '');
+  const now = held(flow, s);
+  if (s.kind === 'another') return String(now === (name === 'yes'));
+  return String(name === 'unsure' ? now === '' || now === 'unknown' : now === name);
+}
+
+// Gives the answer, then goes on to the question after this one in the list as the answers now stand, or ends the questions after the last.
+function forward(flow, s, value, { moved, finished }) {
+  flow.values = answer(flow.values, s, value);
+  flow.answered[s.id] = true;
+  flow.typed = null;
+  const { list, i } = here(flow);
+  if (list[i + 1]) {
+    flow.at = list[i + 1].id;
+    moved();
+  } else finished(flow.values);
+}
+
+export function view(flow, { lang, moved, finished }) {
+  const say = (key, vars) => t(key, lang, vars);
+  const { list, i, screen: s } = here(flow);
+  const go = (value) => forward(flow, s, value, { moved, finished });
+
+  const pick = (name, press) => {
+    const key = `opt.${name === 'unsure' ? 'unknown' : name}`;
+    return h('button', { type: 'button', id: name === 'unsure' ? 'flow-unsure' : `flow-opt-${name}`, 'aria-pressed': pressed(flow, s, name), onclick: press }, picture(key), h('span', null, say(key)));
+  };
+  // A list is ticked and unticked where it stands, so that the reader keeps their place; the ticks are kept in the card's order of options.
+  const tick = (name) => (e) => {
+    const ticked = new Set(held(flow, s));
+    if (!ticked.delete(name)) ticked.add(name);
+    flow.values = answer(flow.values, s, s.field.options.filter((o) => ticked.has(o)));
+    e.currentTarget.setAttribute('aria-pressed', String(ticked.has(name)));
+  };
+
+  // The amount: the card's own two boxes, left as typed. One that the card would not send is said in the card's own words, and the reader stays on the box that is wrong.
+  const typedNow = () => ({ low: document.getElementById(`${s.id}/low`).value, high: document.getElementById(`${s.id}/high`).value });
+  const next = () => {
+    if (!isList(s)) {
+      const typed = typedNow();
+      const wrong = buildDraft(answer(flow.values, s, typed)).errors?.find((e) => e.pointer.startsWith(`${s.id}/`));
+      if (wrong) {
+        document.getElementById('flow-error').textContent = say(`amount.${wrong.slug}`);
+        return document.getElementById(wrong.pointer).focus();
+      }
+      return go(typed);
+    }
+    return go(held(flow, s));
+  };
+  const amount = () => {
+    const a = flow.values.accounts[s.account];
+    const typed = flow.typed ?? { low: a.low, high: a.high };
+    const box = (end, key) => h('div', null,
+      h('label', { for: `${s.id}/${end}` }, say(key)),
+      h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', id: `${s.id}/${end}`, value: typed[end], 'aria-describedby': 'flow-hint flow-error',
+        oninput: () => { flow.typed = typedNow(); }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); next(); } } }));
+    return [h('p', { id: 'flow-hint', class: 'hint' }, say('card.balance.hint')),
+      h('div', { class: 'pair' }, box('low', 'card.balance.from'), box('high', 'card.balance.to')),
+      h('p', { id: 'flow-error', class: 'flow-error', role: 'alert' })];
+  };
+
+  return h('section', { id: 'flow', 'data-screen': s.id, 'aria-labelledby': 'flow-h' },
+    h('p', { id: 'flow-progress', class: 'flow-progress' }, say('flow.progress', { n: i + 1, total: list.length })),
+    s.account !== undefined && h('p', { id: 'flow-account', class: 'flow-account' }, say('card.account', { n: s.account + 1 })),
+    h('div', { class: 'flow-ask' }, picture(askKey(s)), h('h2', { id: 'flow-h', tabindex: -1 }, say(askKey(s)))),
+    s.kind === 'balance' && amount(),
+    h('div', { class: 'choices' },
+      choices(s).map(([name, value]) => pick(name, isList(s) ? tick(name) : () => go(value))),
+      hasUnsure(s) && pick('unsure', () => go(null))),
+    h('div', { class: 'actions' },
+      i > 0 && h('button', { type: 'button', id: 'flow-back', onclick: () => { flow.at = list[i - 1].id; flow.typed = null; moved(); } }, say('flow.back')),
+      (isList(s) || s.kind === 'balance') && h('button', { type: 'button', id: 'flow-next', class: 'primary', onclick: next }, say('flow.next'))));
+}
+
+// What Listen reads on this screen, in the order it stands: the account, the question, what helps with the amount, and each answer. Not how far the reader is.
+export function lines(flow, lang) {
+  const say = (key, vars) => t(key, lang, vars);
+  const { screen: s } = here(flow);
+  return [s.account !== undefined && say('card.account', { n: s.account + 1 }), say(askKey(s)),
+    s.kind === 'balance' && ['card.balance.hint', 'card.balance.from', 'card.balance.to'].map((key) => say(key)),
+    choices(s).map(([name]) => say(`opt.${name}`)), hasUnsure(s) && say('opt.unknown')].flat(2).filter(Boolean);
+}
