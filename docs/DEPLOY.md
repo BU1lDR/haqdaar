@@ -50,7 +50,7 @@ Names only; the values go in the host's secret settings, never into a file in th
 
 ## Deploy day, in order
 
-1. Whole suite green; `docker build` and a local run as above; READINESS up to date.
+1. Whole suite green; `docker build` and a local run as above; READINESS up to date. Run the source drift check (`python -I -X utf8 corpus/tools/drift.py .`, with `OLOSTEP_API_KEY` in the laptop's `.env`; the key never goes to the host) and read its report: a changed file or a new document on a listing page means the corpus must be looked at before the link is published. It cannot see RBI's page or ICICI's files; look at those by hand (the last run is `docs/DRIFT-2026-12-01.md`).
 2. Create the service from the repository. The form, as filled in on 1 Dec 2026: Docker, branch `main`, region Singapore, Free plan, auto-deploy off, health-check path left empty (the app has no `/healthz`; the address `/` answers 200 if one is wanted). One instance, no paid add-on. Type each setting's name and value by hand; never use "Add from .env" (the laptop's file holds the development key). MFA on the hosting, code and gateway accounts (*unverified* until the owners confirm).
 3. Enter the settings above. The laptop's `.env` keeps the development key: a call from it shows `x-budget-cap-inr: 50000`; if it ever shows `10000`, the public key is in `.env` by mistake, so stop. The app cannot show which key it holds.
 4. Open the live address. `/api/features` should say `intake` and `ask` are `true` and show only the extras that were switched on. Read one sample case and ask one question.

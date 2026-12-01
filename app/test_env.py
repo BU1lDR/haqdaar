@@ -120,6 +120,10 @@ def test_the_example_file_lists_the_gateway_names_and_no_aws_credential():
     assert [line for line in lines if line.startswith("AWS_")] == []  # the app has its own key; an AWS login is never put here
 
 
+def test_the_example_file_lists_the_key_name_of_the_source_drift_check():
+    assert "OLOSTEP_API_KEY=" in (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
+
+
 def test_the_example_file_lists_the_per_address_limit_names():
     lines = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
     for name in ("MODEL_PER_IP_PER_MIN", "MODEL_PER_IP_PER_DAY", "MODEL_PER_DAY", "MODEL_TRUSTED_PROXY_HOPS", "VOICE_PER_IP_PER_DAY", "VOICE_PER_DAY"):
