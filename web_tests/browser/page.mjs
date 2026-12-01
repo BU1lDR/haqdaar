@@ -2210,7 +2210,7 @@ for (const lang of ['en', 'hi']) {
     });
     assert.ok(box !== null && box.modal, 'a box over the page, which the browser holds still behind it');
     assert.equal(box.named, say('help.title'), 'named by its heading');
-    for (const key of ['app.purpose', 'help.steps', 'app.nosave', 'app.notice.privacy']) assert.ok(box.said.includes(squash(say(key))), `it says ${key}`);
+    for (const key of ['app.purpose', 'help.steps', 'help.circles', 'app.nosave', 'app.notice.privacy']) assert.ok(box.said.includes(squash(say(key))), `it says ${key}`);
     assert.ok(box.said.includes(squash(say('help.again', { button: say('bar.home') }))), 'and says what "Start again" does, naming the button as the bar shows it');
     assert.deepEqual(box.steps, STEP_WORDS.map((k) => say(k)), 'the four steps, in order, named as their headings are');
     assert.deepEqual(box.drawn, ['step.describe', 'step.details', 'step.plan', 'step.ask'], 'each with its drawing');
@@ -2240,7 +2240,7 @@ scene('a browser without dialogs is told the same in its own box, and nothing is
   await page.eval(() => { delete HTMLDialogElement.prototype.showModal; window.alert = (said) => { window.said = said; }; });
   await page.click('#bar-help');
   const said = await page.eval(() => window.said);
-  for (const key of ['help.title', 'app.purpose', 'help.steps', 'app.nosave', 'app.notice.privacy']) assert.ok(said.includes(en(key)), `it says ${key}`);
+  for (const key of ['help.title', 'app.purpose', 'help.steps', 'help.circles', 'app.nosave', 'app.notice.privacy']) assert.ok(said.includes(en(key)), `it says ${key}`);
   assert.equal(await page.eval(() => document.getElementById('help')), null, 'no box of the page\'s own');
 });
 

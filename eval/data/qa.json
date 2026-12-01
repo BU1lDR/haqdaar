@@ -47,7 +47,7 @@
   {
     "id": "qa-hinglish-will-no-probate",
     "lang": "hinglish",
-    "reviewed": false,
+    "reviewed": true,
     "question": "Will hai lekin probate nahi hua. Kya bank phir bhi will ke hisaab se claim settle kar sakta hai?",
     "gold": ["rbi.292"],
     "related": ["rbi.291", "icici.policy.3.1.1.c", "icici.annex2.set2.a"],
@@ -56,7 +56,7 @@
   {
     "id": "qa-hinglish-missing-person",
     "lang": "hinglish",
-    "reviewed": false,
+    "reviewed": true,
     "question": "Agar koi vyakti lapata hai to uske account ka claim kaise hota hai?",
     "gold": ["rbi.298", "hdfc.policy.5.ii", "icici.policy.6"],
     "related": ["sbi.i-a.6", "sbi.i-b.6", "hdfc.i-a.6", "hdfc.i-b.6", "icici.annex1.4", "icici.annex2.set1", "icici.annex2.title"],
@@ -65,7 +65,7 @@
   {
     "id": "qa-hinglish-credit-after-settlement",
     "lang": "hinglish",
-    "reviewed": false,
+    "reviewed": true,
     "question": "Settlement ke baad agar us khate mein koi paisa aaye to kya hota hai?",
     "gold": ["rbi.295", "icici.policy.8.b"],
     "related": ["icici.policy.8.a"],
@@ -74,7 +74,7 @@
   {
     "id": "qa-hinglish-death-abroad",
     "lang": "hinglish",
-    "reviewed": false,
+    "reviewed": true,
     "question": "Agar death India ke bahar hui ho to death certificate kaise chalega?",
     "gold": ["rbi.324", "icici.policy.2.dc.b"],
     "related": [],
@@ -83,7 +83,7 @@
   {
     "id": "qa-hi-dispute",
     "lang": "hi",
-    "reviewed": false,
+    "reviewed": true,
     "question": "वारिसों के बीच विवाद हो तो बैंक दावा कैसे निपटाता है?",
     "gold": ["rbi.293", "icici.policy.3.1.1.d", "sbi.i-b.note2", "hdfc.i-b.note2", "icici.annex2.note2"],
     "related": ["rbi.292", "rbi.287", "sbi.i-b.note1", "hdfc.i-b.note1", "icici.annex2.note1"],
@@ -92,7 +92,7 @@
   {
     "id": "qa-hi-ppf-scss",
     "lang": "hi",
-    "reviewed": false,
+    "reviewed": true,
     "question": "क्या ये नियम PPF और SCSS खातों पर भी लागू होते हैं?",
     "gold": ["rbi.282", "icici.policy.note"],
     "related": [],
@@ -101,7 +101,7 @@
   {
     "id": "qa-hi-delay-compensation",
     "lang": "hi",
-    "reviewed": false,
+    "reviewed": true,
     "question": "बैंक दावा निपटाने में देरी करे तो क्या मुआवज़ा मिलता है?",
     "gold": ["rbi.321", "icici.policy.10"],
     "related": ["rbi.319", "icici.policy.9"],
@@ -110,7 +110,7 @@
   {
     "id": "qa-hi-tds",
     "lang": "hi",
-    "reviewed": false,
+    "reviewed": true,
     "question": "मृतक के टर्म डिपॉज़िट के ब्याज पर टीडीएस कटता है क्या?",
     "gold": ["hdfc.policy.5.iii.b", "icici.policy.7.1.3"],
     "related": [],
@@ -137,7 +137,7 @@
   {
     "id": "qa-hinglish-succession-court",
     "lang": "hinglish",
-    "reviewed": false,
+    "reviewed": true,
     "question": "Succession certificate kaunsi court se milta hai?",
     "gold": [],
     "related": [],
@@ -146,7 +146,7 @@
   {
     "id": "qa-hinglish-claim-fee",
     "lang": "hinglish",
-    "reviewed": false,
+    "reviewed": true,
     "question": "Bank claim settle karne ka koi fee ya charge leta hai kya?",
     "gold": [],
     "related": [],
@@ -155,7 +155,7 @@
   {
     "id": "qa-hi-demat",
     "lang": "hi",
-    "reviewed": false,
+    "reviewed": true,
     "question": "मृतक के डीमैट खाते में रखे शेयर कैसे ट्रांसफर होते हैं?",
     "gold": [],
     "related": [],
@@ -164,7 +164,7 @@
   {
     "id": "qa-hi-mutual-fund",
     "lang": "hi",
-    "reviewed": false,
+    "reviewed": true,
     "question": "मृतक के म्यूचुअल फंड की यूनिट्स अपने नाम कैसे करवाऊँ?",
     "gold": [],
     "related": [],

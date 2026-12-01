@@ -129,6 +129,7 @@ const MEANING = [
   ['ask.ai', ...AI_NOTICE],
   ['hindi.unreviewed', [/Hindi/, /has not been reviewed/], [/हिंदी/, /जाँचा नहीं/]],
   ['hindi.fallback', [/\bonly\b/], [/केवल/]],
+  ['help.circles', [/press its circle/, /at the top/], [/गोल बटन/, /ऊपर/]], // the four step circles are buttons, and nothing else on the page says so
   ['app.nosave', [/does not save/], [/सहेजता नहीं/]],
   ['bar.home', [/start again/i], [/फिर से शुरू/]],
   ['bar.listen', [/^listen$/i], [/सुनें/]],
@@ -158,8 +159,8 @@ const MEANING = [
   ['privacy.send.body', [/sent from your browser/, /Amazon Bedrock/, /Amazon Web Services/, /nothing to a model/], [/भेजे जाते हैं/, /Amazon Bedrock/, /Amazon Web Services/, /नहीं भेजा जाता/]],
   ['privacy.send.screen', [/long number or a PAN/, /turned back before anything is sent/, /cannot catch names/], [/लंबी संख्या या PAN/, /भेजे जाने से पहले लौटा/, /नाम नहीं पहचान/]],
   ['privacy.send.theirs', [/cannot see or control/, /outside India/, /own terms/], [/न देख सकती है और न नियंत्रित/, /भारत के बाहर/, /अपनी शर्तें/]],
-  ['privacy.send.voice', [/Where this page offers voice input/, /Meta Model API/, /does not keep it/, /may keep the recording/, /improve its products/, /AI models/, /cannot see or control/, /not screened/, /aged 18 or over/, /type instead/],
-    [/जहाँ यह पेज बोलकर लिखने की सुविधा देता है/, /Meta Model API/, /उसके बाद न रिकॉर्डिंग रखती है, न उससे बना पाठ/, /रिकॉर्डिंग को रख सकती है/, /AI मॉडल/, /न देख सकती है और न नियंत्रित/, /जाँच नहीं/, /18 साल/, /टाइप/]],
+  ['privacy.send.voice', [/Where this page offers voice input/, /Meta Model API/, /does not keep it/, /may keep the recording/, /improve its products/, /AI models/, /cannot see, control or delete/, /not screened/, /aged 18 or over/, /does not allow voice input from some countries/, /China, Pakistan and Russia/, /type instead/],
+    [/जहाँ यह पेज बोलकर लिखने की सुविधा देता है/, /Meta Model API/, /उसके बाद न रिकॉर्डिंग रखती है, न उससे बना पाठ/, /रिकॉर्डिंग को रख सकती है/, /AI मॉडल/, /न नियंत्रित कर सकती है और न मिटा सकती है/, /जाँच नहीं/, /18 साल/, /कुछ देशों से बोलकर लिखने की अनुमति नहीं/, /चीन, पाकिस्तान और रूस/, /टाइप/]],
   ['privacy.send.listen', [/“Listen” button/, /fixed text/, /never reads out what you typed/, /online voice/, /sends the text being read/, /cannot see or control/, /only when your browser has a voice/],
     [/“सुनें” बटन/, /तय पाठ/, /कभी नहीं पढ़ा जाता/, /ऑनलाइन आवाज़/, /भेजा जाता है/, /न देख सकती है और न नियंत्रित/, /तभी दिखता है/]],
   ['privacy.keeps.nothing', [/does not keep what you type/, /not written to a file or a database/, /sets no cookies/, /nothing in your browser's storage/, /nothing from any other website/],
@@ -272,10 +273,10 @@ test('every route, document need, condition status, limit basis, note group and 
 
 // --- the Hindi ----------------------------------------------------------------------------------------------------------------
 
-// The author, who reads Hindi, went through every line on 28 Nov 2026. The lines added since for the low-literacy polish (from 30 Nov) wait for the same review,
-// so the page says its Hindi is not reviewed. After the review set HINDI_REVIEWED to true, and this test with it.
-test('the Hindi is marked as not reviewed while lines the author has not seen are in the table', () => {
-  assert.equal(HINDI_REVIEWED, false, 'set HINDI_REVIEWED to false, and this test, whenever a Hindi line is added or changed that has not been reviewed');
+// The author, who reads Hindi, went through every line on 28 Nov 2026 and the lines added since for the low-literacy polish on 30 Nov 2026 (not an independent review),
+// so the page shows no "not reviewed" notice and "Listen" may read its Hindi. A Hindi line added or changed without that review sets the flag to false, and this test with it.
+test('the Hindi is marked as reviewed: every line in the table is one the author has seen', () => {
+  assert.equal(HINDI_REVIEWED, true, 'set HINDI_REVIEWED to false, and this test, whenever a Hindi line is added or changed that has not been reviewed');
 });
 
 test('each language is named in its own script, outside the table of page text', () => {

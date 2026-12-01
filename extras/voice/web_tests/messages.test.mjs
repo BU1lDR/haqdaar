@@ -36,9 +36,11 @@ test('the consent notice says what the brief requires', () => {
 });
 
 // The speech service is not this site's: what it keeps, and what it does with it, the site can neither see nor control. The notice says
-// so before the first recording (and says "may": which terms apply to this use of the service is not known), and that the control is for adults.
-test('the consent notice names the speech service, says what it may do with the recording, that the site cannot see or control that, and who the control is for', () => {
-  for (const phrase of ['Meta Model API', 'may keep the recording', 'improve its products', 'AI models', 'cannot see or control', 'aged 18 or over']) {
+// so before the first recording (and says "may": which terms apply to this use of the service is not known), that the control is for adults, and that the service
+// does not allow voice input from some countries (the site cannot tell where a visitor is, so it says so and sends them to typing).
+test('the consent notice names the speech service, says what it may do with the recording, that the site cannot see, control or delete that, who the control is for and where it is not allowed', () => {
+  for (const phrase of ['Meta Model API', 'may keep the recording', 'improve its products', 'AI models', 'cannot see, control or delete', 'aged 18 or over',
+    'does not allow voice input from some countries', 'China, Pakistan and Russia', 'please type instead']) {
     assert.ok(LABELS.notice.includes(phrase), `the notice should mention ${phrase}`);
   }
   assert.doesNotMatch(LABELS.notice, /\b(does not|will not|never) (keep|store|train|use)\b/i); // nothing is promised that the site cannot know

@@ -80,9 +80,9 @@ CaseResult
   something the source says the bank may call for. Do not show `bank_may_ask` as a certainty.
 - `Threshold.basis`: `bank_stated` is the bank's own figure. `rbi_floor` means the bank's document gives no figure, and
   the amount is the lowest the limit can be under RBI's rule. Never present it as the bank's figure.
-- Every `Text` has `en` and may have `hi`. When `hi` is null, show `en` and say the Hindi is not available. The author, a first-language Hindi speaker, reviewed the Hindi of the fixtures on 28 November 2026 (not an independent review,
-  and a language review does not check a bank's rule). `DocInfo.hi_reviewed` is still false for all fourteen document labels,
-  until the author says it may flip. Do not present the Hindi as checked against the sources.
+- Every `Text` has `en` and may have `hi`. When `hi` is null, show `en` and say the Hindi is not available. The author, a first-language Hindi speaker, reviewed the Hindi of the fixtures on 28 November 2026 and the fourteen document labels on 30 November 2026 (not an independent review,
+  and a language review does not check a bank's rule). `DocInfo.hi_reviewed` is true for all fourteen document labels: the author said on 30 November 2026 that it may flip.
+  Do not present the Hindi as checked against the sources.
 - Render every string as text, never as HTML. In every string a person reads (a `Text`, a `Doc.name`, a `Doc.form`, and
   a citation's `source_title` and `locator`) the models reject: `<` and `>`; control characters, a newline and a tab
   among them; invisible characters that could hide or reorder what a reader sees (zero-width, bidirectional, soft
@@ -113,9 +113,9 @@ CaseResult
 
 `DocKey` is the shared key row 7 groups by. A bank's own name for a document is `Doc.name`; the plain label is
 `DOC_INFO[key].label` (English and Hindi, in `doc_info.json`). A new key needs a version bump. The Hindi labels are the
-author's draft: each stays unreviewed (`hi_reviewed` false) until the Hindi reviewer sets it.
+author's, reviewed by the author on 30 November 2026, not independently (`hi_reviewed` is true for each). A label changed after that goes back to false until it is reviewed again.
 
-| Key | Plain label | Hindi label (draft, not yet reviewed) |
+| Key | Plain label | Hindi label (reviewed by the author, not independently) |
 |---|---|---|
 | `claim_form` | Claim form | दावा फॉर्म |
 | `death_proof` | Death certificate | मृत्यु प्रमाण पत्र |
@@ -268,8 +268,8 @@ The fixtures read `corpus/passages.json`. Its sources, and what was left out of 
 ## What this contract does not claim
 
 - Three cases, three of six routes. The engine's own tests and the evaluation add the rest.
-- The Hindi is the author's, reviewed by the author alone. The fixtures' texts were reviewed on 28 November 2026, and three
-  of the document labels were rewritten on 25 November 2026, but `hi_reviewed` is still false for every label. The tests hold the Hindi to the English's digits, not to its units or its meaning: a wrong
+- The Hindi is the author's, reviewed by the author alone. The fixtures' texts were reviewed on 28 November 2026 and the
+  document labels on 30 November 2026 (`hi_reviewed` is true for every label). The tests hold the Hindi to the English's digits, not to its units or its meaning: a wrong
   unit word in the Hindi passes.
 - The checklists are hand-written. The tests check that each document's name and form are in its sources, not that no
   document is missing or misplaced. The engine's tests will compare its output with the fixtures; until they exist,

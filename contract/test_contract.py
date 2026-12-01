@@ -225,4 +225,4 @@ def test_every_document_key_has_a_label_and_nothing_else_does():
 
     assert set(DOC_INFO) == set(get_args(DocKey))
     assert all(info.label.hi for info in DOC_INFO.values())
-    assert not any(info.hi_reviewed for info in DOC_INFO.values())  # the Hindi reviewer flips this, not me
+    assert all(info.hi_reviewed for info in DOC_INFO.values())  # the Hindi reviewer flips this, not me: the author did, on 30 Nov 2026 (not an independent review)

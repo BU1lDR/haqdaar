@@ -14,7 +14,7 @@
   {
     "id": "intake-a-hinglish",
     "lang": "hinglish",
-    "reviewed": false,
+    "reviewed": true,
     "text": "Mere papa ka pichhle mahine nidhan ho gaya. Unka SBI mein savings account tha aur HDFC mein FD. Dono mein nominee nahi hai. Main unka beta hoon aur koi will nahi hai.",
     "accounts": [
       {"bank": ["sbi", "SBI"], "kind": ["savings", "savings account"], "nominee": ["no", "Dono mein nominee nahi hai"]},
@@ -26,7 +26,7 @@
   {
     "id": "intake-a-hi",
     "lang": "hi",
-    "reviewed": false,
+    "reviewed": true,
     "text": "मेरे पिताजी का पिछले महीने निधन हो गया। उनका SBI में बचत खाता था और HDFC में एफडी। दोनों में नॉमिनी नहीं है। मैं उनका बेटा हूँ और कोई वसीयत नहीं है।",
     "accounts": [
       {"bank": ["sbi", "SBI"], "kind": ["savings", "बचत खाता"], "nominee": ["no", "दोनों में नॉमिनी नहीं है"]},
@@ -52,7 +52,7 @@
   {
     "id": "intake-b-hinglish",
     "lang": "hinglish",
-    "reviewed": false,
+    "reviewed": true,
     "text": "Meri mummy ka October mein nidhan ho gaya. ICICI mein unka savings account tha jisme lagbhag 80,000 rupaye the, aur ICICI ki FD thi jo 5 lakh rupaye se zyada ki hai. Dono accounts mein main nominee hoon.",
     "accounts": [
       {"bank": ["icici", "ICICI"], "kind": ["savings", "savings account"], "nominee": ["yes", "Dono accounts mein main nominee hoon"],
@@ -66,7 +66,7 @@
   {
     "id": "intake-b-hi",
     "lang": "hi",
-    "reviewed": false,
+    "reviewed": true,
     "text": "मेरी माँ का अक्टूबर में निधन हो गया। ICICI में उनका बचत खाता था जिसमें लगभग 80,000 रुपये थे, और ICICI की एफडी थी जो 5 लाख रुपये से ज़्यादा की है। दोनों खातों में मैं नॉमिनी हूँ।",
     "accounts": [
       {"bank": ["icici", "ICICI"], "kind": ["savings", "बचत खाता"], "nominee": ["yes", "दोनों खातों में मैं नॉमिनी हूँ"],
@@ -94,7 +94,7 @@
   {
     "id": "intake-c-hinglish",
     "lang": "hinglish",
-    "reviewed": false,
+    "reviewed": true,
     "text": "Mere pati ka do saal pehle nidhan ho gaya. SBI mein hamara joint savings account tha, either or survivor, aur main surviving holder hoon. Unke bhai ka kehna hai ki unka bhi claim banta hai aur woh ise contest kar rahe hain. Unhone court se aisa order bhi le liya hai jo bank ko payment karne se rokta hai.",
     "accounts": [
       {"bank": ["sbi", "SBI"], "kind": ["savings", "savings account"], "holders": ["joint", "joint savings account"],
@@ -108,7 +108,7 @@
   {
     "id": "intake-c-hi",
     "lang": "hi",
-    "reviewed": false,
+    "reviewed": true,
     "text": "मेरे पति का दो साल पहले निधन हो गया। SBI में हमारा जॉइंट बचत खाता था, एदर ऑर सर्वाइवर, और मैं जीवित खाताधारक हूँ। उनके भाई का कहना है कि उनका भी दावा बनता है और वे इसका विरोध कर रहे हैं। उन्होंने अदालत से ऐसा आदेश भी ले लिया है जो बैंक को भुगतान करने से रोकता है।",
     "accounts": [
       {"bank": ["sbi", "SBI"], "kind": ["savings", "बचत खाता"], "holders": ["joint", "जॉइंट बचत खाता"],
@@ -138,7 +138,7 @@
   {
     "id": "intake-d-hinglish",
     "lang": "hinglish",
-    "reviewed": false,
+    "reviewed": true,
     "text": "Meri chachi ka pichhle hafte nidhan ho gaya. Unka SBI mein savings account tha jisme dedh lakh rupaye hain, Punjab National Bank mein bhi ek account hai, ek locker hai aur ek home loan hai. Unhone will chhoda hai lekin probate nahi hua hai. Main unke legal heirs mein se ek hoon.",
     "accounts": [
       {"bank": ["sbi", "SBI"], "kind": ["savings", "savings account"],
@@ -154,7 +154,7 @@
   {
     "id": "intake-d-hi",
     "lang": "hi",
-    "reviewed": false,
+    "reviewed": true,
     "text": "मेरी चाची का पिछले हफ्ते निधन हो गया। उनका SBI में बचत खाता था जिसमें डेढ़ लाख रुपये हैं, पंजाब नेशनल बैंक में भी एक खाता है, एक लॉकर है और एक होम लोन है। उन्होंने वसीयत छोड़ी है लेकिन प्रोबेट नहीं हुआ है। मैं उनके कानूनी वारिसों में से एक हूँ।",
     "accounts": [
       {"bank": ["sbi", "SBI"], "kind": ["savings", "बचत खाता"],
@@ -177,14 +177,14 @@
   {
     "id": "intake-e-hinglish",
     "lang": "hinglish",
-    "reviewed": false,
+    "reviewed": true,
     "text": "Namaste. Papa ke bank account ke baare mein jaanna hai, kya karna padega?",
     "note": "Same as intake-e-en, in Hinglish: nothing is stated, the right draft is empty. Invented text."
   },
   {
     "id": "intake-e-hi",
     "lang": "hi",
-    "reviewed": false,
+    "reviewed": true,
     "text": "नमस्ते। मुझे अपने पिताजी के बैंक खातों के बारे में जानना है, क्या करना होगा?",
     "note": "Same as intake-e-en, in Hindi in Devanagari: nothing is stated, the right draft is empty. Invented text."
   }

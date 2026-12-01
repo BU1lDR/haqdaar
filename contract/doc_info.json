@@ -4,97 +4,97 @@
       "en": "Claim form",
       "hi": "दावा फॉर्म"
     },
-    "hi_reviewed": false
+    "hi_reviewed": true
   },
   "death_proof": {
     "label": {
       "en": "Death certificate",
       "hi": "मृत्यु प्रमाण पत्र"
     },
-    "hi_reviewed": false
+    "hi_reviewed": true
   },
   "ovd": {
     "label": {
       "en": "Identity and address proof (Officially Valid Document)",
       "hi": "पहचान और पते का प्रमाण (आधिकारिक रूप से वैध दस्तावेज़)"
     },
-    "hi_reviewed": false
+    "hi_reviewed": true
   },
   "indemnity_bond": {
     "label": {
       "en": "Bond of indemnity",
       "hi": "क्षतिपूर्ति बंधपत्र"
     },
-    "hi_reviewed": false
+    "hi_reviewed": true
   },
   "surety_bond": {
     "label": {
       "en": "Bond of surety from a third party",
       "hi": "किसी तीसरे व्यक्ति का ज़मानती बंधपत्र"
     },
-    "hi_reviewed": false
+    "hi_reviewed": true
   },
   "disclaimer": {
     "label": {
       "en": "Letter of disclaimer / no objection from other legal heirs",
       "hi": "अन्य कानूनी वारिसों का दावा छोड़ने का पत्र या अनापत्ति पत्र"
     },
-    "hi_reviewed": false
+    "hi_reviewed": true
   },
   "legal_heir_certificate": {
     "label": {
       "en": "Legal Heir Certificate",
       "hi": "कानूनी वारिस प्रमाण पत्र"
     },
-    "hi_reviewed": false
+    "hi_reviewed": true
   },
   "independent_declaration": {
     "label": {
       "en": "Declaration or affidavit about the legal heirs by an independent person",
       "hi": "कानूनी वारिसों के बारे में किसी स्वतंत्र व्यक्ति का घोषणा पत्र या शपथ पत्र"
     },
-    "hi_reviewed": false
+    "hi_reviewed": true
   },
   "succession_certificate": {
     "label": {
       "en": "Succession Certificate",
       "hi": "उत्तराधिकार प्रमाण पत्र"
     },
-    "hi_reviewed": false
+    "hi_reviewed": true
   },
   "probate": {
     "label": {
       "en": "Probate of the Will",
       "hi": "वसीयत का प्रोबेट"
     },
-    "hi_reviewed": false
+    "hi_reviewed": true
   },
   "letter_of_administration": {
     "label": {
       "en": "Letter of Administration",
       "hi": "प्रशासन पत्र (लेटर ऑफ एडमिनिस्ट्रेशन)"
     },
-    "hi_reviewed": false
+    "hi_reviewed": true
   },
   "court_order": {
     "label": {
       "en": "Court order or decree",
       "hi": "न्यायालय का आदेश या डिक्री"
     },
-    "hi_reviewed": false
+    "hi_reviewed": true
   },
   "will_copy": {
     "label": {
       "en": "Copy of the Will",
       "hi": "वसीयत की प्रति"
     },
-    "hi_reviewed": false
+    "hi_reviewed": true
   },
   "acknowledgement_receipt": {
     "label": {
       "en": "Acknowledgement receipt for deposit accounts",
       "hi": "जमा खातों की पावती रसीद"
     },
-    "hi_reviewed": false
+    "hi_reviewed": true
   }
 }

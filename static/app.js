@@ -222,10 +222,11 @@ function help(e) {
     h('p', null, say('app.purpose')),
     h('p', null, say('help.steps')),
     h('ol', { class: 'steps' }, STEPS.map((name, i) => h('li', null, icon(name), say(STEP_HEADINGS[i])))),
+    h('p', null, say('help.circles')),
     h('p', null, privacy),
     h('p', null, again),
     h('div', { class: 'actions' }, h('button', { type: 'button', id: 'help-close', class: 'primary', onclick: () => dialog.close() }, say('help.close'))));
-  if (!dialog.showModal) return alert([say('help.title'), say('app.purpose'), say('help.steps'), ...STEP_HEADINGS.map((key, i) => `${i + 1}. ${say(key)}`), privacy, again].join('\n\n'));
+  if (!dialog.showModal) return alert([say('help.title'), say('app.purpose'), say('help.steps'), ...STEP_HEADINGS.map((key, i) => `${i + 1}. ${say(key)}`), say('help.circles'), privacy, again].join('\n\n'));
   modal(e.currentTarget, dialog);
   document.getElementById('help-h').focus();
 }

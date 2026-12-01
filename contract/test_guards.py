@@ -129,9 +129,9 @@ def test_the_two_inline_vocabularies_are_pinned_and_every_value_is_documented():
 def test_the_readme_document_keys_table_shows_every_label_in_both_languages_as_the_code_has_it():
     readme = (HERE / "README.md").read_text(encoding="utf-8")
     section = readme.split("\n## Document keys\n", 1)[1].split("\n## ", 1)[0]
-    assert "hi_reviewed" in section  # says the Hindi is a draft until the reviewer flips the flag
+    assert "hi_reviewed" in section  # says what the flag means and who set it
     head, rule, *rows = [line for line in section.splitlines() if line.startswith("|")]
-    assert head == "| Key | Plain label | Hindi label (draft, not yet reviewed) |"
+    assert head == "| Key | Plain label | Hindi label (reviewed by the author, not independently) |"
     assert rule == "|---|---|---|"
     cells = [[c.strip() for c in row.strip("|").split("|")] for row in rows]
     assert {len(c) for c in cells} == {3}

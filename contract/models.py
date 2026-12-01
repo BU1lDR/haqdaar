@@ -224,7 +224,7 @@ class CaseResult(_Model):
 
 class DocInfo(_Model):
     label: Text  # a plain-language name for a kind of document; the bank's own wording is Doc.name
-    hi_reviewed: bool = False  # flipped only by the Hindi reviewer
+    hi_reviewed: bool = False  # true once the author, who reads Hindi, has reviewed the label (not an independent review)
 
 
 # The engine's one entry point. Extras take it as an argument, so they run on contract.fixtures.fixture_route

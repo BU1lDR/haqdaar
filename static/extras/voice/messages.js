@@ -42,8 +42,10 @@ export const LABELS = {
   title: 'Speak instead of typing',
   notice:
     'Your recording is sent to a third-party speech-to-text service (the Meta Model API) to turn it into text. ' +
-    'That service may keep the recording and may use it to improve its products, including AI models. This site cannot see or control that. ' +
-    'Voice input is for people aged 18 or over. Do not say names, account numbers, Aadhaar, PAN or phone numbers.',
+    'That service may keep the recording and may use it to improve its products, including AI models. This site cannot see, control or delete that. ' +
+    'Voice input is for people aged 18 or over. ' +
+    'The speech service does not allow voice input from some countries, among them China, Pakistan and Russia. If you are in one of them, please type instead. ' +
+    'Do not say names, account numbers, Aadhaar, PAN or phone numbers.',
   agree: 'I understand, continue',
   language: 'Language you will speak',
   hindi: 'Hindi',
@@ -97,8 +99,9 @@ export const LABELS_HI = {
   title: 'टाइप करने के बजाय बोलें',
   notice: 'आपकी आवाज़ की रिकॉर्डिंग पाठ में बदलने के लिए एक बाहरी स्पीच-टू-टेक्स्ट सेवा (Meta Model API) को भेजी जाती है। ' +
     'वह सेवा रिकॉर्डिंग को रख सकती है और अपने उत्पादों को बेहतर बनाने में, जिनमें AI मॉडल भी शामिल हैं, उसका इस्तेमाल कर सकती है। ' +
-    'इसे यह साइट न देख सकती है और न नियंत्रित कर सकती है। ' +
+    'इसे यह साइट न देख सकती है, न नियंत्रित कर सकती है और न मिटा सकती है। ' +
     'बोलकर लिखने की सुविधा 18 साल या उससे अधिक उम्र के लोगों के लिए है। ' +
+    'वह सेवा कुछ देशों से बोलकर लिखने की अनुमति नहीं देती, जैसे चीन, पाकिस्तान और रूस। अगर आप इनमें से किसी देश में हैं, तो कृपया टाइप करें। ' +
     'रिकॉर्डिंग में नाम, खाता संख्या, आधार, PAN या फोन नंबर न बोलें।',
   agree: 'मैंने समझ लिया, आगे बढ़ें',
   language: 'बोलने की भाषा',

@@ -33,9 +33,9 @@ test('the consent notice says the recording goes to a third-party service and na
 });
 
 // What the English notice adds to the first sentence (messages.test.mjs): the service by name, what it may do with the recording, that the site
-// cannot see or control that, and the age. The Hindi keeps the service's name and the AI in Latin, as the privacy page does, and the number as a number.
-test('the consent notice also names the speech service, mentions AI models and says who the control is for', () => {
-  for (const word of ['Meta Model API', 'AI', '18']) {
+// cannot see, control or delete that, the age and the countries. The Hindi keeps the service's name and the AI in Latin, as the privacy page does, and the number as a number.
+test('the consent notice also names the speech service, mentions AI models, says the site cannot delete the recording, who the control is for and from which countries it is not allowed', () => {
+  for (const word of ['Meta Model API', 'AI', '18', 'न मिटा सकती है', 'कुछ देशों से', 'चीन', 'पाकिस्तान', 'रूस']) {
     assert.ok(hi.LABELS.notice.includes(word), `the notice lacks ${word}`);
   }
 });

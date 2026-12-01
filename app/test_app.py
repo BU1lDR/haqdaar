@@ -85,7 +85,7 @@ def test_the_switches_are_read_from_the_process_environment_unless_told_otherwis
 
 # --- /api/doc-info -----------------------------------------------------------------------------------------------------
 
-def test_doc_info_gives_every_document_key_its_plain_label_in_both_languages_and_says_the_hindi_is_unreviewed():
+def test_doc_info_gives_every_document_key_its_plain_label_in_both_languages_and_says_the_hindi_is_reviewed():
     r = api().get("/api/doc-info")  # the page needs these labels and a .json file cannot be served from static/
     assert r.status_code == 200
     info = r.json()
@@ -93,7 +93,7 @@ def test_doc_info_gives_every_document_key_its_plain_label_in_both_languages_and
     for key, item in info.items():
         assert set(item) == {"label", "hi_reviewed"} and set(item["label"]) == {"en", "hi"}
         assert item["label"]["en"] == DOC_INFO[key].label.en and item["label"]["hi"] == DOC_INFO[key].label.hi
-        assert item["hi_reviewed"] is False  # the labels' flag stays false until the Hindi reviewer says it may flip
+        assert item["hi_reviewed"] is True  # the author, the Hindi reviewer, said on 30 Nov 2026 that it may flip (not an independent review)
 
 
 # --- /api/route --------------------------------------------------------------------------------------------------------
