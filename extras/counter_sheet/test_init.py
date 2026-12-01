@@ -183,11 +183,13 @@ def test_with_the_flag_off_the_error_classes_are_not_looked_at():
     assert paths(sheet.build({}, fixture_route, no_route=7)) == set()
 
 
-def test_the_exported_router_stays_empty_even_with_the_flag_on():
+def test_the_exported_router_stays_empty_and_quiet_even_with_the_flag_on():
     """Core mounts the router with build(os.environ, engine_route). The exported one has no route function, so it
-    must have no routes."""
+    must have no routes, and it must say nothing: with the flag on, a line saying the sheet is off would sit in the
+    host's log beside a sheet that is on (seen in a container run, 1 Dec 2026)."""
     env = {**os.environ, "FEATURE_COUNTER_SHEET": "1"}
     code = "import json, extras.counter_sheet as s; print(json.dumps(sorted(r.path for r in s.router.routes)))"
     run = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, run.stderr
     assert json.loads(run.stdout) == []
+    assert run.stderr == ""

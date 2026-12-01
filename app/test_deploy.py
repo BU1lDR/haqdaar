@@ -24,6 +24,12 @@ def test_no_secret_file_or_scratch_folder_can_reach_an_image():
         assert name in IGNORE, name
 
 
+def test_the_tests_stay_out_of_the_image():
+    # The image copies whole folders, so this list is what keeps the tests out (a built image of 1 Dec 2026 held 70 test files and the node tests).
+    for name in ("**/test_*.py", "**/conftest.py", "**/web_tests", "**/browser_tests"):
+        assert name in IGNORE, name
+
+
 def test_the_image_copies_named_folders_and_never_the_whole_context():
     assert copied() and "." not in copied() and "./" not in copied() and steps("ADD") == []
     for source in copied():

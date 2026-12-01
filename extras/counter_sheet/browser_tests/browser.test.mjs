@@ -101,7 +101,9 @@ test('the link opens the sheet for the chosen case in a new tab, from the keyboa
 
   const tab = await page.tab('/api/sheet');
   try {
-    await waitFor(() => tab.eval("document.readyState === 'complete'").catch(() => false), 'the sheet to load in the new tab', 10000);
+    // The tab is listed at its address before the sheet has come: until then it holds a blank page, which is also "complete".
+    // (Seen on 1 Dec 2026: with the machine busier, two whole-suite runs in a row read lang '' and no sheets from that blank page.)
+    await waitFor(() => tab.eval("location.pathname === '/api/sheet' && document.readyState === 'complete'").catch(() => false), 'the sheet to load in the new tab', 10000);
     const shown = await tab.eval(`({
       lang: document.documentElement.lang,
       title: document.title,

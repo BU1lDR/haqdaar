@@ -10,7 +10,7 @@ COPY requirements.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Named folders only (never the whole folder), and only what the app reads at run time. The 37 MB of downloaded
-# originals in corpus/raw and the tests and tools stay out.
+# originals in corpus/raw and every test file (see .dockerignore) stay out.
 COPY app app
 COPY contract contract
 COPY engine engine

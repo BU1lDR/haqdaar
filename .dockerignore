@@ -7,3 +7,8 @@
 .pytest_cache
 **/__pycache__
 corpus/raw
+# The tests: the image copies whole folders, and nothing here reads a test at run time.
+**/test_*.py
+**/conftest.py
+**/web_tests
+**/browser_tests

@@ -3,7 +3,6 @@
 Core mounts it with `build(os.environ, engine.route, no_route=(engine.Unsupported,))`. Without `no_route`, a case the
 engine has no answer for is a 500, not the fixed 422. The exported `router` has no route function, so it has no routes."""
 import logging
-import os
 
 from fastapi import APIRouter
 
@@ -31,5 +30,6 @@ def build(environ, route_fn, no_route=NO_ROUTE):
     return make_router(cfg, route_fn, no_route=no_route)
 
 
-# ponytail: no route function is known at import time, so this one stays empty; core calls build(...) with the engine.
-router = build(os.environ, None)
+# ponytail: empty on purpose. No route function is known at import time, so core calls build(...) with the engine; making a router here
+# with build() would log "the sheet is off" at import, beside a sheet that core then switches on.
+router = APIRouter()
