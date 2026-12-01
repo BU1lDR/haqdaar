@@ -313,6 +313,22 @@ NOT_IN_CORPUS = [
      "the page says a claim for deposit accounts and lockers can be lodged by branch visit or in online mode, through the bank's website "
      "under Customer Care. The corpus holds only the RBI sentence that a bank may offer online lodgement (`rbi.318`); it has no statement "
      "that SBI does, so the app cannot say that SBI does."),
+    ("HDFC Bank, Deceased Claim Process for Accounts and Deposits (March 2026)",
+     "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/our-corporate-commitment/"
+     "Deceased_Claim_Process_CASA_and_Deposits.pdf",
+     "the bank's own process note for its branches, dated March 2026. Only the points below were looked at. It gives no amount for the "
+     "surety threshold and sends the branch to the bank's delegation of powers, which fits the app showing RBI's figure for HDFC. One section "
+     "sets the time for a claim at 15 calendar days when the account has a survivor or a nominee and 1 month when it has none, while other "
+     "places in the same note say 15 calendar days once the documents are complete; the app's time comes from RBI's text (`rbi.319`) alone. "
+     "It says probate of a will is required only in Mumbai, Kolkata and Chennai; the corpus says nothing about cities. It also describes "
+     "claims from abroad and from missing persons, and says the bank pays compensation for a delay it caused."),
+    ("SBI, FAQ page on deceased accounts",
+     "https://sbi.bank.in/web/faq-s/faq-deceased-accounts",
+     "the copy read carries no date. Its answer on the papers for a claim settled without legal representation divides claims at "
+     "\u20b95.00 lakh (principal plus interest) and asks for sureties above that. The claim forms the app uses (file name of 18 Dec 2025) "
+     "say sureties are waived up to \u20b915,00,000, and RBI's limit is \u20b915 lakh or a higher figure the bank fixes (`rbi.283`), so SBI's "
+     "own pages disagree and nothing on them shows which is newer. The app follows the forms and RBI and says whose words they are. "
+     "A family may still be told \u20b95 lakh at a branch."),
 ]
 
 

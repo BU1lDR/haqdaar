@@ -426,3 +426,23 @@ def test_the_report_says_when_olostep_served_from_its_cache():
     res = dr.run(data(), Fakes().get, Fakes().scrape, listings=LISTINGS)
     res["cached"] = 2
     assert "2 scrape(s) came from Olostep's own cache" in dr.render(res, "2026-12-01")
+
+
+def test_the_list_of_documents_found_by_search_has_the_hdfc_process_note_and_the_sbi_faq_page():
+    urls = [url for _, url, _ in dr.NOT_IN_CORPUS]
+    assert any(urlsplit(u).netloc == "www.hdfc.bank.in" and u.endswith("/Deceased_Claim_Process_CASA_and_Deposits.pdf") for u in urls)
+    assert "https://sbi.bank.in/web/faq-s/faq-deceased-accounts" in urls
+
+
+def test_the_newest_committed_report_carries_every_document_on_that_list():
+    report = sorted((Path(__file__).resolve().parents[2] / "docs").glob("DRIFT-*.md"))[-1].read_text(encoding="utf-8")
+    for title, url, note in dr.NOT_IN_CORPUS:
+        assert urlsplit(url).netloc in ("sbi.bank.in", "www.hdfc.bank.in", "www.icici.bank.in"), title
+        assert f"- **{title}**, <{url}>: {note}" in report, title
+
+
+def test_the_readme_and_readiness_count_the_documents_on_that_list():
+    root = Path(__file__).resolve().parents[2]
+    word = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}[len(dr.NOT_IN_CORPUS)]
+    for name in ("README.md", "docs/READINESS.md"):
+        assert f"lists {word} documents" in (root / name).read_text(encoding="utf-8"), name
