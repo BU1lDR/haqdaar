@@ -29,7 +29,7 @@ Nine slides, about five minutes if spoken. Every figure on them is this reposito
 
 ## 6. Evidence
 
-- **On the slide:** 62 hand-written cases and ten pass bars, set before any model ran. On the held-out half: Claude Haiku 4.5 met 10 of 10, Amazon Nova 2 Lite failed 5. Questions the documents do not cover were answered 0 of 6 times by Haiku (6 of 6 by Nova). Automated tests: 2,957. Underneath: "Small test sets: a smoke check, not an accuracy figure."
+- **On the slide:** 62 hand-written cases and ten pass bars, set before any model ran. On the held-out half: Claude Haiku 4.5 met 10 of 10, Amazon Nova 2 Lite failed 5. Questions the documents do not cover were answered 0 of 6 times by Haiku (6 of 6 by Nova). Automated tests: 2,967. Underneath: "Small test sets: a smoke check, not an accuracy figure."
 - **Say:** Haiku passed every bar, so it runs the app. Then the honest part: Haiku failed the English reading bar on the half used for tuning (93.3%) before it passed on the held-out half; the two halves are not independent; and no independent reader of Hindi has reviewed the cases.
 
 ## 7. How it is built

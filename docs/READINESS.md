@@ -4,7 +4,7 @@ What this app does, and does not do, about the things a public site should get r
 
 This is the author's own check, not an audit by anyone else. It does not say the app is secure or free of mistakes, and the guide the app gives is not legal advice.
 
-Checked on 28 Nov 2026, against the working tree. Rows 1, 8, 13, 46, 57 and 68 and the notes on Hindi and voice were updated for the changes of 29 and 30 Nov 2026; the whole suite passed on 30 Nov (2,957 tests).
+Checked on 28 Nov 2026, against the working tree. Rows 1, 8, 13, 46, 57 and 68 and the notes on Hindi and voice were updated for the changes of 29 and 30 Nov 2026, and the notes on old phones and on how the originals were downloaded on 1 Dec 2026; the whole suite passed on 1 Dec (2,967 tests).
 
 ## The premise
 
@@ -213,6 +213,7 @@ bandit -r app engine intake qa contract eval corpus extras -s B101 -x "*/test_*.
   - ICICI Bank, `icici.bank.in/disclaimer`: "You may not, however, distribute, modify, transmit, reuse, report, or use the contents of the Site for public or commercial purposes, including the text, images, audio and video without ICICI Bank's written permission."
 
   Whether these terms reach the PDF forms and policies the extracts come from, whether short quotation is allowed, and what applies to a non-commercial project like this one, has not been put to a lawyer. The README and the privacy page say the documents belong to their publishers and that the publishers were not asked, and an extract is taken down if its publisher asks. The two hosts named in `docs/DEPLOY.md` also make the user warrant that posted content infringes no third party's rights (Render's terms: content "will not violate any law or infringe any rights of any third party, including but not limited to any Intellectual Property Rights and privacy rights"; Hugging Face's terms: content must not "infringe or misappropriate any rights of any person or entity", and it "may remove your Content at any time, at our sole discretion"), and either can end the account without notice. So a publisher's complaint could take the deployed copy down as well.
+- **How the originals were downloaded.** On 21 Nov 2026 they were fetched with plain `curl`. Only HDFC's `robots.txt` is known to have been read first (it allows an unnamed agent everything). Read on 1 Dec 2026, SBI's allows everything; ICICI's tells an unnamed agent not to fetch `*.pdf`, so the seven ICICI PDFs were downloaded against what that file says now (what it said on 21 Nov is not known); and the two RBI hosts answered their robots addresses with an "Unauthorised Access" page and a human-verification question, which were not answered or worked around. A later check of the ICICI files is made from copies the author downloads by hand, not by a script. Detail: `corpus/SOURCES.md`.
 
 ## Not done
 
