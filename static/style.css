@@ -197,7 +197,12 @@ button.primary:not([aria-disabled="true"]):not(:disabled):active { background: #
 :is(#submit, #read, #ask-send)[aria-disabled="true"]::after { content: ""; display: inline-block; box-sizing: border-box; width: 1.1em; height: 1.1em; margin-left: .6rem; vertical-align: -.2em; border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ring 1s linear infinite; }
 @keyframes ring { to { transform: rotate(360deg); } }
 
+/* The same ring, big and without words, in the main part until the page's own scripts have drawn it: on a slow connection that takes a while and the page is empty
+   until then. Only when floor.js has put "can-run" on the page, so a browser with no scripts or one too old for them is not shown a ring that never ends. */
+.can-run main[aria-busy="true"]::before { content: ""; display: block; width: 3rem; height: 3rem; margin: 4rem auto; border: 5px solid var(--blue); border-right-color: transparent; border-radius: 50%; animation: ring 1s linear infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; }
   :is(#submit, #read, #ask-send)[aria-disabled="true"]::after { animation: none; } /* a reader who asked for less motion gets the ring standing still */
+  .can-run main[aria-busy="true"]::before { animation: none; }
 }

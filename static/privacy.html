@@ -7,6 +7,8 @@
 <title>Privacy and terms - Claim Navigator</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css">
+<link rel="modulepreload" href="/static/dom.js">
+<link rel="modulepreload" href="/static/strings.js">
 <script type="module" src="/static/privacy.js"></script>
 </head>
 <body>
@@ -14,5 +16,7 @@
 <main id="main" tabindex="-1" aria-busy="true"></main>
 <footer id="foot"></footer>
 <noscript><p class="plain">This page needs JavaScript to run. Turn it on for this page and reload.</p></noscript>
+<p id="old-browser" class="plain" hidden>This page needs a newer browser. Open it in an up-to-date Chrome, or ask someone to help you update your browser.</p>
+<script src="/static/floor.js"></script>
 </body>
 </html>

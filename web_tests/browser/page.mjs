@@ -2597,6 +2597,39 @@ for (const lang of ['en', 'hi']) {
   }, where(`/?lang=${lang}`));
 }
 
+// What a reader on a slow connection sees before the page's own code has come: a ring that turns, and no words (the words are the code's). The code is made
+// not to come here by blocking its address, so this is not a scene: a scene waits for the page to be ready.
+test('until the page code has come the page shows a turning ring and no words, and for a reader who asked for less motion the ring stands still', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.cdp('Network.setBlockedURLs', { urls: ['*/static/app.js'] });
+    await page.setViewport(320, 640, true);
+    await page.goto(PAGE_URL);
+    const look = () => page.eval(() => {
+      const after = getComputedStyle(document.getElementById('main'), '::before');
+      return {
+        root: document.documentElement.className.trim(),
+        content: after.content,
+        width: Number.parseFloat(after.width) || 0,
+        turns: after.animationName !== 'none',
+        words: document.getElementById('main').textContent.trim(),
+        wider: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      };
+    });
+    const ring = await look();
+    assert.equal(ring.root, 'can-run', 'the script that asks whether the browser can run the page has run');
+    assert.ok(ring.content !== 'none' && ring.width >= 24, `a ring at least 24 px wide stands in the main part (${JSON.stringify(ring)})`);
+    assert.equal(ring.turns, true, 'and it turns');
+    assert.equal(ring.words, '', 'with no words');
+    assert.equal(ring.wider, false, 'the ring does not make the page wider than a 320 px screen');
+    await page.media({ 'prefers-reduced-motion': 'reduce' });
+    assert.deepEqual(await look(), { ...ring, turns: false }, 'for a reader who asked for less motion the ring stays, standing still');
+    assert.deepEqual(page.problems({ allow: ['request failed:  inspector', 'ERR_BLOCKED_BY_CLIENT'] }), [], 'the browser complained of nothing but the file that was blocked');
+  } finally {
+    await page.close();
+  }
+});
+
 scene('the button that reads the words shows the ring while it waits, and not after', async (page) => {
   await page.fill('#situation', TEXTS.found);
   await holdRequests(page);

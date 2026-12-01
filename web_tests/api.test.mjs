@@ -114,19 +114,25 @@ test('a call is given up on after its time limit, and that is "network" too', as
   assert.deepEqual(await post(hangs, '/api/intake', { text: 'x' }, 30), gone);
 });
 
-test('a call given no time limit gets one long enough for a model to answer and short enough not to leave the page waiting for good', async () => {
-  const real = AbortSignal.timeout;
-  let given;
-  AbortSignal.timeout = (ms) => {
-    given = ms;
-    return real.call(AbortSignal, ms);
-  };
+test('a body that never finishes is given up on at the time limit too, as an answer the page cannot read', async () => {
+  const stalls = async (url, { signal }) => new Response(new ReadableStream({ start(c) { signal.addEventListener('abort', () => c.error(signal.reason)); } }), { status: 200 });
+  assert.deepEqual(await get(stalls, '/api/features', 30), { ok: false, status: 200, slug: 'generic' });
+});
+
+test('a call given no time limit gets one long enough for a model to answer and short enough not to leave the page waiting for good, and its timer does not outlive it', async () => {
+  const real = { set: globalThis.setTimeout, clear: globalThis.clearTimeout };
+  const set = [], cleared = [];
+  globalThis.setTimeout = (fn, ms, ...rest) => { const id = real.set(fn, ms, ...rest); set.push({ id, ms }); return id; };
+  globalThis.clearTimeout = (id) => { cleared.push(id); return real.clear(id); };
   try {
     await get(serving(() => json({})), '/api/features');
   } finally {
-    AbortSignal.timeout = real;
+    globalThis.setTimeout = real.set;
+    globalThis.clearTimeout = real.clear;
   }
-  assert.ok(given >= 30_000 && given <= 120_000, `limit was ${given} ms`);
+  const limit = set.filter(({ ms }) => ms >= 30_000 && ms <= 120_000);
+  assert.equal(limit.length, 1, `timers set: ${set.map(({ ms }) => ms)}`);
+  assert.ok(cleared.includes(limit[0].id), 'the limit timer is cleared once the call is over');
 });
 
 // --- what the page says about a refusal ---------------------------------------------------------------------------------------

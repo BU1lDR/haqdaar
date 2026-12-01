@@ -8,14 +8,25 @@ const TIMEOUT_MS = 60_000; // a model call is the slow one: a few seconds when i
 const refusal = (status, slug, rest = {}) => ({ ok: false, status, slug, ...rest });
 const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 
+// The time limit covers the whole call, the body included, and is made by hand because the browser's own one-line version needs a newer browser.
 export async function request(fetchFn, method, path, body, timeoutMs = TIMEOUT_MS) {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), timeoutMs);
+  try {
+    return await send(fetchFn, method, path, body, stop.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function send(fetchFn, method, path, body, signal) {
   let res;
   try {
     res = await fetchFn(path, {
       method,
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
       body: JSON.stringify(body), // undefined, so no body at all, for a GET
-      signal: AbortSignal.timeout(timeoutMs),
+      signal,
     });
   } catch {
     return refusal(0, 'network'); // what it threw says nothing the user could use

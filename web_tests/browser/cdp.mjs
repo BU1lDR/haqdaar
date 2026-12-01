@@ -238,6 +238,8 @@ export async function launch(executable) {
       async cookies() {
         return (await call('Network.getAllCookies')).cookies;
       },
+      /** Any DevTools command, for a script that measures (slowing the network or the processor, say). The scenes do not use it. */
+      cdp: call,
       requests: () => seen.requests.slice(),
       /** What the server answered, in the order the answers began: the status the browser reports (a file it already holds shows as 304 for a script or a style, and as 200 for a page), the content-encoding named, the body bytes that came over the wire (none for a file the browser holds) and all the bytes that came (headers too). */
       responses: () => [...seen.responses.values()],
