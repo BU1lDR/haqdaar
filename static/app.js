@@ -1,5 +1,5 @@
 // The page. It asks the server what it can do, then draws everything from the page's own fixed strings.
-// Nothing is kept in the browser, and nothing a person types is ever put into the page as markup (see dom.js).
+// Nothing the person types or chooses is kept in the browser (what the browser holds is a copy of the page's own files, see floor.js and app/sw.js), and nothing a person types is ever put into the page as markup (see dom.js).
 import { renderAnswer } from './answer.js';
 import { get, post } from './api.js';
 import { SAMPLE, blankValues, buildDraft, draftToValues, valuesFromFormData } from './card.js';
@@ -18,10 +18,12 @@ import { HINDI_REVIEWED, LANGS, LANG_NAMES, startLang, t } from './strings.js';
 // question is what is in the question box; answer is what /api/ask last gave back for it (as api.js gives it, passages or a refusal), asking is true while
 // it is being looked up. case is the case the server made from the card, for the plan in result: the extras work from both.
 // edited is true once the reader has changed an answer on the card, until the card is filled in anew.
+// offline is true when the page got no answer at all to its first question to the server (what it can do): a browser that holds a copy of the page opens it with no connection,
+// and then the page says the site could not be reached, not that reading and questions are switched off.
 // ticked is the reader's own note of the documents they have ready ("account id/document key", see render.js). It is in the page's memory only: never sent, never stored,
 // kept through a language switch and a changed answer, and emptied when the card is filled in anew.
 const state = { lang: startLang(location.search), features: {}, docInfo: {}, text: '', values: null, evidence: {}, notices: [], sample: false, result: null, case: null, problem: null, working: false, reading: false,
-  question: '', answer: null, asking: false, edited: false, ticked: new Set() };
+  question: '', answer: null, asking: false, edited: false, offline: false, ticked: new Set() };
 
 // The extras on the page (see extras.js). The three that work from the plan are made once and moved with the page each time it is drawn, so what they hold (an open
 // list, a question being written) survives a redraw; the voice control is made afresh by each drawing, as it starts afresh whenever it is put on a page.
@@ -412,6 +414,7 @@ function draw() {
   stopListening(); // a reading is of the page as it was: a new drawing (another language, an example put in) ends it
   const { lang, features } = state;
   const say = (key, vars) => t(key, lang, vars);
+  const switchedOff = (key) => say(state.offline ? 'error.network' : key); // the words for a part that is not there: with no connection, that is the reason, not a switch
   const situation = h('textarea', { id: 'situation', rows: 6, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'situation-hint situation-ai', oninput: (e) => { state.text = e.target.value; } });
   situation.value = state.text;
   const question = h('textarea', { id: 'question', rows: 3, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'question-hint question-ai', oninput: (e) => { state.question = e.target.value; forgetAnswer(); drawSteps(); } });
@@ -451,7 +454,7 @@ function draw() {
           situation,
           h('p', { id: 'situation-ai', class: 'hint' }, say('intake.ai')),
           features.voice && h('voice-input', { lang, 'onvoice-transcript': heard })]
-        : h('p', null, say('intake.off')),
+        : h('p', null, switchedOff('intake.off')),
       h('div', { class: 'actions' },
         features.intake && h('button', { type: 'button', id: 'read', class: 'primary', onclick: (e) => press(e, 'read') }, say('intake.read')),
         h('button', { type: 'button', id: 'sample', onclick: (e) => press(e, 'sample') }, say('intake.sample')),
@@ -478,7 +481,7 @@ function draw() {
           h('div', { class: 'actions' }, h('button', { type: 'button', id: 'ask-send', class: 'primary', onclick: ask }, say('ask.send'))),
           h('p', { id: 'asking', role: 'status', class: 'working' }),
           h('div', { id: 'answer-slot' })]
-        : h('p', null, say('error.ask_unavailable'))));
+        : h('p', null, switchedOff('error.ask_unavailable'))));
   drawOutcome();
   drawWorking();
   drawReading();
@@ -493,6 +496,7 @@ function draw() {
 async function boot() {
   const [features, docInfo] = await Promise.all([get(fetch, '/api/features'), get(fetch, '/api/doc-info')]);
   if (features.ok) state.features = await loadExtras(features.data);
+  state.offline = !features.ok && features.slug === 'network';
   if (docInfo.ok) state.docInfo = docInfo.data;
   extras = Object.fromEntries(['counter_sheet', 'gather', 'copilot'].filter((name) => state.features[name]).map((name) => [name, document.createElement(TAG[name])]));
   draw();

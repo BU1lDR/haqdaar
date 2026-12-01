@@ -352,8 +352,12 @@ export const STRINGS = {
   },
   "privacy.keeps.heading": {en: "What this site keeps", hi: "यह साइट क्या रखती है"},
   "privacy.keeps.nothing": {
-    en: "This site does not keep what you type. It is held only while your request is handled and is not written to a file or a database. This site sets no cookies and puts nothing in your browser's storage. It loads nothing from any other website: no analytics, no adverts, no outside fonts or scripts.",
-    hi: "यह साइट आपका लिखा हुआ नहीं रखती। वह केवल तब तक रहता है जब तक आपका अनुरोध संभाला जाता है, और किसी फ़ाइल या डेटाबेस में नहीं लिखा जाता। यह साइट कोई कुकी नहीं बनाती और आपके ब्राउज़र के स्टोरेज में कुछ नहीं रखती। यह किसी दूसरी वेबसाइट से कुछ नहीं लेती: न एनालिटिक्स, न विज्ञापन, न बाहरी फ़ॉन्ट या स्क्रिप्ट।",
+    en: "This site does not keep what you type. It is held only while your request is handled and is not written to a file or a database. This site sets no cookies and keeps nothing you type or choose in your browser's storage. It loads nothing from any other website: no analytics, no adverts, no outside fonts or scripts.",
+    hi: "यह साइट आपका लिखा हुआ नहीं रखती। वह केवल तब तक रहता है जब तक आपका अनुरोध संभाला जाता है, और किसी फ़ाइल या डेटाबेस में नहीं लिखा जाता। यह साइट कोई कुकी नहीं बनाती और आपका टाइप किया या चुना हुआ कुछ भी आपके ब्राउज़र के स्टोरेज में नहीं रखती। यह किसी दूसरी वेबसाइट से कुछ नहीं लेती: न एनालिटिक्स, न विज्ञापन, न बाहरी फ़ॉन्ट या स्क्रिप्ट।",
+  },
+  "privacy.keeps.copy": {
+    en: "This site saves a copy of the page's own files (its code, its fixed wording and its styles) in your browser's storage, so that the page opens quickly and still opens if your connection drops. The copy holds nothing about your case. It is replaced when the site is updated, and you can remove it by clearing this site's data in your browser's settings. With no connection the page opens, but reading your text, making a plan and answering a question all need this site's server, so they work again only once you are back online.",
+    hi: "यह साइट पेज की अपनी फ़ाइलों (उसका कोड, उसके तय शब्द और उसकी स्टाइल) की एक प्रति आपके ब्राउज़र के स्टोरेज में रखती है, ताकि पेज जल्दी खुले और कनेक्शन टूटने पर भी खुल जाए। इस प्रति में आपके मामले की कोई जानकारी नहीं होती। साइट के अपडेट होने पर यह प्रति बदल दी जाती है, और आप अपने ब्राउज़र की सेटिंग में इस साइट का डेटा मिटाकर इसे हटा सकते हैं। कनेक्शन न होने पर पेज खुल जाएगा, लेकिन आपका लिखा पाठ पढ़ने, योजना बनाने और सवाल का जवाब देने के लिए इस साइट के सर्वर की ज़रूरत होती है, इसलिए ये काम तभी होंगे जब आप दोबारा ऑनलाइन होंगे।",
   },
   "privacy.keeps.logs": {
     en: "If something fails, the server writes a short log line that names the kind of failure and the place in the code. That log never holds anything you typed.",

@@ -1,5 +1,7 @@
 """The page's files and the headers every answer carries."""
 import asyncio
+import json
+import re
 from pathlib import Path
 
 import pytest
@@ -271,10 +273,75 @@ def test_the_switches_are_read_on_every_request_so_an_extra_that_failed_to_mount
     assert c.get(url).status_code == 404
 
 
-@pytest.mark.parametrize("path", ["/", "/privacy", "/static/app.js"])
+@pytest.mark.parametrize("path", ["/", "/privacy", "/static/app.js", "/sw.js"])
 def test_any_method_but_get_on_a_file_is_told_which_one_is_allowed(site, path):
     r = client(site).post(path)
     assert (r.status_code, r.headers["allow"], r.json()["error"]) == (405, "GET", "method_not_allowed")
+
+
+# --- the browser's copy of the page's own files ----------------------------------------------------------------------------------
+
+def worker(c):
+    """What /sw.js says: its version, the addresses it keeps, and the rest of the script (the same file every time)."""
+    r = c.get("/sw.js")
+    assert r.status_code == 200, r.text[:200]
+    m = re.match(r'const VERSION = ("[0-9a-f]{16}");\nconst FILES = (\[[^\n]*\]);\n', r.text)
+    assert m, r.text[:200]
+    return json.loads(m[1]), json.loads(m[2]), r.text[m.end():]
+
+
+def test_the_worker_script_is_one_fixed_file_behind_a_version_and_a_list_and_the_browser_checks_it_each_visit(site):
+    r = client(site).get("/sw.js")
+    assert r.headers["content-type"] == "text/javascript; charset=utf-8"
+    assert r.headers["cache-control"] == "no-cache"
+    assert worker(client(site))[2] == web.WORKER.read_text(encoding="utf-8")
+
+
+def test_the_worker_keeps_the_two_pages_and_the_files_they_use_and_nothing_else(site):
+    assert worker(client(site))[1] == ["/", "/privacy", "/static/" + "a" * 64 + ".js", "/static/app.js", "/static/big.js", "/static/demos.js",
+                                       "/static/icon.svg", "/static/style.css"]  # not the notes, the map, the data, the hidden files, the demo page, the folder, the over-long name
+
+
+def test_an_extras_files_are_kept_only_while_it_is_switched_on_and_its_demo_page_never(site):
+    off = worker(client(site))[1]
+    on = worker(client(site, {main.SWITCHES["whatif"]: "1"}))[1]
+    assert not [f for f in off if "/extras/" in f]
+    assert [f for f in on if f not in off] == ["/static/extras/whatif/what-if-panel.css", "/static/extras/whatif/what-if-panel.js"]
+
+
+def test_the_version_is_made_from_the_names_and_the_bytes_of_what_is_kept_and_nothing_else(site):
+    version = worker(client(site))[0]
+    assert worker(client(site))[0] == version  # a second app over the same files
+    (site / "notes.txt").write_text("changed")  # not kept
+    assert worker(client(site))[0] == version
+    (site / "style.css").write_text("body { color: #456; }")
+    changed = worker(client(site))[0]
+    assert changed != version
+    (site / "later.js").write_text("export {};")
+    added = worker(client(site))[0]
+    assert added not in (version, changed)
+    (site / "later.js").rename(site / "other.js")  # the same bytes under another name
+    renamed = worker(client(site))[0]
+    assert renamed != added
+    assert worker(client(site, {main.SWITCHES["whatif"]: "1"}))[0] != renamed
+
+
+def test_every_address_the_worker_keeps_answers_200_from_the_real_folder_with_every_extra_on():
+    c = TestClient(create_app(environ=ALL_ON))
+    files = worker(c)[1]
+    assert files[:2] == ["/", "/privacy"]
+    assert {f"/static/{p.name}" for p in web.STATIC.iterdir() if p.is_file() and p.suffix in (".js", ".css", ".svg")} <= set(files)  # every file of the page itself
+    assert not [f for f in files if "/demo." in f or "/api/" in f or f.endswith(".html")]
+    assert len(files) == len(set(files))
+    for address in files:
+        assert c.get(address).status_code == 200, address
+
+
+def test_the_worker_script_has_no_address_of_its_own_in_the_page_folder_and_does_not_keep_itself():
+    c = TestClient(create_app(environ=ALL_ON))
+    assert c.get("/static/sw.js").status_code == 404
+    assert not web.WORKER.resolve().is_relative_to(web.STATIC.resolve())  # the unfinished file is never served as a file
+    assert "/sw.js" not in worker(c)[1]
 
 
 # --- the headers -------------------------------------------------------------------------------------------------------
@@ -288,10 +355,11 @@ def unchanged(site):
     return c.get("/static/app.js", headers={"If-None-Match": c.get("/static/app.js").headers["etag"]})
 
 
-FILES = ("page", "privacy page", "file", "packed file", "file not sent again")  # the kinds that are checked again each visit, not never stored
+FILES = ("page", "privacy page", "worker script", "file", "packed file", "file not sent again")  # the kinds that are checked again each visit, not never stored
 ANSWERS = {  # one answer of each kind the app gives
     "page": lambda site: client(site).get("/"),
     "privacy page": lambda site: client(site).get("/privacy"),
+    "worker script": lambda site: client(site).get("/sw.js"),
     "file": lambda site: client(site).get("/static/app.js"),
     "packed file": lambda site: client(site).get(f"/static/{BIG}"),
     "file not sent again": unchanged,

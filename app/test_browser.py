@@ -137,6 +137,9 @@ def every_extra(tmp_path, name):
 def test_the_page_in_a_real_browser(tmp_path):
     # The scenes press Read and ask far more often than the real allowances of calls a minute and a day per address, and all of them come from one address.
     loose = {"MODEL_PER_IP_PER_MIN": "1000", "MODEL_PER_IP_PER_DAY": "100000", "MODEL_PER_DAY": "999999"}
+    # A copy of the page's files that one scene changes on disk (UPDATE_DIR), to see a browser that keeps the old copy of the page take the new one.
+    changeable = tmp_path / "static"
+    shutil.copytree(ROOT / "static", changeable)
     with contextlib.ExitStack() as stack:
         urls = {name: stack.enter_context(served(app)) for name, app in {
             "PAGE_URL": create_app(client=intake_client, qa_client=qa_client, environ=loose),
@@ -146,8 +149,9 @@ def test_the_page_in_a_real_browser(tmp_path):
             # An allowance of one call to the model, for a minute and for a day: the second call from the scene is turned away with a 429 of each kind.
             "MINUTE_CAP_URL": create_app(client=intake_client, qa_client=qa_client, environ={**loose, "MODEL_PER_IP_PER_MIN": "1"}),
             "DAY_CAP_URL": create_app(client=intake_client, qa_client=qa_client, environ={**loose, "MODEL_PER_IP_PER_DAY": "1"}),
+            "UPDATE_URL": create_app(client=intake_client, qa_client=qa_client, environ=loose, static_dir=changeable),
         }.items()}
-        env = {**os.environ, **urls, "BROWSER": find_browser(), "COPILOT_SENTENCE": SENTENCE,
+        env = {**os.environ, **urls, "BROWSER": find_browser(), "COPILOT_SENTENCE": SENTENCE, "UPDATE_DIR": str(changeable),
                "READ_TEXTS": json.dumps(READ_TEXTS), "ASK_TEXTS": json.dumps(ASK_TEXTS), "ASK_ANSWERS": json.dumps(answers())}
         done = subprocess.run(
             [NODE, "--test", "--test-force-exit", "--test-timeout=60000", "web_tests/browser/page.mjs"],

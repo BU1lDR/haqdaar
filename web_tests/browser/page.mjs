@@ -4,22 +4,22 @@
 // and ASK_ANSWERS (what the app answers to each of those it can answer, as its API sends it). EXTRAS_URL is the app with every extra switched on
 // (a fake voice transcriber and a scripted copilot that always asks the rules about a dispute, then says COPILOT_SENTENCE); NO_MODEL_URL is the
 // same with no model for reading words or for questions, and no copilot. MINUTE_CAP_URL and DAY_CAP_URL are PAGE_URL's app with an allowance of one call
-// to the model for each address, for a minute and for a day.
+// to the model for each address, for a minute and for a day. UPDATE_URL is PAGE_URL's app serving a copy of the page's files (the folder UPDATE_DIR), which one scene changes.
 // NAVIGATOR_SHOTS=<folder> saves a full-page screenshot of every scene, for looking at.
 // Not named *.test.mjs on purpose: it needs a server and a browser, so a plain `node --test` leaves it alone.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { launch } from './cdp.mjs';
+import { launch, waitFor } from './cdp.mjs';
 import { MAX_TEXT, SAMPLE, blankValues, buildDraft, draftToValues, valuesFromFormData } from '../../static/card.js';
 import { LISTEN } from '../../static/listen.js';
 import { HINDI_REVIEWED, t } from '../../static/strings.js';
 import { TEXT as COPILOT_TEXT } from '../../static/extras/copilot/strings.js';
 import { fmtDate, resultView } from '../../static/view.js';
 
-const { PAGE_URL, BARE_URL, EXTRAS_URL, NO_MODEL_URL, MINUTE_CAP_URL, DAY_CAP_URL, COPILOT_SENTENCE, BROWSER, NAVIGATOR_SHOTS, READ_TEXTS, ASK_TEXTS, ASK_ANSWERS } = process.env;
+const { PAGE_URL, BARE_URL, EXTRAS_URL, NO_MODEL_URL, MINUTE_CAP_URL, DAY_CAP_URL, UPDATE_URL, UPDATE_DIR, COPILOT_SENTENCE, BROWSER, NAVIGATOR_SHOTS, READ_TEXTS, ASK_TEXTS, ASK_ANSWERS } = process.env;
 const TEXTS = JSON.parse(READ_TEXTS);
 const ASK = JSON.parse(ASK_TEXTS);
 const ANSWERS = JSON.parse(ASK_ANSWERS);
@@ -291,15 +291,24 @@ function fakeSpeech(voices) {
   window.speech = speech;
 }
 
+/** A browser with no service workers, as an old one is (and a page that is not served over HTTPS): `'serviceWorker' in navigator` is false there. */
+function noWorkers() {
+  delete Navigator.prototype.serviceWorker;
+}
+
 /** One scene: a fresh page in a fresh browser context, opened at `url` and given time to ask the server what it can do;
  *  whatever the browser complained about fails it, except what `allow` names (the browser logs a refusal from the server as a failed load).
  *  `speech` is the list of voices the browser has (none unless the scene says: see fakeSpeech).
+ *  `worker` lets the page keep its copy of its own files (static/floor.js asks, app/sw.js keeps it). In every other scene the browser has no workers, so each visit is the
+ *  server's answer, which is what the weight scenes measure. `before` is a function run in the page ahead of its own scripts (its arguments, if any, must be JSON).
  *  Wherever the scene ends, no stray word is written on the page, and it holds up for a reader who cannot see it, has no mouse or sees poorly. */
-function scene(name, fn, { url = PAGE_URL, allow = [], speech = [] } = {}) {
+function scene(name, fn, { url = PAGE_URL, allow = [], speech = [], worker = false, before: ahead = null } = {}) {
   test(name, async () => {
     const page = await browser.newPage();
     try {
       await page.before(fakeSpeech, speech);
+      if (!worker) await page.before(noWorkers);
+      if (ahead) await page.before(ahead);
       await page.goto(url);
       await page.until('the page to be ready', () => { const m = document.querySelector('main'); return m !== null && !m.hasAttribute('aria-busy'); });
       await page.until('the voice control to have its answer', () => [...document.querySelectorAll('voice-input')].every((v) => v.dataset.phase !== 'checking'));   // it asks the server once the page is drawn; a scene that began before the answer would see the page change under it (a control that comes in mid-walk puts Tab out of order)
@@ -1753,7 +1762,7 @@ for (const [asked, lang] of [['hi', 'hi'], ['fr', 'en'], ['HI', 'en']]) {
 // What the privacy page says, in order. app.notice.* are the main page's own words, said again where they matter.
 const PRIVACY_PARTS = ['what', 'send', 'keeps', 'terms', 'contact'];
 const PRIVACY_SAYS = ['privacy.what.heading', 'privacy.what.body', 'privacy.what.operator', 'privacy.what.age', 'privacy.send.heading', 'privacy.send.body', 'app.notice.privacy', 'privacy.send.screen',
-  'privacy.send.theirs', 'privacy.send.voice', 'privacy.send.listen', 'privacy.keeps.heading', 'privacy.keeps.nothing', 'privacy.keeps.logs', 'privacy.keeps.counts', 'privacy.keeps.host', 'privacy.terms.heading', 'privacy.terms.sources',
+  'privacy.send.theirs', 'privacy.send.voice', 'privacy.send.listen', 'privacy.keeps.heading', 'privacy.keeps.nothing', 'privacy.keeps.copy', 'privacy.keeps.logs', 'privacy.keeps.counts', 'privacy.keeps.host', 'privacy.terms.heading', 'privacy.terms.sources',
   'privacy.terms.extracts', 'app.notice.guide', 'privacy.terms.access', 'privacy.contact.heading', 'privacy.contact', 'privacy.home', 'app.notice.affiliation'];
 
 async function privacyIn(page, lang) {
@@ -2924,3 +2933,125 @@ for (const lang of ['en', 'hi']) {
     }, { ...where(`/?lang=${lang}`), speech });
   }
 }
+
+// ---- the copy the browser keeps of the page's own files (static/floor.js asks for it once the page has loaded, app/sw.js is the worker that keeps it), so that the page opens when the
+// connection has dropped. It holds the page's code, wording and styles, and nothing of the case. These scenes are the only ones whose browser has workers (`worker` in scene()).
+// What the worker lists: the files it keeps, as addresses (the server writes the list into /sw.js).
+const listed = async (origin) => JSON.parse(/^const FILES = (.*);$/m.exec(await (await fetch(`${origin}/sw.js`)).text())[1]);
+// Waits until the worker has kept every file, removed the copies of older versions and taken over the page (it takes over last).
+const copyKept = (page) => waitFor(() => page.eval(() => navigator.serviceWorker.controller !== null), 'the browser to keep its copy', 15000);
+const VERSIONED = /^claim-navigator-[0-9a-f]{16}$/;
+const offline = (page) => page.cdp('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+const NO_CONNECTION = ['ERR_INTERNET_DISCONNECTED']; // what the browser logs for each request of the page's that the network cannot carry
+const pageReady = (page) => page.until('the page to be ready', () => { const m = document.querySelector('main'); return m !== null && !m.hasAttribute('aria-busy'); });
+
+// Puts a mark in the copy the browser holds of one of the two pages, so that a page that comes back marked is the copy's and nobody else's: the worker's own requests to the server
+// are not held back by what the page is told about its connection, so a page that merely opened would prove nothing.
+const MARK = 'from the copy';
+const markCopy = (page, path) => page.eval(async (p, mark) => {
+  const cache = await caches.open((await caches.keys())[0]);
+  const kept = await cache.match(p, { ignoreVary: true });
+  const headers = new Headers(kept.headers);
+  headers.delete('content-encoding');
+  headers.delete('content-length');
+  await cache.put(p, new Response(`${await kept.text()}\n<!-- ${mark} -->`, { headers }));
+}, path, MARK);
+const fromCopy = (page) => page.eval((mark) => [...document.childNodes].some((n) => n.nodeType === Node.COMMENT_NODE && n.data.includes(mark)), MARK);
+
+for (const [what, url] of [['the page', PAGE_URL], ['the page with every extra on', EXTRAS_URL]]) {
+  scene(`the browser keeps a copy of ${what}'s own files, as the server sends them and named for the version, and nothing of the case`, async (page) => {
+    await copyKept(page);
+    const origin = new URL(url).origin;
+    const files = await listed(origin);
+    assert.ok(files.length >= 14 && files[0] === '/' && files[1] === '/privacy', `the list begins with the two pages and goes on with each file (${files.length} in all)`);
+    const copies = () => page.eval(async () => {
+      const found = {};
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+        found[name] = {};
+        for (const request of await cache.keys()) found[name][new URL(request.url).pathname] = await (await cache.match(request, { ignoreVary: true })).text();
+      }
+      return found;
+    });
+    const kept = await copies();
+    const [name, ...others] = Object.keys(kept);
+    assert.ok(VERSIONED.test(name) && others.length === 0, `one copy, named for its version (${Object.keys(kept)})`);
+    assert.deepEqual(Object.keys(kept[name]).sort(), [...files].sort(), 'it holds each file the worker lists, and nothing else');
+    for (const [path, body] of Object.entries(kept[name])) assert.equal(body, await (await fetch(origin + path)).text(), `${path} is kept as the server sends it`);
+    const needed = new Set(page.requests().map((r) => new URL(r.url).pathname).filter((p) => !p.startsWith('/api/') && p !== '/sw.js'));
+    assert.deepEqual([...needed].filter((p) => !(p in kept[name])), [], 'every file the page itself asked for is in the copy');
+
+    await planFor(page); // a case goes to the server and a plan comes back
+    await page.goto(url); // and the page is opened again, through the worker, which leaves the server's own answers alone
+    await pageReady(page);
+    assert.deepEqual(Object.keys((await copies())[name]).filter((p) => p.startsWith('/api/')), [], 'nothing the page asks of the server, which is where the case goes, is kept');
+    assert.deepEqual(await page.cookies(), [], 'no cookies');
+    assert.deepEqual(await page.eval(async () => [localStorage.length, sessionStorage.length, (await indexedDB.databases()).length]), [0, 0, 0], 'nothing else is kept in the browser');
+
+    await page.eval(async (n) => (await caches.open(n)).put('/static/favicon.svg', new Response('<svg xmlns="http://www.w3.org/2000/svg"><title>from the copy</title></svg>', { headers: { 'Content-Type': 'image/svg+xml' } })), name);
+    assert.ok((await page.eval(async () => (await fetch('/static/favicon.svg')).text())).includes('from the copy'), 'a file the copy holds is answered from the copy, not asked of the server');
+  }, { url, worker: true });
+}
+
+// With no connection the page the browser holds opens, and where it used to say that reading the words and answering questions were switched off (the page had asked the server what it
+// can do and got no answer) it says that the site could not be reached. The example still fills in the card, which needs no connection; the plan asks for one.
+for (const lang of ['en', 'hi']) {
+  const say = (key) => t(key, lang);
+  const home = new URL(`/?lang=${lang}`, PAGE_URL).href;
+  scene(`with no connection the page opens from the copy and says the site could not be reached, where it said reading and questions were switched off (${lang})`, async (page) => {
+    await copyKept(page);
+    await markCopy(page, '/');
+    await offline(page);
+    await page.goto(home);
+    await pageReady(page);
+    assert.equal(await fromCopy(page), true, 'the page that opened is the copy\'s');
+    const said = await page_says(page);
+    assert.equal(said.split(squash(say('error.network'))).length - 1, 2, 'it says the site could not be reached twice: where the words would be written and where the questions would be asked');
+    for (const key of ['intake.off', 'error.ask_unavailable']) assert.equal(said.includes(squash(say(key))), false, `and not "${key}", which says the site has switched them off`);
+    await page.click('#sample');
+    await page.until('the details card', () => document.querySelector('form#card') !== null);
+    assert.equal(await page.eval(() => document.getElementById('card-h') === document.activeElement), true, 'the example still fills in the card');
+  }, { url: home, worker: true, allow: NO_CONNECTION });
+}
+
+const PRIVACY = new URL('/privacy', PAGE_URL).href;
+scene('with no connection the privacy page opens from the copy too, and says what the copy is', async (page) => {
+  await copyKept(page);
+  await markCopy(page, '/privacy');
+  await offline(page);
+  await page.goto(PRIVACY);
+  await pageReady(page);
+  assert.equal(await fromCopy(page), true, 'the page that opened is the copy\'s');
+  assert.ok((await page_says(page)).includes(squash(en('privacy.keeps.copy'))), 'and it says what the copy is');
+}, { url: PRIVACY, worker: true });
+
+scene('the copy of an older version is removed when the new one takes over, and a cache that is not the page\'s is left alone', async (page) => {
+  await copyKept(page);
+  const names = (await page.eval(() => caches.keys())).sort();
+  assert.equal(names.length, 2, `the older copy is gone and the other cache is not (${names})`);
+  assert.ok(VERSIONED.test(names[0]) && names[1] === 'other-thing', `what is left is this version's copy and the other cache (${names})`);
+}, { worker: true, before: () => { caches.open('claim-navigator-older'); caches.open('other-thing'); } });
+
+// A file changed on the server reaches a browser that holds the old copy. Opening the page is what makes the browser ask the server for the worker again, and the worker's own text changes
+// with any file it keeps, so the browser installs the new worker: it keeps the new files beside the old, and then replaces the old copy at once. The page that found the change was
+// shown the old files; the next one is shown the new ones.
+scene('a page that has changed on the server replaces the old copy the browser holds', async (page) => {
+  await copyKept(page);
+  const [first] = await page.eval(() => caches.keys());
+  const file = join(UPDATE_DIR, 'favicon.svg');
+  const before = readFileSync(file, 'utf8');
+  const second = 'the second version';
+  const kept = () => page.eval(async () => (await fetch('/static/favicon.svg')).text());
+  assert.equal(await kept(), before, 'the copy begins as the file is');
+  writeFileSync(file, before.replace('</svg>', `<!-- ${second} --></svg>`));
+  await page.goto(UPDATE_URL);
+  const [name, ...left] = await waitFor(async () => {
+    const names = await page.eval(() => caches.keys());
+    return names.length === 1 && names[0] !== first ? names : null;
+  }, 'the new copy to take over from the old', 15000);
+  assert.ok(VERSIONED.test(name) && left.length === 0, `one copy is left, named for the new version (${name})`);
+  assert.ok((await kept()).includes(second), 'and it holds the changed file');
+  await page.goto(UPDATE_URL);
+  await pageReady(page);
+  assert.ok((await kept()).includes(second), 'the next visit is shown the changed file');
+}, { url: UPDATE_URL, worker: true });

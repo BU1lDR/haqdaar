@@ -1,5 +1,6 @@
 """The page's files, and the headers every answer carries."""
 import hashlib
+import json
 import re
 from pathlib import Path
 
@@ -8,6 +9,8 @@ from fastapi.responses import Response
 from starlette.datastructures import MutableHeaders
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
+WORKER = Path(__file__).resolve().parent / "sw.js"  # the browser's copy of the page's files: outside STATIC, so the unfinished file is never served as a file
+PAGES = {"index.html": "/", "privacy.html": "/privacy"}  # the two pages, at the addresses people use
 
 # Set by hand: this machine's own table maps .js to application/javascript, and another host's may differ again.
 TYPES = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8",
@@ -63,15 +66,21 @@ def holds(request, tag) -> bool:
     return "*" in sent or tag.removeprefix("W/") in sent
 
 
+def served(name, on) -> bool:
+    """True when `name` (as it is under the page's folder, with slashes) is a file this server answers for; `on` holds the extras' switches."""
+    m = FILE.fullmatch(name)
+    return bool(m) and m["stem"] != "demo" and not (m["extra"] and not on.get(m["extra"]))  # an extra's own demo page is not ours to serve
+
+
 def pages(static_dir, on) -> APIRouter:
-    """`/` and `/static/...`. `on` is the dict of the extras' switches that /api/features reports, shared, not copied:
+    """`/`, `/sw.js` and `/static/...`. `on` is the dict of the extras' switches that /api/features reports, shared, not copied:
     an extra's files open only while its flag is true, and a flag turned off later closes them at once."""
     router = APIRouter()
 
     def serve(name, request):
-        m = FILE.fullmatch(name)
-        if not m or m["stem"] == "demo" or (m["extra"] and not on.get(m["extra"])):  # an extra's own demo page is not ours to serve
+        if not served(name, on):
             raise HTTPException(404)
+        m = FILE.fullmatch(name)
         path = Path(static_dir) / name
         if not path.is_file():  # a folder, a missing file, a device name on Windows
             raise HTTPException(404)
@@ -91,6 +100,20 @@ def pages(static_dir, on) -> APIRouter:
     @router.get("/privacy")  # the page reads its own language from ?lang=: the server sends the same file for every query
     def privacy(request: Request):
         return serve("privacy.html", request)
+
+    @router.get("/sw.js")  # the browser checks this script on each visit; when its bytes differ, the copy of the files is made again
+    def worker():
+        # The files to keep are those `serve` answers for right now, so every address in the list is one that answers 200 (a 404 would fail the worker's install). The version is made
+        # from their names and bytes: it changes when any of them does, and then only.
+        # ponytail: every kept file is read on each request (about 300 KB, a few milliseconds); a visit asks once, and a stat-based cache is more code than the cost
+        root = Path(static_dir)
+        found = [p.relative_to(root).as_posix() for p in (*root.glob("*"), *root.glob("extras/*/*")) if p.is_file()]
+        names = sorted((n for n in found if served(n, on)), key=lambda n: (n not in PAGES, n))
+        version = hashlib.sha256()
+        for n in names:
+            version.update(n.encode() + b"\0" + (root / n).read_bytes() + b"\0")
+        head = "const VERSION = %s;\nconst FILES = %s;\n" % (json.dumps(version.hexdigest()[:16]), json.dumps([PAGES.get(n, "/static/" + n) for n in names]))
+        return Response(head + WORKER.read_text(encoding="utf-8"), media_type=TYPES["js"], headers={"Cache-Control": "no-cache"})
 
     @router.get("/static/{name:path}")
     def file(name: str, request: Request):
