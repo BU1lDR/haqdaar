@@ -61,8 +61,8 @@ test('a text is plain: one line, no angle brackets, no control or invisible char
 // Bank names are written the same in both languages; these are the only other Latin words a Hindi text may hold.
 const SAME = new Set(['opt.sbi', 'opt.hdfc', 'opt.icici']);
 // 'Either or Survivor' is the passbook's own wording (the user's review, C30): quoted, so a family can match it on the papers.
-// The privacy page names the services that read the words and hear the voice, as their owners name them; the longer names come first, so the shorter one is not taken out of them.
-const LATIN = ['Meta Model API', 'SBI', 'HDFC', 'ICICI', 'Bank', 'RBI', 'PAN', 'AI', 'Either or Survivor', 'Amazon Web Services', 'Amazon Bedrock', 'Amazon'];
+// The privacy page names the services that read the words, hear the voice and check the banks' pages, as their owners name them; the longer names come first, so the shorter one is not taken out of them.
+const LATIN = ['Meta Model API', 'SBI', 'HDFC', 'ICICI', 'Bank', 'RBI', 'PAN', 'AI', 'Either or Survivor', 'Amazon Web Services', 'Amazon Bedrock', 'Amazon', 'Olostep'];
 const withoutSlots = (s) => s.replace(/\{\w+\}/g, '');
 
 test('English text is Latin and Hindi text is Devanagari, apart from the few names the page keeps in Latin', () => {
@@ -158,6 +158,9 @@ const MEANING = [
   ['status.unknown', [/not known/i], [/पता नहीं/]],
   ['ask.none', [/do not answer/], [/उत्तर नहीं है/]],
   ['result.several', [/more than one route/], [/एक से अधिक रास्ते/]],
+  // The line under a plan about the bank's pages (app/watch.py): when they were last checked and that none changed, or that one did and the plan may be out of date. It never says a plan is current.
+  ['fresh.ok', [/once a day/i, /Last checked \{date\}/, /No change seen since \{since\}/], [/दिन में एक बार/, /पिछली जाँच \{date\} को हुई/, /कोई बदलाव नहीं दिखा/]],
+  ['fresh.changed', [/changed on \{date\}/, /may be out of date/, /check the current forms with the branch/], [/\{date\} को बदला/, /पुरानी हो सकती है/, /शाखा से मौजूदा फॉर्म पूछ लें/]],
   ['error.not_covered', [/not covered/], [/शामिल नहीं/]],
   ['error.reason', [/in English/], [/अंग्रेज़ी में/]],
   ['sample.note', [/invented/, /not a real/], [/काल्पनिक/]],
@@ -173,6 +176,8 @@ const MEANING = [
     [/जहाँ यह पेज बोलकर लिखने की सुविधा देता है/, /Meta Model API/, /उसके बाद न रिकॉर्डिंग रखती है, न उससे बना पाठ/, /रिकॉर्डिंग को रख सकती है/, /AI मॉडल/, /न नियंत्रित कर सकती है और न मिटा सकती है/, /जाँच नहीं/, /18 साल/, /कुछ देशों से बोलकर लिखने की अनुमति नहीं/, /चीन, पाकिस्तान और रूस/, /टाइप/]],
   ['privacy.send.listen', [/“Listen” button/, /fixed text/, /never reads out what you typed/, /online voice/, /sends the text being read/, /cannot see or control/, /only when your browser has a voice/],
     [/“सुनें” बटन/, /तय पाठ/, /कभी नहीं पढ़ा जाता/, /ऑनलाइन आवाज़/, /भेजा जाता है/, /न देख सकती है और न नियंत्रित/, /तभी दिखता है/]],
+  ['privacy.send.watch', [/Olostep/, /once a day/, /records whether each page changed/, /may ask Olostep/, /only dates and whether a page changed/, /Nothing you write or choose is sent to Olostep/, /does not see your browser/, /only the listing page/, /may not show up as a change/, /own terms/],
+    [/Olostep/, /दिन में एक बार/, /दर्ज करती है कि हर पेज बदला या नहीं/, /Olostep से वह दर्ज किया हुआ ब्योरा माँग सकता है/, /केवल तारीख़ें दिखती हैं/, /कुछ भी Olostep को नहीं भेजा जाता/, /ब्राउज़र नहीं देखती/, /केवल सूची वाले पेज/, /बदलाव के रूप में न दिखे/, /अपनी शर्तें/]],
   ['privacy.keeps.nothing', [/does not keep what you type/, /not written to a file or a database/, /sets no cookies/, /keeps nothing you type or choose in your browser's storage/, /nothing from any other website/],
     [/आपका लिखा हुआ नहीं रखती/, /फ़ाइल या डेटाबेस में नहीं लिखा/, /कोई कुकी नहीं/, /आपका टाइप किया या चुना हुआ कुछ भी/, /दूसरी वेबसाइट से कुछ नहीं/]],
   ['privacy.keeps.copy', [/saves a copy of the page's own files/, /holds nothing about your case/, /clearing this site's data/, /all need this site's server/, /only once you are back online/],
@@ -318,11 +323,11 @@ test('the lines written on 1 and 2 Dec 2026 are marked as not yet reviewed, and 
   assert.deepEqual([...UNREVIEWED].sort(), [
     'bar.chat', 'bar.letter', 'error.decode_failed', 'error.decode_unavailable',
     'flow.another', 'flow.back', 'flow.next', 'flow.progress',
-    'flow.start', 'letter.ai', 'letter.asks', 'letter.bank',
+    'flow.start', 'fresh.changed', 'fresh.ok', 'letter.ai', 'letter.asks', 'letter.bank',
     'letter.doc', 'letter.empty', 'letter.heading', 'letter.hidden',
     'letter.hides', 'letter.hint', 'letter.label', 'letter.nopassage',
     'letter.reply', 'letter.reply.hint', 'letter.says', 'letter.send',
-    'letter.working', 'privacy.send.letter', 'reject.no_bank',
+    'letter.working', 'privacy.send.letter', 'privacy.send.watch', 'reject.no_bank',
   ]);
   for (const key of UNREVIEWED) assert.ok(has(key), key);
 });

@@ -26,7 +26,8 @@ import { HINDI_REVIEWED, LANGS, LANG_NAMES, startLang, t } from './strings.js';
 // chat: the Chat view's data (chat.js), null until it is first opened; while chat.open it is shown in place of the rest.
 // letter: the same for the Letter view (letter.js). The chat and the letter page are never both open: opening one closes the other.
 const state = { lang: startLang(location.search), features: {}, docInfo: {}, text: '', values: null, evidence: {}, notices: [], sample: false, result: null, case: null, problem: null, working: false, reading: false,
-  question: '', answer: null, asking: false, edited: false, offline: false, ticked: new Set(), flow: null, chat: null, letter: null };
+  question: '', answer: null, asking: false, edited: false, offline: false, ticked: new Set(), flow: null, chat: null, letter: null,
+  fresh: null }; // fresh: what the server's page watch said about each bank (GET /api/freshness, asked once at boot), null while unanswered or when there is no watch
 
 // The extras on the page (see extras.js). The three that work from the plan are made once and moved with the page each time it is drawn, so what they hold (an open
 // list, a question being written) survives a redraw; the voice control is made afresh by each drawing, as it starts afresh whenever it is put on a page.
@@ -189,7 +190,7 @@ async function sendLetter() {
 }
 
 function drawOutcome() {
-  const shown = state.problem ? renderProblem(state.problem, state.lang) : state.result ? renderResult(state.result, state.lang, state.docInfo, state.ticked) : null;
+  const shown = state.problem ? renderProblem(state.problem, state.lang) : state.result ? renderResult(state.result, state.lang, state.docInfo, state.ticked, state.fresh) : null;
   document.getElementById('outcome')?.replaceChildren(...(shown ? [shown] : []));
   drawSteps();
   syncExtras();
@@ -669,6 +670,9 @@ async function boot() {
   if (features.ok) state.features = await loadExtras(features.data);
   state.offline = !features.ok && features.slug === 'network';
   if (docInfo.ok) state.docInfo = docInfo.data;
+  // The page watch (app/watch.py) takes a few seconds when the server has to ask for a fresh reading, so it is asked for once now, and not waited for: a plan is not held up by it.
+  // ponytail: a plan drawn before the answer arrives has no line until it is drawn again (a new language, a new plan); no redraw on arrival, which would take the focus from the reader.
+  if (state.features.freshness) get(fetch, '/api/freshness', 8000).then((res) => { state.fresh = res.ok ? res.data.banks ?? null : null; });
   extras = Object.fromEntries(['counter_sheet', 'gather', 'copilot'].filter((name) => state.features[name]).map((name) => [name, document.createElement(TAG[name])]));
   if (extras.gather) extras.gather.icon = icon; // the list draws each document with the page's own drawings
   draw();

@@ -60,7 +60,7 @@ def features(**kw):
     return api(**kw).get("/api/features").json()
 
 
-NO_MODEL = {"intake": False, "ask": False, "decode": False}
+NO_MODEL = {"intake": False, "ask": False, "decode": False, "freshness": False}  # nothing set up: no model, no page watch
 
 
 def test_features_say_whether_text_intake_questions_and_letter_reading_are_on():
@@ -90,6 +90,42 @@ def test_the_switches_are_read_from_the_process_environment_unless_told_otherwis
         monkeypatch.delenv(variable, raising=False)
     monkeypatch.setenv("FEATURE_GATHER", "true")
     assert features()["gather"] is True and features(environ={})["gather"] is False
+
+
+# --- /api/freshness: what the page watch says about each bank (app/watch.py) -------------------------------------------------
+
+class FakeWatch:
+    def __init__(self, banks):
+        self.banks = banks
+
+    def status(self):
+        return self.banks
+
+
+WATCHED = {"sbi": {"state": "ok", "date": "2026-12-02", "since": "2026-12-01"}, "icici": {"state": "changed", "date": "2026-12-05"}}
+
+
+def test_without_a_page_watch_the_freshness_route_does_not_exist_and_features_say_so():
+    c = api(environ={})
+    plain(c.get("/api/freshness"), 404, "not_found")
+    assert c.get("/api/features").json()["freshness"] is False
+
+
+def test_with_a_page_watch_features_say_so_and_the_route_gives_its_banks():
+    c = api(watch=FakeWatch(WATCHED), environ={})
+    assert c.get("/api/features").json()["freshness"] is True
+    r = c.get("/api/freshness")
+    assert (r.status_code, r.json()) == (200, {"banks": WATCHED})
+
+
+def test_the_freshness_route_answers_get_only_and_asks_for_no_body():
+    c = api(watch=FakeWatch(WATCHED), environ={})
+    plain(c.post("/api/freshness", json={}), 405, "method_not_allowed")
+    assert c.get("/api/freshness", params={"x": "1"}).json() == {"banks": WATCHED}  # a query changes nothing
+
+
+def test_a_watch_with_nothing_to_say_gives_an_empty_answer_not_an_error():
+    assert api(watch=FakeWatch({}), environ={}).get("/api/freshness").json() == {"banks": {}}
 
 
 # --- /api/doc-info -----------------------------------------------------------------------------------------------------

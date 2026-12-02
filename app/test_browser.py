@@ -167,6 +167,14 @@ class Asks:
         return Turn(tool_calls=(ToolCall("call-1", tools.TOOL_NAME, {"dispute": "yes"}),))
 
 
+class FakeWatch:
+    """The page watch for the scenes (app/watch.py is the real one and asks Olostep; this one asks nobody): SBI's pages were read and have not changed
+    since 1 Dec, HDFC's changed on 5 Dec, and no other bank has a reading."""
+
+    def status(self):
+        return {"sbi": {"state": "ok", "date": "2026-12-02", "since": "2026-12-01"}, "hdfc": {"state": "changed", "date": "2026-12-05"}}
+
+
 def every_extra(tmp_path, name):
     """Settings with every extra switched on and no limit that a scene could meet, and a voice ledger of its own."""
     on = {key: "1" for key in ("FEATURE_VOICE", "FEATURE_COUNTER_SHEET", "FEATURE_WHATIF", "FEATURE_GATHER", "FEATURE_COPILOT")}
@@ -185,6 +193,7 @@ def test_the_page_in_a_real_browser(tmp_path):
         urls = {name: stack.enter_context(served(app)) for name, app in {
             "PAGE_URL": create_app(client=intake_client, qa_client=qa_client, decode_client=decode_client, environ=loose),
             "BARE_URL": create_app(environ={}),
+            "FRESH_URL": create_app(client=intake_client, qa_client=qa_client, decode_client=decode_client, environ=loose, watch=FakeWatch()),
             "EXTRAS_URL": create_app(client=intake_client, qa_client=qa_client, decode_client=decode_client, environ={**loose, **every_extra(tmp_path, "a")}, transcriber=FakeTranscriber(), copilot_model=Asks()),
             "NO_MODEL_URL": create_app(environ={**loose, **every_extra(tmp_path, "b")}, transcriber=FakeTranscriber()),
             # An allowance of one call to the model, for a minute and for a day: the second call from the scene is turned away with a 429 of each kind.

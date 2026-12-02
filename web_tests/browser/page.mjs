@@ -25,7 +25,7 @@ import { TEXT as GATHER_TEXT } from '../../static/extras/gather/strings.js';
 import { drawingFor } from '../../static/icons.js';
 import { MAX_LETTER } from '../../static/letter.js';
 
-const { PAGE_URL, BARE_URL, EXTRAS_URL, NO_MODEL_URL, MINUTE_CAP_URL, DAY_CAP_URL, CHAT_MINUTE_CAP_URL, CHAT_DAY_CAP_URL, LETTER_MINUTE_CAP_URL, LETTER_DAY_CAP_URL, UPDATE_URL, UPDATE_DIR, COPILOT_SENTENCE, BROWSER, NAVIGATOR_SHOTS, READ_TEXTS, ASK_TEXTS, ASK_ANSWERS, LETTER_TEXTS, LETTER_ANSWERS } = process.env;
+const { PAGE_URL, BARE_URL, FRESH_URL, EXTRAS_URL, NO_MODEL_URL, MINUTE_CAP_URL, DAY_CAP_URL, CHAT_MINUTE_CAP_URL, CHAT_DAY_CAP_URL, LETTER_MINUTE_CAP_URL, LETTER_DAY_CAP_URL, UPDATE_URL, UPDATE_DIR, COPILOT_SENTENCE, BROWSER, NAVIGATOR_SHOTS, READ_TEXTS, ASK_TEXTS, ASK_ANSWERS, LETTER_TEXTS, LETTER_ANSWERS } = process.env;
 const TEXTS = JSON.parse(READ_TEXTS);
 const ASK = JSON.parse(ASK_TEXTS);
 const ANSWERS = JSON.parse(ASK_ANSWERS);
@@ -1769,10 +1769,39 @@ for (const [asked, lang] of [['hi', 'hi'], ['fr', 'en'], ['HI', 'en']]) {
   }, where(`/?lang=${asked}`));
 }
 
+// ---- the page watch (app/watch.py): under each plan's title, when the bank's pages were last checked, or that one of them changed. FakeWatch (app/test_browser.py) says SBI's
+// pages were read on 2 Dec and are unchanged since 1 Dec, and that one of HDFC's changed on 5 Dec; the example's plans are SBI's and HDFC's, in that order.
+const WATCHED = { url: FRESH_URL };
+const afterTitle = (page, i) => page.eval((id) => { const p = document.getElementById(id).nextElementSibling; return p && [p.tagName, p.className, p.textContent.replace(/\s+/g, ' ').trim()]; }, `plan-${i}`);
+const askedFreshness = (page) => page.requests().filter((r) => new URL(r.url).pathname === '/api/freshness');
+
+scene('with the page watch on, each plan says under its title when its bank\'s pages were last checked, or that one of them changed, as a notice', async (page) => {
+  await planFor(page);
+  assert.deepEqual(await afterTitle(page, 0), ['P', 'hint', squash(en('fresh.ok', { date: '2 Dec 2026', since: '1 Dec 2026' }))], 'unchanged: a quiet line');
+  assert.deepEqual(await afterTitle(page, 1), ['P', 'notice', squash(en('fresh.changed', { date: '5 Dec 2026' }))], 'changed: a notice');
+  assert.equal(askedFreshness(page).length, 1, 'asked once, not at each plan');
+  const origin = new URL(FRESH_URL).origin;
+  assert.deepEqual(page.requests().filter((r) => new URL(r.url).origin !== origin), [], 'the page only ever talks to its own server');
+}, WATCHED);
+
+scene('the page watch\'s line follows the language, with its dates written in it, and is not asked for again', async (page) => {
+  await planFor(page);
+  await page.choose('#lang', 'hi');
+  assert.deepEqual(await afterTitle(page, 0), ['P', 'hint', squash(hi('fresh.ok', { date: fmtDate('2026-12-02', 'hi'), since: fmtDate('2026-12-01', 'hi') }))]);
+  assert.deepEqual(await afterTitle(page, 1), ['P', 'notice', squash(hi('fresh.changed', { date: fmtDate('2026-12-05', 'hi') }))]);
+  assert.equal(askedFreshness(page).length, 1);
+}, WATCHED);
+
+scene('with no page watch on the server, the page does not ask for one and puts nothing under the plan titles', async (page) => {
+  await planFor(page);
+  assert.deepEqual(askedFreshness(page), []);
+  for (const i of [0, 1]) assert.deepEqual((await afterTitle(page, i)).slice(0, 2), ['DIV', 'limit'], `plan ${i + 1} goes straight from its title to its limit`);
+});
+
 // What the privacy page says, in order. app.notice.* are the main page's own words, said again where they matter.
 const PRIVACY_PARTS = ['what', 'send', 'keeps', 'terms', 'contact'];
 const PRIVACY_SAYS = ['privacy.what.heading', 'privacy.what.body', 'privacy.what.operator', 'privacy.what.age', 'privacy.send.heading', 'privacy.send.body', 'app.notice.privacy', 'privacy.send.screen', 'privacy.send.letter',
-  'privacy.send.theirs', 'privacy.send.voice', 'privacy.send.listen', 'privacy.keeps.heading', 'privacy.keeps.nothing', 'privacy.keeps.copy', 'privacy.keeps.logs', 'privacy.keeps.counts', 'privacy.keeps.host', 'privacy.terms.heading', 'privacy.terms.sources',
+  'privacy.send.theirs', 'privacy.send.voice', 'privacy.send.listen', 'privacy.send.watch', 'privacy.keeps.heading', 'privacy.keeps.nothing', 'privacy.keeps.copy', 'privacy.keeps.logs', 'privacy.keeps.counts', 'privacy.keeps.host', 'privacy.terms.heading', 'privacy.terms.sources',
   'privacy.terms.extracts', 'app.notice.guide', 'privacy.terms.access', 'privacy.contact.heading', 'privacy.contact', 'privacy.home', 'app.notice.affiliation'];
 
 async function privacyIn(page, lang) {
@@ -2162,7 +2191,9 @@ const arrived = async (page) => { for (let i = 0; i < 100 && page.responses().so
 // their style sheet are fetched only when asked for). A first visit then weighed 60.4 KB when the tab's icon (0.7 KB, the browser's own request, counted when it has come) was in the sum.
 // Both went up by about 1.9 KB on 2 Dec for "Letter" (62.0 to 63.9 KB, and 108.5 to 110.4 KB with every extra on, measured from the commit before it): its button, its wording in two languages,
 // a drawing and the few lines of app.js that open its page (the page itself, its style sheet and its code, letter-view.js, letter.css and letter.js, are fetched only when asked for).
-const WEIGHED = [['the page', PAGE_URL, 65_000], ['the page with every extra on', EXTRAS_URL, 112_000]];
+// Both went up by about 2 KB on 2 Dec for the page watch (63.9 to 65.9 KB, and 110.4 to 112.3 KB with every extra on): the line under a plan's title and the privacy paragraph, each in two
+// languages (the Hindi is three bytes a letter), freshView, and the few lines of app.js and render.js that ask for it and draw it. The page watch asks nothing more on a server with no watch.
+const WEIGHED = [['the page', PAGE_URL, 67_000], ['the page with every extra on', EXTRAS_URL, 114_000]];
 
 for (const [what, url, budget] of WEIGHED) {
   scene(`a first visit is light: ${what} comes packed and weighs under ${budget / 1000} KB`, async (page) => {

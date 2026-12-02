@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { NEEDS, NOTE_GROUPS, fmtDate, fmtInr, groupByNeed, pick, resultView } from '../static/view.js';
+import { NEEDS, NOTE_GROUPS, fmtDate, fmtInr, freshView, groupByNeed, pick, resultView } from '../static/view.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
 const NAMES = ['two_banks_no_nominee', 'nominee_icici', 'icici_term_deposit_on_threshold'];
@@ -363,4 +363,61 @@ test('a hostile string comes through as the plain text it is: the view neither e
   const evil = '<img src=x onerror=alert(1)> & "quotes"';
   const v = view('nominee_icici', 'en', (r) => { r.plans[0].branches[0].conditions[0].text.en = evil; });
   assert.equal(v.plans[0].branches[0].conditions[0].text.text, evil);
+});
+
+// --- the page-watch line (app/watch.py says it, GET /api/freshness carries it) ------------------------------------------------
+
+const WATCH = {
+  sbi: { state: 'ok', date: '2026-12-02', since: '2026-12-01' },
+  hdfc: { state: 'changed', date: '2026-12-05' },
+};
+
+test('a bank whose pages were checked and never changed gets the line with the last check and the first look', () => {
+  assert.deepEqual(freshView(WATCH, 'sbi', 'en'), { kind: 'ok', key: 'fresh.ok', vars: { date: '2 Dec 2026', since: '1 Dec 2026' } });
+});
+
+test('a bank whose page changed gets the line with the day of the change, however old the check is', () => {
+  assert.deepEqual(freshView(WATCH, 'hdfc', 'en'), { kind: 'changed', key: 'fresh.changed', vars: { date: '5 Dec 2026' } });
+});
+
+test('the dates of the line are written for the reader, in Hindi too, with plain digits', () => {
+  const v = freshView(WATCH, 'sbi', 'hi');
+  assert.equal(v.key, 'fresh.ok');
+  for (const d of [v.vars.date, v.vars.since]) {
+    assert.match(d, /^[\x20-\x7eऀ-ॿ]+$/, 'Hindi text with ASCII digits only');
+    assert.match(d, DEVANAGARI);
+    assert.match(d, /2026/);
+  }
+});
+
+test('a bank the watch says nothing about, or no answer at all, gets no line', () => {
+  assert.equal(freshView(WATCH, 'icici', 'en'), null);
+  for (const none of [null, undefined, {}, [], 'ok', 7, true]) assert.equal(freshView(none, 'sbi', 'en'), null, String(none));
+  // a name every object has is not a bank
+  for (const bank of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) assert.equal(freshView({}, bank, 'en'), null, bank);
+});
+
+test('a claim the page cannot read as it is gets no line: nothing odd reaches the screen', () => {
+  const bad = [
+    null, 'ok', 7, [], {},
+    { state: 'fine', date: '2026-12-02', since: '2026-12-01' },                // a state the page does not know
+    { state: 'ok', date: '2026-12-02' },                                      // no first look
+    { state: 'ok', since: '2026-12-01' },                                     // no last check
+    { state: 'ok', date: 20261202, since: '2026-12-01' },                     // not text
+    { state: 'ok', date: '2026-12-02', since: null },
+    { state: 'ok', date: 'soon', since: '2026-12-01' },                       // not a date
+    { state: 'ok', date: '2026-13-45', since: '2026-12-01' },
+    { state: 'ok', date: '2026-12', since: '2026-12-01' },                    // a month is not a day
+    { state: 'ok', date: '2026-12-02T06:00:00Z', since: '2026-12-01' },
+    { state: 'ok', date: '<img src=x onerror=alert(1)>', since: '2026-12-01' },
+    { state: 'changed' },
+    { state: 'changed', date: '' },
+    { state: 'changed', date: '2026-02-30' },
+  ];
+  for (const claim of bad) assert.equal(freshView({ sbi: claim }, 'sbi', 'en'), null, JSON.stringify(claim));
+});
+
+test('nothing but the state and the dates is carried: a field the server never sends is not copied', () => {
+  const claim = { state: 'changed', date: '2026-12-05', summary: 'the page now says <b>this</b>', url: 'https://example.invalid/', id: 'monitor_x' };
+  assert.deepEqual(freshView({ sbi: claim }, 'sbi', 'en'), { kind: 'changed', key: 'fresh.changed', vars: { date: '5 Dec 2026' } });
 });

@@ -2,14 +2,15 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { t } from './strings.js';
-import { NOTE_GROUPS, resultView } from './view.js';
+import { NOTE_GROUPS, freshView, resultView } from './view.js';
 
 // Each document on the page gets a box to tick with a name of its own, which the box's name points to.
 let docs = 0;
 
 // ticked holds the reader's own note of the documents they have ready, as "account id/document key". It belongs to the page (app.js) and lives in its memory only: it is
 // never sent and never stored, so it is gone when the page is opened again. A document the plan lists more than once is one tick for its account, shown in each place.
-export function renderResult(result, lang, docInfo, ticked = new Set()) {
+// fresh is what the server's page watch said about each bank (state.fresh in app.js; null when there is no watch or it has not answered).
+export function renderResult(result, lang, docInfo, ticked = new Set(), fresh = null) {
   const say = (key, vars) => t(key, lang, vars);
   const view = resultView(result, lang, docInfo);
 
@@ -75,6 +76,12 @@ export function renderResult(result, lang, docInfo, ticked = new Set()) {
       h('p', { class: 'set-title', id: `${id}-set${k}` }, say('branch.package', { n: k + 1 })),
       documents(groups, `${id}-set${k}`, m, 'p'))))];
 
+  // When the bank's pages were last checked (a quiet line), or that one changed (a notice): view.js reads what the watch said, and a bank it said nothing usable about has no line.
+  const freshLine = (bank) => {
+    const f = freshView(fresh, bank, lang);
+    return f && h('p', { class: f.kind === 'ok' ? 'hint' : 'notice' }, say(f.key, f.vars));
+  };
+
   // A tick (or its undoing) is the account's: every box for that document in its plan follows it, and no other account's plan does.
   const tick = (plan, section, box) => {
     if (!box.matches('input[data-doc]')) return;
@@ -98,6 +105,7 @@ export function renderResult(result, lang, docInfo, ticked = new Set()) {
     const m = marks(`plan-${i}`);
     const section = h('section', { 'aria-labelledby': `plan-${i}`, onchange: (e) => tick(plan, section, e.target) },
       h('h3', { id: `plan-${i}` }, say('plan.title', { n: i + 1, bank: say(`opt.${plan.bank}`), kind: say(`kind.${plan.kind}`) })),
+      freshLine(plan.bank),
       limit(plan.threshold, m),
       notes(plan.notes, `plan-${i}`, 'h4', m),
       plan.branches.map((b, j) => route(b, `plan-${i}-b${j}`, m)),

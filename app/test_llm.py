@@ -565,7 +565,7 @@ def test_the_copilot_runs_its_tool_loop_through_the_real_gateway_client(make_stu
 
 def entry(monkeypatch, tmp_path):
     for name in ("FEATURE_VOICE", "FEATURE_COUNTER_SHEET", "FEATURE_WHATIF", "FEATURE_GATHER", "FEATURE_COPILOT",
-                 "LLM_API_URL", "LLM_API_KEY", "LLM_MODEL"):
+                 "LLM_API_URL", "LLM_API_KEY", "LLM_MODEL", "OLOSTEP_API_KEY"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(serve, "ENV_FILE", tmp_path / "no.env")  # the real .env is never read by a test
 
@@ -582,3 +582,10 @@ def test_the_entry_builds_the_app_with_the_model_on_when_the_gateway_is_set_up(m
     monkeypatch.setenv("LLM_API_KEY", KEY)
     features = TestClient(serve.build()).get("/api/features").json()
     assert (features["intake"], features["ask"]) == (True, True)
+
+
+def test_the_entry_builds_the_page_watch_only_when_the_olostep_key_is_set(monkeypatch, tmp_path):
+    entry(monkeypatch, tmp_path)
+    assert TestClient(serve.build()).get("/api/features").json()["freshness"] is False
+    monkeypatch.setenv("OLOSTEP_API_KEY", KEY)  # building it reads nothing from the network: only a plan page asks, and a test does not
+    assert TestClient(serve.build()).get("/api/features").json()["freshness"] is True

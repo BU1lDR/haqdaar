@@ -134,6 +134,7 @@ def test_the_entry_reads_env_before_it_builds_the_app(monkeypatch):
     calls = []
     monkeypatch.setattr(serve, "load_env", lambda path: calls.append(("load", path)))
     monkeypatch.setattr(serve.llm, "from_env", lambda environ: calls.append(("clients",)) or {"client": "the client"})
+    monkeypatch.setattr(serve.watch, "from_env", lambda environ: calls.append(("watch",)) or "the watch")
     monkeypatch.setattr(serve, "create_app", lambda **kw: calls.append(("build", kw)) or "the app")
     assert serve.build() == "the app"
-    assert calls == [("load", ROOT / ".env"), ("clients",), ("build", {"client": "the client"})]
+    assert calls == [("load", ROOT / ".env"), ("clients",), ("watch",), ("build", {"client": "the client", "watch": "the watch"})]

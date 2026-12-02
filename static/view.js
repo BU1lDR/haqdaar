@@ -47,6 +47,22 @@ export const pick = (text, lang) => (lang === "hi" && text.hi
 // [{need, items}] in the fixed order, empty groups left out.
 export const groupByNeed = (items) => NEEDS.map((need) => ({need, items: items.filter((i) => i.need === need)})).filter((g) => g.items.length);
 
+// The page-watch line for one bank (app/watch.py makes the claim, GET /api/freshness carries it): the string to say and its dates, as {kind, key, vars}
+// for t(), or null when the watch said nothing usable about the bank. Only a state and plain dates are read; a date fmtDate cannot turn into words is
+// no date, so nothing else the server sends can reach the screen.
+export function freshView(fresh, bank, lang) {
+  const claim = fresh && typeof fresh === "object" && Object.hasOwn(fresh, bank) ? fresh[bank] : null;
+  if (!claim || typeof claim !== "object") return null;
+  const day = (iso) => {
+    const said = typeof iso === "string" && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? fmtDate(iso, lang) : iso;
+    return said === iso ? null : said; // fmtDate gives back what it cannot read
+  };
+  const date = day(claim.date), since = day(claim.since);
+  if (claim.state === "changed" && date) return {kind: "changed", key: "fresh.changed", vars: {date}};
+  if (claim.state === "ok" && date && since) return {kind: "ok", key: "fresh.ok", vars: {date, since}};
+  return null;
+}
+
 export function resultView(result, lang, docInfo) {
   let fallbacks = 0;
   const text = (t) => { const p = pick(t, lang); fallbacks += p.fallback; return p; };

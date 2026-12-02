@@ -46,7 +46,7 @@ class DecodeIn(BaseModel):
 
 
 def create_app(route: RouteFn = engine.route, client=None, qa_client=None, environ=os.environ, static_dir=web.STATIC,
-               transcriber=None, copilot_model=None, ai_ok=lambda: True, decode_client=None) -> FastAPI:
+               transcriber=None, copilot_model=None, ai_ok=lambda: True, decode_client=None, watch=None) -> FastAPI:
     """`client` / `qa_client` / `decode_client` None means no model is set up: /api/features says so and /api/intake, /api/ask
     and /api/decode answer 503. `ai_ok` tells whether the model can still be reached: the gateway switches itself off for good
     on some failures. /api/intake, /api/ask, /api/decode and the copilot share the allowances on calls to the model: a minute's and a day's for each address, and
@@ -57,7 +57,8 @@ def create_app(route: RouteFn = engine.route, client=None, qa_client=None, envir
     The endpoints are plain functions, so FastAPI runs them in worker threads: `route`, `client` and `qa_client` must be
     safe to call at the same time. `environ` holds the extras' switches, read once here; `static_dir` holds the page.
     `transcriber` and `copilot_model` are the extras' paid services: None means voice builds its own from the speech
-    settings in `environ` (or stays off), and the copilot stays off."""
+    settings in `environ` (or stays off), and the copilot stays off. `watch` is the page watch (app/watch.py): None means there is no
+    /api/freshness (a 404, like any unknown path) and the page shows no freshness line."""
     on = {name: environ.get(var, "").strip().lower() in ("1", "true") for name, var in SWITCHES.items()}
     cap = limits.Allowance.from_environ(environ)
     environ = limits.with_hops(environ)  # the extras count addresses as the core does, unless they have a setting of their own
@@ -96,7 +97,12 @@ def create_app(route: RouteFn = engine.route, client=None, qa_client=None, envir
     def features():
         live = ai_ok()
         return {**on, "copilot": on["copilot"] and live, "intake": client is not None and live, "ask": qa_client is not None and live,
-                "decode": decode_client is not None and live}
+                "decode": decode_client is not None and live, "freshness": watch is not None}
+
+    if watch is not None:
+        @app.get("/api/freshness")
+        def freshness():  # a state and dates per bank; a bank with no claim is left out (see app/watch.py)
+            return {"banks": watch.status()}
 
     @app.get("/api/doc-info")
     def doc_info():  # a .json file cannot be served from static/, so the page gets the document labels here

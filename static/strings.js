@@ -14,7 +14,7 @@ export const UNREVIEWED = ["flow.start", "flow.progress", "flow.another", "flow.
   "bar.letter", "error.decode_unavailable", "error.decode_failed", "reject.no_bank", "letter.heading", "letter.hint",
   "letter.bank", "letter.label", "letter.ai", "letter.hides", "letter.send", "letter.working",
   "letter.asks", "letter.says", "letter.doc", "letter.nopassage", "letter.empty", "letter.hidden", "letter.reply", "letter.reply.hint",
-  "privacy.send.letter"];
+  "privacy.send.letter", "fresh.ok", "fresh.changed", "privacy.send.watch"];
 export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
@@ -209,6 +209,14 @@ export const STRINGS = {
   // --- the plan ---
   "result.heading": {en: "Your claim plan", hi: "आपकी दावा योजना"},
   "result.retrieved": {en: "Based on documents retrieved on {date}.", hi: "{date} को प्राप्त दस्तावेज़ों पर आधारित।"},
+  "fresh.ok": {
+    en: "Once a day, the pages where the bank lists the documents this plan is built from are checked. Last checked {date}. No change seen since {since}.",
+    hi: "दिन में एक बार बैंक के उन पेजों की जाँच होती है जिन पर वह उन दस्तावेज़ों की सूची रखता है जिनसे यह योजना बनी है। पिछली जाँच {date} को हुई। {since} से कोई बदलाव नहीं दिखा।",
+  },
+  "fresh.changed": {
+    en: "A page where the bank lists the documents this plan is built from changed on {date}. This plan may be out of date. Before you go, check the current forms with the branch.",
+    hi: "बैंक का एक पेज, जिस पर वह उन दस्तावेज़ों की सूची रखता है जिनसे यह योजना बनी है, {date} को बदला। यह योजना पुरानी हो सकती है। जाने से पहले शाखा से मौजूदा फॉर्म पूछ लें।",
+  },
   "result.several": {
     en: "Where an answer is still open, more than one route is shown. Answer it in the details above to narrow it down.",
     hi: "जहाँ कोई जवाब बाकी है, वहाँ एक से अधिक रास्ते दिखते हैं। ऊपर के विवरण में उसका जवाब भरें, ताकि दिखाए गए रास्ते कम हो सकें।",
@@ -409,6 +417,10 @@ export const STRINGS = {
   "privacy.send.listen": {
     en: "This page shows a “Listen” button only when your browser has a voice for the page's language. The button reads out the page's own fixed text. It never reads out what you typed, a plan or an answer. The voice is your browser's, not this site's, and this site sends nothing to any speech service for it. If your browser uses an online voice, the browser sends the text being read to its maker's text-to-speech service. This site cannot see or control that, and the browser maker's own terms apply.",
     hi: "“सुनें” बटन तभी दिखता है जब आपके ब्राउज़र में पेज की भाषा के लिए आवाज़ हो। यह बटन पेज का अपना तय पाठ पढ़कर सुनाता है। आपका टाइप किया हुआ पाठ, कोई योजना या कोई उत्तर इससे कभी नहीं पढ़ा जाता। आवाज़ आपके ब्राउज़र की है, इस साइट की नहीं, और इसके लिए यह साइट किसी स्पीच सेवा को कुछ नहीं भेजती। अगर आपका ब्राउज़र ऑनलाइन आवाज़ इस्तेमाल करता है, तो पढ़ा जा रहा पाठ ब्राउज़र की ओर से उसके निर्माता की उस सेवा को भेजा जाता है जो पाठ को आवाज़ में बदलती है। इसे यह साइट न देख सकती है और न नियंत्रित कर सकती है, और ब्राउज़र के निर्माता की अपनी शर्तें लागू होती हैं।",
+  },
+  "privacy.send.watch": {
+    en: "Where this page shows when a bank's pages were last checked, a web-page checking service, Olostep, looks once a day at some public pages of the banks, the ones where they list the documents this plan is built from, and records whether each page changed. This site's server may ask Olostep for that record when the page is opened. The page shows only dates and whether a page changed. Nothing you write or choose is sent to Olostep, and Olostep does not see your browser. The check covers only the listing page, so a file replaced at the same address may not show up as a change. Olostep's own terms apply.",
+    hi: "जहाँ यह पेज बताता है कि बैंक के पेज पिछली बार कब जाँचे गए, वहाँ एक वेब-पेज जाँचने वाली सेवा, Olostep, दिन में एक बार बैंकों के कुछ सार्वजनिक पेज देखती है, यानी वे पेज जिन पर बैंक उन दस्तावेज़ों की सूची रखते हैं जिनसे यह योजना बनी है, और दर्ज करती है कि हर पेज बदला या नहीं। पेज खुलने पर इस साइट का सर्वर Olostep से वह दर्ज किया हुआ ब्योरा माँग सकता है। पेज पर केवल तारीख़ें दिखती हैं और यह कि कोई पेज बदला या नहीं। आप जो लिखते या चुनते हैं, उसमें से कुछ भी Olostep को नहीं भेजा जाता, और Olostep आपका ब्राउज़र नहीं देखती। यह जाँच केवल सूची वाले पेज की है, इसलिए उसी पते पर बदली गई फ़ाइल बदलाव के रूप में न दिखे, ऐसा हो सकता है। Olostep की अपनी शर्तें लागू होती हैं।",
   },
   "privacy.keeps.heading": {en: "What this site keeps", hi: "यह साइट क्या रखती है"},
   "privacy.keeps.nothing": {
