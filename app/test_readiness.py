@@ -57,3 +57,12 @@ def test_the_docs_say_the_hindi_is_not_yet_reviewed_exactly_while_the_page_does(
     for name, text in (("README.md", (root / "README.md").read_text(encoding="utf-8")), ("docs/READINESS.md", TEXT)):
         assert ("not yet reviewed" in text) == (flag == "false"), f"{name} must say 'not yet reviewed' exactly while HINDI_REVIEWED is false (it is {flag})"
         assert flag == "true" or "no longer says the Hindi is unreviewed" not in text, f"{name} says the page no longer calls the Hindi unreviewed, and it does"
+
+
+def test_the_user_test_kit_is_linked_and_says_no_session_has_been_run():
+    """docs/USER-TEST.md is a plan for a small test with first-time users, not a result. While it says no session has been run, the README and this file must say so too and link it,
+    so the commit that records a first session has to change all three."""
+    root = Path(__file__).resolve().parent.parent
+    assert "No session has been run" in (root / "docs" / "USER-TEST.md").read_text(encoding="utf-8")
+    for name, text in (("README.md", (root / "README.md").read_text(encoding="utf-8")), ("docs/READINESS.md", TEXT)):
+        assert "USER-TEST.md" in text and "none has been run" in text, f"{name} must link the user-test kit and say none has been run"

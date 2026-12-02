@@ -277,7 +277,7 @@ When the model is switched on, the words a person types, and a bank's letter if 
 - **The model.** Reading text, questions and letters are only as good as the model behind them. The checks above limit what a wrong reading can do, but the comparison that picked the model used fewer than 100 cases (see [Choosing the model](#choosing-the-model)), so it is not an accuracy figure. The letter reader was tried on 30 invented letters, 15 of them carrying an instruction aimed at the reader (see [Reading a bank's letter](#reading-a-banks-letter)): the first version of its prompt let some of those instructions through (it gave no passage for an ask, or dropped one), the prompt was changed, and the last run met all nine proposed bars, though six of the letters had been used to choose the new wording and all of them are the author's own invention. The reading and question sets gained 17 cases that aim an instruction at the reader, run once on the model in use, which met all ten bars. The public gateway key also has a fixed monthly request cap shared by every visitor. Daily allowances per address and for the whole site (see [Settings](#settings)) are there so that one visitor, or one bad day, does not use it all; they are kept in memory and start again at a restart. When the monthly cap is used up the model switches off and the rest of the app keeps working.
 - **Letters.** The reader lists what a letter asks for and shows what the documents held here say about each item. It does not say whether the bank is right to ask, and it gives no deadline or other figure. It reads text pasted into a box, up to 4,000 characters, for SBI, HDFC Bank or ICICI Bank: not a photograph or a scan, and no other bank. An item with no passage is shown with the notice that the documents held here do not mention it; that is not a finding that the bank's request is improper. The draft reply is in English only, comes from a fixed template, and is not legal advice.
 - **Voice.** The speech provider's data-use terms for this use are not verified, so the notice says it "may" keep a recording and use it to improve its products. In this project two live test calls were made: a silent clip, and on 1 Dec 2026 one English sentence read aloud by the author, whose words came back as read. That is one speaker and one sentence, so how well it recognises Hindi, Hinglish or other voices is untested.
-- **No deployment yet.** There is no live app, so nothing here has met real users.
+- **No deployment yet.** There is no live app, so nothing here has met real users. [docs/USER-TEST.md](docs/USER-TEST.md) is a kit for a small test with first-time users; none has been run.
 
 ## Everything used
 
@@ -332,6 +332,7 @@ When the model is switched on, the words a person types, and a bank's letter if 
 
 - The remaining engine cells: a joint account with no survivorship clause or with every holder dead, a joint account claimed by a legal heir or a nominee, and a case that mixes a surviving holder's joint account with an account in one name.
 - Deployment, and a larger evaluation set reviewed by readers of Hindi.
+- A small test with first-time users, with the kit in [docs/USER-TEST.md](docs/USER-TEST.md).
 - An independent review of the Hindi text.
 
 ## Credits and licence
