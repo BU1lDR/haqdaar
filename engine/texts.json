@@ -166,5 +166,37 @@
  "note.dispute_papers_differ": {
   "en": "RBI lists these papers for a contested claim: Probate of Will, Letter of Administration, Succession Certificate or a Court order / decree. The bank document names only a Court order / decree and Probate of the Will, so the list above follows the bank. If you hold a Letter of Administration or a Succession Certificate, raise it with the branch.",
   "hi": "RBI विवादित दावे के लिए ये दस्तावेज़ बताता है: वसीयत का प्रोबेट, प्रशासन पत्र, उत्तराधिकार प्रमाण पत्र या न्यायालय का आदेश या डिक्री। बैंक के अपने दस्तावेज़ में केवल न्यायालय का आदेश या डिक्री और वसीयत का प्रोबेट लिखा है, इसलिए ऊपर की सूची बैंक के अनुसार है। यदि आपके पास प्रशासन पत्र या उत्तराधिकार प्रमाण पत्र है, तो उसकी बात शाखा से करें।"
+ },
+ "cond.will.exists": {
+  "en": "The depositor left a will",
+  "hi": "जमाकर्ता ने वसीयत छोड़ी है"
+ },
+ "cond.will.probated": {
+  "en": "The will has been probated, or a Letter of Administration has been obtained",
+  "hi": "वसीयत का प्रोबेट हो चुका है, या प्रशासन पत्र ले लिया गया है"
+ },
+ "cond.will.not_probated": {
+  "en": "The will has not been probated and no Letter of Administration has been obtained",
+  "hi": "वसीयत का प्रोबेट नहीं हुआ है और प्रशासन पत्र भी नहीं लिया गया है"
+ },
+ "note.will_discretion": {
+  "en": "RBI says a bank is free to settle on a will without probate, at its own discretion, only if this is not against any law, there is no dispute about the will among the legal heirs or the people named in it, and the bank is satisfied that the will is genuine. The sources do not say how a bank decides this, so ask the branch whether it will accept the will without probate. If it does, it also asks for the bond of indemnity and, if applicable, the letter of disclaimer.",
+  "hi": "RBI के अनुसार बैंक प्रोबेट के बिना वसीयत के आधार पर दावा अपने विवेक से निपटा सकता है, पर तभी जब यह किसी कानून के विरुद्ध न हो, कानूनी वारिसों या वसीयत में लिखे लाभार्थियों के बीच वसीयत को लेकर कोई विवाद न हो और बैंक संतुष्ट हो कि वसीयत असली है। स्रोतों में नहीं लिखा है कि बैंक यह कैसे तय करता है, इसलिए शाखा से पूछें कि क्या वह प्रोबेट के बिना यह वसीयत मानेगा। यदि मानता है, तो वह क्षतिपूर्ति बंधपत्र और, यदि लागू हो, अनापत्ति पत्र भी माँगता है।"
+ },
+ "note.will_third_party": {
+  "en": "The bank's own claim form says: if the bank gets several claims from legal heirs, or the legal heirs are in dispute among themselves, or a third party produces the depositor's will, the bank will not settle the claim until the person concerned produces a court order or decree, or the probate of the will, as applicable. Until then the claim stays on hold. In that case the route for a disputed claim applies.",
+  "hi": "बैंक के अपने दावा फॉर्म में लिखा है: यदि बैंक को कानूनी वारिसों से कई दावे मिलें, या कानूनी वारिसों के बीच आपस में विवाद हो, या कोई बाहरी व्यक्ति जमाकर्ता की वसीयत पेश करे, तो बैंक दावा तब तक नहीं निपटाएगा जब तक संबंधित पक्ष न्यायालय का आदेश या डिक्री, या वसीयत का प्रोबेट (जो लागू हो) पेश न करे। तब तक दावा रोककर रखा जाता है। ऐसी स्थिति में विवादित दावे वाला रास्ता लागू होता है।"
+ },
+ "note.will_beneficiary": {
+  "en": "If the will names someone who is not a legal heir as a beneficiary, RBI says the bank also obtains the applicable documents from that person. The sources do not say which documents these are, so ask the branch.",
+  "hi": "यदि वसीयत में किसी ऐसे व्यक्ति को लाभार्थी बनाया गया है जो कानूनी वारिस नहीं है, तो RBI के अनुसार बैंक उस व्यक्ति से भी लागू दस्तावेज़ लेता है। स्रोतों में नहीं लिखा है कि ये कौन-से दस्तावेज़ हैं, इसलिए शाखा से पूछें।"
+ },
+ "note.will_formality": {
+  "en": "The bond of indemnity and the letter of disclaimer are printed with the line 'To be duly stamped as per the Stamp Act applicable to the State'. The sources do not give the stamp amount, so ask the branch.",
+  "hi": "क्षतिपूर्ति बंधपत्र और अनापत्ति पत्र पर छपा है कि उन पर राज्य में लागू स्टाम्प अधिनियम के अनुसार स्टाम्प लगना चाहिए। स्रोतों में स्टाम्प की राशि नहीं दी गई है, इसलिए शाखा से पूछें।"
+ },
+ "note.will_icici_layout": {
+  "en": "For a claim with a will, ICICI's Annex 2 lists a copy of the will with a bond of indemnity and, if applicable, a letter of disclaimer, or the probate, a Succession Certificate, a Letter of Administration or a court order, if applicable. It can be read two ways: the court paper takes the place of the will copy, the bond and the letter, or it is needed as well. The checklist shows the first reading; ask the branch to confirm.",
+  "hi": "वसीयत वाले दावे के लिए ICICI का Annex 2 दो बातें बताता है: वसीयत की प्रति के साथ क्षतिपूर्ति बंधपत्र और, यदि लागू हो, अनापत्ति पत्र; या प्रोबेट, उत्तराधिकार प्रमाण पत्र, प्रशासन पत्र या न्यायालय का आदेश, यदि लागू हो। इसे दो तरह से पढ़ा जा सकता है: न्यायालय का दस्तावेज़ वसीयत की प्रति, बंधपत्र और पत्र की जगह लेता है, या ये सब भी चाहिए। सूची में पहला अर्थ लिया गया है; शाखा से पुष्टि कर लें।"
  }
 }

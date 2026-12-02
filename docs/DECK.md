@@ -40,10 +40,10 @@ Nine slides, about five minutes if spoken. Every figure on them is this reposito
 
 ## 8. What it does not do
 
-- **On the slide:** SBI, HDFC Bank and ICICI Bank; savings accounts and term deposits. Refused with a reason, not guessed: a joint account, a surviving account holder as the claimant, a will where the account has no registered nominee. The corpus is a snapshot of 21 Nov 2026. The Hindi was reviewed by the author only. The speech provider's data-use terms are not verified. It has not met real users.
+- **On the slide:** SBI, HDFC Bank and ICICI Bank; savings accounts and term deposits. Refused with a reason, not guessed: a joint account, a surviving account holder as the claimant, a claimant said to be the nominee of an account that has no nominee. The corpus is a snapshot of 21 Nov 2026. The Hindi was reviewed by the author only. The speech provider's data-use terms are not verified. It has not met real users.
 - **Say:** each of these is also in the README's "Known limits", with what was and was not checked.
 
 ## 9. Next, and where to find it
 
-- **On the slide:** next: joint accounts and wills; a larger test set; an independent review of the Hindi text. Links: the repository, the demo video, the live demo (it sleeps when idle, so the first load can take about a minute, and it ends on 31 Dec 2026).
+- **On the slide:** next: joint accounts; a larger test set; an independent review of the Hindi text. Links: the repository, the demo video, the live demo (it sleeps when idle, so the first load can take about a minute, and it ends on 31 Dec 2026).
 - **Say:** the code and the setup steps are in the repository; the README lists every library, model and API used.

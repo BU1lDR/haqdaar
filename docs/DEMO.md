@@ -86,7 +86,7 @@ The two follow-up questions, typed in Hinglish:
 |---|---|---|
 | Ten pass bars were set before any model ran. Claude Haiku 4.5 met all ten on the held-out half. | Card: checked, not just claimed (10 of 10) |  |
 | On questions the documents don't cover, it never answered, in six runs. Small test sets: a smoke check, not an accuracy claim. | The same card: 0 of 6, the caveat |  |
-| Next: joint accounts, wills, a larger test set, and an independent Hindi review. | Card: what's next |  |
+| Next: joint accounts, a larger test set, and an independent Hindi review. | Card: what's next |  |
 | Claim Navigator. The code and the setup steps are on GitHub. | Card: where to find it |  |
 
 ## Repeat it yourself

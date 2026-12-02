@@ -105,8 +105,6 @@ def _unanswerable(case, account):
         return "a surviving account holder as the claimant needs the survivor route, which is not built yet"
     if case.claimant_role == "nominee" and account.nominee == "no":
         return "the claimant is said to be the nominee, but this account has no nominee"
-    if account.nominee != "yes" and case.will != "no":
-        return "a will, or a will that may exist, needs routes that are not built yet"
     return None
 
 

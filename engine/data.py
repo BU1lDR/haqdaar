@@ -35,6 +35,21 @@ _PROOF = {  # what a contested claim is settled on in the bank's own words (Anne
     "court_order": ("court_order", "Order/ Decree from Competent Court", None, ("{p}.i-b.note2",)),
 }  # RBI para 293 also names a Letter of Administration and a Succession Certificate: see the sources_differ note below
 
+SBI_HDFC_WILL_DOCS = {  # RBI 291: the three papers of para 288(1)-(3) plus a probate or a Letter of Administration; RBI 292:
+    # a bank that acts on a will without probate also calls for 288(4) and 288(5). The names are the ones of Annex I-B, para 6.
+    "claim_form": ("claim_form", "Application Form for Settlement of Claim in Deposit Accounts", "Annex I-B",
+                   ("{p}.i-b.title", "rbi.291", "rbi.288")),
+    "death_proof": ("death_proof", "Death certificate (of deceased customer)", None, ("{p}.i-b.6", "rbi.291", "rbi.288")),
+    "ovd": ("ovd", "Officially Valid Document", None, ("{p}.i-b.6", "rbi.291", "rbi.288")),
+    "probate": ("probate", "Probate of Will", None, ("{p}.i-b.6", "rbi.291")),
+    "letter": ("letter_of_administration", "Letter of Administration", None, ("{p}.i-b.6", "rbi.291")),
+    "will": ("will_copy", "Will", None, ("{p}.i-b.4.3", "rbi.292")),
+    "indemnity": ("indemnity_bond", "Bond of indemnity signed by Claimant(s)", "Annex I-C",
+                  ("{p}.i-b.6", "{p}.i-c.title", "rbi.292", "rbi.288")),
+    "disclaimer": ("disclaimer", "Letter of disclaimer/ no objection from non-claimant legal heir(s)", "Annex I-D",
+                   ("{p}.i-b.6", "{p}.i-d.title", "rbi.292", "rbi.288")),
+}
+
 _BI, _BII = "icici.policy.3.1.1.b.i", "icici.policy.3.1.1.b.ii"
 _NOM_DOCS, _NOM_ROUTE = "icici.policy.3.1.1.a.docs", "icici.policy.3.1.1.a.i-iii"
 
@@ -93,6 +108,23 @@ ICICI_DISPUTE_DOCS = {  # policy 3.1.1(d): a dispute among the heirs, or a court
     "letter": ("letter_of_administration", "Letter of Administration", None, (_D,)),
     "court_order": ("court_order", "Court order", None, (_D,)),
     "receipt": ("acknowledgement_receipt", "Acknowledgement Receipt for deposit accounts", "Annex 10", (_D,)),
+}
+
+_C, _SET2A = "icici.policy.3.1.1.c", "icici.annex2.set2.a"
+ICICI_WILL_DOCS = {  # policy 3.1.1(c): a Will without dispute; Annex 2, Set 2 A names the court papers that go with a probate
+    "claim_form": ("claim_form", "Claim form duly filled in and signed by the claimant(s)", "Annex 2",
+                   (_C, "icici.annex2.title")),
+    "will": ("will_copy", "WILL copy", None, (_C,)),
+    "death_proof": ("death_proof", "Death certificate of the deceased depositor(s)", None, (_C,)),
+    "ovd": ("ovd", "Officially Valid Document of the claimant(s)", None, (_C,)),
+    "indemnity": ("indemnity_bond", "Bond of indemnity signed by the claimant(s)", "Annex 3", (_C, "icici.annex3.title")),
+    "disclaimer": ("disclaimer", "Letter of disclaimer/ no objection from non-claimant legal heir(s)", "Annex 4",
+                   (_C, "icici.annex4.title")),
+    "receipt": ("acknowledgement_receipt", "Acknowledgement Receipt for deposit accounts", "Annex 10", (_C,)),
+    "probate": ("probate", "Probate", None, (_SET2A,)),
+    "succession": ("succession_certificate", "Succession Certificate", None, (_SET2A,)),
+    "letter": ("letter_of_administration", "Letter of Administration", None, (_SET2A,)),
+    "court_order": ("court_order", "Court Order", None, (_SET2A,)),
 }
 
 _STAMP = ("{p}.i-c.title", "{p}.i-d.title", "{p}.i-e.title", "{p}.i-e.fn")
@@ -154,6 +186,35 @@ SBI_HDFC_SPECS = {
         "notes": [("sources_differ", "note.dispute_papers_differ", ("rbi.293", "{p}.i-b.note2"))],
         "cites": ("rbi.293", "{p}.i-b.note2"),
     },
+    "will_with_probate": {  # RBI 291; the bank's own list is Annex I-B, para 6
+        "docs": SBI_HDFC_WILL_DOCS, "r": "",
+        "conds": {"no_nomination": ("cond.no_nomination", ("{p}.i-b.title",)),
+                  "will_exists": ("cond.will.exists", ("{p}.i-b.4.3",)),
+                  "will_probated": ("cond.will.probated", ("{p}.i-b.4.3", "rbi.291")),
+                  "no_contest": ("cond.no_contest", ("{p}.i-b.4.2", "rbi.293")),
+                  "no_restraining_order": ("cond.no_restraining_order", ("rbi.293",))},
+        "checklist": [("required", "claim_form"), ("required", "death_proof"), ("required", "ovd"),
+                      ("required", "probate", "letter")],
+        "alternatives": [],
+        "notes": [("not_stated", "note.will_beneficiary", ("rbi.291",))],
+        "cites": ("rbi.291", "{p}.i-b.title"),
+    },
+    "will_without_probate": {  # RBI 292: the bank's discretion; Annex I-B, para 4.3 has the option for a will not probated
+        "docs": SBI_HDFC_WILL_DOCS, "r": "",
+        "conds": {"no_nomination": ("cond.no_nomination", ("{p}.i-b.title",)),
+                  "will_exists": ("cond.will.exists", ("{p}.i-b.4.3",)),
+                  "will_not_probated": ("cond.will.not_probated", ("{p}.i-b.4.3", "rbi.292")),
+                  "no_contest": ("cond.no_contest", ("{p}.i-b.4.2", "rbi.292")),
+                  "no_restraining_order": ("cond.no_restraining_order", ("rbi.293",))},
+        "checklist": [("required", "claim_form"), ("required", "death_proof"), ("required", "ovd"),
+                      ("required", "will"), ("required", "indemnity"), ("if_applicable", "disclaimer")],
+        "alternatives": [],
+        "notes": [("not_stated", "note.will_discretion", ("rbi.292",)),
+                  ("not_stated", "note.will_third_party", ("{p}.i-b.note2",)),
+                  ("not_stated", "note.will_beneficiary", ("rbi.291",)),
+                  ("document_formality", "note.will_formality", ("{p}.i-c.title", "{p}.i-d.title"))],
+        "cites": ("rbi.292", "{p}.i-b.4.3"),
+    },
 }
 
 ICICI_SPECS = {
@@ -201,6 +262,36 @@ ICICI_SPECS = {
         "notes": [],
         "cites": (_D, "rbi.293"),
     },
+    "will_with_probate": {  # Annex 2, Set 2 A names the court papers; read as 'instead of' the will copy, the bond, the letter
+        "docs": ICICI_WILL_DOCS, "r": "",
+        "conds": {"no_nomination": ("cond.no_nomination", ("icici.annex2.title",)),
+                  "will_exists": ("cond.will.exists", (_C,)),
+                  "will_probated": ("cond.will.probated", (_SET2A,)),
+                  "no_contest": ("cond.no_contest", (_C,)),
+                  "no_restraining_order": ("cond.no_restraining_order", ("rbi.293",))},
+        "checklist": [("required", "claim_form"), ("required", "death_proof"), ("required", "ovd"),
+                      ("required", "probate", "succession", "letter", "court_order"), ("required", "receipt")],
+        "alternatives": [],
+        "notes": [("not_stated", "note.will_icici_layout", (_SET2A,)),
+                  ("not_stated", "note.will_beneficiary", ("rbi.291",))],
+        "cites": (_SET2A, "rbi.291"),
+    },
+    "will_without_probate": {  # policy 3.1.1(c), in the bank's own order
+        "docs": ICICI_WILL_DOCS, "r": "",
+        "conds": {"no_nomination": ("cond.no_nomination", ("icici.annex2.title",)),
+                  "will_exists": ("cond.will.exists", (_C,)),
+                  "will_not_probated": ("cond.will.not_probated", (_C, _SET2A)),
+                  "no_contest": ("cond.no_contest", (_C,)),
+                  "no_restraining_order": ("cond.no_restraining_order", ("rbi.293",))},
+        "checklist": [("required", "claim_form"), ("required", "will"), ("required", "death_proof"), ("required", "ovd"),
+                      ("required", "indemnity"), ("if_applicable", "disclaimer"), ("required", "receipt")],
+        "alternatives": [],
+        "notes": [("not_stated", "note.will_discretion", ("rbi.292",)),
+                  ("not_stated", "note.will_third_party", ("icici.annex2.note2",)),
+                  ("not_stated", "note.will_beneficiary", ("rbi.291",)),
+                  ("document_formality", "note.will_formality", ("icici.annex3.title", "icici.annex4.title"))],
+        "cites": (_C, "rbi.292"),
+    },
 }
 
 # threshold: (rupees, basis, text id, passage ids). "boundary": the condition text kind and the note shown when the balance
@@ -245,6 +336,20 @@ GATES = {
     ),
     "legal_heir_up_to_limit": _HEIR_GATES,
     "legal_heir_above_limit": _HEIR_GATES,
+    "will_with_probate": (  # a will leaves no legal-heir route (no_will) and no limit: the will, not the balance, decides
+        ("no_nomination", "/accounts/{i}/nominee", "no"),
+        ("will_exists", "/will", "yes"),
+        ("will_probated", "/will_probated", "yes"),
+        ("no_contest", "/dispute", "no"),
+        ("no_restraining_order", "/restraining_order", "no"),
+    ),
+    "will_without_probate": (
+        ("no_nomination", "/accounts/{i}/nominee", "no"),
+        ("will_exists", "/will", "yes"),
+        ("will_not_probated", "/will_probated", "no"),
+        ("no_contest", "/dispute", "no"),
+        ("no_restraining_order", "/restraining_order", "no"),
+    ),
     "disputed_or_restrained": (("no_nomination", "/accounts/{i}/nominee", "no"),),
 }
 # A route that needs only one of several facts: (condition key, where the fact sits). Every one the case does not rule

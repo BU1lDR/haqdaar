@@ -19,6 +19,7 @@ from engine.rules import TEXTS
 
 NOMINEE, UP, ABOVE, DISPUTE = ("nominee_or_survivor", "legal_heir_up_to_limit", "legal_heir_above_limit",
                                "disputed_or_restrained")
+WILL_P, WILL_N = "will_with_probate", "will_without_probate"
 
 
 def acct(bank, id=None, kind="savings", nominee="no", low=0, high=None, holders="single"):
@@ -56,6 +57,15 @@ GRID = {  # cases that between them make the engine say every text it has
     "hdfc_nominee_term_deposit_and_a_will": make(acct("hdfc", kind="term_deposit", nominee="yes"), claimant_role="nominee",
                                                  will="yes"),
     "sbi_nominee_and_claimant_unknown": make(acct("sbi", nominee="unknown"), claimant_role="unknown", dispute="unknown"),
+    "sbi_will": make(acct("sbi"), will="yes"),
+    "hdfc_will_with_probate": make(acct("hdfc"), will="yes", will_probated="yes"),
+    "sbi_will_without_probate": make(acct("sbi"), will="yes", will_probated="no"),
+    "icici_will": make(acct("icici"), will="yes"),
+    "icici_will_with_probate": make(acct("icici"), will="yes", will_probated="yes"),
+    "icici_will_without_probate": make(acct("icici"), will="yes", will_probated="no"),
+    "hdfc_will_unknown_and_everything_else_too": make(acct("hdfc", nominee="unknown", low=100_000, high=100_000),
+                                                      claimant_role="unknown", will="unknown", dispute="unknown",
+                                                      restraining_order="unknown"),
 }
 
 
@@ -393,8 +403,6 @@ def test_the_sbi_and_hdfc_nominee_checklist_is_the_banks_own_form_and_the_two_pa
     ({"holders": "unknown"}, "joint"),
     ({"claimant_role": "surviving_holder"}, "surviving"),
     ({"claimant_role": "nominee"}, "no nominee"),
-    ({"will": "yes"}, "will"),
-    ({"will": "unknown"}, "will"),
 ])
 def test_what_the_sources_in_hand_cannot_answer_yet_is_refused_in_plain_words(facts, word):
     account = {"holders": facts["holders"]} if "holders" in facts else {}
@@ -413,3 +421,202 @@ def test_a_route_without_a_source_for_the_bank_is_a_refusal_too(monkeypatch):
     monkeypatch.delitem(SBI_HDFC_SPECS, NOMINEE)
     with pytest.raises(Unsupported, match="no sourced route"):
         route(make(acct("sbi", nominee="yes"), claimant_role="nominee"))
+
+
+# ---- a will (RBI paras 291 and 292; Annex I-B of SBI and HDFC; ICICI policy 3.1.1(c) and Annex 2, Set 2 A)
+
+BANKS3 = ["sbi", "hdfc", "icici"]
+
+
+def _checklist(branch):
+    return [(item.need, [(d.key, d.name, d.form) for d in item.docs]) for item in branch.checklist]
+
+
+def _cited(branch):
+    """The passage ids behind each document of each checklist item."""
+    return [[[c.passage_id for c in d.citations] for d in item.docs] for item in branch.checklist]
+
+
+def _notes(branch):
+    return [(n.kind, [c.passage_id for c in n.citations]) for n in branch.notes]
+
+
+@pytest.mark.parametrize("bank", BANKS3)
+@pytest.mark.parametrize("probated, routes", [("yes", [WILL_P]), ("no", [WILL_N]), ("unknown", [WILL_P, WILL_N])])
+def test_a_will_gets_the_route_for_its_probate_status_or_both_when_that_is_not_known(bank, probated, routes):
+    # a will leaves no legal-heir route and no limit; the will, not the balance, decides
+    plan, = route(make(acct(bank, low=100_000, high=100_000), will="yes", will_probated=probated)).plans
+    assert [b.route for b in plan.branches] == routes
+    assert plan.threshold is None
+    assert plan.notes == []
+
+
+@pytest.mark.parametrize("bank", BANKS3)
+def test_the_will_routes_rest_on_these_facts_in_this_order(bank):
+    plan, = route(make(acct(bank), will="yes")).plans
+    facts = {b.route: [(c.key, c.status, c.facts) for c in b.conditions] for b in plan.branches}
+    shared = [("no_nomination", "met", ["/accounts/0/nominee"]), ("will_exists", "met", ["/will"])]
+    after = [("no_contest", "met", ["/dispute"]), ("no_restraining_order", "met", ["/restraining_order"])]
+    assert facts == {
+        WILL_P: shared + [("will_probated", "unknown", ["/will_probated"])] + after,
+        WILL_N: shared + [("will_not_probated", "unknown", ["/will_probated"])] + after,
+    }
+
+
+@pytest.mark.parametrize("bank", BANKS3)
+def test_a_fact_the_case_does_not_state_leaves_its_will_condition_unknown_and_one_it_states_is_met(bank):
+    case = make(acct(bank, nominee="unknown"), claimant_role="unknown", will="unknown", will_probated="yes",
+                dispute="unknown", restraining_order="unknown")
+    branch, = [b for b in route(case).plans[0].branches if b.route == WILL_P]
+    assert [(c.key, c.status) for c in branch.conditions] == [
+        ("no_nomination", "unknown"), ("will_exists", "unknown"), ("will_probated", "met"), ("no_contest", "unknown"),
+        ("no_restraining_order", "unknown")]
+
+
+@pytest.mark.parametrize("bank", BANKS3)
+def test_the_will_routes_come_after_the_legal_heir_routes_and_before_the_contested_one(bank):
+    plan = route(make(acct(bank, nominee="unknown"), claimant_role="unknown", dispute="unknown", will="unknown")).plans[0]
+    assert [b.route for b in plan.branches] == [NOMINEE, UP, ABOVE, WILL_P, WILL_N, DISPUTE]
+
+
+@pytest.mark.parametrize("bank", BANKS3)
+def test_a_will_that_may_exist_keeps_the_legal_heir_routes_beside_the_will_routes(bank):
+    plan, = route(make(acct(bank, low=100_000, high=100_000), will="unknown")).plans
+    assert [b.route for b in plan.branches] == [UP, WILL_P, WILL_N]
+    status = {b.route: {c.key: c.status for c in b.conditions} for b in plan.branches}
+    assert (status[UP]["no_will"], status[WILL_P]["will_exists"], status[WILL_N]["will_exists"]) == ("unknown",) * 3
+    assert plan.threshold is not None  # the limit still decides the legal-heir route that stays
+
+
+@pytest.mark.parametrize("bank", BANKS3)
+@pytest.mark.parametrize("facts", [{"dispute": "yes"}, {"restraining_order": "yes"}, {"dispute": "yes", "restraining_order": "yes"}])
+def test_a_will_that_is_contested_or_under_a_court_order_leaves_only_the_contested_claim_route(bank, facts):
+    plan, = route(make(acct(bank), will="yes", will_probated="yes", **facts)).plans
+    assert [b.route for b in plan.branches] == [DISPUTE]
+
+
+@pytest.mark.parametrize("bank", BANKS3)
+@pytest.mark.parametrize("will", ["yes", "unknown"])
+def test_a_nominee_on_record_leaves_no_will_route_whatever_the_will_says(bank, will):
+    plan, = route(make(acct(bank, nominee="yes"), claimant_role="nominee", will=will, will_probated="yes")).plans
+    assert [b.route for b in plan.branches] == [NOMINEE]
+
+
+@pytest.mark.parametrize("bank", BANKS3)
+def test_no_will_means_no_will_route(bank):
+    plan, = route(make(acct(bank, low=100_000, high=100_000), will="no")).plans
+    assert [b.route for b in plan.branches] == [UP]
+
+
+@pytest.mark.parametrize("bank", ["sbi", "hdfc"])
+def test_the_sbi_and_hdfc_will_with_probate_checklist_is_the_banks_own_form_and_the_two_papers_rbi_names(bank):
+    branch, = route(make(acct(bank), will="yes", will_probated="yes")).plans[0].branches
+    assert branch.route == WILL_P
+    assert _checklist(branch) == [
+        ("required", [("claim_form", "Application Form for Settlement of Claim in Deposit Accounts", "Annex I-B")]),
+        ("required", [("death_proof", "Death certificate (of deceased customer)", None)]),
+        ("required", [("ovd", "Officially Valid Document", None)]),
+        ("required", [("probate", "Probate of Will", None), ("letter_of_administration", "Letter of Administration", None)]),
+    ]
+    assert _cited(branch) == [
+        [[f"{bank}.i-b.title", "rbi.291", "rbi.288"]],
+        [[f"{bank}.i-b.6", "rbi.291", "rbi.288"]],
+        [[f"{bank}.i-b.6", "rbi.291", "rbi.288"]],
+        [[f"{bank}.i-b.6", "rbi.291"], [f"{bank}.i-b.6", "rbi.291"]],
+    ]
+    assert branch.alternatives == []
+    assert _notes(branch) == [("not_stated", ["rbi.291"])]
+    assert [c.passage_id for c in branch.citations] == ["rbi.291", f"{bank}.i-b.title"]
+    assert [[c.passage_id for c in cond.citations] for cond in branch.conditions] == [
+        [f"{bank}.i-b.title"], [f"{bank}.i-b.4.3"], [f"{bank}.i-b.4.3", "rbi.291"], [f"{bank}.i-b.4.2", "rbi.293"], ["rbi.293"]]
+
+
+@pytest.mark.parametrize("bank", ["sbi", "hdfc"])
+def test_the_sbi_and_hdfc_will_without_probate_checklist_adds_the_will_the_bond_and_the_letter_of_disclaimer(bank):
+    branch, = route(make(acct(bank), will="yes", will_probated="no")).plans[0].branches
+    assert branch.route == WILL_N
+    assert _checklist(branch) == [
+        ("required", [("claim_form", "Application Form for Settlement of Claim in Deposit Accounts", "Annex I-B")]),
+        ("required", [("death_proof", "Death certificate (of deceased customer)", None)]),
+        ("required", [("ovd", "Officially Valid Document", None)]),
+        ("required", [("will_copy", "Will", None)]),
+        ("required", [("indemnity_bond", "Bond of indemnity signed by Claimant(s)", "Annex I-C")]),
+        ("if_applicable", [("disclaimer", "Letter of disclaimer/ no objection from non-claimant legal heir(s)", "Annex I-D")]),
+    ]
+    assert _cited(branch) == [
+        [[f"{bank}.i-b.title", "rbi.291", "rbi.288"]],
+        [[f"{bank}.i-b.6", "rbi.291", "rbi.288"]],
+        [[f"{bank}.i-b.6", "rbi.291", "rbi.288"]],
+        [[f"{bank}.i-b.4.3", "rbi.292"]],
+        [[f"{bank}.i-b.6", f"{bank}.i-c.title", "rbi.292", "rbi.288"]],
+        [[f"{bank}.i-b.6", f"{bank}.i-d.title", "rbi.292", "rbi.288"]],
+    ]
+    assert branch.alternatives == []
+    assert _notes(branch) == [("not_stated", ["rbi.292"]), ("not_stated", [f"{bank}.i-b.note2"]),
+                              ("not_stated", ["rbi.291"]),
+                              ("document_formality", [f"{bank}.i-c.title", f"{bank}.i-d.title"])]
+    assert [c.passage_id for c in branch.citations] == ["rbi.292", f"{bank}.i-b.4.3"]
+    assert [[c.passage_id for c in cond.citations] for cond in branch.conditions] == [
+        [f"{bank}.i-b.title"], [f"{bank}.i-b.4.3"], [f"{bank}.i-b.4.3", "rbi.292"], [f"{bank}.i-b.4.2", "rbi.292"], ["rbi.293"]]
+
+
+def test_the_icici_will_with_probate_checklist_is_the_banks_own_list_with_one_of_its_court_papers():
+    branch, = route(make(acct("icici"), will="yes", will_probated="yes")).plans[0].branches
+    assert branch.route == WILL_P
+    assert _checklist(branch) == [
+        ("required", [("claim_form", "Claim form duly filled in and signed by the claimant(s)", "Annex 2")]),
+        ("required", [("death_proof", "Death certificate of the deceased depositor(s)", None)]),
+        ("required", [("ovd", "Officially Valid Document of the claimant(s)", None)]),
+        ("required", [("probate", "Probate", None), ("succession_certificate", "Succession Certificate", None),
+                      ("letter_of_administration", "Letter of Administration", None), ("court_order", "Court Order", None)]),
+        ("required", [("acknowledgement_receipt", "Acknowledgement Receipt for deposit accounts", "Annex 10")]),
+    ]
+    c, a = "icici.policy.3.1.1.c", "icici.annex2.set2.a"
+    assert _cited(branch) == [[[c, "icici.annex2.title"]], [[c]], [[c]], [[a]] * 4, [[c]]]
+    assert branch.alternatives == []
+    assert _notes(branch) == [("not_stated", [a]), ("not_stated", ["rbi.291"])]
+    assert [x.passage_id for x in branch.citations] == [a, "rbi.291"]
+    assert [[x.passage_id for x in cond.citations] for cond in branch.conditions] == [
+        ["icici.annex2.title"], [c], [a], [c], ["rbi.293"]]
+
+
+def test_the_icici_will_without_probate_checklist_is_the_banks_own_list_in_its_own_order():
+    branch, = route(make(acct("icici"), will="yes", will_probated="no")).plans[0].branches
+    assert branch.route == WILL_N
+    assert _checklist(branch) == [
+        ("required", [("claim_form", "Claim form duly filled in and signed by the claimant(s)", "Annex 2")]),
+        ("required", [("will_copy", "WILL copy", None)]),
+        ("required", [("death_proof", "Death certificate of the deceased depositor(s)", None)]),
+        ("required", [("ovd", "Officially Valid Document of the claimant(s)", None)]),
+        ("required", [("indemnity_bond", "Bond of indemnity signed by the claimant(s)", "Annex 3")]),
+        ("if_applicable", [("disclaimer", "Letter of disclaimer/ no objection from non-claimant legal heir(s)", "Annex 4")]),
+        ("required", [("acknowledgement_receipt", "Acknowledgement Receipt for deposit accounts", "Annex 10")]),
+    ]
+    c = "icici.policy.3.1.1.c"
+    assert _cited(branch) == [[[c, "icici.annex2.title"]], [[c]], [[c]], [[c]], [[c, "icici.annex3.title"]],
+                              [[c, "icici.annex4.title"]], [[c]]]
+    assert branch.alternatives == []
+    assert _notes(branch) == [("not_stated", ["rbi.292"]), ("not_stated", ["icici.annex2.note2"]),
+                              ("not_stated", ["rbi.291"]),
+                              ("document_formality", ["icici.annex3.title", "icici.annex4.title"])]
+    assert [x.passage_id for x in branch.citations] == [c, "rbi.292"]
+    assert [[x.passage_id for x in cond.citations] for cond in branch.conditions] == [
+        ["icici.annex2.title"], [c], [c, "icici.annex2.set2.a"], [c], ["rbi.293"]]
+
+
+@pytest.mark.parametrize("bank", BANKS3)
+def test_the_will_without_probate_route_says_the_bank_decides_and_the_sources_do_not_say_how(bank):
+    branch, = route(make(acct(bank), will="yes", will_probated="no")).plans[0].branches
+    note = branch.notes[0]
+    assert note.kind == "not_stated" and [c.passage_id for c in note.citations] == ["rbi.292"]
+    en = note.text.en.lower()
+    assert "discretion" in en and "genuine" in en and "dispute" in en and "ask the branch" in en
+    assert note.text.hi
+
+
+def test_the_icici_note_says_its_annex_can_be_read_two_ways_and_which_reading_the_checklist_takes():
+    branch, = route(make(acct("icici"), will="yes", will_probated="yes")).plans[0].branches
+    note = branch.notes[0]
+    en = note.text.en.lower()
+    assert note.kind == "not_stated" and "two ways" in en and "ask the branch" in en and "first reading" in en
+    assert note.text.hi

@@ -838,14 +838,15 @@ const problemLangs = (page) => page.eval(() => [...document.querySelectorAll('#p
 // What has the focus, and which paths the page has sent something to.
 const focused = (page) => page.eval(() => document.activeElement?.id);
 const posted = (page) => page.requests().filter((r) => r.method === 'POST').map((r) => new URL(r.url).pathname);
-// The example filled in and its details card in front of the reader; then the same with an answer the engine does not cover, submitted.
+// The example filled in and its details card in front of the reader; then the same with an answer the engine does not cover, submitted:
+// the claimant said to be the nominee of accounts the example says have none (a will used to be this answer; wills are routed now).
 async function exampleCard(page) {
   await page.click('#sample');
   await page.until('the details card', () => document.querySelector('form#card') !== null);
 }
 async function submitUncovered(page) {
   await exampleCard(page);
-  await page.click(byId('/will/yes'));
+  await page.click(byId('/claimant_role/nominee'));
   await page.click('#submit');
   await page.until('the message', () => document.getElementById('problem') !== null);
 }
@@ -895,9 +896,9 @@ scene('letters in an amount are refused on the page, naming the amount, without 
 
 scene('a case the engine does not cover says so, with the reason as the engine worded it', async (page) => {
   const asked = structuredClone(SAMPLE.draft);
-  asked.will = 'yes';
+  asked.claimant_role = 'nominee';
   const refusal = await engineSays(asked);
-  assert.equal(refusal.error, 'not_covered', 'the engine does not cover the example with a will');
+  assert.equal(refusal.error, 'not_covered', 'the engine does not cover a nominee claimant on accounts that have no nominee');
   await submitUncovered(page);
   assert.equal(await focused(page), 'problem-h', 'the reader is taken to the message');
   const tree = await page.ax();
@@ -911,7 +912,7 @@ scene('a case the engine does not cover says so, with the reason as the engine w
 
 scene('changing an answer takes the message away', async (page) => {
   await submitUncovered(page);
-  await page.click(byId('/will/no'));
+  await page.click(byId('/claimant_role/legal_heir'));
   assert.equal(await problemShown(page), false, 'the message was about the old answers');
 }, REFUSED);
 
@@ -1035,7 +1036,7 @@ scene('of two plans asked for in a row, the one for the answers as they now stan
   await holdRequests(page);
   await page.click('#submit'); // the example as it is
   await page.until('the first step to be asked', () => window.held.length === 1);
-  await page.click(byId('/will/yes')); // an answer the engine does not cover
+  await page.click(byId('/claimant_role/nominee')); // an answer the engine does not cover
   await page.click('#submit');
   await page.until('the second ask', () => window.held.length === 2);
   await letGo(page, 1); // the newer asks first
