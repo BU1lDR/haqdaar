@@ -14,6 +14,7 @@ from contract.test_fixtures import (FACT_OF, NUMBER, _amounts, _annexes, _citati
                                     quote_problems)
 from contract.walk import iter_branches, iter_docs
 from engine import Unsupported, route
+from engine.data import SBI_HDFC_SPECS
 from engine.rules import TEXTS
 
 NOMINEE, UP, ABOVE, DISPUTE = ("nominee_or_survivor", "legal_heir_up_to_limit", "legal_heir_above_limit",
@@ -51,6 +52,10 @@ GRID = {  # cases that between them make the engine say every text it has
     "hdfc_dispute_unknown": make(acct("hdfc"), dispute="unknown", restraining_order="unknown"),
     "icici_court_order": make(acct("icici"), restraining_order="yes"),
     "nominee_no_route": make(acct("icici", kind="term_deposit", nominee="yes"), restraining_order="yes"),
+    "sbi_nominee": make(acct("sbi", nominee="yes"), claimant_role="nominee"),
+    "hdfc_nominee_term_deposit_and_a_will": make(acct("hdfc", kind="term_deposit", nominee="yes"), claimant_role="nominee",
+                                                 will="yes"),
+    "sbi_nominee_and_claimant_unknown": make(acct("sbi", nominee="unknown"), claimant_role="unknown", dispute="unknown"),
 }
 
 
@@ -287,8 +292,9 @@ def test_a_restraining_order_puts_the_claim_on_hold_at_every_bank(bank):
         ("claim_on_hold", ["rbi.293"], TEXTS["note.claim_on_hold"]["en"])]
 
 
-def test_routes_come_in_the_order_nominee_legal_heir_then_contested():
-    plan = route(make(acct("icici", nominee="unknown"), claimant_role="unknown", dispute="unknown")).plans[0]
+@pytest.mark.parametrize("bank", ["sbi", "hdfc", "icici"])
+def test_routes_come_in_the_order_nominee_legal_heir_then_contested(bank):
+    plan = route(make(acct(bank, nominee="unknown"), claimant_role="unknown", dispute="unknown")).plans[0]
     assert [b.route for b in plan.branches] == [NOMINEE, UP, ABOVE, DISPUTE]
 
 
@@ -352,10 +358,34 @@ def test_the_notes_of_a_plan_come_in_a_fixed_order():
     assert [n.kind for n in plan.notes] == ["claim_on_hold", "not_stated", "term_deposit_premature"]
 
 
-def test_a_nominee_on_record_keeps_the_nominee_route_and_gets_no_contested_claim_route():
+@pytest.mark.parametrize("bank", ["sbi", "hdfc", "icici"])
+def test_a_nominee_on_record_keeps_the_nominee_route_and_gets_no_contested_claim_route(bank):
     # the sources do not say what a dispute among the heirs does to the nominees claim
-    plan = route(make(acct("icici", nominee="yes"), claimant_role="nominee", dispute="yes")).plans[0]
+    plan = route(make(acct(bank, nominee="yes"), claimant_role="nominee", dispute="yes")).plans[0]
     assert [b.route for b in plan.branches] == [NOMINEE]
+
+
+@pytest.mark.parametrize("bank", ["sbi", "hdfc"])
+def test_the_sbi_and_hdfc_nominee_checklist_is_the_banks_own_form_and_the_two_papers_rbi_names(bank):
+    # a will and a balance of 5 crore change nothing for a nominee: no limit, no bond, no legal paper (RBI para 286)
+    plan, = route(make(acct(bank, nominee="yes", low=50_000_000, high=50_000_000), claimant_role="nominee", will="yes")).plans
+    branch, = plan.branches
+    assert branch.route == NOMINEE and plan.threshold is None
+    assert [(c.key, c.status) for c in branch.conditions] == [
+        ("nominee_registered", "met"), ("claimant_is_nominee", "met"), ("no_restraining_order", "met")]
+    assert [[c.passage_id for c in cond.citations] for cond in branch.conditions] == [
+        ["rbi.284", f"{bank}.i-a.title"], [f"{bank}.i-a.decl"], ["rbi.284"]]
+    assert [(item.need, [(d.key, d.name, d.form) for d in item.docs]) for item in branch.checklist] == [
+        ("required", [("claim_form", "Application Form for Settlement of Claim in Deposit Accounts", "Annex I-A")]),
+        ("required", [("death_proof", "Death certificate (of deceased customer)", None)]),
+        ("required", [("ovd", "Officially Valid Document", None)]),
+    ]
+    assert [[[c.passage_id for c in d.citations] for d in item.docs] for item in branch.checklist] == [
+        [[f"{bank}.i-a.title", "rbi.286"]], [[f"{bank}.i-a.6", "rbi.286"]], [[f"{bank}.i-a.6", "rbi.286"]]]
+    assert branch.alternatives == []
+    assert [(n.kind, [c.passage_id for c in n.citations]) for n in branch.notes] == [
+        ("nominee_trustee", ["rbi.284"]), ("nominee_any_amount", ["rbi.286"])]
+    assert [c.passage_id for c in branch.citations] == ["rbi.284", "rbi.286", f"{bank}.i-a.title"]
 
 
 @pytest.mark.parametrize("facts, word", [
@@ -373,8 +403,13 @@ def test_what_the_sources_in_hand_cannot_answer_yet_is_refused_in_plain_words(fa
         route(make(acct("sbi", **account), **case))
 
 
-def test_a_refusal_names_the_account_and_a_route_that_is_not_sourced_yet_is_a_refusal_too():
+def test_a_refusal_names_the_account():
     with pytest.raises(Unsupported, match="sbi-savings"):
         route(make(acct("sbi", holders="joint")))
-    with pytest.raises(Unsupported, match="no sourced route"):  # SBI and HDFC nominee claims are not built yet
+
+
+def test_a_route_without_a_source_for_the_bank_is_a_refusal_too(monkeypatch):
+    # every route has a spec at every bank today; this holds the guard for the day a route is added without one
+    monkeypatch.delitem(SBI_HDFC_SPECS, NOMINEE)
+    with pytest.raises(Unsupported, match="no sourced route"):
         route(make(acct("sbi", nominee="yes"), claimant_role="nominee"))

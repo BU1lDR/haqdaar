@@ -23,6 +23,13 @@ SBI_HDFC_DOCS = {
     "succession": ("succession_certificate", "Succession Certificate", None, ("{p}.i-b.6", "{r}")),
 }
 
+SBI_HDFC_NOMINEE_DOCS = {  # Annex I-A, the form for "cases with Nomination or Joint Account with survivorship clause"; {r} is rbi.286
+    "claim_form": ("claim_form", "Application Form for Settlement of Claim in Deposit Accounts", "Annex I-A",
+                   ("{p}.i-a.title", "{r}")),
+    "death_proof": ("death_proof", "Death certificate (of deceased customer)", None, ("{p}.i-a.6", "{r}")),
+    "ovd": ("ovd", "Officially Valid Document", None, ("{p}.i-a.6", "{r}")),
+}
+
 _PROOF = {  # what a contested claim is settled on in the bank's own words (Annex I-B note 2); any one of the two
     "probate": ("probate", "Probate of the Will", None, ("{p}.i-b.note2",)),
     "court_order": ("court_order", "Order/ Decree from Competent Court", None, ("{p}.i-b.note2",)),
@@ -103,6 +110,17 @@ HEIR_CONDS = {
 # of items), notes (kind, text id, passage ids), branch citations and, for the two legal-heir routes, the passages the
 # balance condition cites. "r" fills {r}.
 SBI_HDFC_SPECS = {
+    "nominee_or_survivor": {
+        "docs": SBI_HDFC_NOMINEE_DOCS, "r": "rbi.286",
+        "conds": {"nominee_registered": ("cond.nominee.nominee_registered", ("rbi.284", "{p}.i-a.title")),
+                  "claimant_is_nominee": ("cond.nominee.claimant_is_nominee", ("{p}.i-a.decl",)),
+                  "no_restraining_order": ("cond.nominee.no_restraining_order", ("rbi.284",))},
+        "checklist": [("required", "claim_form"), ("required", "death_proof"), ("required", "ovd")],
+        "alternatives": [],
+        "notes": [("nominee_trustee", "note.nominee_trustee", ("rbi.284",)),
+                  ("nominee_any_amount", "note.nominee_any_amount", ("rbi.286",))],
+        "cites": ("rbi.284", "rbi.286", "{p}.i-a.title"),
+    },
     "legal_heir_up_to_limit": {
         "docs": SBI_HDFC_DOCS, "r": "rbi.288", "conds": HEIR_CONDS,
         "checklist": [("required", "claim_form"), ("required", "death_proof"), ("required", "ovd"),
