@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { HINDI_REVIEWED, LANGS, LANG_NAMES, STRINGS, UNREVIEWED, has, startLang, t } from '../static/strings.js';
+import { UNREVIEWED as GATHER_UNREVIEWED } from '../static/extras/gather/strings.js';
 import { ACCOUNT_FIELDS, CASE_FIELDS, blankValues, buildDraft } from '../static/card.js';
 import { NOTE_GROUPS } from '../static/view.js';
 
@@ -282,11 +283,14 @@ test('every route, document need, condition status, limit basis, note group and 
 // The author, who reads Hindi, went through every line on 28 Nov 2026 and the lines added since for the low-literacy polish on 30 Nov 2026 (not an independent review),
 // so the page shows no "not reviewed" notice and "Listen" may read its Hindi. A Hindi line added or changed without that review goes on the UNREVIEWED list, which
 // keeps the flag false (the page then says so, and "Listen" stays silent in Hindi) until the author has seen the line and the list is emptied.
+// The gathering list keeps its own table and its own list of lines that wait; the flag is the page's, so it waits for both.
 test('the Hindi is marked as reviewed exactly when no line waits for the author, and every line that waits is in the table', () => {
   assert.ok(Array.isArray(UNREVIEWED), 'strings.js has no UNREVIEWED list');
   need(UNREVIEWED, 'lines waiting for review');
   assert.equal(new Set(UNREVIEWED).size, UNREVIEWED.length, 'a line is listed twice');
-  assert.equal(HINDI_REVIEWED, UNREVIEWED.length === 0, 'HINDI_REVIEWED must be false while a line waits for review, and true when none does');
+  assert.ok(Array.isArray(GATHER_UNREVIEWED), 'the gathering list has no UNREVIEWED list');
+  const waiting = UNREVIEWED.length + GATHER_UNREVIEWED.length;
+  assert.equal(HINDI_REVIEWED, waiting === 0, 'HINDI_REVIEWED must be false while a line waits for review (here or in the gathering list), and true when none does');
 });
 
 test('each language is named in its own script, outside the table of page text', () => {

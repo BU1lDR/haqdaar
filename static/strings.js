@@ -8,7 +8,8 @@ export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its
 // The author, who reads Hindi, reviewed every Hindi line below on 28 Nov 2026 and, for the lines added since, on 30 Nov 2026 (not an
 // independent review, and a language review does not check a bank's rule), apart from the lines in UNREVIEWED: written on 1 Dec 2026 and
 // not yet seen by the author. While one waits the flag is false, the page says so, and "Listen" stays silent in Hindi. When the author has
-// seen them, empty the list and set the flag to true (web_tests/strings.test.mjs ties the two).
+// seen them, empty the list and set the flag to true. The gathering list keeps its own UNREVIEWED (static/extras/gather/strings.js); the flag
+// waits for both lists (web_tests/strings.test.mjs ties them).
 export const UNREVIEWED = ["flow.start", "flow.progress", "flow.another", "flow.back", "flow.next"];
 export const HINDI_REVIEWED = false;
 

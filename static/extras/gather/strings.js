@@ -1,9 +1,14 @@
 // The words the gathering list shows, in English and Hindi, and the two functions that find them.
-// The Hindi of the list's own lines was reviewed by the project owner on 28 November 2026 (not an independent review). The names of banks,
+// The Hindi of the list's own lines was reviewed by the project owner on 28 November 2026 (not an independent review), except the three
+// lines named in UNREVIEWED below, which are newer and wait for that review. The names of banks,
 // kinds of account and documents are the same words the what-if panel uses (reviewed on 25 November 2026), and the document names are the
 // contract's own (contract/doc_info.json); strings.test.mjs pins every table to the contract's published schemas and to the
 // what-if panel's tables, so a value the contract adds fails there instead of showing up here as a bare key.
 // Plain text only: the list puts every word on the page with textContent, never as markup.
+
+// The lines whose Hindi has not been reviewed yet. The page shows its notice that Hindi is unreviewed, and keeps Listen off for
+// Hindi, until this list (and the page's own) is empty; strings.test.mjs ties the page's flag to both lists.
+export const UNREVIEWED = ['pictures', 'fulltext', 'helper'];
 
 export const TEXT = {
   title: { en: 'Documents to gather', hi: 'जुटाने के लिए दस्तावेज़' },
@@ -22,6 +27,10 @@ export const TEXT = {
     en: 'No documents are listed for this account. That does not mean none are needed; confirm with the branch.',
     hi: 'इस खाते की सूची में कोई दस्तावेज़ नहीं है। इसका मतलब यह नहीं कि कोई दस्तावेज़ ज़रूरी नहीं है; शाखा से पुष्टि कर लें।',
   },
+  // The two ways to read the list when it has drawings, and the button that hands the phone to someone who can read.
+  pictures: { en: 'Pictures', hi: 'तस्वीरें' },
+  fulltext: { en: 'Full text', hi: 'पूरा पाठ' },
+  helper: { en: 'Give this phone to someone who can read', hi: 'यह फोन किसी ऐसे व्यक्ति को दें जो पढ़ सकता हो' },
 };
 
 // What the list says about a document at one account, by the names gather.js gives (TAGS there).

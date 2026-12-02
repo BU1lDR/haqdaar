@@ -540,6 +540,7 @@ async function boot() {
   state.offline = !features.ok && features.slug === 'network';
   if (docInfo.ok) state.docInfo = docInfo.data;
   extras = Object.fromEntries(['counter_sheet', 'gather', 'copilot'].filter((name) => state.features[name]).map((name) => [name, document.createElement(TAG[name])]));
+  if (extras.gather) extras.gather.icon = icon; // the list draws each document with the page's own drawings
   draw();
   keepClearOfBar();
   synth()?.addEventListener?.('voiceschanged', syncListen); // after the first draw, which is what asks the browser for its voices

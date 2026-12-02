@@ -20,6 +20,9 @@ import { LISTEN } from '../../static/listen.js';
 import { HINDI_REVIEWED, t } from '../../static/strings.js';
 import { TEXT as COPILOT_TEXT } from '../../static/extras/copilot/strings.js';
 import { fmtDate, resultView } from '../../static/view.js';
+import { gatherList } from '../../static/extras/gather/gather.js';
+import { TEXT as GATHER_TEXT } from '../../static/extras/gather/strings.js';
+import { drawingFor } from '../../static/icons.js';
 
 const { PAGE_URL, BARE_URL, EXTRAS_URL, NO_MODEL_URL, MINUTE_CAP_URL, DAY_CAP_URL, UPDATE_URL, UPDATE_DIR, COPILOT_SENTENCE, BROWSER, NAVIGATOR_SHOTS, READ_TEXTS, ASK_TEXTS, ASK_ANSWERS } = process.env;
 const TEXTS = JSON.parse(READ_TEXTS);
@@ -127,8 +130,8 @@ async function faults(page) {
       holders.add(el);
       const lang = el.closest('[lang]')?.getAttribute('lang') ?? '';
       if (/[\u0900-\u097F]/.test(said) && !lang.startsWith('hi')) found.push(`${label(el)} has Hindi text that is not marked lang=hi`);
-      // (a quote on the card is the person's own words, in whatever language they wrote; the names of a service and the passbook's own phrase are proper names, which WCAG 3.1.2 leaves unmarked)
-      const bare = said.replace(/Amazon Web Services|Amazon Bedrock|Amazon|Either or Survivor/g, '');
+      // (a quote on the card is the person's own words, in whatever language they wrote; the names of a service and of a bank, and the passbook's own phrase, are proper names, which WCAG 3.1.2 leaves unmarked)
+      const bare = said.replace(/Amazon Web Services|Amazon Bedrock|Amazon|Either or Survivor|State Bank of India/g, '');
       if (lang.startsWith('hi') && !el.closest('q') && /[A-Za-z]{2,}(?:[ ,.;:'()-]+[A-Za-z]{2,}){3,}/.test(bare)) found.push(`${label(el)} has a run of English words under lang=hi`);
     }
 
@@ -1840,6 +1843,61 @@ scene('with the extras on, the counter sheet link, the gathering list and the co
   await page.click('gather-list button');
   assert.equal(await page.eval(() => document.querySelector('gather-list button').getAttribute('aria-expanded')), 'true');
   assert.deepEqual(await page.eval(() => { const r = document.querySelector('gather-list .gl-region'); return [r.hidden, r.innerText.trim().length > 0]; }), [false, true], 'and then says what to gather');
+}, EXTRAS);
+
+// The drawings are the page's own (icons.js), handed to the gathering list; how big they are, and which words go with them, is the list's own style sheet.
+const gatherLook = (page) => page.eval(() => {
+  const list = document.querySelector('gather-list');
+  const seen = (el) => el.checkVisibility();
+  return {
+    mode: list.querySelector('.gl-wrap').dataset.mode,
+    buttons: [...list.querySelectorAll('.gl-bar button')].filter(seen).map((b) => b.textContent),
+    words: [...list.querySelectorAll('.gl-words')].filter(seen).length,
+    pictures: [...list.querySelectorAll('.gl-region li > svg')].map((svg) => ({ icon: svg.getAttribute('data-icon'), page: svg.classList.contains('ico'), hidden: svg.getAttribute('aria-hidden'), width: Math.round(svg.getBoundingClientRect().width) })),
+  };
+});
+
+scene('the gathering list draws each document with the page\'s own drawing, and Pictures and Full text change what a reader sees', async (page) => {
+  await planFor(page);
+  const found = gatherList(FIXTURE);
+  const keys = [...found.common, ...found.some].map((entry) => entry.key);
+  assert.ok(keys.length > 1, 'the example lists documents');
+  const a = GATHER_TEXT;
+  assert.deepEqual((await gatherLook(page)).buttons, [], 'closed, the list shows no bar');
+
+  await page.click('gather-list button');
+  const pictures = await gatherLook(page);
+  assert.equal(pictures.mode, 'pictures', 'a list with drawings opens on the pictures');
+  assert.deepEqual(pictures.buttons, [a.pictures.en, a.fulltext.en, a.helper.en]);
+  assert.equal(pictures.words, 0, 'the banks\' own wording steps aside');
+  assert.deepEqual(pictures.pictures.map((one) => one.icon), keys.map((key) => drawingFor(key).name), 'each document has the drawing the page keeps for it');
+  assert.ok(pictures.pictures.every((one) => one.page && one.hidden === 'true' && one.width >= 48), 'they are the page\'s own, left out for a screen reader, and large');
+
+  await page.click('gather-list .gl-bar button:nth-of-type(2)');
+  const text = await gatherLook(page);
+  assert.equal(text.mode, 'text');
+  assert.deepEqual(text.buttons, [a.pictures.en, a.fulltext.en], 'the helper is for the pictures');
+  assert.ok(text.words > 0, 'the full text has every word');
+  assert.ok(text.pictures.every((one) => one.width >= 24 && one.width < 48), 'the drawings stay, smaller, beside the words');
+
+  await page.click('gather-list .gl-bar button:nth-of-type(1)');
+  assert.equal((await gatherLook(page)).mode, 'pictures');
+  await page.click('gather-list .gl-helper');
+  assert.equal((await gatherLook(page)).mode, 'text', 'the helper shows the full text');
+  assert.equal(await page.eval(() => document.activeElement.textContent), a.fulltext.en, 'and the focus is on the button for it');
+}, EXTRAS);
+
+scene('in Hindi, the gathering list\'s bar speaks Hindi and the drawings stay', async (page) => {
+  await planFor(page);
+  await page.choose('#lang', 'hi');
+  await page.click('gather-list button');
+  const a = GATHER_TEXT;
+  const look = await gatherLook(page);
+  assert.deepEqual(look.buttons, [a.pictures.hi, a.fulltext.hi, a.helper.hi]);
+  assert.equal(look.mode, 'pictures');
+  assert.ok(look.pictures.length > 1, 'the drawings are there in Hindi too');
+  await page.click('gather-list .gl-bar button:nth-of-type(2)'); // the full text is where every word of the list shows, and the scene ends with the page's checks
+  assert.ok((await gatherLook(page)).words > 0, 'the full text has the words of the banks');
 }, EXTRAS);
 
 scene('changing an answer, or starting again, takes the plan away from the counter sheet link, the gathering list and the copilot, and they hide', async (page) => {

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { TAGS } from '../../../static/extras/gather/gather.js';
-import { TEXT, TAG, BANK, KIND, DOC, say, accountHeading } from '../../../static/extras/gather/strings.js';
+import { TEXT, TAG, BANK, KIND, DOC, UNREVIEWED, say, accountHeading } from '../../../static/extras/gather/strings.js';
 // Only this test reads the what-if panel's tables; the page code of the two extras never imports each other.
 import * as WHATIF from '../../../static/extras/whatif/strings.js';
 
@@ -108,7 +108,12 @@ test('the five tags have five different words, in each language', () => {
 });
 
 test('the lines the page shows on its own are the ones it needs, and no more', () => {
-  assert.deepEqual(sorted(Object.keys(TEXT)), ['common', 'empty', 'note', 'policy', 'some', 'title']);
+  assert.deepEqual(sorted(Object.keys(TEXT)), ['common', 'empty', 'fulltext', 'helper', 'note', 'pictures', 'policy', 'some', 'title']);
+});
+
+test('the three lines of the switch between pictures and full text are marked as not yet reviewed, and each is a line of the list', () => {
+  assert.deepEqual(sorted(UNREVIEWED), ['fulltext', 'helper', 'pictures']);
+  for (const key of UNREVIEWED) assert.ok(Object.hasOwn(TEXT, key), key);
 });
 
 test("the notice says what the counter sheet's notice says: guidance, not legal advice, and the bank's current policy governs", () => {

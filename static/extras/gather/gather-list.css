@@ -37,6 +37,36 @@ gather-list button {
   cursor: pointer;
 }
 
+/* The bar, shown only while the list is open and at least one drawing was drawn: the two ways to read the list, and the way to
+   hand the phone to someone who can read. A button that is not pressed, and the helper, are the plain kind: dark words on
+   white with a strong edge. The pressed one keeps the colours of the toggle. */
+.gl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+gather-list .gl-mode,
+gather-list .gl-helper {
+  border-width: 2px;
+}
+
+gather-list .gl-mode {
+  flex: 1 1 8rem;
+}
+
+gather-list .gl-helper {
+  flex: 1 1 100%;
+}
+
+gather-list .gl-mode[aria-pressed="false"],
+gather-list .gl-helper {
+  border-color: var(--gl-border);
+  background: var(--gl-bg);
+  color: var(--gl-text);
+}
+
 .gl-region {
   box-sizing: border-box;
   margin-top: 0.75rem;
@@ -67,3 +97,34 @@ gather-list p { margin: 0 0 0.75rem; }
 .gl-account { display: block; font-weight: 600; }
 .gl-words { display: block; }
 .gl-tags { color: var(--gl-muted); }
+
+/* A document with a drawing makes room for it at the left. The drawing is large among the pictures, smaller beside the full text. */
+.gl-wrap { --gl-pic: 2rem; }
+.gl-wrap[data-mode="pictures"] { --gl-pic: 3.5rem; }
+
+.gl-region > ul > li.gl-has-pic {
+  position: relative;
+  min-height: var(--gl-pic);
+  padding-left: calc(var(--gl-pic) + 0.75rem);
+}
+
+gather-list .gl-pic {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--gl-pic);
+  height: var(--gl-pic);
+  color: var(--gl-primary-bg);
+}
+
+/* Pictures: the bank's own wording and the note step aside, so what is left is the drawing, the document's name, the tags and the
+   notice. A line that had only the bank's wording is then empty, so its marker goes too. */
+.gl-wrap[data-mode="pictures"] .gl-words,
+.gl-wrap[data-mode="pictures"] .gl-region > h2 + p {
+  display: none;
+}
+
+.gl-wrap[data-mode="pictures"] .gl-region ul {
+  padding-left: 0;
+  list-style: none;
+}

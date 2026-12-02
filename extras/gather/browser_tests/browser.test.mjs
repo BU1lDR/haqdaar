@@ -41,6 +41,9 @@ const ANCHORS = {
     common: 'Listed for every account',
     some: 'Listed for only some accounts',
     empty: 'No documents are listed for this account. That does not mean none are needed; confirm with the branch.',
+    pictures: 'Pictures',
+    fulltext: 'Full text',
+    helper: 'Give this phone to someone who can read',
     needed: 'Required on every route',
     some_routes: 'Required on some routes only',
     choice: 'Part of a choice; see your plan',
@@ -61,6 +64,9 @@ const ANCHORS = {
     common: 'हर खाते की सूची में',
     some: 'केवल कुछ खातों की सूची में',
     empty: 'इस खाते की सूची में कोई दस्तावेज़ नहीं है। इसका मतलब यह नहीं कि कोई दस्तावेज़ ज़रूरी नहीं है; शाखा से पुष्टि कर लें।',
+    pictures: 'तस्वीरें',
+    fulltext: 'पूरा पाठ',
+    helper: 'यह फोन किसी ऐसे व्यक्ति को दें जो पढ़ सकता हो',
     needed: 'हर रास्ते में आवश्यक',
     some_routes: 'केवल कुछ रास्तों में आवश्यक',
     choice: 'विकल्प का हिस्सा; अपनी योजना देखें',
@@ -129,15 +135,16 @@ const perAccount = (at, lang, several) => {
   if (at.tags.length) kids.push(g('ul', at.tags.map((tag) => t('li', say(TAG, tag, lang))), 'gl-tags'));
   return kids.length ? g('li', kids) : null;
 };
-const entryOf = (entry, lang, several) => {
+const entryOf = (entry, lang, several, drawn) => {
   const lines = entry.at.map((at) => perAccount(at, lang, several)).filter(Boolean);
-  return g('li', [t('span', say(DOC, entry.key, lang), 'gl-doc'), ...(lines.length ? [g('ul', lines)] : [])]);
+  return g('li', [t('span', say(DOC, entry.key, lang), 'gl-doc'), ...(lines.length ? [g('ul', lines)] : [])], drawn ? 'gl-has-pic' : undefined);
 };
-const regionOf = (result, lang) => {
+// `drawn`: the host handed over drawings, so each document's entry carries the class that makes room for one.
+const regionOf = (result, lang, drawn = false) => {
   const found = gatherList(result);
   if (!found.ok || found.accounts.length === 0) return EMPTY_REGION;
   const several = found.accounts.length > 1;
-  const list = (entries) => g('ul', entries.map((entry) => entryOf(entry, lang, several)));
+  const list = (entries) => g('ul', entries.map((entry) => entryOf(entry, lang, several, drawn)));
   const sections = several
     ? [['common', found.common], ['some', found.some]].filter(([, entries]) => entries.length).flatMap(([name, entries]) => [t('h3', say(TEXT, name, lang)), list(entries)])
     : found.common.length ? [list(found.common)] : [];
@@ -236,13 +243,15 @@ function installProbes() {
   const outline = (node) => {
     const loose = [...node.childNodes].filter((c) => c.nodeType === Node.TEXT_NODE && c.textContent.trim()).map((c) => c.textContent);
     const head = { tag: node.localName, ...(node.getAttribute('class') ? { cls: node.getAttribute('class') } : {}) };
-    if (node.children.length === 0) return { ...head, text: node.textContent };
-    return { ...head, ...(loose.length ? { loose } : {}), kids: [...node.children].map(outline) };
+    const kids = [...node.children].filter((c) => c.localName !== 'svg');
+    if (kids.length === 0) return { ...head, text: node.textContent };
+    return { ...head, ...(loose.length ? { loose } : {}), kids: kids.map(outline) };
   };
   window.__view = (at = 0) => {
     const root = document.querySelectorAll('gather-list')[at];
     const wrap = root.firstElementChild;
-    const [button, region] = wrap ? wrap.children : [];
+    const button = wrap?.querySelector('.gl-toggle');
+    const region = wrap?.querySelector('.gl-region');
     const active = document.activeElement;
     return {
       shown: seen(root),
@@ -256,6 +265,61 @@ function installProbes() {
       focus: active && active !== root && root.contains(active) ? active.localName : null,
     };
   };
+
+  // The drawings a host hands over: a plain mark that says which document it is for.
+  window.__draw = (key) => {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'ico');
+    svg.setAttribute('data-icon', key);
+    svg.setAttribute('viewBox', '0 0 24 24');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', 'M4 4h16v16H4z');
+    svg.append(path);
+    return svg;
+  };
+
+  // The bar and what the mode leaves on show: how many of each piece of the list a reader can see, and which button of the bar has focus.
+  window.__bar = (at = 0) => {
+    const wrap = document.querySelectorAll('gather-list')[at].firstElementChild;
+    const bar = wrap?.querySelector('.gl-bar');
+    const region = wrap?.querySelector('.gl-region');
+    const count = (selector) => [...(region?.querySelectorAll(selector) ?? [])].filter(seen).length;
+    const note = region?.querySelector('h2 + p');
+    const helper = bar?.querySelector('.gl-helper');
+    const active = document.activeElement;
+    return {
+      mode: wrap?.getAttribute('data-mode') ?? null,
+      shown: bar ? seen(bar) : false,
+      modes: [...(bar?.querySelectorAll('.gl-mode') ?? [])].map((b) => ({ text: b.textContent, pressed: b.getAttribute('aria-pressed') })),
+      helper: helper && seen(helper) ? helper.textContent : null,
+      heights: [...(bar?.querySelectorAll('button') ?? [])].filter(seen).map((b) => Math.round(b.getBoundingClientRect().height)),
+      note: note ? seen(note) : false,
+      policy: count('.gl-policy'),
+      docs: count('.gl-doc'),
+      tags: count('.gl-tags li'),
+      words: count('.gl-words'),
+      accounts: count('.gl-account'),
+      focus: active && bar?.contains(active) ? active.textContent : null,
+    };
+  };
+
+  // The drawing at the head of each document, as the page shows it (icon null: the entry has none).
+  window.__pics = (at = 0) => [...document.querySelectorAll('gather-list')[at].querySelectorAll('.gl-region li')]
+    .filter((li) => li.querySelector(':scope > .gl-doc'))
+    .map((li) => {
+      const first = li.firstElementChild;
+      const svg = first.localName === 'svg' ? first : null;
+      return {
+        doc: li.querySelector(':scope > .gl-doc').textContent,
+        icon: svg?.getAttribute('data-icon') ?? null,
+        first: svg !== null,
+        count: li.querySelectorAll(':scope > svg').length,
+        hidden: svg?.getAttribute('aria-hidden') ?? null,
+        shown: svg ? seen(svg) : false,
+        size: svg ? Math.round(svg.getBoundingClientRect().width) : 0,
+      };
+    });
 }
 
 // The host's moves. Each body runs in the page; an argument is never undefined (it would not survive the trip).
@@ -265,10 +329,21 @@ const give = inPage((result, at) => {
   document.querySelectorAll('gather-list')[at].result = result;
 });
 const giveNothing = () => page.eval("document.querySelector('gather-list').result = undefined");
+// Hands the list a source of drawings (the page side makes a plain mark per document key).
+const giveIcon = inPage((at) => {
+  document.querySelectorAll('gather-list')[at].icon = window.__draw;
+});
+const takeIcon = inPage((at) => {
+  document.querySelectorAll('gather-list')[at].icon = undefined;
+});
 const lang = inPage((value, at) => {
   document.querySelectorAll('gather-list')[at].lang = value;
 });
 const press = inPage((at) => document.querySelectorAll('gather-list')[at].querySelector('button').click());
+// The bar's buttons: the mode at `which` (0 Pictures, 1 Full text), and the helper.
+const tapMode = inPage((at, which) => document.querySelectorAll('gather-list')[at].querySelectorAll('.gl-mode')[which].click());
+const tapHelper = inPage((at) => document.querySelectorAll('gather-list')[at].querySelector('.gl-helper').click());
+const focusMode = inPage((at, which) => document.querySelectorAll('gather-list')[at].querySelectorAll('.gl-mode')[which].focus());
 // The demo page's own controls.
 const pick = inPage((selector, value) => {
   const s = document.querySelector(selector);
@@ -285,6 +360,8 @@ const focusKept = inPage(() => document.activeElement === window.__node && windo
 // ---- this side: reading, waiting, and the checks every test ends with ----
 
 const view = (at = 0) => page.eval(`__view(${at})`);
+const bar = (at = 0) => page.eval(`__bar(${at})`);
+const pics = (at = 0) => page.eval(`__pics(${at})`);
 const only = (now, expected) => Object.fromEntries(Object.keys(expected).map((k) => [k, now[k]]));
 
 // Waits until the named parts of the page equal what is expected; on a timeout, fails with a readable difference.
@@ -342,9 +419,12 @@ function finish() {
     assert.equal(r.method, 'GET');
   }
 }
+// The named parts of the bar and of what the mode leaves on show equal what is expected.
+const barIs = async (expected, at = 0) => assert.deepEqual(only(await bar(at), expected), expected);
 // A list showing `result` in `language`, opened, with the region equal to what the grouping says and nothing a reader would stumble on.
-async function showsRegion(result, language, at = 0) {
-  const region = regionOf(result, language);
+// `drawn`: the host has handed over drawings, so each entry carries its drawing's class.
+async function showsRegion(result, language, at = 0, drawn = false) {
+  const region = regionOf(result, language, drawn);
   await shows({ open: true, region }, at);
   assert.deepEqual(problemsIn(region), []);
   return region;
@@ -363,7 +443,7 @@ test('the demo page opens on its first sample with the list closed, and the list
   assert.ok(NAMES.includes(first), `the first sample is ${first}`);
   await shows({
     shown: true,
-    shape: ['div.gl-wrap', 'button.gl-toggle', 'div.gl-region'],
+    shape: ['div.gl-wrap', 'button.gl-toggle', 'div.gl-bar', 'div.gl-region'],
     lang: 'en',
     button: { text: ANCHORS.en.title, expanded: 'false', type: 'button' },
     open: false,
@@ -618,21 +698,23 @@ test('the list stays open, and the toggle keeps focus, when the result or the la
   finish();
 });
 
-test('a result set before the element was upgraded is picked up when it is attached', async () => {
+test('a result and a drawing source set before the element was upgraded are picked up when it is attached', async () => {
   await open();
   const upgraded = await page.eval(`(() => {
     const inert = document.implementation.createHTMLDocument('');
     const el = inert.createElement('gather-list');
     el.result = ${JSON.stringify(NOMINEE)};
-    window.__before = { own: Object.hasOwn(el, 'result'), plain: el.constructor !== customElements.get('gather-list') };
+    el.icon = window.__draw;
+    window.__before = { own: Object.hasOwn(el, 'result') && Object.hasOwn(el, 'icon'), plain: el.constructor !== customElements.get('gather-list') };
     document.body.replaceChildren(el);
-    return Object.hasOwn(el, 'result');
+    return Object.hasOwn(el, 'result') || Object.hasOwn(el, 'icon');
   })()`);
-  assert.deepEqual(await page.eval('window.__before'), { own: true, plain: true }, 'the property was not set on an element that was not yet upgraded');
-  assert.equal(upgraded, false, 'the own property shadows the list\'s own accessor after the upgrade');
+  assert.deepEqual(await page.eval('window.__before'), { own: true, plain: true }, 'the properties were not set on an element that was not yet upgraded');
+  assert.equal(upgraded, false, 'an own property shadows the list\'s own accessor after the upgrade');
   await shows({ shown: true });
   await opened();
-  await showsRegion(NOMINEE, 'en');
+  await showsRegion(NOMINEE, 'en', 0, true);
+  assert.ok((await pics()).length > 0, 'the drawings were not drawn');
   finish();
 });
 
@@ -677,7 +759,7 @@ test('anything written inside the element before it connects is replaced by the 
   await page.eval(`document.body.innerHTML = '<gather-list><p id="fallback">Loading the list</p></gather-list>'; window.__events.length = 0; window.__handed.length = 0`);
   await give(NOMINEE, 0);
   await opened();
-  assert.deepEqual((await view()).shape, ['div.gl-wrap', 'button.gl-toggle', 'div.gl-region']);
+  assert.deepEqual((await view()).shape, ['div.gl-wrap', 'button.gl-toggle', 'div.gl-bar', 'div.gl-region']);
   assert.equal(await page.eval("document.querySelector('#fallback') === null"), true, 'the text that was there is still on the page');
   assert.equal(await page.eval("document.querySelector('gather-list').textContent.includes('Loading the list')"), false);
   await showsRegion(NOMINEE, 'en');
@@ -767,12 +849,215 @@ test('the toggle and the text are big enough and readable, in both languages', a
   await open();
   const height = await page.eval("document.querySelector('gather-list button').getBoundingClientRect().height");
   assert.ok(height >= 44, `the toggle is ${height}px high`);
-  assert.equal(await page.eval("getComputedStyle(document.querySelector('gather-list button + *')).display"), 'none', 'a closed region takes up no room');
+  assert.equal(await page.eval("getComputedStyle(document.querySelector('gather-list .gl-region')).display"), 'none', 'a closed region takes up no room');
+  assert.equal(await page.eval("getComputedStyle(document.querySelector('gather-list .gl-bar')).display"), 'none', 'a bar with nothing to switch takes up no room');
   await press(0);
   for (const language of LANGS) {
     await pick('#list-lang', language);
     const { region } = await view();
     await readable(1 + leaves(region));
   }
+  finish();
+});
+
+// ---- drawings, and the two ways to read the list ----
+
+test('without drawings, or with a source that fails or gives no drawing, the list is what it was: no bar, no drawing, every word on show', async () => {
+  await bare();
+  await give(NOMINEE, 0);
+  await opened();
+  await showsRegion(NOMINEE, 'en');
+  const plain = await bar();
+  assert.equal(plain.shown, false, 'a bar with nothing to switch should be hidden');
+  assert.equal(plain.mode, 'text');
+  assert.ok(plain.words > 0 && plain.note, 'every word should be on show');
+  // Something that is not a function, a function that fails, and ones that return something that is not a drawing.
+  for (const source of ["'nope'", '42', '{}', "() => { throw new Error('no drawing today') }", '() => null', "() => 'text'", "() => document.createElement('div')"]) {
+    await page.eval(`void (document.querySelector('gather-list').icon = ${source})`);
+    await showsRegion(NOMINEE, 'en');
+    assert.deepEqual((await pics()).filter((p) => p.first), [], source);
+    await barIs({ shown: false, mode: 'text', note: true }, 0);
+  }
+  finish();
+});
+
+test('every document gets its own drawing, first in its entry and hidden from a screen reader, whatever the result and the language', async () => {
+  await bare();
+  await giveIcon(0);
+  await give(TWO_BANKS, 0);
+  await opened();
+  const results = [...Object.values(SAMPLES), MIXED, EMPTY_BESIDE, EMPTY_ALONE, BARE, BARE_TWO, HOSTILE];
+  for (const language of LANGS) {
+    await lang(language, 0);
+    for (const result of results) {
+      await give(result, 0);
+      await showsRegion(result, language, 0, true);
+      const found = gatherList(result);
+      const keys = [...found.common, ...found.some].map((entry) => entry.key);
+      const drawn = (await pics()).map(({ size, ...rest }) => rest);
+      assert.deepEqual(drawn, keys.map((key) => ({ doc: say(DOC, key, language), icon: key, first: true, count: 1, hidden: 'true', shown: true })));
+      await barIs({ shown: keys.length > 0 });
+    }
+  }
+  finish();
+});
+
+test('with drawings handed over, the bar offers Pictures and Full text, and the mode decides which words are on show', async () => {
+  await bare();
+  await give(TWO_BANKS, 0);
+  await giveIcon(0);
+  await barIs({ shown: false });
+  await press(0);
+  await showsRegion(TWO_BANKS, 'en', 0, true);
+  const a = ANCHORS.en;
+  const inPictures = { mode: 'pictures', shown: true, modes: [{ text: a.pictures, pressed: 'true' }, { text: a.fulltext, pressed: 'false' }], helper: a.helper, note: false, words: 0, policy: 1 };
+  await barIs(inPictures);
+  const pictures = await bar();
+  await tapMode(0, 1);
+  await barIs({ mode: 'text', modes: [{ text: a.pictures, pressed: 'false' }, { text: a.fulltext, pressed: 'true' }], helper: null, note: true, policy: 1 });
+  const text = await bar();
+  assert.ok(text.words > 0 && text.docs > 0 && text.tags > 0 && text.accounts > 0, 'the full text should show the wording, the documents, the tags and the accounts');
+  // Pictures takes away the bank's wording and the note, and nothing else.
+  for (const kept of ['docs', 'tags', 'accounts', 'policy']) assert.equal(pictures[kept], text[kept], `${kept} should be on show in both modes`);
+  await tapMode(0, 0);
+  await barIs(inPictures);
+  await press(0);
+  await barIs({ shown: false });
+  finish();
+});
+
+test('the bar speaks the language of the list, keeps the mode through a change of language, and falls back to English', async () => {
+  await bare();
+  await give(TWO_BANKS, 0);
+  await giveIcon(0);
+  await opened();
+  for (const mode of [0, 1]) {
+    await tapMode(0, mode);
+    for (const language of ['hi', 'fr', 'en']) {
+      await lang(language, 0);
+      const a = ANCHORS[language === 'hi' ? 'hi' : 'en'];
+      await barIs({
+        mode: mode === 0 ? 'pictures' : 'text',
+        modes: [{ text: a.pictures, pressed: String(mode === 0) }, { text: a.fulltext, pressed: String(mode === 1) }],
+        helper: mode === 0 ? a.helper : null,
+      });
+      assert.equal((await view()).lang, language === 'hi' ? 'hi' : 'en');
+    }
+  }
+  finish();
+});
+
+test('a keyboard alone reaches the two modes and the helper, and the focus stays on the button just pressed', async () => {
+  await open();
+  await giveIcon(0);
+  const a = ANCHORS.en;
+  await page.eval("document.querySelector('#list-lang').focus()");
+  await page.key('Tab');
+  await page.key('Enter');
+  await shows({ open: true });
+  assert.deepEqual(await page.ax(['button']), [a.title, a.pictures, a.fulltext, a.helper].map((name) => ({ role: 'button', name, description: '' })));
+  await page.key('Tab');
+  await barIs({ focus: a.pictures });
+  await page.key('Tab');
+  await barIs({ focus: a.fulltext });
+  await page.key('Enter');
+  await barIs({ mode: 'text', focus: a.fulltext, helper: null });
+  await page.key('Tab', { shift: true });
+  await barIs({ focus: a.pictures });
+  await page.key('Enter');
+  await barIs({ mode: 'pictures', focus: a.pictures, helper: a.helper });
+  await page.key('Tab');
+  await page.key('Tab');
+  await barIs({ focus: a.helper });
+  // The helper shows the full text and hands the focus to its button, since its own button goes away with it.
+  await page.key('Enter');
+  await barIs({ mode: 'text', focus: a.fulltext, helper: null });
+  finish();
+});
+
+test('a drawing source handed over after the result, or taken away, redraws the list at once and keeps it open', async () => {
+  await bare();
+  await give(TWO_BANKS, 0);
+  await opened();
+  await showsRegion(TWO_BANKS, 'en');
+  await barIs({ shown: false });
+  await giveIcon(0);
+  await showsRegion(TWO_BANKS, 'en', 0, true);
+  await barIs({ shown: true, mode: 'pictures' });
+  await takeIcon(0);
+  await showsRegion(TWO_BANKS, 'en');
+  await barIs({ shown: false, mode: 'text', note: true });
+  assert.deepEqual((await pics()).filter((p) => p.first), []);
+  finish();
+});
+
+test('two lists with drawings keep their own mode and their own drawings', async () => {
+  await bare(2);
+  await give(NOMINEE, 0);
+  await give(TERM_DEPOSIT, 1);
+  await giveIcon(0);
+  await giveIcon(1);
+  await press(0);
+  await press(1);
+  await tapMode(1, 1);
+  const a = ANCHORS.en;
+  await barIs({ mode: 'pictures', modes: [{ text: a.pictures, pressed: 'true' }, { text: a.fulltext, pressed: 'false' }] }, 0);
+  await barIs({ mode: 'text', modes: [{ text: a.pictures, pressed: 'false' }, { text: a.fulltext, pressed: 'true' }] }, 1);
+  await showsRegion(NOMINEE, 'en', 0, true);
+  await showsRegion(TERM_DEPOSIT, 'en', 1, true);
+  assert.deepEqual((await pics(0)).map((p) => p.icon), gatherList(NOMINEE).common.map((entry) => entry.key));
+  assert.deepEqual((await pics(1)).map((p) => p.icon), gatherList(TERM_DEPOSIT).common.map((entry) => entry.key));
+  finish();
+});
+
+test('the bar and the drawings are big enough and readable, in both modes and both languages', async () => {
+  await open();
+  await giveIcon(0);
+  await press(0);
+  const small = [];
+  const large = [];
+  for (const language of LANGS) {
+    await pick('#list-lang', language);
+    for (const mode of [0, 1]) {
+      await tapMode(0, mode);
+      const now = await bar();
+      assert.ok(now.heights.length >= 2 && now.heights.every((h) => h >= 44), `a button of the bar is under 44px high: ${now.heights}`);
+      (mode === 0 ? large : small).push(...(await pics()).map((p) => p.size));
+      await focusMode(0, 1 - mode);
+      assert.equal(await readable(1 + now.docs + now.tags + now.policy + now.heights.length), true, 'the focus ring should have been measured on a button of the bar');
+    }
+  }
+  assert.ok(Math.min(...large) >= 48, `a drawing among the pictures is ${Math.min(...large)}px wide`);
+  assert.ok(Math.min(...small) >= 24 && Math.max(...small) < Math.min(...large), `a drawing beside the full text is between ${Math.min(...small)} and ${Math.max(...small)}px wide`);
+  await leavesNoTrace();
+  finish();
+});
+
+test('the bank\'s own words are marked as English on a Hindi list, and need no mark on an English one', async () => {
+  await bare();
+  await give(TWO_BANKS, 0);
+  await opened();
+  for (const [language, mark] of [['hi', 'en'], ['en', null]]) {
+    await lang(language, 0);
+    const marks = await page.eval("[...document.querySelectorAll('gather-list .gl-words')].map((words) => words.getAttribute('lang'))");
+    assert.ok(marks.length > 0, 'the sample has words of the banks to mark');
+    assert.deepEqual([...new Set(marks)], [mark], `the banks' words on a list in ${language}`);
+  }
+  finish();
+});
+
+test('drawings, modes and the helper fire no event, write to nothing the host gave, and leave no trace', async () => {
+  await bare();
+  await give(TWO_BANKS, 0);
+  await giveIcon(0);
+  await press(0);
+  await tapMode(0, 1);
+  await tapMode(0, 0);
+  await tapHelper(0);
+  await lang('hi', 0);
+  await takeIcon(0);
+  assert.deepEqual(await page.eval('window.__events'), []);
+  assert.deepEqual(await page.eval('__mutated()'), []);
+  await leavesNoTrace();
   finish();
 });
