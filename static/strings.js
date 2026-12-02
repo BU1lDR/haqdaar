@@ -14,7 +14,7 @@ export const UNREVIEWED = ["flow.start", "flow.progress", "flow.another", "flow.
   "bar.letter", "error.decode_unavailable", "error.decode_failed", "reject.no_bank", "letter.heading", "letter.hint",
   "letter.bank", "letter.label", "letter.ai", "letter.hides", "letter.send", "letter.working",
   "letter.asks", "letter.says", "letter.doc", "letter.nopassage", "letter.empty", "letter.hidden", "letter.reply", "letter.reply.hint",
-  "privacy.send.letter", "fresh.ok", "fresh.changed", "privacy.send.watch"];
+  "privacy.send.letter", "fresh.ok", "fresh.changed", "privacy.send.watch", "consent.label", "consent.needed"];
 export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
@@ -99,6 +99,15 @@ export const STRINGS = {
   "intake.ai": {
     en: "Your text is sent to a third-party AI service to be read. Leave out names, account numbers, Aadhaar, PAN and phone numbers.",
     hi: "आपका लिखा पाठ पढ़ने के लिए एक बाहरी AI सेवा को भेजा जाता है। नाम, खाता संख्या, आधार, PAN और फोन नंबर न लिखें।",
+  },
+  // The box under each notice that words go to an AI service, and what is said when a press comes before the tick (static/consent.js).
+  "consent.label": {
+    en: "I agree that what I write here is sent to a third-party AI service.",
+    hi: "मैं सहमत हूँ कि मैं यहाँ जो लिखूँ वह एक बाहरी AI सेवा को भेजा जाए।",
+  },
+  "consent.needed": {
+    en: "Tick the box first. Until you do, nothing is sent.",
+    hi: "पहले बॉक्स में टिक करें। जब तक आप टिक नहीं करते, कुछ नहीं भेजा जाता।",
   },
   "intake.off": {
     en: "Reading text is switched off on this site. Fill in the answers yourself.",

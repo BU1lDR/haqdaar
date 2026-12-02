@@ -144,6 +144,7 @@ function installProbes() {
     const privacy = panel.querySelector('p[id$="-privacy"]');
     const draft = privacy?.nextElementSibling;
     const list = panel.querySelector('ol');
+    const box = panel.querySelector('input[type=checkbox]');
     const active = document.activeElement;
     return {
       shown: seen(panel),
@@ -156,6 +157,10 @@ function installProbes() {
       describedBy: (textarea.getAttribute('aria-describedby') ?? '').split(' ').map((id) => text(document.getElementById(id))),
       draftNotice: draft && seen(draft) ? text(draft) : null,
       label: text(textarea.labels?.[0]),
+      // The box a person ticks before the question goes to the AI service, and what it is described by.
+      agree: box && seen(box)
+        ? { ticked: box.checked, label: text(box.labels?.[0]), describedBy: (box.getAttribute('aria-describedby') ?? '').split(' ').map((id) => text(document.getElementById(id))) }
+        : null,
       draft: textarea.value,
       readOnly: textarea.readOnly,
       ask: { text: text(ask), disabled: ask.getAttribute('aria-disabled') === 'true' },
@@ -202,13 +207,16 @@ async function open() {
   await page.until("document.querySelector('#sample-case')?.options.length > 0", 'the demo page to load its samples', 4000);
   await page.until("document.querySelector('case-copilot')?.case != null", 'the demo page to give the panel a case', 4000);
 }
-// A person's way of asking: focus the question, type it, Tab to Ask, press Enter. The route's answer is held until the test lets it go.
+// A person's way of asking: focus the question, type it, Tab to the tick box and press Space if it is not ticked, Tab to Ask, press Enter.
+// The route's answer is held until the test lets it go.
 async function ask(text) {
   await page.intercept(`*${ROUTE}`);
   if (text) {
     await focusQuestion();
     await page.type(text);
   }
+  await page.key('Tab');
+  if (!(await view()).agree.ticked) await page.key('Space');
   await page.key('Tab');
   await page.key('Enter');
   return page.held(ROUTE);
@@ -256,6 +264,8 @@ const posts = () => page.requests().filter((r) => r.method === 'POST');
 
 const AI_EN = 'Your question and your answers about the case are sent to a third-party AI service. It picks which answers to change and writes a short summary. The rules decide what changes.';
 const PRIVACY_EN = 'Please do not write names, account numbers, Aadhaar, PAN or phone numbers.';
+const AGREE_EN = 'I agree that my question and my answers about the case are sent to a third-party AI service.';
+const TICK_FIRST_EN = 'Tick the box first. Until you do, nothing is sent.';
 const FIRST = {
   shown: true,
   lang: 'en',
@@ -266,6 +276,7 @@ const FIRST = {
   describedBy: [AI_EN, PRIVACY_EN],
   draftNotice: null,
   label: 'Your question',
+  agree: { ticked: false, label: AGREE_EN, describedBy: [AI_EN] },
   draft: '',
   readOnly: false,
   ask: { text: 'Ask', disabled: true },
@@ -276,12 +287,14 @@ const FIRST = {
   focus: null,
 };
 
-test('the demo page opens on its first sample: English, readable, Ask dimmed but reachable, nothing kept', async () => {
+test('the demo page opens on its first sample: English, readable, the box not ticked, Ask dimmed but reachable, nothing kept', async () => {
   await open();
   await shows(FIRST);
-  assert.equal(await readable(6), false);
-  // Ask is dimmed while there is nothing to ask, but it stays in the tab order; pressing it sends nothing.
+  assert.equal(await readable(7), false);
+  // The tick box comes right after the question. Ask is dimmed while there is nothing to ask, but it stays in the tab order; pressing it sends nothing.
   await focusQuestion();
+  await page.key('Tab');
+  await shows({ focus: { tag: 'input', name: AGREE_EN } });
   await page.key('Tab');
   await shows({ focus: { tag: 'button', name: 'Ask' } });
   assert.equal(await readable(6), true);
@@ -289,6 +302,46 @@ test('the demo page opens on its first sample: English, readable, Ask dimmed but
   await sleep(200);
   assert.deepEqual(posts(), []);
   await shows({ status: '', turns: [] });
+  await leavesNoTrace();
+  finish();
+});
+
+test('a question asked before the tick sends nothing, says why and puts focus on the box; ticking takes the message away, and then the same question goes out', async () => {
+  await open();
+  await page.intercept(`*${ROUTE}`);
+  await focusQuestion();
+  await page.type(Q_WILL);
+  await shows({ ask: { text: 'Ask', disabled: false } }); // not dimmed: a press says what is missing
+  await page.key('Tab');
+  await page.key('Tab');
+  await page.key('Enter');
+  await shows({ status: TICK_FIRST_EN, draft: Q_WILL, readOnly: false, turns: [], focus: { tag: 'input', name: AGREE_EN }, agree: { ticked: false, label: AGREE_EN, describedBy: [AI_EN] } });
+  assert.equal(await readable(8), true, 'the message and the focus ring on the box can be seen');
+  await sleep(200);
+  assert.deepEqual(posts(), []);
+  await page.key('Space');
+  await shows({ status: '', draft: Q_WILL, agree: { ticked: true, label: AGREE_EN, describedBy: [AI_EN] } });
+  await sleep(200);
+  assert.deepEqual(posts(), [], 'ticking sends nothing by itself');
+  await page.key('Tab');
+  await page.key('Enter');
+  const held = await page.held(ROUTE);
+  assert.equal(JSON.parse(held.body).question, Q_WILL);
+  await held.release();
+  await shows({ status: REPLY_SHOWN, turns: [WILL_TURN] });
+  // Taking the tick back stops the next question; the answer already shown stays.
+  await focusQuestion();
+  await page.key('Tab');
+  await page.key('Space');
+  await shows({ agree: { ticked: false, label: AGREE_EN, describedBy: [AI_EN] } });
+  await focusQuestion();
+  await page.type(Q_OTHER);
+  await page.key('Tab');
+  await page.key('Tab');
+  await page.key('Enter');
+  await shows({ status: TICK_FIRST_EN, draft: Q_OTHER, turns: [WILL_TURN], agree: { ticked: false, label: AGREE_EN, describedBy: [AI_EN] } });
+  assert.equal(posts().length, 1);
+  await page.reset();
   await leavesNoTrace();
   finish();
 });
@@ -319,6 +372,7 @@ test("a question about a will gets the stand-in's answer in full; a second quest
 
   await clickStartAgain();
   await shows({ status: '', draft: '', turns: [] });
+  assert.equal((await view()).agree.ticked, true, 'the tick is the person\'s, so starting again does not take it back');
   await page.reset();
   await leavesNoTrace();
   finish();
@@ -371,6 +425,7 @@ test('a reply of another shape is not shown, and markup inside a reply is only e
   await shows({ status: 'Something went wrong. Please try again.', draft: Q_WILL, turns: [] });
 
   await focusQuestion();
+  await page.key('Tab'); // the tick box, still ticked
   await page.key('Tab');
   await page.key('Enter');
   const hostile = await page.held(ROUTE);
@@ -384,7 +439,7 @@ test('a reply of another shape is not shown, and markup inside a reply is only e
   finish();
 });
 
-test('Hindi: the same panel with no draft notice, and a Hindi question answered', async () => {
+test('Hindi: the same panel with its draft notice and the tick box in Hindi, and a Hindi question answered', async () => {
   await open();
   await pick('#panel-lang', 'hi');
   await shows({
@@ -394,12 +449,13 @@ test('Hindi: the same panel with no draft notice, and a Hindi question answered'
     ai: say(TEXT, 'ai', 'hi'),
     privacy: say(TEXT, 'privacy', 'hi'),
     describedBy: [say(TEXT, 'ai', 'hi'), say(TEXT, 'privacy', 'hi')],
-    draftNotice: null,
+    draftNotice: say(TEXT, 'draft', 'hi'),
     label: 'आपका सवाल',
+    agree: { ticked: false, label: say(TEXT, 'agree', 'hi'), describedBy: [say(TEXT, 'ai', 'hi')] },
     ask: { text: 'पूछें', disabled: true },
     again: 'फिर से शुरू करें',
   });
-  await readable(6);
+  await readable(7);
   const held = await ask(Q_HINDI);
   assert.deepEqual(JSON.parse(held.body), { case: CASE, question: Q_HINDI, lang: 'hi', history: [] });
   await held.release();

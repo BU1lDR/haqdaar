@@ -2,6 +2,7 @@
 // It is the same question as "Ask about the documents" on the page, answered by the same /api/ask. The page loads this file, with its style sheet, only when the reader presses
 // "Chat" (app.js), as it does for the picture questions. Nothing is sent from here.
 import { renderAnswer } from './answer.js';
+import { consentBox } from './consent.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { t } from './strings.js';
@@ -45,6 +46,7 @@ export function view(chat, { lang, voice, send, back, heard }) {
     h('p', { id: 'chat-hint', class: 'hint' }, say('ask.hint')),
     h('textarea', { id: 'chat-input', rows: 3, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'chat-hint chat-ai', oninput: (e) => { chat.draft = e.target.value; } }),
     h('p', { id: 'chat-ai', class: 'hint' }, say('ask.ai')),
+    consentBox(lang, 'chat', 'chat-ai'),
     voice && h('voice-input', { lang, 'onvoice-transcript': heard }),
     h('div', { class: 'actions' },
       h('button', { type: 'button', id: 'chat-send', class: 'primary', onclick: send }, say('ask.send')),

@@ -18,7 +18,7 @@ import { answer, screens } from '../../static/flow.js';
 import { answerFrom } from '../flow-walk.mjs';
 import { LISTEN } from '../../static/listen.js';
 import { HINDI_REVIEWED, t } from '../../static/strings.js';
-import { TEXT as COPILOT_TEXT } from '../../static/extras/copilot/strings.js';
+import { ERROR as COPILOT_ERROR, TEXT as COPILOT_TEXT } from '../../static/extras/copilot/strings.js';
 import { fmtDate, resultView } from '../../static/view.js';
 import { gatherList } from '../../static/extras/gather/gather.js';
 import { TEXT as GATHER_TEXT } from '../../static/extras/gather/strings.js';
@@ -1264,7 +1264,18 @@ const notices = (page) => page.eval(() => {
 });
 const quotesShown = (page) => page.eval(() => Object.fromEntries([...document.querySelectorAll('form#card .quote')]
   .filter((q) => q.checkVisibility()).map((q) => [q.dataset.pointer, q.querySelector('q').textContent])));
+// The box under the notice that what is written goes to an AI service (static/consent.js) is not ticked at any load of the page, so a scene that sends something ticks it first. One tick is a tick on
+// every form of the page (the section "the tick-box" below is what says so), so a scene that has ticked one has ticked them all.
+async function agree(page, where) {
+  if (!(await page.eval((w) => document.getElementById(`consent-${w}-box`).checked, where))) await page.click(`#consent-${where}-box`);
+}
+// The copilot's box is its own (static/extras/copilot): the page's tick does not stand for it, nor it for the page's. Ticked once, it stays for as long as the element is on the page.
+async function agreeCopilot(page) {
+  const box = 'case-copilot input[type="checkbox"]';
+  if (!(await page.eval((b) => document.querySelector(b).checked, box))) await page.click(box);
+}
 async function readThe(page, text) {
+  await agree(page, 'situation');
   await page.fill('#situation', text);
   await page.click('#read');
 }
@@ -1530,6 +1541,7 @@ const asking = (page) => page.eval(() => { const el = document.getElementById('a
 const askBusy = (page) => page.eval(() => document.getElementById('ask-send').getAttribute('aria-disabled') === 'true');
 const questionIn = (page) => page.eval(() => document.getElementById('question').value);
 async function askThe(page, question) {
+  await agree(page, 'question');
   await page.fill('#question', question);
   await page.click('#ask-send');
 }
@@ -1962,6 +1974,7 @@ scene('the copilot on the page asks the rules about the person\'s own case, and 
   await planFor(page);
   assert.equal(await copilotNotice(page), COPILOT_TEXT.ai.en, 'before anything is asked, the panel says the question goes to a third-party AI service');
   await page.fill('case-copilot textarea', 'What if someone disputes the claim?');
+  await agreeCopilot(page);
   await page.click('case-copilot button');
   await page.until('the reply', () => document.querySelector('case-copilot .cc-turn') !== null);
   const said = squash(await page.eval(() => document.querySelector('case-copilot .cc-turns').innerText));
@@ -2005,6 +2018,7 @@ scene('words the voice control hears go into the box after what is there, are ke
   await page.choose('#lang', 'en');
   await page.fill('#situation', '');
   await hear(page, TEXTS.found);
+  await agree(page, 'situation');
   await page.click('#read');
   await page.until('the details card', () => document.querySelector('form#card') !== null);
   assert.deepEqual(posted(page), ['/api/intake'], 'the words went to be read, once');
@@ -2059,6 +2073,7 @@ scene('with Tab alone, the page with every extra on is reached in order, with th
   assert.deepEqual(await keyboard(page), [], NO_MOUSE);
   await planFor(page);
   await page.fill('case-copilot textarea', 'What if someone disputes the claim?');
+  await agreeCopilot(page);
   await page.click('case-copilot button');
   await page.until('the reply', () => document.querySelector('case-copilot .cc-turn') !== null);
   await page.click('gather-list button');
@@ -2193,7 +2208,9 @@ const arrived = async (page) => { for (let i = 0; i < 100 && page.responses().so
 // a drawing and the few lines of app.js that open its page (the page itself, its style sheet and its code, letter-view.js, letter.css and letter.js, are fetched only when asked for).
 // Both went up by about 2 KB on 2 Dec for the page watch (63.9 to 65.9 KB, and 110.4 to 112.3 KB with every extra on): the line under a plan's title and the privacy paragraph, each in two
 // languages (the Hindi is three bytes a letter), freshView, and the few lines of app.js and render.js that ask for it and draw it. The page watch asks nothing more on a server with no watch.
-const WEIGHED = [['the page', PAGE_URL, 67_000], ['the page with every extra on', EXTRAS_URL, 114_000]];
+// The page went up by 1.9 KB on 3 Dec for the tick-box (65.9 to 67.8 KB) and the page with every extra on by 2.9 KB (112.3 to 115.2 KB): a file of its own, consent.js, the label and the
+// message in two languages, the four places it is drawn, and, with every extra on, the copilot's box, its label and its message.
+const WEIGHED = [['the page', PAGE_URL, 69_000], ['the page with every extra on', EXTRAS_URL, 117_000]];
 
 for (const [what, url, budget] of WEIGHED) {
   scene(`a first visit is light: ${what} comes packed and weighs under ${budget / 1000} KB`, async (page) => {
@@ -2742,6 +2759,7 @@ test('until the page code has come the page shows a turning ring and no words, a
 });
 
 scene('the button that reads the words shows the ring while it waits, and not after', async (page) => {
+  await agree(page, 'situation');
   await page.fill('#situation', TEXTS.found);
   await holdRequests(page);
   await page.click('#read');
@@ -3406,6 +3424,7 @@ async function openChat(page) {
   await page.until('the chat', () => document.getElementById('chat') !== null);
 }
 async function chatAsk(page, question) {
+  await agree(page, 'chat');
   await page.fill('#chat-input', question);
   await page.click('#chat-send');
 }
@@ -3621,10 +3640,14 @@ scene('the phone buzzes in the chat as it does on the page: once for an answer, 
   buzzedThrice(await buzzes(page), 'a question that could not be looked up');
 }, { allow: ['status of 502 (Bad Gateway)'] });
 
-scene('the chat can be used with the keyboard alone: write the question, Tab goes to the button, Enter asks it', async (page) => {
+scene('the chat can be used with the keyboard alone: write the question, Tab goes to the box to tick and the space bar ticks it, Tab goes to the button, Enter asks it', async (page) => {
   await openChat(page);
   await page.focus('#chat-input');
   await page.type(ASK.found);
+  await page.key('Tab');
+  assert.equal(await focused(page), 'consent-chat-box', 'Tab goes from the question to the box under the notice');
+  await page.key(' ');
+  assert.equal((await consentIn(page, 'chat')).ticked, true, 'the space bar ticks it');
   await page.key('Tab');
   assert.equal(await focused(page), 'chat-send');
   await page.key('Enter');
@@ -3852,6 +3875,7 @@ async function openLetter(page) {
 // The reader's part: the bank chosen (null: none), the words written, the button pressed.
 async function readLetter(page, words, bank = 'sbi') {
   if (bank !== null) await page.click(`#letter-bank input[value=${bank}]`);
+  await agree(page, 'letter');
   await page.fill('#letter-input', words);
   await page.click('#letter-send');
 }
@@ -4036,6 +4060,8 @@ scene('the phone buzzes on the letter page once when a reading comes, and openin
   await page.fill('#letter-input', LETTER.found);
   assert.deepEqual(await buzzes(page), [], 'opening the page, choosing a bank and writing buzz nothing');
   await page.click('#letter-bank input[value=sbi]');
+  await agree(page, 'letter');
+  assert.deepEqual(await buzzes(page), [], 'ticking the box buzzes nothing either');
   await page.click('#letter-send');
   await letterShown(page);
   buzzedOnce(await buzzes(page), 'a reading');
@@ -4087,7 +4113,7 @@ scene('while a letter is read the page says so and keeps the button where it is,
   assert.deepEqual(await page.eval(() => [document.getElementById('letter-input').readOnly, document.getElementById('letter-bank').disabled]), [false, false]);
 });
 
-scene('the letter page can be used with the keyboard alone: the bank with the arrow keys, the letter written, Tab to the button, Enter reads it', async (page) => {
+scene('the letter page can be used with the keyboard alone: the bank with the arrow keys, the letter written, Tab to the box to tick and the space bar, Tab to the button, Enter reads it', async (page) => {
   await openLetter(page);
   await page.focus('#letter-bank input[value=sbi]');
   await page.key(' ');
@@ -4098,6 +4124,10 @@ scene('the letter page can be used with the keyboard alone: the bank with the ar
   await page.key('Tab');
   assert.equal(await focused(page), 'letter-input', 'Tab leaves the banks for the box');
   await page.type(LETTER.found);
+  await page.key('Tab');
+  assert.equal(await focused(page), 'consent-letter-box', 'Tab goes from the letter to the box under the notice');
+  await page.key(' ');
+  assert.equal((await consentIn(page, 'letter')).ticked, true, 'the space bar ticks it');
   await page.key('Tab');
   assert.equal(await focused(page), 'letter-send');
   await page.key('Enter');
@@ -4305,6 +4335,141 @@ test('when the letter page\'s code does not come the reader is told the site cou
     await page.close();
   }
 });
+
+// ---- the tick-box (static/consent.js): the notice under each box that takes words says they go to a third-party AI service, and a box under the notice asks the reader to agree to that before
+// the button sends anything. It is not ticked at any load of the page. One tick is a tick on all four forms (the words to be read, a question, the Chat, a letter), and taking it away takes it
+// from all four. A press before the tick sends nothing, changes nothing (not the words, not the card, and it comes before the question about replacing answers), says so beside the box, buzzes
+// as any refusal does and puts the reader on the box. The tick is the page's memory and goes with the page: nothing is kept in the browser, and nothing says the reader ticked it.
+const consentIn = (page, where) => page.eval((w) => {
+  const part = document.getElementById(`consent-${w}`);
+  if (part === null) return null;
+  const input = part.querySelector('input');
+  return { type: input.type, id: input.id, ticked: input.checked, label: part.querySelector('label').innerText.trim(), described: input.getAttribute('aria-describedby'), status: part.querySelector('[role="status"]').innerText.trim() };
+}, where);
+const tickOf = (where) => `#consent-${where}-box`;
+const FORMS = [
+  { where: 'situation', notice: 'situation-ai', follows: 'situation-ai', what: 'the words to be read', words: TEXTS.found, send: '#read', posts: ['/api/intake'],
+    open: async () => {}, write: (page, words) => page.fill('#situation', words), kept: (page) => page.eval(() => document.getElementById('situation').value), arrived: theCard },
+  { where: 'question', notice: 'question-ai', follows: 'question-ai', what: 'a question', words: ASK.found, send: '#ask-send', posts: ['/api/ask'],
+    open: async () => {}, write: (page, words) => page.fill('#question', words), kept: questionIn, arrived: theAnswer },
+  { where: 'chat', notice: 'chat-ai', follows: 'chat-ai', what: 'a question in the Chat', words: ASK.found, send: '#chat-send', posts: ['/api/ask'],
+    open: openChat, write: (page, words) => page.fill('#chat-input', words), kept: chatBox, arrived: (page) => chatTurnsAre(page, 1) },
+  { where: 'letter', notice: 'letter-ai', follows: 'letter-hides', what: 'a letter', words: LETTER.found, send: '#letter-send', posts: ['/api/decode'],
+    open: openLetter, write: async (page, words) => { await page.click('#letter-bank input[value=sbi]'); await page.fill('#letter-input', words); }, kept: letterBox, arrived: letterShown },
+];
+
+for (const form of FORMS) {
+  scene(`${form.what}: the box under the notice is not ticked at the start; a press before the tick sends nothing, says so beside the box, puts the reader on it and keeps what was written; after the tick the press sends`, async (page) => {
+    await form.open(page);
+    assert.deepEqual(await consentIn(page, form.where), {
+      type: 'checkbox', id: `consent-${form.where}-box`, ticked: false, label: en('consent.label'), described: form.notice, status: '',
+    }, 'a box to tick, with the words that say what is agreed to, described by the notice, and a place of its own for a message that is on the page empty from the start');
+    assert.equal(await page.eval((id) => document.getElementById(id).nextElementSibling?.id, form.follows), `consent-${form.where}`, 'it is right under the notice');
+    await listenForBuzz(page);
+    await form.write(page, form.words);
+    await page.click(form.send);
+    assert.deepEqual(posted(page), [], 'nothing was sent');
+    assert.equal((await consentIn(page, form.where)).status, en('consent.needed'), 'the page says why, beside the box');
+    assert.equal(await focused(page), `consent-${form.where}-box`, 'and puts the reader on the box');
+    buzzedThrice(await buzzes(page), 'a press that was turned back');
+    assert.equal(await form.kept(page), form.words, 'what was written is still in its box');
+    assert.equal(await page.eval((id) => document.getElementById(id)?.getAttribute('aria-disabled') ?? null, form.send.slice(1)), null, 'the button is free');
+
+    await page.click(tickOf(form.where));
+    assert.deepEqual([(await consentIn(page, form.where)).ticked, (await consentIn(page, form.where)).status], [true, ''], 'ticking takes the message away');
+    assert.deepEqual(posted(page), [], 'and sends nothing by itself');
+    await page.click(form.send);
+    await form.arrived(page);
+    assert.deepEqual(posted(page), form.posts, 'the press after the tick sent it');
+  });
+}
+
+scene('one tick covers the page: the tick under the words to be read is the tick under the question, taking it away takes it from both, and the Chat and the letter page open with it as it is', async (page) => {
+  assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [false, false], 'neither is ticked at the start');
+  await page.click(tickOf('situation'));
+  assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [true, true], 'one tick is on both');
+  await openChat(page);
+  assert.equal((await consentIn(page, 'chat')).ticked, true, 'the Chat opens with the tick the page has');
+  await page.click(tickOf('chat'));
+  await page.click('#chat-back');
+  assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [false, false], 'taken away in the Chat, it is gone from the page');
+  await openLetter(page);
+  assert.equal((await consentIn(page, 'letter')).ticked, false, 'the letter page opens without it');
+  await page.click(tickOf('letter'));
+  await page.click('#letter-back');
+  assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [true, true], 'given on the letter page, it is on the page');
+  await page.click(tickOf('question'));
+  await page.fill('#situation', TEXTS.found);
+  await page.click('#read');
+  assert.deepEqual(posted(page), [], 'taken away under the question, a press under the words to be read sends nothing');
+  assert.equal((await consentIn(page, 'situation')).status, en('consent.needed'), 'and says why there');
+});
+
+scene('a press without the tick comes before the question about replacing answers: nothing is asked, nothing is replaced, and nothing is sent', async (page) => {
+  await readThe(page, TEXTS.found);
+  await theCard(page);
+  await page.choose(byId('/accounts/0/bank'), 'icici'); // the reader's own answer, over the one that was read
+  const mine = await answersOn(page);
+  await page.click(tickOf('situation')); // taken away
+  await page.click('#read');
+  assert.equal(await asked(page), null, 'no question about replacing is asked');
+  assert.equal((await consentIn(page, 'situation')).status, en('consent.needed'), 'the page asks for the tick');
+  assert.deepEqual(await answersOn(page), mine, 'and the reader\'s answers are as they were');
+  assert.deepEqual(posted(page), ['/api/intake'], 'only the first reading was sent');
+});
+
+scene('the tick is in the language of the page, and a switch of language keeps it', async (page) => {
+  await page.click(tickOf('situation'));
+  await page.choose('#lang', 'hi');
+  const box = await consentIn(page, 'situation');
+  assert.deepEqual([box.ticked, box.label], [true, hi('consent.label')], 'ticked, with its words in Hindi');
+  await page.click(tickOf('situation'));
+  await page.fill('#situation', TEXTS.found);
+  await page.click('#read');
+  assert.equal((await consentIn(page, 'situation')).status, hi('consent.needed'), 'the message is in Hindi');
+  assert.deepEqual(posted(page), [], 'and nothing was sent');
+  await page.choose('#lang', 'en');
+  assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'situation')).label], [false, en('consent.label')], 'switched back, the box is as it was left, in English');
+});
+
+scene('the tick is the page\'s memory only: nothing is kept in the browser, and a page loaded again is not ticked', async (page) => {
+  await page.click(tickOf('situation'));
+  assert.deepEqual(await page.eval(() => ({ local: localStorage.length, session: sessionStorage.length, cookies: document.cookie })), { local: 0, session: 0, cookies: '' }, 'it is written nowhere');
+  await page.goto(PAGE_URL);
+  await pageReady(page);
+  assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [false, false], 'the page loaded again starts as it did the first time');
+});
+
+// The copilot (static/extras/copilot) has a box of its own under its own notice. The example needs no tick: the engine reads nothing the person wrote, so a plan can be on the page with no box ticked.
+const copilotSays = (page) => page.eval(() => document.querySelector('case-copilot').innerText.replace(/\s+/g, ' ').trim());
+const COPILOT_QUESTION = 'What if someone disputes the claim?';
+
+scene('the page\'s tick does not stand for the copilot\'s: ticked on the page, a question to the copilot sends nothing, says why beside its box, puts the reader on it and keeps the question; ticked there, it goes', async (page) => {
+  await planFor(page);
+  await page.fill('case-copilot textarea', COPILOT_QUESTION);
+  await page.click(tickOf('situation'));
+  await page.click('case-copilot button');
+  assert.deepEqual(posted(page).filter((p) => p === '/api/copilot'), [], 'nothing was sent');
+  assert.ok((await copilotSays(page)).includes(squash(COPILOT_ERROR.consent.en)), 'the panel says why');
+  assert.equal(await page.eval(() => document.activeElement === document.querySelector('case-copilot input[type="checkbox"]')), true, 'and puts the reader on its box');
+  assert.equal(await page.eval(() => document.querySelector('case-copilot textarea').value), COPILOT_QUESTION, 'the question is kept');
+  await agreeCopilot(page);
+  assert.equal((await copilotSays(page)).includes(squash(COPILOT_ERROR.consent.en)), false, 'ticking takes the message away');
+  assert.deepEqual(posted(page).filter((p) => p === '/api/copilot'), [], 'and sends nothing by itself');
+  await page.click('case-copilot button');
+  await page.until('the reply', () => document.querySelector('case-copilot .cc-turn') !== null);
+  assert.deepEqual(posted(page).filter((p) => p === '/api/copilot'), ['/api/copilot'], 'the press after its own tick sent it');
+}, EXTRAS);
+
+scene('the copilot\'s tick does not stand for the page\'s: ticked there, the boxes of the page are as they were, and the words to be read are not sent', async (page) => {
+  await planFor(page);
+  await agreeCopilot(page);
+  assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [false, false], 'the page\'s boxes are not ticked by it');
+  await page.fill('#situation', TEXTS.found);
+  await page.click('#read');
+  assert.deepEqual(posted(page).filter((p) => p === '/api/intake'), [], 'a press under the words to be read sends nothing');
+  assert.equal((await consentIn(page, 'situation')).status, en('consent.needed'), 'and says why there');
+}, EXTRAS);
 
 // ---- the copy the browser keeps of the page's own files (static/floor.js asks for it once the page has loaded, app/sw.js is the worker that keeps it), so that the page opens when the
 // connection has dropped. It holds the page's code, wording and styles, and nothing of the case. These scenes are the only ones whose browser has workers (`worker` in scene()).

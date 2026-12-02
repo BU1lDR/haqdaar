@@ -33,7 +33,9 @@ const run = (state, ...inputs) => {
   }
   return { state, effects };
 };
-const withCase = (c = CASE) => run(init(), { type: 'case', case: c }).state;
+// The person has ticked the box before any question goes out; `unticked` is the panel before that.
+const unticked = (c = CASE) => run(init(), { type: 'case', case: c }).state;
+const withCase = (c = CASE) => run(unticked(c), { type: 'agree', value: true }).state;
 const asked = (state, text) => run(state, { type: 'draft', text }, { type: 'ask' });
 const reply = (token, body, status = 200, extra = {}) => ({ type: 'reply', token, status, body, ...extra });
 const failure = (code, message = 'm') => ({ error: { code, message } });
@@ -44,12 +46,12 @@ const exchange = (state, text, body = ANSWER) => {
 };
 
 test('a new panel has no case and nothing to ask', () => {
-  assert.deepEqual(view(init()), { visible: false, lang: 'en', draft: '', busy: false, canAsk: false, turns: [], failed: null });
+  assert.deepEqual(view(init()), { visible: false, lang: 'en', draft: '', busy: false, canAsk: false, agreed: false, turns: [], failed: null });
 });
 
 test('the case is copied, so the host changing its own object later changes nothing here', () => {
   const given = structuredClone(CASE);
-  const { state } = run(init(), { type: 'case', case: given });
+  const { state } = run(init(), { type: 'case', case: given }, { type: 'agree', value: true });
   given.accounts.length = 0;
   given.will = 'yes';
   const { effects } = asked(state, 'What if there is a Will?');
@@ -75,12 +77,12 @@ test('setting the same case again, its fields in another order, keeps the conver
   assert.equal(next.history.length, 2);
 });
 
-test('a different case starts the conversation again but keeps the language and the request count', () => {
+test('a different case starts the conversation again but keeps the language, the tick and the request count', () => {
   const lang = run(withCase(), { type: 'lang', lang: 'hi' }).state;
   const state = exchange(lang, 'What if there is a Will?');
   const { state: waiting } = asked(state, 'And a dispute?');
   const next = run(waiting, { type: 'draft', text: 'x' }, { type: 'case', case: OTHER }).state;
-  assert.deepEqual(view(next), { visible: true, lang: 'hi', draft: '', busy: false, canAsk: false, turns: [], failed: null });
+  assert.deepEqual(view(next), { visible: true, lang: 'hi', draft: '', busy: false, canAsk: false, agreed: true, turns: [], failed: null });
   assert.deepEqual(next.history, []);
   assert.equal(next.seq, waiting.seq);
 });
@@ -145,7 +147,7 @@ test('an answer is shown, the draft is cleared and the exchange is remembered', 
   const { state } = asked(withCase(), 'What if there is a Will?');
   const next = step(state, reply(1, ANSWER)).state;
   assert.deepEqual(view(next), {
-    visible: true, lang: 'en', draft: '', busy: false, canAsk: false, failed: null,
+    visible: true, lang: 'en', draft: '', busy: false, canAsk: false, agreed: true, failed: null,
     turns: [{ question: 'What if there is a Will?', answered: true, scenarios: [RECORD], explanation: 'A Will adds a route.' }],
   });
 });
@@ -245,11 +247,11 @@ test('the request count keeps going, so an old token can never match a new quest
   assert.equal(view(step(second, reply(2, ANSWER)).state).turns.length, 1);
 });
 
-test('starting again clears the conversation but keeps the case, the language and the count', () => {
+test('starting again clears the conversation but keeps the case, the language, the tick and the count', () => {
   const lang = run(withCase(), { type: 'lang', lang: 'hi' }).state;
   const state = run(exchange(lang, 'What if there is a Will?'), { type: 'draft', text: 'half a question' }).state;
   const next = step(state, { type: 'clear' }).state;
-  assert.deepEqual(view(next), { visible: true, lang: 'hi', draft: '', busy: false, canAsk: false, turns: [], failed: null });
+  assert.deepEqual(view(next), { visible: true, lang: 'hi', draft: '', busy: false, canAsk: false, agreed: true, turns: [], failed: null });
   assert.deepEqual(next.history, []);
   assert.equal(next.seq, state.seq);
   assert.deepEqual(asked(next, 'Again').effects[0].body.case, CASE);
@@ -271,6 +273,66 @@ test('canAsk is true only for a case, a question of the right length and no pend
   assert.equal(view(asked(state, 'Hello').state).canAsk, false);
 });
 
+// ---- the tick before a question goes to the AI service ----
+
+test('a new panel has not been agreed to; only true ticks it, false takes it back, and anything else changes nothing', () => {
+  const state = unticked();
+  assert.equal(view(state).agreed, false);
+  const ticked = run(state, { type: 'agree', value: true }).state;
+  assert.equal(view(ticked).agreed, true);
+  assert.equal(view(run(ticked, { type: 'agree', value: false }).state).agreed, false);
+  for (const value of [undefined, null, 1, 0, 'true', 'yes', [], {}, [true]]) {
+    assert.equal(run(ticked, { type: 'agree', value }).state, ticked, JSON.stringify(value));
+    assert.equal(run(state, { type: 'agree', value }).state, state, JSON.stringify(value));
+  }
+});
+
+test('a question asked before the tick sends nothing, keeps the draft, says why, and the button is not dimmed', () => {
+  const typed = run(unticked(), { type: 'draft', text: 'What if there is a Will?' }).state;
+  assert.equal(view(typed).canAsk, true, 'a press says what is missing; a dimmed button would say nothing');
+  const { state, effects } = run(typed, { type: 'ask' });
+  assert.deepEqual(effects, []);
+  assert.deepEqual(view(state).failed, { code: 'consent', retryAfter: null });
+  assert.equal(view(state).draft, 'What if there is a Will?');
+  assert.equal(view(state).busy, false);
+  assert.equal(state.awaiting, null);
+  assert.equal(state.seq, typed.seq, 'no request was counted');
+});
+
+test('there is nothing to say about the tick when there was nothing to ask', () => {
+  assert.equal(view(run(unticked(), { type: 'ask' }).state).failed, null);
+  assert.equal(view(run(init(), { type: 'draft', text: 'hello' }, { type: 'ask' }).state).failed, null, 'no case');
+  assert.equal(view(run(unticked(), { type: 'draft', text: 'a'.repeat(MAX_QUESTION + 1) }, { type: 'ask' }).state).failed, null, 'too long');
+});
+
+test('ticking takes the message away and the same question then goes out; taking the tick back stops the next one', () => {
+  const refused = run(unticked(), { type: 'draft', text: 'What if there is a Will?' }, { type: 'ask' }).state;
+  const ticked = run(refused, { type: 'agree', value: true }).state;
+  assert.equal(view(ticked).failed, null);
+  assert.equal(view(ticked).draft, 'What if there is a Will?');
+  const sent = run(ticked, { type: 'ask' });
+  assert.deepEqual(sent.effects.map((e) => e.type), ['request', 'wait']);
+  assert.equal(sent.effects[0].body.question, 'What if there is a Will?');
+  const answered = step(sent.state, reply(1, ANSWER)).state;
+  const taken = run(answered, { type: 'agree', value: false }, { type: 'draft', text: 'And a dispute?' }, { type: 'ask' });
+  assert.deepEqual(taken.effects, []);
+  assert.deepEqual(view(taken.state).failed, { code: 'consent', retryAfter: null });
+  assert.equal(view(taken.state).turns.length, 1, 'what was answered stays on the screen');
+});
+
+test('ticking or unticking clears only the message about the tick, never another failure', () => {
+  const failed = step(asked(withCase(), 'What if there is a Will?').state, reply(1, failure('copilot_unavailable'), 503)).state;
+  for (const value of [true, false]) assert.deepEqual(view(run(failed, { type: 'agree', value }).state).failed, { code: 'copilot_unavailable', retryAfter: null });
+});
+
+test('the tick is the person\'s, so a new case, no case and "Start again" keep it, and an untouched panel keeps it off', () => {
+  const state = exchange(withCase(), 'What if there is a Will?');
+  assert.equal(view(run(state, { type: 'case', case: OTHER }).state).agreed, true);
+  assert.equal(view(run(state, { type: 'case', case: null }).state).agreed, true);
+  assert.equal(view(run(state, { type: 'clear' }).state).agreed, true);
+  assert.equal(view(run(unticked(), { type: 'case', case: OTHER }, { type: 'clear' }).state).agreed, false);
+});
+
 test('states, inputs and effects may be frozen all the way down', () => {
   const freeze = (x) => {
     if (x && typeof x === 'object' && !Object.isFrozen(x)) {
@@ -281,7 +343,7 @@ test('states, inputs and effects may be frozen all the way down', () => {
   };
   let state = freeze(init());
   const inputs = [
-    { type: 'case', case: CASE }, { type: 'lang', lang: 'hi' }, { type: 'draft', text: 'What if there is a Will?' }, { type: 'ask' },
+    { type: 'case', case: CASE }, { type: 'agree', value: true }, { type: 'lang', lang: 'hi' }, { type: 'draft', text: 'What if there is a Will?' }, { type: 'ask' },
     reply(1, ANSWER), { type: 'draft', text: 'And a dispute?' }, { type: 'ask' }, { type: 'timeout', token: 2 }, { type: 'ask' },
     reply(3, failure('rate_limited'), 429, { retryAfter: 5 }), { type: 'clear' },
   ];

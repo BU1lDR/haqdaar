@@ -137,17 +137,25 @@ class CaseCopilot extends HTMLElement {
     const draft = el('p', { class: 'cc-note' });
     const label = el('label', { for: id });
     const input = el('textarea', { id, rows: '4', autocomplete: 'off', 'aria-describedby': `${id}-ai ${id}-privacy` });
+    // The tick box sits between the question and the buttons, and says what the notice above says: the question goes to an AI service.
+    const box = el('input', { type: 'checkbox', id: `${id}-agree`, 'aria-describedby': `${id}-ai` });
+    const agreeText = el('span');
+    const agree = el('label', { for: `${id}-agree`, class: 'cc-agree' }, box, agreeText);
     const ask = el('button', { type: 'button' });
     const again = el('button', { type: 'button', class: 'cc-secondary' });
     const status = el('p', { role: 'status' });
     const turns = el('ol', { class: 'cc-turns' });
-    const root = el('div', {}, title, intro, ai, privacy, draft, label, input, el('div', { class: 'cc-actions' }, ask, again), status, turns);
+    const root = el('div', {}, title, intro, ai, privacy, draft, label, input, agree, el('div', { class: 'cc-actions' }, ask, again), status, turns);
     input.addEventListener('input', () => this.#send({ type: 'draft', text: input.value }));
-    ask.addEventListener('click', () => this.#send({ type: 'ask' }));
+    box.addEventListener('change', () => this.#send({ type: 'agree', value: box.checked }));
+    ask.addEventListener('click', () => {
+      this.#send({ type: 'ask' });
+      if (this.#state.failed?.code === 'consent') box.focus(); // the message is about the box, so the person lands on it
+    });
     again.addEventListener('click', () => this.#send({ type: 'clear' }));
     this.append(root);
     this.#root = root;
-    this.#parts = { title, intro, ai, privacy, draft, label, input, ask, again, status, turns };
+    this.#parts = { title, intro, ai, privacy, draft, label, input, box, agreeText, ask, again, status, turns };
   }
 
   // The new state is kept before any effect runs, so a reply that arrives at once finds it.
@@ -212,6 +220,8 @@ class CaseCopilot extends HTMLElement {
     put(p.label, say(TEXT, 'label', lang));
     if (p.input.value !== v.draft) p.input.value = v.draft;
     p.input.readOnly = v.busy;
+    put(p.agreeText, say(TEXT, 'agree', lang));
+    if (p.box.checked !== v.agreed) p.box.checked = v.agreed;
     // The button stays in the tab order, so focus is not lost when it cannot be used; the reducer ignores a click that cannot ask.
     put(p.ask, say(TEXT, 'ask', lang));
     p.ask.setAttribute('aria-disabled', String(!v.canAsk));

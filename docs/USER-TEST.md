@@ -47,7 +47,7 @@ Say this in the person's language: "I am testing the app, not you. Nothing you d
 
 Give them one at a time, in this order, in your own words. Mark how each one ended: **alone**, **after hint 1**, **after hint 2**, or **not done**. Task 7 applies only when the live site has the counter sheet on.
 
-1. "Tell the app what happened, the way you would tell a clerk at the bank." *Watch: do they find the box under "Describe your situation"? Do they type, press "Try an example" (which fills in a sample that is not their story), or look for a way to speak? Do they read the notice about what to leave out?*
+1. "Tell the app what happened, the way you would tell a clerk at the bank." *Watch: do they find the box under "Describe your situation"? Do they type, press "Try an example" (which fills in a sample that is not their story), or look for a way to speak? Do they read the notice about what to leave out? Do they find the box to tick under it, and what do they say ticking it means? (Do not explain it.)*
 2. "The app shows what it understood. Is it right? Change anything that is wrong." *Watch: do they read the "You wrote:" lines? Do they leave a wrong answer in place?*
 3. "Answer what is left, then get the plan." *Watch: do they understand each question and the "Not sure" choice? Do they find "Show my claim plan"?*
 4. "Tell me in your own words what the plan says you must do at SBI." *Watch: can they say it back? Do they understand "Matches your answers" and "Not known yet"? On card B, do they notice that more than one route is shown while an answer is open?*

@@ -321,7 +321,7 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
 // The lines written on 1 and 2 Dec 2026, which the author has not seen yet. When the author has seen them, this list becomes [] together with UNREVIEWED and the flag.
 test('the lines written on 1 and 2 Dec 2026 are marked as not yet reviewed, and each is a line of the page', () => {
   assert.deepEqual([...UNREVIEWED].sort(), [
-    'bar.chat', 'bar.letter', 'error.decode_failed', 'error.decode_unavailable',
+    'bar.chat', 'bar.letter', 'consent.label', 'consent.needed', 'error.decode_failed', 'error.decode_unavailable',
     'flow.another', 'flow.back', 'flow.next', 'flow.progress',
     'flow.start', 'fresh.changed', 'fresh.ok', 'letter.ai', 'letter.asks', 'letter.bank',
     'letter.doc', 'letter.empty', 'letter.heading', 'letter.hidden',
@@ -330,6 +330,17 @@ test('the lines written on 1 and 2 Dec 2026 are marked as not yet reviewed, and 
     'letter.working', 'privacy.send.letter', 'privacy.send.watch', 'reject.no_bank',
   ]);
   for (const key of UNREVIEWED) assert.ok(has(key), key);
+});
+
+// The tick-box before the page sends what a reader wrote to the AI service (static/consent.js): its words agree with the notices above it, and what it says when it is not ticked
+// says that nothing was sent. The lines say nothing about the reader's sex: Hindi has a verb that changes with it ("समझता"/"समझती"), and neither is used.
+test('the tick-box before text goes to the AI service has its words in both languages, and they say what is agreed to and that nothing was sent', () => {
+  need(['consent.label', 'consent.needed'], 'the tick-box');
+  assert.match(t('consent.label', 'en'), /third-party AI service/);
+  assert.match(t('consent.label', 'hi'), /बाहरी AI सेवा/);
+  assert.match(t('consent.needed', 'en'), /nothing is sent/i);
+  assert.match(t('consent.needed', 'hi'), /टिक/);
+  assert.doesNotMatch(t('consent.label', 'hi') + t('consent.needed', 'hi'), /ता हूँ|ती हूँ|ता हूं|ती हूं/, 'no verb that changes with the reader\'s sex');
 });
 
 test('each language is named in its own script, outside the table of page text', () => {

@@ -4,6 +4,7 @@
 // "Letter" (app.js), as it does for the chat. Nothing is sent from here.
 import { passage, renderAnswer } from './answer.js';
 import { ACCOUNT_FIELDS } from './card.js';
+import { consentBox } from './consent.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { MAX_LETTER } from './letter.js';
@@ -82,6 +83,7 @@ export function view(letter, { lang, docInfo, send, back }) {
     h('textarea', { id: 'letter-input', rows: 8, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'letter-hint letter-ai letter-hides', oninput: (e) => { letter.draft = e.target.value; } }),
     h('p', { id: 'letter-ai', class: 'hint' }, say('letter.ai')),
     h('p', { id: 'letter-hides', class: 'hint' }, say('letter.hides')),
+    consentBox(lang, 'letter', 'letter-ai'),
     h('div', { class: 'actions' },
       h('button', { type: 'button', id: 'letter-send', class: 'primary', onclick: send }, say('letter.send')),
       h('button', { type: 'button', id: 'letter-back', onclick: back }, say('flow.back'))),

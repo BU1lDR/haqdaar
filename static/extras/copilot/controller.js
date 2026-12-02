@@ -5,7 +5,8 @@
 
 export const MAX_QUESTION = 400; // characters, counted as the server counts them: code points, not UTF-16 units
 export const MAX_HISTORY = 6; // entries sent back with a question: whole pairs, a question first
-// The error codes the route sends (extras/copilot/routes.py). The panel adds two of its own: timeout and unexpected.
+// The error codes the route sends (extras/copilot/routes.py). The panel adds three of its own: consent (a question asked before the
+// tick box is ticked), timeout and unexpected.
 export const CODES = ['bad_request', 'personal_data', 'too_large', 'rate_limited', 'no_route', 'copilot_failed', 'copilot_unavailable'];
 // What the model is told a turn said when the page has no words of the model's to send back. Fixed text, no figure in it.
 const RAN = 'The rules were run for the changed answers.';
@@ -43,10 +44,12 @@ const isAnswer = (b) =>
   isObject(b) && typeof b.answered === 'boolean' &&
   (!b.answered || (isList(b.scenarios) && b.scenarios.length > 0 && b.scenarios.every(record) && (b.explanation == null || isText(b.explanation))));
 
-export const init = () => ({ seq: 0, case: null, lang: 'en', draft: '', history: [], turns: [], awaiting: null, failed: null });
+// `agreed` is the tick box: nothing is sent to the AI service until the person has ticked it. It is the person's, not the case's.
+export const init = () => ({ seq: 0, case: null, lang: 'en', agreed: false, draft: '', history: [], turns: [], awaiting: null, failed: null });
 
-// The conversation starts again. The request count is kept, so a late answer or timer can never match a later request.
-const fresh = (state, c) => ({ state: { ...init(), case: c, lang: state.lang, seq: state.seq }, effects: [] });
+// The conversation starts again. The language and the tick are kept, and so is the request count, so a late answer or timer can
+// never match a later request.
+const fresh = (state, c) => ({ state: { ...init(), case: c, lang: state.lang, agreed: state.agreed, seq: state.seq }, effects: [] });
 
 const setCase = (state, given) => {
   const c = copy(given);
@@ -63,6 +66,8 @@ const askable = (state) => {
 
 const ask = (state) => {
   if (!askable(state)) return same(state);
+  // Nothing goes out before the tick. The press says why, and the draft stays.
+  if (!state.agreed) return { state: { ...state, failed: { code: 'consent', retryAfter: null } }, effects: [] };
   const q = question(state);
   const token = state.seq + 1;
   return {
@@ -115,6 +120,10 @@ export function step(state, input) {
     }
     case 'draft': // the question that failed stays in the box while its answer is awaited and after it fails
       return isText(input.text) && state.awaiting === null ? { state: { ...state, draft: input.text }, effects: [] } : same(state);
+    case 'agree': // only a real true or false counts; ticking takes away the message about the tick, and no other failure
+      return typeof input.value === 'boolean' && input.value !== state.agreed
+        ? { state: { ...state, agreed: input.value, failed: state.failed?.code === 'consent' ? null : state.failed }, effects: [] }
+        : same(state);
     case 'ask':
       return ask(state);
     case 'reply':
@@ -133,7 +142,8 @@ export const view = (state) => ({
   lang: state.lang,
   draft: state.draft,
   busy: state.awaiting !== null,
-  canAsk: askable(state),
+  canAsk: askable(state), // the tick is not part of it: a press without the tick is answered, not dimmed
+  agreed: state.agreed,
   turns: state.turns,
   failed: state.failed,
 });

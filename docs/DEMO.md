@@ -43,7 +43,7 @@ The two follow-up questions, typed in Hinglish:
 
 | Narration | On screen | Caption |
 |---|---|---|
-| An AI model reads the text. Fixed rules, not the model, decide the route. | The button is pressed; the page waits for the model | AI reads, rules decide |
+| An AI model reads the text. Fixed rules, not the model, decide the route. | The box under the notice (the words go to a third-party AI service) is ticked, the button is pressed; the page waits for the model | AI reads, rules decide |
 
 ### Every detail comes with the words it came from
 
@@ -92,7 +92,7 @@ The two follow-up questions, typed in Hinglish:
 ## Repeat it yourself
 
 1. Open the page (the live link in the README, or start it locally as the README says).
-2. Paste the case text above into the box and press **Fill in the details from my text**. A card shows each detail it found, with the words you wrote beside it.
+2. Paste the case text above into the box, tick the box under the notice that the words go to a third-party AI service, and press **Fill in the details from my text**. A card shows each detail it found, with the words you wrote beside it.
 3. Answer the two questions the text does not settle: who is claiming (**A legal heir**) and whether a court order stops the bank from paying (**No**).
 4. Press **Show my claim plan**. There is one plan for each bank: SBI, HDFC and ICICI. SBI states a limit of ₹15,00,000 and ICICI one of ₹2,00,00,000; HDFC states none, so the page shows the RBI's lowest limit and tells you to check with the bank.
 5. Under **Ask about the documents**, type the first question and press **Find the passage**. The answer is the document's own words with its source: the RBI, paragraph 319, fifteen calendar days.

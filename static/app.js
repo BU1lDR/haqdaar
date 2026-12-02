@@ -4,6 +4,7 @@ import { renderAnswer } from './answer.js';
 import { get, post } from './api.js';
 import { SAMPLE, blankValues, buildDraft, draftToValues, valuesFromFormData } from './card.js';
 import { cardForm } from './card-form.js';
+import { agreed, consentBox, needed } from './consent.js';
 import { fill, h } from './dom.js';
 import { TAG, loadExtras } from './extras.js';
 import { STEPS, icon } from './icons.js';
@@ -125,6 +126,7 @@ function closeChat() {
 async function sendChat() {
   const chat = state.chat;
   if (chat.asking) return; // marked busy, not disabled, so a second press gets here
+  if (!agreed()) return unagreed('chat');
   const question = chatView.sending(chat);
   chatView.patch(chat, state.lang);
   if (question === null) { // nothing written: said here, and nothing is asked, as the server counts every request against the allowance, a refused one too
@@ -174,6 +176,7 @@ function closeLetter() {
 async function sendLetter() {
   const letter = state.letter;
   if (letter.reading) return; // marked busy, not disabled, so a second press gets here
+  if (!agreed()) return unagreed('letter');
   const body = letterView.sending(letter);
   letterView.patch(letter, { lang: state.lang, docInfo: state.docInfo });
   if (body === null) { // no bank or nothing written: said here, and nothing is sent, as the server counts every request against the allowance, a refused one too
@@ -297,6 +300,13 @@ function forget() {
 const ARRIVED = [60];
 const WRONG = [80, 60, 80, 60, 80];
 const buzz = (pattern) => navigator.vibrate?.(pattern);
+
+// A press that would send words to the AI service before the box under their notice is ticked sends nothing and changes nothing (consent.js): the box says why and takes the focus, and the phone
+// buzzes as for any refusal. What was written stays where it is.
+function unagreed(where) {
+  needed(where, state.lang);
+  buzz(WRONG);
+}
 
 // The page's code runs on while the chat or the letter page is open: a reading, plan or answer that comes back meanwhile is kept in state, not drawn over it, and no buzz for what is not on the screen.
 const inChat = () => state.chat?.open === true;
@@ -482,6 +492,7 @@ document.addEventListener('click', (e) => {
 const fillIn = { read, sample: useSample, pictures: startPictures };
 async function press(e, name) {
   if (name === 'read' && state.reading) return;
+  if (name === 'read' && !agreed()) return unagreed('situation'); // before the question about replacing answers: nothing is asked, nothing is replaced
   if (state.edited && !(await sure(e.currentTarget, 'confirm.replace', 'confirm.yes'))) return;
   fillIn[name]();
 }
@@ -515,6 +526,7 @@ function forgetAnswer() {
 // that the documents do not say, or says what went wrong. The question stays in its box either way. Pressing again while it is looked up sends nothing more.
 async function ask() {
   if (state.asking) return;
+  if (!agreed()) return unagreed('question');
   const mine = ++askRun;
   Object.assign(state, { asking: true, answer: null });
   drawAnswer();
@@ -625,6 +637,7 @@ function draw() {
           h('p', { id: 'situation-hint', class: 'hint' }, say('intake.hint')),
           situation,
           h('p', { id: 'situation-ai', class: 'hint' }, say('intake.ai')),
+          consentBox(lang, 'situation', 'situation-ai'),
           features.voice && h('voice-input', { lang, 'onvoice-transcript': heard })]
         : h('p', null, switchedOff('intake.off')),
       h('div', { class: 'actions' },
@@ -650,6 +663,7 @@ function draw() {
           h('p', { id: 'question-hint', class: 'hint' }, say('ask.hint')),
           question,
           h('p', { id: 'question-ai', class: 'hint' }, say('ask.ai')),
+          consentBox(lang, 'question', 'question-ai'),
           h('div', { class: 'actions' }, h('button', { type: 'button', id: 'ask-send', class: 'primary', onclick: ask }, say('ask.send'))),
           h('p', { id: 'asking', role: 'status', class: 'working' }),
           h('div', { id: 'answer-slot' })]
