@@ -7,22 +7,27 @@ import { h } from './dom.js';
 import { t } from './strings.js';
 import { fmtDate } from './view.js';
 
+/** One passage as the documents word it, and under it where it comes from (a date only where there is one): `{citation, text}` as the server sends it.
+ * The question box, the chat and the letter page all show a passage this way. */
+export const passage = ({ citation: c, text }, lang) => h('figure', { class: 'passage' },
+  h('blockquote', { lang: 'en' }, text),
+  h('figcaption', null, t('ask.source', lang), ' ', h('span', { lang: 'en' }, `${c.source_title}, ${c.locator}`),
+    c.as_of && ` (${t('dated.as_of', lang, { date: fmtDate(c.as_of, lang) })})`));
+
 /** res: what api.js gave for /api/ask, either {ok: true, data: {passages}} or a refusal. The heading is what the reader is taken to.
- * id: the section's id (its heading's is `${id}-h`): the page has one answer, "answer"; the chat has one for each question. */
-export function renderAnswer(res, lang, id = 'answer') {
+ * id: the section's id (its heading's is `${id}-h`): the page has one answer, "answer"; the chat has one for each question.
+ * max: the longest text the server takes where this refusal came from (a refusal for length says it): a question's, unless the letter page asks. */
+export function renderAnswer(res, lang, id = 'answer', max = MAX_TEXT) {
   const say = (key, vars) => t(key, lang, vars);
   if (!res.ok) {
     const view = errorView(res);
     return h('section', { id, class: 'error', 'aria-labelledby': `${id}-h` },
       h('h3', { id: `${id}-h`, tabindex: -1 }, say(view.key)),
-      view.reasonKey && h('p', null, say(view.reasonKey, { max: MAX_TEXT })));
+      view.reasonKey && h('p', null, say(view.reasonKey, { max })));
   }
   const { passages } = res.data;
   return h('section', { id, 'aria-labelledby': `${id}-h` },
     h('h3', { id: `${id}-h`, tabindex: -1 }, say(passages.length ? 'ask.found' : 'ask.none')),
     passages.length > 0 && lang === 'hi' && h('p', { class: 'notice' }, say('hindi.fallback')),
-    passages.map(({ citation: c, text }) => h('figure', { class: 'passage' },
-      h('blockquote', { lang: 'en' }, text),
-      h('figcaption', null, say('ask.source'), ' ', h('span', { lang: 'en' }, `${c.source_title}, ${c.locator}`),
-        c.as_of && ` (${say('dated.as_of', { date: fmtDate(c.as_of, lang) })})`))));
+    passages.map((p) => passage(p, lang)));
 }

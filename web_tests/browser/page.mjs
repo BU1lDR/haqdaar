@@ -1,10 +1,10 @@
 // The page, driven in a real headless browser (see cdp.mjs) against the real app with fake model clients.
-// app/test_browser.py serves the app and runs this file, with PAGE_URL (intake and Q&A on), BARE_URL (no model at all), BROWSER, READ_TEXTS
+// app/test_browser.py serves the app and runs this file, with PAGE_URL (intake, Q&A and reading letters on), BARE_URL (no model at all), BROWSER, READ_TEXTS
 // (as JSON: the texts the fake intake model has a reading for, by name), ASK_TEXTS (the questions the fake Q&A model has passages for, by name)
 // and ASK_ANSWERS (what the app answers to each of those it can answer, as its API sends it). EXTRAS_URL is the app with every extra switched on
 // (a fake voice transcriber and a scripted copilot that always asks the rules about a dispute, then says COPILOT_SENTENCE); NO_MODEL_URL is the
 // same with no model for reading words or for questions, and no copilot. MINUTE_CAP_URL and DAY_CAP_URL are PAGE_URL's app with an allowance of one call
-// to the model for each address, for a minute and for a day (CHAT_MINUTE_CAP_URL and CHAT_DAY_CAP_URL the same, for the chat's scenes). UPDATE_URL is PAGE_URL's app serving a copy of the page's files (the folder UPDATE_DIR), which one scene changes.
+// to the model for each address, for a minute and for a day (CHAT_MINUTE_CAP_URL and CHAT_DAY_CAP_URL the same, for the chat's scenes; LETTER_MINUTE_CAP_URL and LETTER_DAY_CAP_URL, for the letter's). LETTER_TEXTS (as JSON) are the letters the fake letter reader has a reading for, by name, and LETTER_ANSWERS what the app answers to each of those, as its API sends it. UPDATE_URL is PAGE_URL's app serving a copy of the page's files (the folder UPDATE_DIR), which one scene changes.
 // NAVIGATOR_SHOTS=<folder> saves a full-page screenshot of every scene, for looking at.
 // Not named *.test.mjs on purpose: it needs a server and a browser, so a plain `node --test` leaves it alone.
 import { after, before, test } from 'node:test';
@@ -23,8 +23,9 @@ import { fmtDate, resultView } from '../../static/view.js';
 import { gatherList } from '../../static/extras/gather/gather.js';
 import { TEXT as GATHER_TEXT } from '../../static/extras/gather/strings.js';
 import { drawingFor } from '../../static/icons.js';
+import { MAX_LETTER } from '../../static/letter.js';
 
-const { PAGE_URL, BARE_URL, EXTRAS_URL, NO_MODEL_URL, MINUTE_CAP_URL, DAY_CAP_URL, CHAT_MINUTE_CAP_URL, CHAT_DAY_CAP_URL, UPDATE_URL, UPDATE_DIR, COPILOT_SENTENCE, BROWSER, NAVIGATOR_SHOTS, READ_TEXTS, ASK_TEXTS, ASK_ANSWERS } = process.env;
+const { PAGE_URL, BARE_URL, EXTRAS_URL, NO_MODEL_URL, MINUTE_CAP_URL, DAY_CAP_URL, CHAT_MINUTE_CAP_URL, CHAT_DAY_CAP_URL, LETTER_MINUTE_CAP_URL, LETTER_DAY_CAP_URL, UPDATE_URL, UPDATE_DIR, COPILOT_SENTENCE, BROWSER, NAVIGATOR_SHOTS, READ_TEXTS, ASK_TEXTS, ASK_ANSWERS, LETTER_TEXTS, LETTER_ANSWERS } = process.env;
 const TEXTS = JSON.parse(READ_TEXTS);
 const ASK = JSON.parse(ASK_TEXTS);
 const ANSWERS = JSON.parse(ASK_ANSWERS);
@@ -357,6 +358,8 @@ scene('the page opens with its purpose, its notices and the four ways to start',
 });
 
 const has = (tree, role, name) => tree.some((n) => n.role === role && n.name === name);
+// The bar's own buttons in the order they are read, where the server answers questions and reads letters (Listen, when the browser has a voice, comes after them).
+const BAR = ['bar-home', 'bar-help', 'bar-chat', 'bar-letter'];
 
 scene('an example fills in the details card, says it is invented, and moves you to it', async (page) => {
   assert.equal(await page.eval(() => document.querySelector('form#card')), null, 'no details card before one of the three ways is used');
@@ -1767,7 +1770,7 @@ for (const [asked, lang] of [['hi', 'hi'], ['fr', 'en'], ['HI', 'en']]) {
 
 // What the privacy page says, in order. app.notice.* are the main page's own words, said again where they matter.
 const PRIVACY_PARTS = ['what', 'send', 'keeps', 'terms', 'contact'];
-const PRIVACY_SAYS = ['privacy.what.heading', 'privacy.what.body', 'privacy.what.operator', 'privacy.what.age', 'privacy.send.heading', 'privacy.send.body', 'app.notice.privacy', 'privacy.send.screen',
+const PRIVACY_SAYS = ['privacy.what.heading', 'privacy.what.body', 'privacy.what.operator', 'privacy.what.age', 'privacy.send.heading', 'privacy.send.body', 'app.notice.privacy', 'privacy.send.screen', 'privacy.send.letter',
   'privacy.send.theirs', 'privacy.send.voice', 'privacy.send.listen', 'privacy.keeps.heading', 'privacy.keeps.nothing', 'privacy.keeps.copy', 'privacy.keeps.logs', 'privacy.keeps.counts', 'privacy.keeps.host', 'privacy.terms.heading', 'privacy.terms.sources',
   'privacy.terms.extracts', 'app.notice.guide', 'privacy.terms.access', 'privacy.contact.heading', 'privacy.contact', 'privacy.home', 'app.notice.affiliation'];
 
@@ -2156,7 +2159,9 @@ const arrived = async (page) => { for (let i = 0; i < 100 && page.responses().so
 // on went from 100 KB to 110 KB on 29 Nov for Listen: a file of its own, the button, a privacy paragraph in two languages and two drawings (3.6 KB on the wire). The page went from 60 KB to
 // 62 KB on 1 Dec for "Answer with pictures": its button and wording, a drawing for the button and the few lines that start and end the questions (the questions themselves, their pictures and
 // their style sheet are fetched only when asked for). A first visit then weighed 60.4 KB when the tab's icon (0.7 KB, the browser's own request, counted when it has come) was in the sum.
-const WEIGHED = [['the page', PAGE_URL, 62_000], ['the page with every extra on', EXTRAS_URL, 110_000]];
+// Both went up by about 1.9 KB on 2 Dec for "Letter" (62.0 to 63.9 KB, and 108.5 to 110.4 KB with every extra on, measured from the commit before it): its button, its wording in two languages,
+// a drawing and the few lines of app.js that open its page (the page itself, its style sheet and its code, letter-view.js, letter.css and letter.js, are fetched only when asked for).
+const WEIGHED = [['the page', PAGE_URL, 65_000], ['the page with every extra on', EXTRAS_URL, 112_000]];
 
 for (const [what, url, budget] of WEIGHED) {
   scene(`a first visit is light: ${what} comes packed and weighs under ${budget / 1000} KB`, async (page) => {
@@ -2194,13 +2199,13 @@ for (const [what, url, budget] of WEIGHED) {
   }, { url });
 }
 
-// ---- the bar: "Start again", "Help" and "Chat" (the last where the server answers questions), in reach from every part of the page (row 10 of the brief for readers who read little).
+// ---- the bar: "Start again", "Help", "Chat" and "Letter" (the last two where the server answers questions and reads letters), in reach from every part of the page (row 10 of the brief for readers who read little).
 // It is a strip under the heading, a button for each, each a drawing and its words. In a window tall enough to spare the room it stays at the top as the page is scrolled,
 // and the page leaves room for it, so what Tab or a link takes the reader to is never under it.
 const STEP_WORDS = ['intake.heading', 'card.heading', 'result.heading', 'ask.heading'];
 
 for (const lang of ['en', 'hi']) {
-  scene(`the bar is on the page from the first moment: "Start again", "Help" and "Chat", each a button with a drawing and its words (${lang})`, async (page) => {
+  scene(`the bar is on the page from the first moment: "Start again", "Help", "Chat" and "Letter", each a button with a drawing and its words (${lang})`, async (page) => {
     const say = (key) => t(key, lang);
     const bar = await page.eval(() => {
       const nav = document.getElementById('bar');
@@ -2215,10 +2220,11 @@ for (const lang of ['en', 'hi']) {
         { id: 'bar-home', said: say('bar.home'), icon: 'nav.home', first: true, hidden: 'true' },
         { id: 'bar-help', said: say('bar.help'), icon: 'nav.help', first: true, hidden: 'true' },
         { id: 'bar-chat', said: say('bar.chat'), icon: 'nav.chat', first: true, hidden: 'true' },
+        { id: 'bar-letter', said: say('bar.letter'), icon: 'nav.letter', first: true, hidden: 'true' },
       ],
-    }, 'a strip of its own between the heading and the page, three buttons, the drawing first and hidden from a screen reader');
+    }, 'a strip of its own between the heading and the page, four buttons, the drawing first and hidden from a screen reader');
     const tree = await page.ax();
-    assert.ok(has(tree, 'button', say('bar.home')) && has(tree, 'button', say('bar.help')) && has(tree, 'button', say('bar.chat')), 'a screen reader finds each by its words');
+    assert.ok(has(tree, 'button', say('bar.home')) && has(tree, 'button', say('bar.help')) && has(tree, 'button', say('bar.chat')) && has(tree, 'button', say('bar.letter')), 'a screen reader finds each by its words');
     assert.ok(tree.some((n) => n.role === 'navigation' && n.name === say('bar.label')), 'in a landmark of its own');
   }, where(`/?lang=${lang}`));
 }
@@ -2349,7 +2355,7 @@ scene('the bar is rebuilt in the new language when the language changes, and the
   await page.fill('#situation', 'my father died');
   await page.choose('#lang', 'hi');
   await page.until('the page in Hindi', () => document.documentElement.lang === 'hi');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#bar > button')].map((b) => b.textContent.trim())), [hi('bar.home'), hi('bar.help'), hi('bar.chat')]);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#bar > button')].map((b) => b.textContent.trim())), [hi('bar.home'), hi('bar.help'), hi('bar.chat'), hi('bar.letter')]);
   assert.equal(await page.eval(() => document.getElementById('situation').value), 'my father died');
 });
 
@@ -2410,7 +2416,7 @@ scene('a step that is on the page is a button that takes the reader to its headi
 });
 
 scene('the step buttons work from the keyboard, in the order of the steps, after the buttons of the bar', async (page) => {
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#bar button')].map((b) => b.id || b.getAttribute('aria-label'))), ['bar-home', 'bar-help', 'bar-chat', en('intake.heading'), en('ask.heading')], 'the bar in reading order');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#bar button')].map((b) => b.id || b.getAttribute('aria-label'))), [...BAR, en('intake.heading'), en('ask.heading')], 'the bar in reading order');
   await page.focus('#steps > li:nth-child(4) > button');
   await page.key('Enter');
   assert.equal(await focused(page), 'ask-h');
@@ -2830,8 +2836,8 @@ const listenFace = (page) => page.eval(() => {
 });
 const FACE = (say, which, here) => ({ said: say(`bar.${which}`), icon: `nav.${which}`, first: true, hidden: 'true', here });
 
-scene('with a voice for the language of the page the bar gets a Listen button after Help and Chat, a speaker with its words, and nothing is read until it is pressed', async (page) => {
-  assert.deepEqual(await barButtons(page), ['bar-home', 'bar-help', 'bar-chat', 'bar-listen']);
+scene('with a voice for the language of the page the bar gets a Listen button after the others, a speaker with its words, and nothing is read until it is pressed', async (page) => {
+  assert.deepEqual(await barButtons(page), [...BAR, 'bar-listen']);
   assert.deepEqual(await listenFace(page), FACE(en, 'listen', false));
   assert.ok(has(await page.ax(), 'button', en('bar.listen')), 'a screen reader finds it by its words');
   assert.deepEqual(await readOut(page), [], 'nothing is read until the reader asks');
@@ -2891,26 +2897,26 @@ scene('a voice that fails ends the reading: Listen again, what was left waiting 
 }, { speech: [EN_VOICE] });
 
 scene('voices that come after the page is drawn add the button in place, touching nothing else; voices that go take it away and stop the reading', async (page) => {
-  assert.deepEqual(await barButtons(page), ['bar-home', 'bar-help', 'bar-chat'], 'no voice yet, no button');
+  assert.deepEqual(await barButtons(page), BAR, 'no voice yet, no button');
   await page.fill('#situation', 'my father died');
-  await page.eval(() => { window.mine = [document.getElementById('bar-home'), document.getElementById('bar-help'), document.getElementById('bar-chat')]; });
+  await page.eval((ids) => { window.mine = ids.map((id) => document.getElementById(id)); }, BAR);
   await page.eval((voices) => window.speech.arrive(voices), [EN_VOICE]);
-  assert.deepEqual(await barButtons(page), ['bar-home', 'bar-help', 'bar-chat', 'bar-listen']);
-  assert.equal(await page.eval(() => [document.getElementById('bar-home') === window.mine[0], document.getElementById('bar-help') === window.mine[1], document.getElementById('bar-chat') === window.mine[2]].join()), 'true,true,true', 'the three buttons are the same buttons');
+  assert.deepEqual(await barButtons(page), [...BAR, 'bar-listen']);
+  assert.equal(await page.eval((ids) => ids.map((id, i) => document.getElementById(id) === window.mine[i]).join(), BAR), 'true,true,true,true', 'the four buttons are the same buttons');
   assert.deepEqual(await page.eval(() => [document.activeElement.id, document.getElementById('situation').value]), ['situation', 'my father died'], 'the reader is where they were, and what they wrote is there');
   await page.eval((voices) => window.speech.arrive(voices), [EN_VOICE]); // a browser may say it again
-  assert.deepEqual(await barButtons(page), ['bar-home', 'bar-help', 'bar-chat', 'bar-listen'], 'one button, not two');
+  assert.deepEqual(await barButtons(page), [...BAR, 'bar-listen'], 'one button, not two');
   await page.click('#bar-listen');
   assert.equal((await listenFace(page)).said, en('bar.stop'));
   await page.eval((voices) => window.speech.arrive(voices), []);
-  assert.deepEqual(await barButtons(page), ['bar-home', 'bar-help', 'bar-chat'], 'the voices went, so does the button');
+  assert.deepEqual(await barButtons(page), BAR, 'the voices went, so does the button');
   assert.deepEqual(await speechState(page), [1, 0], 'and the reading stopped');
 });
 
 scene('voices that went without the page being told take the button away when it is pressed, and nothing is read', async (page) => {
   await page.eval(() => { window.speech.voices = []; }); // no "voiceschanged"
   await page.click('#bar-listen');
-  assert.deepEqual(await barButtons(page), ['bar-home', 'bar-help', 'bar-chat'], 'the button goes');
+  assert.deepEqual(await barButtons(page), BAR, 'the button goes');
   assert.deepEqual(await readOut(page), [], 'and nothing is read');
 }, { speech: [EN_VOICE] });
 
@@ -2963,7 +2969,7 @@ scene('what is read is the same whatever is on the page: not what was written, n
 }, { speech: [EN_VOICE] });
 
 scene('a browser with no speech at all is let be: no button, no complaint, the bar as it was', async (page) => {
-  assert.deepEqual(await barButtons(page), ['bar-home', 'bar-help', 'bar-chat']);
+  assert.deepEqual(await barButtons(page), BAR);
   await planFor(page);
   assert.equal(await planShown(page), true);
 }, { speech: null });
@@ -2978,10 +2984,10 @@ scene('at 320 px the bar holds with the Listen button, in each of its two faces'
   assert.deepEqual((await fits()).wide, true, 'and no wider with Stop');
 }, { speech: [EN_VOICE] });
 
-// The bar at its tallest: 320 px wide (the narrowest screen) and 360 px (the commonest), with the steps as targets of 44 px, and with Listen when the browser has a voice. Under 26 rem each
-// button puts its drawing over its words (static/style.css), so "Start again", "Help" and "Chat" share the first row; the steps, with Listen when it does not fit the first, are the second
-// and never a row of their own. A jump to a step leaves its heading clear of the bar whatever height the bar has (the page tells the style sheet how tall it is: static/app.js, keepClearOfBar).
-for (const width of [320, 360]) {
+// The bar at its tallest: 320 px wide (the narrowest screen), 360 px (the commonest) and 430 px (the widest phones), with the steps as targets of 44 px, and with Listen when the browser has a voice.
+// Under 33 rem each button puts its drawing over its words (static/style.css), so "Start again", "Help", "Chat" and "Letter" share the first row; the steps, with Listen when it does not fit the first,
+// are the second and never a row of their own. A jump to a step leaves its heading clear of the bar whatever height the bar has (the page tells the style sheet how tall it is: static/app.js, keepClearOfBar).
+for (const width of [320, 360, 430]) {
   for (const lang of ['en', 'hi']) {
     for (const speech of [null, [lang === 'en' ? EN_VOICE : HI_VOICE]]) {
       scene(`at ${width} px the bar is two rows with the steps in them, and a jump to a step leaves its heading clear of the bar (${lang}, ${speech ? 'with a voice' : 'no voice'})`, async (page) => {
@@ -2990,7 +2996,7 @@ for (const width of [320, 360]) {
         // A row is where the middles are: the steps are centred against the taller Listen button beside them, so their tops differ from its.
         const laid = await page.eval(() => [...document.querySelectorAll('#bar > button, #steps > li')].map((el) => { const r = el.getBoundingClientRect(); return [el.id || el.tagName, Math.round(r.left), Math.round(r.width), Math.round(r.top + r.height / 2)]; }));
         const first = Math.min(...laid.map((box) => box[3]));
-        assert.deepEqual(laid.filter((box) => box[3] === first).map((box) => box[0]).slice(0, 3), ['bar-home', 'bar-help', 'bar-chat'], `the three buttons share the first row: ${JSON.stringify(laid)}`);
+        assert.deepEqual(laid.filter((box) => box[3] === first).map((box) => box[0]).slice(0, BAR.length), BAR, `the four buttons share the first row: ${JSON.stringify(laid)}`);
         assert.equal(new Set(laid.map((box) => box[3])).size, 2, `and the steps (with Listen, when it does not fit the first row) are the second: ${JSON.stringify(laid)}`);
         for (const i of [3, 0, 2, 1]) {
           await page.click(`#steps > li:nth-child(${i + 1}) > button`);
@@ -3425,7 +3431,7 @@ scene('the chat is a page of its own: its heading, one box named by its label wi
   assert.deepEqual(await chatTurns(page), [], 'nothing asked yet');
   assert.equal(await focused(page), 'chat-h', 'the reader is taken to its heading');
   assert.deepEqual(await page.eval(() => ['situation', 'question', 'pictures', 'ask-send', 'answer'].map((id) => document.getElementById(id))), [null, null, null, null, null], 'the page behind it is not drawn');
-  assert.deepEqual(await barButtons(page), ['bar-home', 'bar-help', 'bar-chat'], 'the bar is as it was');
+  assert.deepEqual(await barButtons(page), BAR, 'the bar is as it was');
   assert.deepEqual(posted(page), [], 'nothing is sent until the button is pressed');
 });
 
@@ -3708,12 +3714,12 @@ scene('Listen in the chat reads only its own fixed words: the heading, the label
 }, { speech: [EN_VOICE] });
 
 scene('over the picture questions the bar has no chat button, and leaving them brings it back', async (page) => {
-  assert.deepEqual(await barButtons(page), ['bar-home', 'bar-help', 'bar-chat']);
+  assert.deepEqual(await barButtons(page), BAR);
   await startPictures(page);
   assert.deepEqual(await barButtons(page), ['bar-home', 'bar-help'], 'one view at a time');
   await page.click('#bar-home');
   await page.until('the page', () => document.getElementById('flow') === null);
-  assert.deepEqual(await barButtons(page), ['bar-home', 'bar-help', 'bar-chat']);
+  assert.deepEqual(await barButtons(page), BAR);
 });
 
 // The page's code runs on while the reader is in the chat: a reading or a plan that was asked for before they opened it comes back to a page that is not showing. It must not draw over the chat,
@@ -3793,6 +3799,475 @@ test('when the chat\'s code does not come the reader is told the site could not 
     assert.equal(await focused(page), 'problem-h', 'the reader is taken to the message');
     assert.equal(await page.eval(() => document.getElementById('situation').value), 'my father died', 'their words are still in the box');
     assert.equal(await page.eval(() => document.getElementById('chat')), null, 'no half a chat');
+    assert.deepEqual(page.problems({ allow: ['ERR_BLOCKED_BY_CLIENT', 'request failed:  inspector'] }), [], 'the browser complained of nothing but the file that was blocked');
+  } finally {
+    await page.close();
+  }
+});
+
+// ---- the Letter view: a bank's letter read for what it asks the family for, on a page of its own like the chat. The reader chooses the bank, writes or pastes the letter and presses the button; the page
+// shows each thing the letter asks for in the letter's own words, the document it is and what the bank's papers and the RBI say on it in their own words (or that they do not mention it), then a
+// draft reply to copy. A button in the bar opens it (when the server can read letters, and not over the picture questions); "Back" closes it. static/letter.js is its data
+// (web_tests/letter.test.mjs), static/letter-view.js what is drawn: the page loads both, and the style sheet, only when the reader asks. A letter goes to /api/decode and counts against the same allowance.
+const LETTER = JSON.parse(LETTER_TEXTS);
+const LETTERS = JSON.parse(LETTER_ANSWERS);
+const LETTER_FILES = ['letter-view.js', 'letter.css', 'letter.js'];
+const letterFetched = (page) => page.requests().map((r) => new URL(r.url).pathname.split('/').pop()).filter((file) => LETTER_FILES.includes(file)).sort();
+async function openLetter(page) {
+  await page.click('#bar-letter');
+  await page.until('the letter page', () => document.getElementById('letter') !== null);
+}
+// The reader's part: the bank chosen (null: none), the words written, the button pressed.
+async function readLetter(page, words, bank = 'sbi') {
+  if (bank !== null) await page.click(`#letter-bank input[value=${bank}]`);
+  await page.fill('#letter-input', words);
+  await page.click('#letter-send');
+}
+// The place for saying it is reading (null: no such place, '': it is there and empty), the button, the box, the bank chosen, and the message under the form (a refusal or a failure; null when there is none).
+const letterStatus = (page) => page.eval(() => { const el = document.getElementById('letter-status'); return el === null ? null : el.innerText.trim(); });
+const letterBusy = (page) => page.eval(() => document.getElementById('letter-send').getAttribute('aria-disabled') === 'true');
+const letterBox = (page) => page.eval(() => document.getElementById('letter-input').value);
+const letterBank = (page) => page.eval(() => document.querySelector('#letter-bank input:checked')?.value ?? null);
+const letterMessage = (page) => page.eval(() => { const el = document.getElementById('letter-error'); return el === null ? null : el.innerText.replace(/\s+/g, ' ').trim(); });
+const letterMessageShown = (page) => page.until('the message', () => document.getElementById('letter-error') !== null);
+const letterShown = (page) => page.until('the reading', () => document.getElementById('letter-result') !== null);
+const letterSays = chatSays; // what a part of the page says, in one line: the same helper, for the ids of the letter
+// What the reading shows, a request at a time as a reader meets it: the letter's own words (and the language they are marked as), the document named, its drawing, how many passages stand under it,
+// and the line that says the documents do not mention it.
+const requestsShown = (page) => page.eval(() => [...document.querySelectorAll('#letter-requests > li')].map((li) => ({
+  quote: li.querySelector('q')?.textContent ?? null,
+  lang: li.querySelector('q')?.lang ?? null,
+  icon: li.querySelector('.doc svg.ico')?.dataset.icon ?? null,
+  doc: li.querySelector('.doc')?.innerText.replace(/\s+/g, ' ').trim() ?? null,
+  figures: li.querySelectorAll('figure').length,
+  none: li.querySelector('.nopassage')?.innerText.replace(/\s+/g, ' ').trim() ?? null,
+})));
+// A request as the page should show it, from what the server sent: the document by the contract's own name for it, in the language of the page.
+const requestView = (r, lang, quoteLang = 'en') => ({
+  quote: r.quote,
+  lang: quoteLang,
+  icon: r.doc,
+  doc: r.doc === null ? null : squash(`${t('letter.doc', lang)} ${DOC_INFO[r.doc].label[lang]}`),
+  figures: r.passages.length,
+  none: r.passages.length === 0 ? squash(t('letter.nopassage', lang)) : null,
+});
+const requestsAre = (answer, lang, quoteLang) => answer.requests.map((r) => requestView(r, lang, quoteLang));
+// The draft reply as a reader meets it: a box to copy from, in English.
+const replyShown = (page) => page.eval(() => { const el = document.getElementById('letter-reply'); return el === null ? null : { text: el.value, lang: el.lang, readOnly: el.readOnly }; });
+
+for (const [what, url] of [['no model at all', BARE_URL], ['the extras on but no model', NO_MODEL_URL]]) {
+  scene(`with ${what} the bar has no letter button, and nothing of the letter page is asked for`, async (page) => {
+    assert.deepEqual(await barButtons(page), ['bar-home', 'bar-help']);
+    assert.equal(await page.eval(() => document.getElementById('bar-letter')), null);
+    assert.deepEqual(letterFetched(page), []);
+  }, { url });
+}
+
+scene('the letter page comes only when it is asked for: nothing of it before the button is pressed, then its code, its words and its style, the style in before the page is drawn', async (page) => {
+  assert.deepEqual(letterFetched(page), [], 'nothing of it before the reader asks');
+  await openLetter(page);
+  assert.deepEqual(letterFetched(page), LETTER_FILES);
+  assert.equal(await page.eval(() => getComputedStyle(document.getElementById('letter')).display), 'flex', 'its style sheet is in, so the page is never seen bare');
+});
+
+scene('the letter page is a page of its own: its heading, the banks to choose from (none chosen for the reader), one box named by its label with what it does, where the letter goes and what is hidden first, a button to read and one to go back; the page behind it is not drawn', async (page) => {
+  await openLetter(page);
+  const tree = await page.ax();
+  assert.ok(tree.some((n) => n.role === 'heading' && n.name === en('letter.heading') && n.props.level === 2), 'it has a level-2 heading');
+  assert.ok(has(tree, 'region', en('letter.heading')), 'and is a region named by it');
+  assert.ok(has(tree, 'group', en('letter.bank')), 'the banks are a group named by the question');
+  assert.deepEqual(['opt.sbi', 'opt.hdfc', 'opt.icici'].map((key) => has(tree, 'radio', en(key))), [true, true, true], 'a radio button for each bank, named by it');
+  assert.ok(has(tree, 'textbox', en('letter.label')), 'the box for the letter, named by its label');
+  assert.ok(has(tree, 'button', en('letter.send')) && has(tree, 'button', en('flow.back')), 'the button that reads, and the one that goes back');
+  assert.deepEqual(await page.eval(() => document.getElementById('letter-input').getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).innerText.trim())),
+    [en('letter.hint'), en('letter.ai'), en('letter.hides')], 'what is done, where the letter goes and what is hidden first are tied to the box');
+  assert.equal(await letterStatus(page), '', 'the place for the message is on the page before it is needed, so a screen reader will say what is put in it');
+  assert.equal(await letterBank(page), null, 'the reader chooses the bank: none is chosen for them');
+  assert.equal(await letterBox(page), '');
+  assert.equal(await focused(page), 'letter-h', 'the reader is taken to its heading');
+  assert.deepEqual(await page.eval(() => ['situation', 'question', 'pictures', 'ask-send', 'answer', 'chat'].map((id) => document.getElementById(id))), [null, null, null, null, null, null], 'the page behind it is not drawn');
+  assert.deepEqual(await barButtons(page), BAR, 'the bar is as it was');
+  assert.deepEqual(posted(page), [], 'nothing is sent until the button is pressed');
+});
+
+scene('a letter read: what it asks for in its own words, the document each is, what the documents say with where each passage comes from or that they do not mention it, a draft reply to copy; the letter and the bank stay, and the reader is taken to the reading', async (page) => {
+  await openLetter(page);
+  await readLetter(page, LETTER.found);
+  await letterShown(page);
+  assert.equal(await page.eval(() => document.getElementById('letter-result-h').innerText.trim()), en('letter.asks'));
+  assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.found, 'en'));
+  LETTERS.found.requests.forEach(async () => {}); // (the passages of each request are checked below, one request at a time)
+  for (const [i, r] of LETTERS.found.requests.entries()) {
+    assert.deepEqual(await passagesShown(page, `#letter-requests > li:nth-child(${i + 1})`), r.passages.map((p) => passageView(p, 'en')), `request ${i + 1}: each passage as the server sent it, in its order, marked English, with its source`);
+  }
+  assert.deepEqual(await replyShown(page), { text: LETTERS.found.reply, lang: 'en', readOnly: true }, 'the draft is the server\'s, in English, in a box that can be copied from but not changed');
+  assert.ok(has(await page.ax(), 'textbox', en('letter.reply')), 'the draft is a box named by its heading');
+  assert.equal(await page.eval(() => document.getElementById('letter-reply').getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).innerText.trim()).join()), en('letter.reply.hint'), 'and tied to what to do with it');
+  assert.equal(await page.eval(() => document.getElementById('letter-hidden')), null, 'nothing was hidden, so nothing is said of it');
+  assert.equal((await letterSays(page, 'letter-result')).includes(squash(en('hindi.fallback'))), false, 'on the English page there is no notice about English');
+  assert.equal(await focused(page), 'letter-result-h', 'the reader is taken to the reading');
+  assert.equal(await letterBox(page), LETTER.found, 'the letter is still in the box');
+  assert.equal(await letterBank(page), 'sbi', 'and the bank is still chosen');
+  assert.equal(await letterStatus(page), '', 'it no longer says it is reading');
+  assert.equal(await letterBusy(page), false, 'and the button is available again');
+  assert.equal(await letterMessage(page), null);
+  assert.deepEqual(posted(page), ['/api/decode'], 'the server was given the letter, and nothing else');
+});
+
+scene('the letter goes to the server with the bank that was chosen and the words as written without the blanks at their ends, and nothing else', async (page) => {
+  await openLetter(page);
+  await page.eval(() => {
+    const real = window.fetch;
+    window.sent = [];
+    window.fetch = (url, init) => { if (String(url).endsWith('/api/decode')) window.sent.push(JSON.parse(init.body)); return real(url, init); };
+  });
+  await readLetter(page, `  ${LETTER.nothing}\n\n`, 'icici');
+  await letterShown(page);
+  assert.deepEqual(await page.eval(() => window.sent), [{ letter: LETTER.nothing, bank: 'icici' }]);
+});
+
+scene('a letter with a long number in it is read, the page says how many were hidden before the letter went to the AI service, and the number is nowhere in the reading', async (page) => {
+  await openLetter(page);
+  await readLetter(page, LETTER.hidden);
+  await letterShown(page);
+  assert.equal(LETTERS.hidden.hidden, 1, 'the server hid the one number');
+  assert.equal(await letterSays(page, 'letter-hidden'), squash(en('letter.hidden', { n: LETTERS.hidden.hidden })));
+  assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.hidden, 'en'));
+  assert.equal((await page.eval(() => document.getElementById('letter-result').innerText + document.getElementById('letter-reply').value)).includes('7'.repeat(12)), false, 'the number is not in the reading or the draft');
+});
+
+scene('a letter that asks for nothing is not a failure: the page says so, shows no list and no draft, and says what the reader can do', async (page) => {
+  await listenForBuzz(page);
+  await openLetter(page);
+  await readLetter(page, LETTER.nothing);
+  await letterShown(page);
+  assert.equal(await letterSays(page, 'letter-result'), squash(`${en('letter.asks')} ${en('letter.empty')}`));
+  assert.deepEqual(await page.eval(() => ['letter-requests', 'letter-reply', 'letter-hidden', 'letter-error'].map((id) => document.getElementById(id))), [null, null, null, null]);
+  assert.equal(await focused(page), 'letter-result-h');
+  buzzedOnce(await buzzes(page), 'a letter that asks for nothing');
+});
+
+for (const [what, bank, words, key] of [['no bank chosen', null, LETTER.found, 'reject.no_bank'], ['nothing written', 'sbi', '', 'reject.empty'], ['only blanks written', 'sbi', '   ', 'reject.empty']]) {
+  scene(`a letter the page turns back (${what}) is told so at once, with the reason, and nothing is asked of the server`, async (page) => {
+    await listenForBuzz(page);
+    await openLetter(page);
+    await readLetter(page, words, bank);
+    await letterMessageShown(page);
+    assert.equal(await letterMessage(page), squash(`${en('error.rejected')} ${en(key)}`));
+    assert.equal(await focused(page), 'letter-error-h', 'the reader is taken to the message');
+    assert.equal(await letterBusy(page), false);
+    assert.deepEqual(posted(page), [], 'nothing was sent, so nothing was spent');
+    buzzedThrice(await buzzes(page), what);
+
+    await readLetter(page, LETTER.found);
+    await letterShown(page);
+    assert.equal(await letterMessage(page), null, 'the message goes when the letter is read');
+    assert.deepEqual(posted(page), ['/api/decode']);
+  });
+}
+
+scene('a letter longer than the server takes is turned back with the reason and the length it takes, and what was written and the bank are kept', async (page) => {
+  const words = 'a'.repeat(MAX_LETTER + 1);
+  await openLetter(page);
+  await readLetter(page, words);
+  await letterMessageShown(page);
+  assert.equal(await letterMessage(page), squash(`${en('error.rejected')} ${en('reject.too_long', { max: MAX_LETTER })}`));
+  assert.equal(await focused(page), 'letter-error-h', 'the reader is taken to the message');
+  assert.equal(await letterBox(page), words, 'their letter is still in the box');
+  assert.equal(await letterBank(page), 'sbi', 'and the bank is still chosen');
+  assert.deepEqual(posted(page), ['/api/decode']);
+}, REFUSED);
+
+scene('a letter the server could not read is said so under the form, what was written is kept, nothing is shown for it, the phone buzzes three times, and it can be read again', async (page) => {
+  await listenForBuzz(page);
+  await openLetter(page);
+  await readLetter(page, LETTER.unusable);
+  await letterMessageShown(page);
+  assert.equal(await letterMessage(page), squash(en('error.decode_failed')));
+  assert.equal(await focused(page), 'letter-error-h', 'the reader is taken to the message');
+  assert.equal(await letterBox(page), LETTER.unusable, 'their letter is still in the box');
+  assert.equal(await page.eval(() => document.getElementById('letter-result')), null, 'a failure is not a reading');
+  assert.equal(await letterStatus(page), '', 'it no longer says it is reading');
+  assert.equal(await letterBusy(page), false, 'and the button is available again');
+  buzzedThrice(await buzzes(page), 'a letter that could not be read');
+
+  await readLetter(page, LETTER.found);
+  await letterShown(page);
+  assert.equal(await letterMessage(page), null, 'the message goes when the next letter is read');
+  assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.found, 'en'));
+}, { allow: ['status of 502 (Bad Gateway)'] });
+
+scene('the phone buzzes on the letter page once when a reading comes, and opening the page or choosing a bank buzzes nothing', async (page) => {
+  await listenForBuzz(page);
+  await openLetter(page);
+  await page.click('#letter-bank input[value=hdfc]');
+  await page.fill('#letter-input', LETTER.found);
+  assert.deepEqual(await buzzes(page), [], 'opening the page, choosing a bank and writing buzz nothing');
+  await page.click('#letter-bank input[value=sbi]');
+  await page.click('#letter-send');
+  await letterShown(page);
+  buzzedOnce(await buzzes(page), 'a reading');
+});
+
+for (const [what, url, key] of [['a minute', LETTER_MINUTE_CAP_URL, 'error.rate_limited'], ['a day', LETTER_DAY_CAP_URL, 'error.daily_limit']]) {
+  scene(`a letter over the allowance for ${what} is turned back with the reason, in either language; the bank and the letter are kept, and it can be sent again`, async (page) => {
+    await openLetter(page);
+    await readLetter(page, LETTER.found);
+    await letterShown(page);
+    await readLetter(page, LETTER.nothing);
+    await letterMessageShown(page);
+    assert.equal(await letterMessage(page), squash(en(key)));
+    assert.equal(await focused(page), 'letter-error-h', 'the reader is taken to the message');
+    assert.equal(await letterBox(page), LETTER.nothing, 'their letter is still in the box');
+    assert.equal(await letterBank(page), 'sbi');
+    assert.equal(await page.eval(() => document.getElementById('letter-result')), null, 'the reading shown is always the one of the letter last sent');
+
+    await page.choose('#lang', 'hi');
+    assert.equal(await letterMessage(page), squash(hi(key)), 'a switch says it in Hindi');
+    await page.choose('#lang', 'en');
+    assert.equal(await letterMessage(page), squash(en(key)), 'and back in English');
+
+    await page.click('#letter-send');
+    await page.until('the third letter', () => performance.getEntriesByType('resource').filter((r) => r.name.endsWith('/api/decode')).length === 3);
+    assert.deepEqual(posted(page), ['/api/decode', '/api/decode', '/api/decode']);
+  }, { url, ...TOO_MANY });
+}
+
+scene('while a letter is read the page says so and keeps the button where it is, the box and the banks can not be changed, and pressing the button again sends nothing more', async (page) => {
+  await openLetter(page);
+  await holdRequests(page);
+  await readLetter(page, LETTER.found);
+  await page.until('the letter to be sent', () => window.held.length === 1);
+  assert.equal(await letterStatus(page), en('letter.working'), 'it says it is reading');
+  assert.equal(await letterBusy(page), true, 'the button is marked as not available');
+  assert.equal(await focused(page), 'letter-send', 'and the reader is not moved off it');
+  assert.equal(await letterBox(page), LETTER.found, 'the words stay in the box until the reading is in');
+  assert.deepEqual(await page.eval(() => [document.getElementById('letter-input').readOnly, document.getElementById('letter-bank').disabled]), [true, true], 'and neither the words nor the bank can be changed meanwhile');
+
+  await page.click('#letter-send');
+  await settle(150);
+  assert.equal(await heldNow(page), 1, 'a second press sends nothing more');
+
+  await letGo(page);
+  await letterShown(page);
+  assert.equal(await letterStatus(page), '', 'the message goes when the reading comes');
+  assert.equal(await letterBusy(page), false, 'and the button is available again');
+  assert.deepEqual(await page.eval(() => [document.getElementById('letter-input').readOnly, document.getElementById('letter-bank').disabled]), [false, false]);
+});
+
+scene('the letter page can be used with the keyboard alone: the bank with the arrow keys, the letter written, Tab to the button, Enter reads it', async (page) => {
+  await openLetter(page);
+  await page.focus('#letter-bank input[value=sbi]');
+  await page.key(' ');
+  assert.equal(await letterBank(page), 'sbi', 'the space bar chooses the bank');
+  await page.key('ArrowDown');
+  assert.equal(await letterBank(page), 'hdfc', 'an arrow key moves to the next');
+  await page.key('ArrowUp');
+  await page.key('Tab');
+  assert.equal(await focused(page), 'letter-input', 'Tab leaves the banks for the box');
+  await page.type(LETTER.found);
+  await page.key('Tab');
+  assert.equal(await focused(page), 'letter-send');
+  await page.key('Enter');
+  await letterShown(page);
+  assert.equal(await focused(page), 'letter-result-h');
+  assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.found, 'en'));
+});
+
+scene('a request that is one long word is kept inside the screen on the letter page, at 320 px as well, and the letter is shown as it was written', async (page) => {
+  await page.setViewport(320, 640, true);
+  await openLetter(page);
+  await readLetter(page, LETTER.word);
+  await letterShown(page);
+  assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.word, 'en'));
+  assert.equal(await page.eval(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, 'the page is no wider than the screen');
+});
+
+scene('a letter written in Hindi is read like any other: its words as written and marked Hindi, the document named in the language of the page', async (page) => {
+  await openLetter(page);
+  await readLetter(page, LETTER.hindi);
+  await letterShown(page);
+  assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.hindi, 'en', 'hi'));
+});
+
+scene('choosing Hindi on the letter page draws it in Hindi: its words, the banks, the documents named in Hindi, the passages stay English and marked, with a notice; the page says its Hindi is not reviewed for as long as that is so', async (page) => {
+  assert.ok(has(await page.ax(), 'button', hi('bar.letter')), 'the button is in Hindi');
+  await openLetter(page);
+  const tree = await page.ax();
+  assert.ok(tree.some((n) => n.role === 'heading' && n.name === hi('letter.heading') && n.props.level === 2), 'the heading is in Hindi');
+  assert.ok(has(tree, 'group', hi('letter.bank')) && has(tree, 'textbox', hi('letter.label')) && has(tree, 'button', hi('letter.send')) && has(tree, 'button', hi('flow.back')), 'and so are the question, the box and the two buttons');
+  assert.equal(squash(await page.eval(() => document.getElementById('main').innerText)).includes(squash(hi('hindi.unreviewed'))), !HINDI_REVIEWED);
+  await readLetter(page, LETTER.found);
+  await letterShown(page);
+  assert.equal(await page.eval(() => document.getElementById('letter-result-h').innerText.trim()), hi('letter.asks'));
+  assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.found, 'hi'));
+  assert.deepEqual(await passagesShown(page, '#letter-requests > li:nth-child(1)'), LETTERS.found.requests[0].passages.map((p) => passageView(p, 'hi')));
+  assert.ok((await letterSays(page, 'letter-result')).includes(squash(hi('hindi.fallback'))), 'it says some of the text is only in English');
+  assert.deepEqual(await replyShown(page), { text: LETTERS.found.reply, lang: 'en', readOnly: true }, 'the draft stays English, marked so');
+  assert.equal(await page.eval(() => document.getElementById('letter-reply').getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).innerText.trim()).join()), hi('letter.reply.hint'));
+}, where('/?lang=hi'));
+
+scene('switching language with the letter page open draws it again in the new language and keeps the bank, the letter, the reading and what is changed in the box', async (page) => {
+  await openLetter(page);
+  await readLetter(page, LETTER.found);
+  await letterShown(page);
+  await page.fill('#letter-input', `${LETTER.found} More words.`);
+  await page.choose('#lang', 'hi');
+  assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.found, 'hi'));
+  assert.deepEqual(await passagesShown(page, '#letter-requests > li:nth-child(2)'), LETTERS.found.requests[1].passages.map((p) => passageView(p, 'hi')));
+  assert.equal(await page.eval(() => document.getElementById('letter-h').innerText.trim()), hi('letter.heading'));
+  assert.equal(await letterBox(page), `${LETTER.found} More words.`);
+  assert.equal(await letterBank(page), 'sbi');
+  await page.choose('#lang', 'en');
+  assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.found, 'en'));
+  assert.equal((await letterSays(page, 'letter-result')).includes(squash(en('hindi.fallback'))), false, 'back in English the notice goes');
+  assert.equal(await letterBox(page), `${LETTER.found} More words.`);
+});
+
+scene('"Back" closes the letter page and gives the page back as it was: what was written, where the reader was and the button they pressed; the letter page, opened again, still has the bank, the words and the reading', async (page) => {
+  await page.fill('#situation', 'my father died');
+  await page.eval(() => scrollTo(0, 120));
+  const was = await page.eval(() => scrollY);
+  assert.ok(was > 0, 'the page can be scrolled');
+  await tap(page, '#bar-letter');
+  await page.until('the letter page', () => document.getElementById('letter') !== null);
+  await readLetter(page, LETTER.found);
+  await letterShown(page);
+  await page.fill('#letter-input', `${LETTER.found} More words.`);
+  await page.click('#letter-back');
+  await page.until('the page', () => document.getElementById('letter') === null && document.getElementById('situation') !== null);
+  assert.equal(await page.eval(() => document.getElementById('situation').value), 'my father died', 'what they wrote is still there');
+  assert.equal(await focused(page), 'bar-letter', 'the reader is back on the button they pressed');
+  assert.equal(await page.eval(() => scrollY), was, 'and where they were on the page');
+  assert.deepEqual(posted(page), ['/api/decode'], 'closing it sent nothing');
+
+  await openLetter(page);
+  assert.equal(await letterBank(page), 'sbi');
+  assert.equal(await letterBox(page), `${LETTER.found} More words.`);
+  assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.found, 'en'), 'the reading is still there');
+});
+
+scene('the chat and the letter page are never shown together: opening one closes the other, each keeps what was written in it, and "Back" gives the page', async (page) => {
+  await openChat(page);
+  await page.fill('#chat-input', 'half written');
+  await page.click('#bar-letter');
+  await page.until('the letter page', () => document.getElementById('letter') !== null);
+  assert.equal(await page.eval(() => document.getElementById('chat')), null, 'the chat is not drawn over it');
+  assert.equal(await focused(page), 'letter-h');
+  await page.fill('#letter-input', 'a letter half written');
+  await page.click('#bar-chat');
+  await page.until('the chat', () => document.getElementById('chat') !== null);
+  assert.equal(await page.eval(() => document.getElementById('letter')), null, 'the letter page is not drawn over it');
+  assert.equal(await chatBox(page), 'half written');
+  await page.click('#bar-letter');
+  await page.until('the letter page', () => document.getElementById('letter') !== null);
+  assert.equal(await letterBox(page), 'a letter half written');
+  await page.click('#letter-back');
+  await page.until('the page', () => document.getElementById('letter') === null && document.getElementById('chat') === null && document.getElementById('situation') !== null);
+  assert.equal(await focused(page), 'bar-letter');
+});
+
+scene('"Start again" over a letter page with words in it asks first, as on the page: keeping changes nothing, clearing gives the page as new and takes the letter and the reading with it', async (page) => {
+  await openLetter(page);
+  await readLetter(page, LETTER.found);
+  await letterShown(page);
+  await page.click('#bar-home');
+  assert.deepEqual(await asked(page), askedIn(en, 'confirm.clear', 'card.reset'), 'it asks, as it does for a page with something on it');
+  await page.click('#confirm-keep');
+  await answered(page);
+  assert.equal(await focused(page), 'bar-home', 'the reader is back on the button they pressed');
+  assert.deepEqual([await letterBox(page), await letterBank(page), (await requestsShown(page)).length], [LETTER.found, 'sbi', 3], 'nothing was cleared');
+
+  await page.click('#bar-home');
+  await page.click('#confirm-yes');
+  await page.until('the page to start again', () => document.getElementById('situation') !== null && document.getElementById('letter') === null && !document.querySelector('main').hasAttribute('aria-busy'));
+  assert.equal(await page.eval(() => location.search), '?lang=en', 'in the language it was in');
+  await openLetter(page);
+  assert.deepEqual([await letterBox(page), await letterBank(page), await page.eval(() => document.getElementById('letter-result'))], ['', null, null], 'the letter went with the rest');
+});
+
+scene('"Start again" over a letter page with nothing written in it, only a bank chosen, only leaves it, to the top: there is nothing to lose, so nothing is asked', async (page) => {
+  await openLetter(page);
+  await page.click('#letter-bank input[value=hdfc]');
+  await page.click('#bar-home');
+  await page.until('the page', () => document.getElementById('letter') === null);
+  assert.equal(await asked(page), null);
+  assert.deepEqual(await page.eval(() => [scrollY, document.activeElement.id]), [0, 'main'], 'at the top, on the page\'s main part');
+  assert.deepEqual(posted(page), []);
+});
+
+scene('"Help" works over the letter page and puts the reader back on its button, with the letter they were writing', async (page) => {
+  await openLetter(page);
+  await page.fill('#letter-input', 'half written');
+  await page.click('#bar-help');
+  await page.until('the box', () => document.getElementById('help') !== null);
+  await page.click('#help-close');
+  await page.until('the box to close', () => document.getElementById('help') === null);
+  assert.equal(await focused(page), 'bar-help', 'the reader is back on the button they pressed');
+  assert.equal(await letterBox(page), 'half written');
+  assert.equal(await page.eval(() => document.getElementById('letter') !== null), true, 'the letter page is still shown');
+});
+
+scene('Listen on the letter page reads only its own fixed words: the heading, what it does, the question about the bank, the label, where the letter goes and what is hidden, never a letter, a reading or what is written', async (page) => {
+  await openLetter(page);
+  await readLetter(page, LETTER.found);
+  await letterShown(page);
+  await page.fill('#letter-input', 'SECRET-WORDS half written');
+  await page.click('#bar-listen');
+  assert.deepEqual(await readOut(page), ['letter.heading', 'letter.hint', 'letter.bank', 'letter.label', 'letter.ai', 'letter.hides'].map((key) => ({ text: en(key), lang: EN_VOICE.lang, voice: EN_VOICE.name })));
+}, { speech: [EN_VOICE] });
+
+scene('a reading that comes back after the reader went back to the page is on the letter page when they return, and nothing is drawn over the page meanwhile', async (page) => {
+  await listenForBuzz(page);
+  await openLetter(page);
+  await holdRequests(page);
+  await readLetter(page, LETTER.found);
+  await page.until('the letter to be sent', () => window.held.length === 1);
+  await page.click('#letter-back');
+  await page.until('the page', () => document.getElementById('letter') === null && document.getElementById('situation') !== null);
+  await letGo(page);
+  await settle();
+  assert.deepEqual(await page.eval(() => [document.getElementById('letter'), document.getElementById('letter-result'), document.activeElement.id]), [null, null, 'bar-letter'], 'the page is as the reader left it, and they are where they were');
+  await openLetter(page);
+  assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.found, 'en'), 'the reading is there');
+  assert.equal(await letterStatus(page), '');
+  assert.equal(await letterBusy(page), false);
+});
+
+scene('over the picture questions the bar has no letter button, and leaving them brings it back', async (page) => {
+  assert.deepEqual(await barButtons(page), BAR);
+  await startPictures(page);
+  assert.equal(await page.eval(() => document.getElementById('bar-letter')), null, 'one view at a time');
+  await page.click('#bar-home');
+  await page.until('the page', () => document.getElementById('flow') === null);
+  assert.deepEqual(await barButtons(page), BAR);
+});
+
+scene('the letter page has no microphone, even where the chat has one: what is read of a letter is what was written, not what was heard', async (page) => {
+  await openChat(page);
+  await page.until('the voice control to have its answer', () => [...document.querySelectorAll('voice-input')].every((v) => v.dataset.phase !== 'checking'));
+  assert.equal(await page.eval(() => document.querySelectorAll('voice-input').length), 1, 'the chat has its microphone');
+  await page.click('#bar-letter');
+  await page.until('the letter page', () => document.getElementById('letter') !== null);
+  assert.equal(await page.eval(() => document.querySelectorAll('voice-input').length), 0);
+}, EXTRAS);
+
+// What a reader on a poor connection meets: the letter page's code does not come. Blocking its address stands in for that, so this is not a scene (a scene is held to a page that has no failed load).
+test('when the letter page\'s code does not come the reader is told the site could not be reached, taken to the message, and what they wrote is kept', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.before(fakeSpeech, []);
+    await page.before(noWorkers);
+    await page.goto(PAGE_URL);
+    await pageReady(page);
+    await page.cdp('Network.setBlockedURLs', { urls: ['*/static/letter-view.js'] });
+    await page.fill('#situation', 'my father died');
+    await page.click('#bar-letter');
+    await page.until('the message', () => document.getElementById('problem') !== null);
+    assert.equal(await problemSays(page), en('error.network'), 'it says the site could not be reached, and nothing more');
+    assert.equal(await focused(page), 'problem-h', 'the reader is taken to the message');
+    assert.equal(await page.eval(() => document.getElementById('situation').value), 'my father died', 'their words are still in the box');
+    assert.equal(await page.eval(() => document.getElementById('letter')), null, 'no half a page');
     assert.deepEqual(page.problems({ allow: ['ERR_BLOCKED_BY_CLIENT', 'request failed:  inspector'] }), [], 'the browser complained of nothing but the file that was blocked');
   } finally {
     await page.close();

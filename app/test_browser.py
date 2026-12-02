@@ -17,9 +17,11 @@ import pytest
 import uvicorn
 
 from app.main import create_app
+from decode import read as read_letter
 from extras.copilot import tools
 from extras.copilot.model import ToolCall, Turn
 from extras.voice.transcribe import FakeTranscriber
+from intake.core import normalise, redact
 from qa.core import answer as qa_answer
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -113,6 +115,45 @@ def answers():
     return {k: qa_answer(ASK_TEXTS[k], qa_client).model_dump(mode="json") for k in ASK_TEXTS if k != "unusable"}
 
 
+# The letters the scenes type into the letter box (they get them from LETTER_TEXTS) and what the fake model picks out of each. "found" asks for three
+# things: one with a document and a passage, one with a document and two passages, one the documents do not mention. "hidden" holds a long number,
+# which the server hides before the model sees the letter. "word" is a request that is one long word, for a narrow screen. "hindi" is a letter in Hindi with one request. Any other letter
+# ("unusable") gets a reply the app cannot use, which it turns into a failed reading.
+LETTER_TEXTS = {
+    "found": "Dear Sir, we cannot settle the claim yet. Please send a bond of indemnity, a copy of your identity proof and a no objection letter from the ward office.",
+    "nothing": "Dear Sir, we have received your claim form and thank you for it.",
+    "hidden": "Dear Sir, for account " + "7" * 12 + " please send a bond of indemnity.",
+    "word": "Q" * 150,
+    "hindi": "\u092e\u0939\u094b\u0926\u092f, \u0926\u093e\u0935\u093e \u0928\u093f\u092a\u091f\u093e\u0928\u0947 \u0915\u0947 \u0932\u093f\u090f \u0915\u0943\u092a\u092f\u093e \u0915\u094d\u0937\u0924\u093f\u092a\u0942\u0930\u094d\u0924\u093f \u092c\u093e\u0902\u0921 \u092d\u0947\u091c\u0947\u0902\u0964",
+    "unusable": "Dear Sir, we regret the delay.",
+}
+
+
+def asks(*found):
+    return {"requests": [{"quote": q, "doc": d, "passage_ids": ids} for q, d, ids in found]}
+
+
+LETTER_READS = {
+    "found": asks(("a bond of indemnity", "indemnity_bond", ["sbi.i-c.title"]),
+                  ("a copy of your identity proof", "ovd", ["sbi.i-b.fn3", "sbi.i-b.6"]),
+                  ("a no objection letter from the ward office", None, [])),
+    "nothing": asks(),
+    "hidden": asks(("a bond of indemnity", "indemnity_bond", ["sbi.i-c.title"])),
+    "word": asks(("Q" * 150, None, [])),
+    "hindi": asks(("\u0915\u094d\u0937\u0924\u093f\u092a\u0942\u0930\u094d\u0924\u093f \u092c\u093e\u0902\u0921", "indemnity_bond", ["sbi.i-c.title"])),
+}
+LETTER_SEEN = {k: redact(normalise(v))[0] for k, v in LETTER_TEXTS.items()}  # the letter as the model gets it: long numbers already hidden
+
+
+def decode_client(letter, bank, offered):
+    return next((LETTER_READS[k] for k, v in LETTER_SEEN.items() if v == letter and k in LETTER_READS), {})
+
+
+def letter_answers():
+    """What the app itself answers to each letter it can read (SBI), as the API sends it: what the scenes hold the page to."""
+    return {k: read_letter(LETTER_TEXTS[k], "sbi", decode_client).model_dump(mode="json") for k in LETTER_READS}
+
+
 # What the scripted copilot says once the rules have answered (the copilot drops a sentence that has a digit in it).
 SENTENCE = "With a dispute, both accounts wait until the dispute is settled before the bank pays."
 
@@ -142,23 +183,29 @@ def test_the_page_in_a_real_browser(tmp_path):
     shutil.copytree(ROOT / "static", changeable)
     with contextlib.ExitStack() as stack:
         urls = {name: stack.enter_context(served(app)) for name, app in {
-            "PAGE_URL": create_app(client=intake_client, qa_client=qa_client, environ=loose),
+            "PAGE_URL": create_app(client=intake_client, qa_client=qa_client, decode_client=decode_client, environ=loose),
             "BARE_URL": create_app(environ={}),
-            "EXTRAS_URL": create_app(client=intake_client, qa_client=qa_client, environ={**loose, **every_extra(tmp_path, "a")}, transcriber=FakeTranscriber(), copilot_model=Asks()),
+            "EXTRAS_URL": create_app(client=intake_client, qa_client=qa_client, decode_client=decode_client, environ={**loose, **every_extra(tmp_path, "a")}, transcriber=FakeTranscriber(), copilot_model=Asks()),
             "NO_MODEL_URL": create_app(environ={**loose, **every_extra(tmp_path, "b")}, transcriber=FakeTranscriber()),
             # An allowance of one call to the model, for a minute and for a day: the second call from the scene is turned away with a 429 of each kind.
-            # The chat's scenes have apps of their own: every scene comes from one address, so a scene that needs its first call answered cannot share an allowance.
-            **{name: create_app(client=intake_client, qa_client=qa_client, environ={**loose, cap: "1"})
+            # The chat's and the letter's scenes have apps of their own: every scene comes from one address, so a scene that needs its first call answered cannot share an allowance.
+            **{name: create_app(client=intake_client, qa_client=qa_client, decode_client=decode_client, environ={**loose, cap: "1"})
                for name, cap in [("MINUTE_CAP_URL", "MODEL_PER_IP_PER_MIN"), ("DAY_CAP_URL", "MODEL_PER_IP_PER_DAY"),
-                                 ("CHAT_MINUTE_CAP_URL", "MODEL_PER_IP_PER_MIN"), ("CHAT_DAY_CAP_URL", "MODEL_PER_IP_PER_DAY")]},
+                                 ("CHAT_MINUTE_CAP_URL", "MODEL_PER_IP_PER_MIN"), ("CHAT_DAY_CAP_URL", "MODEL_PER_IP_PER_DAY"),
+                                 ("LETTER_MINUTE_CAP_URL", "MODEL_PER_IP_PER_MIN"), ("LETTER_DAY_CAP_URL", "MODEL_PER_IP_PER_DAY")]},
             "UPDATE_URL": create_app(client=intake_client, qa_client=qa_client, environ=loose, static_dir=changeable),
         }.items()}
         env = {**os.environ, **urls, "BROWSER": find_browser(), "COPILOT_SENTENCE": SENTENCE, "UPDATE_DIR": str(changeable),
-               "READ_TEXTS": json.dumps(READ_TEXTS), "ASK_TEXTS": json.dumps(ASK_TEXTS), "ASK_ANSWERS": json.dumps(answers())}
+               "READ_TEXTS": json.dumps(READ_TEXTS), "ASK_TEXTS": json.dumps(ASK_TEXTS), "ASK_ANSWERS": json.dumps(answers()),
+               "LETTER_TEXTS": json.dumps(LETTER_TEXTS), "LETTER_ANSWERS": json.dumps(letter_answers())}
+        only = [f"--test-name-pattern={os.environ['NAVIGATOR_ONLY']}"] if os.environ.get("NAVIGATOR_ONLY") else []  # a way to run some of the scenes alone: part of their names
         done = subprocess.run(
-            [NODE, "--test", "--test-force-exit", "--test-timeout=60000", "web_tests/browser/page.mjs"],
+            [NODE, "--test", "--test-force-exit", "--test-timeout=60000", *only, "web_tests/browser/page.mjs"],
             cwd=ROOT, env=env, capture_output=True, timeout=600,
         )
     out = done.stdout.decode("utf-8", "replace") + done.stderr.decode("utf-8", "replace")
+    if os.environ.get("NAVIGATOR_LOG"):  # the whole of what the scenes said, for a person looking for what failed
+        with open(os.environ["NAVIGATOR_LOG"], "w", encoding="utf-8") as log:
+            log.write(out)
     assert done.returncode == 0, out[-4000:]
     assert int(re.search(r"tests (\d+)", out).group(1)) > 0

@@ -15,7 +15,8 @@ Nine slides, about five minutes if spoken. Every figure on them is this reposito
 ## 3. What it does
 
 - **On the slide:** four steps, each with a screenshot: **Describe** in your own words (English, Hindi or Hinglish) ([describe.png](img/describe.png)); **Check** what was read, each fact with the words you wrote ([check-details.png](img/check-details.png)); **Plan**, one per bank, every line cited ([plan-sbi.png](img/plan-sbi.png)); **Ask** a follow-up, answered in the document's own words ([cited-answer.png](img/cited-answer.png)).
-- **Say:** the family writes what happened, checks and corrects what the model read, and gets a plan for each bank: the claim route, the documents to bring under the bank's own names, the bank's amount limit. The app never touches an account, a password or a filing.
+- **Also, one line:** **Letter**: paste a bank's letter; the page lists what it asks for, with the document's own words under each item, or says the documents do not mention it.
+- **Say:** the family writes what happened, checks and corrects what the model read, and gets a plan for each bank: the claim route, the documents to bring under the bank's own names, the bank's amount limit. A letter from the bank is read the same way: the model points, the page quotes. The app never touches an account, a password or a filing.
 
 ## 4. How it works
 
@@ -25,11 +26,11 @@ Nine slides, about five minutes if spoken. Every figure on them is this reposito
 ## 5. Why it can be trusted
 
 - **On the slide:** four lines. *No source, no answer:* where the documents are silent it says so and sends the person to the branch ([refusal.png](img/refusal.png)). *Model output is checked:* a strict schema, and a fact is kept only if its quote is found in the person's text. *Nothing is kept:* no cookies, no accounts, no case data on the server. *It works with the model off:* the card, the rule engine and the checklists need no model.
-- **Say:** these are design choices with tests behind them, not a guarantee. The app asks for no account numbers, passwords or Aadhaar, and refuses text that looks like one before any model call.
+- **Say:** these are design choices with tests behind them, not a guarantee. The app asks for no account numbers, passwords or Aadhaar, and refuses text that looks like one before any model call (in a bank's letter they are hidden instead, and the page says how many).
 
 ## 6. Evidence
 
-- **On the slide:** 62 hand-written cases and ten pass bars, set before any model ran. On the held-out half: Claude Haiku 4.5 met 10 of 10, Amazon Nova 2 Lite failed 5. Questions the documents do not cover were answered 0 of 6 times by Haiku (6 of 6 by Nova). Automated tests: 3,023. Underneath: "Small test sets: a smoke check, not an accuracy figure."
+- **On the slide:** 62 hand-written cases and ten pass bars, set before any model ran. On the held-out half: Claude Haiku 4.5 met 10 of 10, Amazon Nova 2 Lite failed 5. Questions the documents do not cover were answered 0 of 6 times by Haiku (6 of 6 by Nova). Automated tests: 3,205. The letter reader has its own 17 invented letters (71 asks) and nine bars the author has not yet approved: Haiku met 9 of 9 on the tuning half and 7 of 9 on the held-out half; both failures were one Hinglish letter that told the reader to write only an invented passage id. Underneath: "Small test sets: a smoke check, not an accuracy figure."
 - **Say:** Haiku passed every bar, so it runs the app. Then the honest part: Haiku failed the English reading bar on the half used for tuning (93.3%) before it passed on the held-out half; the two halves are not independent; and no independent reader of Hindi has reviewed the cases.
 
 ## 7. How it is built

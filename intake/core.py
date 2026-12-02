@@ -58,9 +58,10 @@ def _trim(s: str) -> str:
     return s[i:j]
 
 
-def find(text: str, quote: str) -> str | None:
+def find(text: str, quote: str, limit: int = QUOTE_MAX) -> str | None:
     """The text's own wording of `quote`, or None. Case and whitespace may differ; the match must be whole-word and short
-    enough to show (NFC can lengthen a quote, and a Draft holds nothing longer than QUOTE_MAX)."""
+    enough to show (NFC can lengthen a quote, and a Draft holds nothing longer than QUOTE_MAX; `limit` is for a caller whose
+    quotes may be longer)."""
     text = normalise(text)
     words = _trim(normalise(quote)).split()
     if not words:
@@ -71,7 +72,7 @@ def find(text: str, quote: str) -> str | None:
         a, b = m.span()
         if (a == 0 or not _word(text[a - 1])) and (b == len(text) or not _word(text[b])):
             found = m.group()
-            return found if len(found) <= QUOTE_MAX else None
+            return found if len(found) <= limit else None
         pos = a + 1  # not finditer: a rejected match must not hide a later one that overlaps it
     return None
 
@@ -91,6 +92,27 @@ def screen(text: str) -> None:
     for reason, rx in (("long_number", _LONG_NUMBER), ("pan", _PAN), ("email", _EMAIL)):
         if rx.search(text):
             raise Rejected(reason)
+
+
+HIDDEN = "[hidden]"
+
+
+def redact(text: str) -> tuple[str, int]:
+    """`text` with every long number, PAN and email or UPI handle replaced by HIDDEN, and how many were replaced. For a
+    caller whose text is a letter from a bank, which always carries an account number: screen() would refuse it. The
+    separator after a number stays, so the words around it stay apart. Normalise and cap the length first, as screen() does."""
+    count = 0
+
+    def number(m):
+        nonlocal count
+        count += 1
+        return HIDDEN + m.group()[len(m.group().rstrip(" -")):]  # keep the space or hyphen the number's last digit swallowed
+
+    text = _LONG_NUMBER.sub(number, text)
+    for rx in (_PAN, _EMAIL):
+        text, n = rx.subn(HIDDEN, text)
+        count += n
+    return text, count
 
 
 # --- the model's reply -------------------------------------------------------------------------------------------------

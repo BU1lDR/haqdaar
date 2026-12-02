@@ -21,8 +21,8 @@ test('every kind of line a plan is sorted into, and every step of the page, has 
   for (const step of STEPS) assert.ok(step in DRAWINGS, `${step} has no drawing`);
 });
 
-test('the buttons of the bar each have a drawing, and Listen has one for each of its two faces: a speaker and a stop; so have the buttons for the picture questions and for the chat', () => {
-  for (const name of ['nav.home', 'nav.help', 'nav.listen', 'nav.stop', 'nav.pictures', 'nav.chat']) assert.ok(name in DRAWINGS, `${name} has no drawing`);
+test('the buttons of the bar each have a drawing, and Listen has one for each of its two faces: a speaker and a stop; so have the buttons for the picture questions, for the chat and for the letter', () => {
+  for (const name of ['nav.home', 'nav.help', 'nav.listen', 'nav.stop', 'nav.pictures', 'nav.chat', 'nav.letter']) assert.ok(name in DRAWINGS, `${name} has no drawing`);
 });
 
 test('no two drawings are the same, so one can be told from another at a glance', () => {

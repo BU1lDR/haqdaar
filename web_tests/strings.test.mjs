@@ -135,6 +135,12 @@ const MEANING = [
   ['bar.home', [/start again/i], [/फिर से शुरू/]],
   ['bar.listen', [/^listen$/i], [/सुनें/]],
   ['bar.chat', [/^chat$/i], [/चैट/]], // the button that opens the separate chat view; "chat" is the word a phone user already knows, in Devanagari
+  ['bar.letter', [/^letter$/i], [/पत्र/]], // the button that opens the letter page
+  ['letter.ai', ...AI_NOTICE],
+  ['letter.hides', [/hides long numbers/, /PANs/, /email addresses/, /before the letter goes to the AI service/, /Names and short numbers are not hidden/], [/लंबी संख्याएँ/, /PAN/, /ईमेल पते/, /छिपा देती है/, /नाम और छोटी संख्याएँ नहीं छिपाई जातीं/]], // what intake.core.redact does and does not hide: names and short numbers stay
+  ['letter.nopassage', [/do not mention/, /may still ask/, /Ask the bank branch/], [/ज़िक्र नहीं/, /माँग सकता है/, /शाखा से पूछें/]], // no passage is not "not required": the bank may still ask, and the page does not say it is wrong
+  ['letter.reply.hint', [/not legal advice/, /current policy governs/, /in English/], [/कानूनी सलाह नहीं/, /मौजूदा नीति ही मान्य है/, /अंग्रेज़ी में/]],
+  ['letter.hidden', [/\{n\}/, /hidden before reading/i], [/\{n\}/, /छिपाई/]],
   ['bar.stop', [/^stop$/i], [/रोकें/]],
   ['help.again', [/\{button\}/, /clear everything/], [/\{button\}/, /मिटाकर/]],
   ['steps.label', [/steps/i], [/चरण/]],
@@ -160,6 +166,8 @@ const MEANING = [
   ['privacy.what.operator', [/run by \{operator\}/, /31 December 2026/, /may change or stop/], [/\{operator\}/, /31 दिसंबर 2026/, /बंद हो सकता है/]],
   ['privacy.send.body', [/sent from your browser/, /Amazon Bedrock/, /Amazon Web Services/, /nothing to a model/], [/भेजे जाते हैं/, /Amazon Bedrock/, /Amazon Web Services/, /नहीं भेजा जाता/]],
   ['privacy.send.screen', [/long number or a PAN/, /turned back before anything is sent/, /cannot catch names/], [/लंबी संख्या या PAN/, /भेजे जाने से पहले लौटा/, /नाम नहीं पहचान/]],
+  ['privacy.send.letter', [/bank's letter/, /hides long numbers, PANs and email addresses/, /tells you how many/, /Names and short numbers are not hidden/, /only while it is read/, /No model writes it/],
+    [/बैंक का पत्र/, /लंबी संख्याएँ, PAN और ईमेल पते छिपा देता है/, /कितने छिपाए गए/, /नाम और छोटी संख्याएँ नहीं छिपाई जातीं/, /केवल पढ़े जाने तक/, /कोई मॉडल नहीं लिखता/]],
   ['privacy.send.theirs', [/cannot see or control/, /outside India/, /own terms/], [/न देख सकती है और न नियंत्रित/, /भारत के बाहर/, /अपनी शर्तें/]],
   ['privacy.send.voice', [/Where this page offers voice input/, /Meta Model API/, /does not keep it/, /may keep the recording/, /improve its products/, /AI models/, /cannot see, control or delete/, /not screened/, /aged 18 or over/, /does not allow voice input from some countries/, /China, Pakistan and Russia/, /type instead/],
     [/जहाँ यह पेज बोलकर लिखने की सुविधा देता है/, /Meta Model API/, /उसके बाद न रिकॉर्डिंग रखती है, न उससे बना पाठ/, /रिकॉर्डिंग को रख सकती है/, /AI मॉडल/, /न नियंत्रित कर सकती है और न मिटा सकती है/, /जाँच नहीं/, /18 साल/, /कुछ देशों से बोलकर लिखने की अनुमति नहीं/, /चीन, पाकिस्तान और रूस/, /टाइप/]],
@@ -263,6 +271,13 @@ test('the button that opens the chat has its own line, and its view uses the lin
   need(['bar.chat', 'ask.heading', 'ask.label', 'ask.hint', 'ask.send', 'ask.working', 'ask.ai', 'reject.empty'], 'chat');
 });
 
+test('the button that opens the letter page, the page itself and each way a letter can be refused or fail have their own lines', () => {
+  need(['bar.letter', 'letter.heading', 'letter.hint', 'letter.bank', 'letter.label', 'letter.ai', 'letter.hides', 'letter.send', 'letter.working', 'letter.asks', 'letter.says', 'letter.doc',
+    'letter.nopassage', 'letter.empty', 'letter.hidden', 'letter.reply', 'letter.reply.hint'], 'letter page');
+  need(['opt.sbi', 'opt.hdfc', 'opt.icici', 'flow.back', 'ask.found', 'ask.source', 'hindi.fallback'], 'what the letter page takes from the lines the page already has');
+  need(['reject.empty', 'reject.too_long', 'reject.no_bank', 'error.decode_unavailable', 'error.decode_failed'], 'letter refusals and failures');
+});
+
 test('every way an amount can be refused has its text', () => {
   const slugs = new Set();
   for (const [low, high] of [['1,5', ''], ['9'.repeat(14), ''], ['10', '5']]) {
@@ -300,7 +315,15 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
 
 // The lines written on 1 and 2 Dec 2026, which the author has not seen yet. When the author has seen them, this list becomes [] together with UNREVIEWED and the flag.
 test('the lines written on 1 and 2 Dec 2026 are marked as not yet reviewed, and each is a line of the page', () => {
-  assert.deepEqual([...UNREVIEWED].sort(), ['bar.chat', 'flow.another', 'flow.back', 'flow.next', 'flow.progress', 'flow.start']);
+  assert.deepEqual([...UNREVIEWED].sort(), [
+    'bar.chat', 'bar.letter', 'error.decode_failed', 'error.decode_unavailable',
+    'flow.another', 'flow.back', 'flow.next', 'flow.progress',
+    'flow.start', 'letter.ai', 'letter.asks', 'letter.bank',
+    'letter.doc', 'letter.empty', 'letter.heading', 'letter.hidden',
+    'letter.hides', 'letter.hint', 'letter.label', 'letter.nopassage',
+    'letter.reply', 'letter.reply.hint', 'letter.says', 'letter.send',
+    'letter.working', 'privacy.send.letter', 'reject.no_bank',
+  ]);
   for (const key of UNREVIEWED) assert.ok(has(key), key);
 });
 

@@ -12,6 +12,7 @@ from typing import get_args
 import pytest
 from fastapi.testclient import TestClient
 
+import decode
 import engine
 import qa
 from app import errors, main
@@ -59,15 +60,23 @@ def features(**kw):
     return api(**kw).get("/api/features").json()
 
 
-def test_features_say_whether_text_intake_and_questions_are_on():
-    assert features(environ={}) == {**OFF, "intake": False, "ask": False}
-    assert features(client=lambda text: {}, environ={}) == {**OFF, "intake": True, "ask": False}
-    assert features(qa_client=lambda q, offered: {}, environ={}) == {**OFF, "intake": False, "ask": True}
+NO_MODEL = {"intake": False, "ask": False, "decode": False}
+
+
+def test_features_say_whether_text_intake_questions_and_letter_reading_are_on():
+    assert features(environ={}) == {**OFF, **NO_MODEL}
+    assert features(client=lambda text: {}, environ={}) == {**OFF, **NO_MODEL, "intake": True}
+    assert features(qa_client=lambda q, offered: {}, environ={}) == {**OFF, **NO_MODEL, "ask": True}
+    assert features(decode_client=lambda t, b, offered: {}, environ={}) == {**OFF, **NO_MODEL, "decode": True}
+
+
+def test_letter_reading_is_off_when_the_model_cannot_be_reached():
+    assert features(decode_client=lambda t, b, offered: {}, ai_ok=lambda: False, environ={})["decode"] is False
 
 
 @pytest.mark.parametrize("name", ["counter_sheet", "whatif", "gather"])  # voice and copilot also need to be wired: app/test_mount.py
 def test_each_extra_is_switched_on_by_its_own_variable_and_no_other(name):
-    assert features(environ={VARIABLES[name]: "1"}) == {**OFF, name: True, "intake": False, "ask": False}
+    assert features(environ={VARIABLES[name]: "1"}) == {**OFF, **NO_MODEL, name: True}
 
 
 @pytest.mark.parametrize("value, on", [("1", True), ("true", True), ("TRUE", True), (" True ", True), ("0", False),
@@ -248,6 +257,101 @@ def test_a_failing_model_service_is_a_502_that_leaks_neither_the_question_nor_a_
     with caplog.at_level(logging.ERROR, logger="app"):
         r = api(qa_client=boom).post("/api/ask", json={"question": f"{QUESTION} {SECRET}"})
     plain(r, 502, "ask_failed")
+    assert SECRET not in r.text and SECRET not in caplog.text and "Traceback" not in caplog.text
+    assert re.search(r"TimeoutError at test_app\.py:\d+", caplog.text)
+
+
+# --- /api/decode ------------------------------------------------------------------------------------------------------
+
+LETTER = "Dear Sir. Kindly submit a Succession Certificate and a cancelled cheque. Regards, Branch Manager."
+
+
+def decoding(*requests):
+    """A decoder client that reads the (quote, doc, passage ids) it was given, whatever the letter."""
+    return lambda text, bank, offered: {"requests": [{"quote": q, "doc": d, "passage_ids": list(ids)} for q, d, ids in requests]}
+
+
+def decode_it(client, letter=LETTER, bank="sbi"):
+    return api(decode_client=client).post("/api/decode", json={"letter": letter, "bank": bank})
+
+
+def test_decode_answers_with_the_letters_own_words_and_the_documents_own_passage_for_each_request():
+    client = decoding(("Succession Certificate", "succession_certificate", ["rbi.286"]), ("a cancelled cheque", None, []))
+    r = decode_it(client)
+    assert r.status_code == 200
+    assert r.json() == decode.read(LETTER, "sbi", client).model_dump(mode="json")
+    first, second = r.json()["requests"]
+    assert (first["quote"], first["doc"]) == ("Succession Certificate", "succession_certificate")
+    [shown] = first["passages"]
+    assert (shown["citation"]["passage_id"], shown["text"]) == ("rbi.286", passage_text("rbi.286"))
+    assert (second["quote"], second["doc"], second["passages"]) == ("a cancelled cheque", None, [])
+    assert (r.json()["bank"], r.json()["hidden"]) == ("sbi", 0) and "Succession Certificate" in r.json()["reply"]
+
+
+def test_decode_of_a_letter_that_asks_for_nothing_is_a_plain_200_with_no_requests():  # that is an answer, not an error
+    r = decode_it(decoding(), bank="hdfc")
+    assert (r.status_code, r.json()) == (200, {"bank": "hdfc", "hidden": 0, "requests": [], "reply": ""})
+
+
+def test_decode_hands_the_client_the_letter_without_its_numbers_the_bank_and_that_banks_passages():
+    seen = []
+
+    def client(text, bank, offered):
+        seen.append((text, bank, offered))
+        return {"requests": []}
+
+    decode_it(client, letter=f"{LETTER} Account {'7' * 12}.", bank="icici")
+    [(text, bank, offered)] = seen
+    assert (text, bank) == (f"{LETTER} Account [hidden].", "icici")
+    assert {i.split(".")[0] for i, _ in offered} == {"icici", "rbi"}
+
+
+def test_decode_says_so_when_no_model_is_set_up():
+    plain(api().post("/api/decode", json={"letter": LETTER, "bank": "sbi"}), 503, "decode_unavailable")
+
+
+def test_the_decoder_has_a_client_of_its_own():
+    for kw in ({"client": lambda t: {}}, {"qa_client": pointing_at()}):
+        r = api(**kw).post("/api/decode", json={"letter": LETTER, "bank": "sbi"})
+        assert r.status_code == 503
+    assert api(decode_client=decoding()).post("/api/ask", json={"question": QUESTION}).status_code == 503
+
+
+@pytest.mark.parametrize("letter, reason", [("", "empty"), (" \n\t ", "empty"), ("word " * 1000, "too_long")])
+def test_a_letter_that_is_empty_or_too_long_is_refused_with_its_reason_before_the_model_is_called(letter, reason):
+    calls = []
+    r = decode_it(lambda t, b, o: calls.append(t), letter=letter)
+    plain(r, 422, "rejected", reason=reason)
+    assert calls == [] and "word word" not in r.text
+
+
+@pytest.mark.parametrize("body", [
+    {"letter": LETTER}, {"bank": "sbi"}, {"letter": LETTER, "bank": "pnb"}, {"letter": LETTER, "bank": SECRET},
+    {"letter": LETTER, "bank": "sbi", "surprise": SECRET}, {"letter": 5, "bank": "sbi"}, [SECRET], SECRET,
+], ids=["no-bank", "no-letter", "other-bank", "secret-bank", "extra-field", "number", "list", "text"])
+def test_decode_checks_its_request_strictly_and_echoes_none_of_it(body):
+    calls = []
+    r = api(decode_client=lambda t, b, o: calls.append(t)).post("/api/decode", json=body)
+    plain(r, 422, "invalid_request")
+    assert calls == [] and SECRET not in r.text
+
+
+@pytest.mark.parametrize("reply_", [
+    {"nonsense": 1}, "not json", {"requests": [{"quote": "Succession Certificate", "doc": None, "passage_ids": ["no.such.passage"]}]},
+    {"requests": [{"quote": "Pay me today", "doc": None, "passage_ids": []}]},
+], ids=["shape", "text", "unknown-id", "quote-not-in-the-letter"])
+def test_a_decoder_reply_that_stays_unusable_is_a_502_and_the_person_is_told_to_try_again_later(reply_):
+    r = decode_it(lambda t, b, o: reply_)
+    plain(r, 502, "decode_failed")
+
+
+def test_a_failing_model_service_is_a_502_that_leaks_neither_the_letter_nor_a_traceback(caplog):
+    def boom(text, bank, offered):
+        raise TimeoutError(text)  # the exception's own message carries the user's words
+
+    with caplog.at_level(logging.ERROR, logger="app"):
+        r = decode_it(boom, letter=f"{LETTER} {SECRET}")
+    plain(r, 502, "decode_failed")
     assert SECRET not in r.text and SECRET not in caplog.text and "Traceback" not in caplog.text
     assert re.search(r"TimeoutError at test_app\.py:\d+", caplog.text)
 
@@ -491,5 +595,5 @@ def test_the_error_vocabulary_the_page_has_to_cover_is_fixed():
     # "not_covered" is the only other slug: its message is the engine's own text
     assert set(errors.MESSAGES) == {"invalid_request", "too_large", "not_found", "method_not_allowed", "incomplete",
                                     "rejected", "intake_unavailable", "intake_failed", "ask_unavailable", "ask_failed",
-                                    "rate_limited", "daily_limit", "server_error"}
+                                    "decode_unavailable", "decode_failed", "rate_limited", "daily_limit", "server_error"}
     assert all(m.isascii() and m.strip() for m in errors.MESSAGES.values())

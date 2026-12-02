@@ -1,4 +1,4 @@
-"""The caps on the two endpoints that call the model: a minute's and a day's allowance for each address, and a day's for the whole site.
+"""The caps on the endpoints that call the model: a minute's and a day's allowance for each address, and a day's for the whole site.
 ASCII only. A fake clock moves time by hand; no test waits."""
 import json
 import logging
@@ -15,7 +15,7 @@ from starlette.datastructures import Headers
 from app import errors, limits
 from app.limits import Allowance, ConfigError, PerAddress
 from app.main import create_app
-from app.test_llm import EMPTY, JSON, NO_PASSAGE, Recorder
+from app.test_llm import EMPTY, JSON, NO_PASSAGE, NO_REQUESTS, Recorder
 
 FAKE = "FAKE_SECRET_VALUE_123"  # stands in for a setting's value: it must never show up in an error
 
@@ -223,6 +223,10 @@ def ask_from(c, **headers):
     return c.post("/api/ask", content=json.dumps({"question": "Can a nominee claim?"}), headers={**JSON, **headers})
 
 
+def decode_from(c, **headers):
+    return c.post("/api/decode", content=json.dumps({"letter": "Kindly send a cancelled cheque.", "bank": "sbi"}), headers={**JSON, **headers})
+
+
 def test_a_request_over_the_allowance_is_turned_away_before_the_model_is_called():
     c, intake, ask = app_with({"MODEL_PER_IP_PER_MIN": "2"})
     assert [ask_from(c).status_code, ask_from(c).status_code] == [200, 200]
@@ -251,6 +255,16 @@ def test_reading_text_and_asking_questions_share_one_allowance():
     assert (len(intake.calls), len(ask.calls)) == (1, 1)
 
 
+def test_reading_a_letter_shares_that_one_allowance_too():
+    decode = Recorder(NO_REQUESTS)
+    c, intake, ask = app_with({"MODEL_PER_IP_PER_MIN": "3"}, decode_client=decode)
+    assert (intake_from(c).status_code, ask_from(c).status_code, decode_from(c).status_code) == (200, 200, 200)
+    r = decode_from(c)
+    assert (r.status_code, r.json()["error"], "retry-after" in r.headers) == (429, "rate_limited", True)
+    assert (intake_from(c).status_code, ask_from(c).status_code) == (429, 429)
+    assert (len(intake.calls), len(ask.calls), len(decode.calls)) == (1, 1, 1)
+
+
 def test_two_addresses_behind_a_trusted_proxy_have_one_allowance_each():
     c, _, ask = app_with({"MODEL_PER_IP_PER_MIN": "1", "MODEL_TRUSTED_PROXY_HOPS": "1"})
     one, two = {"x-forwarded-for": "203.0.113.1"}, {"x-forwarded-for": "203.0.113.2"}
@@ -271,6 +285,18 @@ def test_a_turn_away_because_the_model_is_off_does_not_use_up_the_allowance(off)
     c, _, _ = app_with({"MODEL_PER_IP_PER_MIN": "1"}, **off)
     assert [ask_from(c).status_code for _ in range(3)] == [503] * 3
     assert [intake_from(c).status_code for _ in range(3)] == [503] * 3
+
+
+@pytest.mark.parametrize("off", [{"decode_client": None}, {"ai_ok": lambda: False}], ids=["no model", "switched off"])
+def test_a_letter_turned_away_because_the_model_is_off_does_not_use_up_the_allowance(off):
+    c, _, _ = app_with({"MODEL_PER_IP_PER_MIN": "1"}, **{"decode_client": Recorder(NO_REQUESTS), **off})
+    assert [decode_from(c).status_code for _ in range(3)] == [503] * 3
+
+
+def test_a_letter_request_the_app_cannot_read_does_not_use_up_the_allowance():
+    c, _, _ = app_with({"MODEL_PER_IP_PER_MIN": "1"}, decode_client=Recorder(NO_REQUESTS))
+    assert [c.post("/api/decode", content="{}", headers=JSON).status_code for _ in range(3)] == [422] * 3
+    assert decode_from(c).status_code == 200
 
 
 def test_a_request_the_app_cannot_read_does_not_use_up_the_allowance():
@@ -397,6 +423,25 @@ def test_reading_text_and_asking_questions_share_the_day_too():
     assert (intake_from(c).status_code, ask_from(c).status_code) == (200, 200)
     assert (intake_from(c).json()["error"], ask_from(c).json()["error"]) == ("daily_limit", "daily_limit")
     assert (len(intake.calls), len(ask.calls)) == (1, 1)
+
+
+def test_reading_a_letter_shares_the_day_too():
+    decode = Recorder(NO_REQUESTS)
+    c, intake, ask = app_with({"MODEL_PER_IP_PER_MIN": "100", "MODEL_PER_IP_PER_DAY": "2"}, decode_client=decode)
+    assert (intake_from(c).status_code, decode_from(c).status_code) == (200, 200)
+    assert (ask_from(c).json()["error"], decode_from(c).json()["error"]) == ("daily_limit", "daily_limit")
+    assert (len(intake.calls), len(ask.calls), len(decode.calls)) == (1, 0, 1)
+
+
+def test_a_letter_counts_against_the_whole_sites_day_as_a_question_does():
+    decode = Recorder(NO_REQUESTS)
+    c, _, ask = app_with({"MODEL_PER_IP_PER_MIN": "100", "MODEL_PER_IP_PER_DAY": "100", "MODEL_PER_DAY": "2", "MODEL_TRUSTED_PROXY_HOPS": "1"},
+                         decode_client=decode)
+    one, two, three = ({"x-forwarded-for": f"203.0.113.{n}"} for n in (1, 2, 3))
+    assert [decode_from(c, **one).status_code, ask_from(c, **two).status_code] == [200, 200]
+    r = decode_from(c, **three)
+    assert (r.status_code, r.json()["error"]) == (429, "daily_limit")
+    assert (len(decode.calls), len(ask.calls)) == (1, 1)
 
 
 def test_the_whole_sites_day_is_shared_by_every_address_and_each_is_told_so():

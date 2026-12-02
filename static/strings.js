@@ -10,7 +10,11 @@ export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its
 // not yet seen by the author. While one waits the flag is false, the page says so, and "Listen" stays silent in Hindi. When the author has
 // seen them, empty the list and set the flag to true. The gathering list keeps its own UNREVIEWED (static/extras/gather/strings.js); the flag
 // waits for both lists (web_tests/strings.test.mjs ties them).
-export const UNREVIEWED = ["flow.start", "flow.progress", "flow.another", "flow.back", "flow.next", "bar.chat"];
+export const UNREVIEWED = ["flow.start", "flow.progress", "flow.another", "flow.back", "flow.next", "bar.chat",
+  "bar.letter", "error.decode_unavailable", "error.decode_failed", "reject.no_bank", "letter.heading", "letter.hint",
+  "letter.bank", "letter.label", "letter.ai", "letter.hides", "letter.send", "letter.working",
+  "letter.asks", "letter.says", "letter.doc", "letter.nopassage", "letter.empty", "letter.hidden", "letter.reply", "letter.reply.hint",
+  "privacy.send.letter"];
 export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
@@ -56,6 +60,7 @@ export const STRINGS = {
   "bar.listen": {en: "Listen", hi: "सुनें"},
   "bar.stop": {en: "Stop", hi: "रोकें"},
   "bar.chat": {en: "Chat", hi: "चैट"},
+  "bar.letter": {en: "Letter", hi: "पत्र"},
   "help.title": {en: "Help", hi: "मदद"},
   "help.steps": {en: "The page has four steps, one under the other:", hi: "इस पेज में चार चरण हैं, एक के नीचे एक:"},
   "help.circles": {en: "To go to a step, press its circle at the top.", hi: "किसी चरण पर जाने के लिए ऊपर उसका गोल बटन दबाएँ।"},
@@ -263,6 +268,45 @@ export const STRINGS = {
     hi: "मेल खाने वाला अंश खोजने के लिए आपका सवाल एक बाहरी AI सेवा को भेजा जाता है। नाम, खाता संख्या, आधार, PAN और फोन नंबर न लिखें।",
   },
 
+  // --- the letter page (letter-view.js): a bank's letter read for what it asks for ---
+  "letter.heading": {en: "Read a letter from the bank", hi: "बैंक का पत्र पढ़ें"},
+  "letter.hint": {
+    en: "Type or paste the part of the bank's letter that asks for something. The page lists what is asked. Under each item it shows what the bank's own documents and the RBI say.",
+    hi: "पत्र का वह हिस्सा लिखें या चिपकाएँ जिसमें बैंक कुछ माँग रहा है। पेज बताएगा कि क्या माँगा गया है। हर बात के नीचे दिखाया जाएगा कि बैंक के अपने दस्तावेज़ और RBI क्या कहते हैं।",
+  },
+  "letter.bank": {en: "Which bank sent the letter?", hi: "यह पत्र किस बैंक ने भेजा है?"},
+  "letter.label": {en: "Words of the letter", hi: "पत्र के शब्द"},
+  "letter.ai": {
+    en: "Your letter is sent to a third-party AI service to find what it asks for. Leave out names, account numbers, Aadhaar, PAN and phone numbers.",
+    hi: "आपका पत्र यह खोजने के लिए एक बाहरी AI सेवा को भेजा जाता है कि उसमें क्या माँगा गया है। नाम, खाता संख्या, आधार, PAN और फोन नंबर न लिखें।",
+  },
+  "letter.hides": {
+    en: "The site hides long numbers, PANs and email addresses before the letter goes to the AI service. Names and short numbers are not hidden.",
+    hi: "साइट पत्र को AI सेवा के पास भेजने से पहले उसमें लंबी संख्याएँ, PAN और ईमेल पते छिपा देती है। नाम और छोटी संख्याएँ नहीं छिपाई जातीं।",
+  },
+  "letter.send": {en: "Read the letter", hi: "पत्र पढ़ें"},
+  "letter.working": {en: "Reading the letter", hi: "पत्र पढ़ा जा रहा है"},
+  "letter.asks": {en: "What the letter asks for", hi: "पत्र में क्या माँगा गया है"},
+  "letter.says": {en: "The letter says:", hi: "पत्र में लिखा है:"},
+  "letter.doc": {en: "Document:", hi: "दस्तावेज़:"},
+  "letter.nopassage": {
+    en: "The documents held here do not mention this. The bank may still ask for it. Ask the bank branch.",
+    hi: "यहाँ रखे दस्तावेज़ों में इसका ज़िक्र नहीं है। बैंक फिर भी इसे माँग सकता है। बैंक की शाखा से पूछें।",
+  },
+  "letter.empty": {
+    en: "Nothing in this letter could be picked out as a request. Read it yourself, or ask the bank branch.",
+    hi: "इस पत्र में से कोई माँग नहीं छाँटी जा सकी। खुद पढ़ें, या बैंक की शाखा से पूछें।",
+  },
+  "letter.hidden": {
+    en: "Long numbers, PANs and email addresses hidden before reading: {n}",
+    hi: "पढ़ने से पहले छिपाई गई लंबी संख्याएँ, PAN और ईमेल पते: {n}",
+  },
+  "letter.reply": {en: "A draft reply", hi: "जवाब का मसौदा"},
+  "letter.reply.hint": {
+    en: "Copy this draft. Fill in the parts inside [ ] before you send it. It is in English. It is not legal advice, and the bank's current policy governs.",
+    hi: "इस मसौदे को कॉपी करें। भेजने से पहले [ ] के अंदर के हिस्से भरें। यह अंग्रेज़ी में है। यह कानूनी सलाह नहीं है, और बैंक की मौजूदा नीति ही मान्य है।",
+  },
+
   // --- when the text is refused or something goes wrong ---
   "reject.empty": {en: "There is nothing to read yet. Write something first.", hi: "अभी पढ़ने के लिए कुछ नहीं है। पहले कुछ लिखें।"},
   "reject.too_long": {en: "That is too long. Use {max} characters or fewer.", hi: "यह बहुत लंबा है। {max} या उससे कम अक्षर लिखें।"},
@@ -272,6 +316,7 @@ export const STRINGS = {
   },
   "reject.pan": {en: "The text looks like it has a PAN. Remove it, then try again.", hi: "पाठ में PAN जैसा कुछ दिख रहा है। उसे हटाकर फिर कोशिश करें।"},
   "reject.email": {en: "The text has an email address. Remove it, then try again.", hi: "पाठ में ईमेल पता है। उसे हटाकर फिर कोशिश करें।"},
+  "reject.no_bank": {en: "Choose the bank that sent the letter.", hi: "चुनें कि पत्र किस बैंक ने भेजा है।"},
   "error.heading": {en: "These items need your attention", hi: "इन बातों पर ध्यान दें"},
   "error.amounts": {en: "Some amounts are not valid. Fix the items listed.", hi: "कुछ राशियाँ सही नहीं हैं। बताई गई बातें ठीक करें।"},
   "amount.number": {
@@ -307,6 +352,8 @@ export const STRINGS = {
   },
   "error.ask_unavailable": {en: "Questions about the documents are switched off on this site.", hi: "इस साइट पर दस्तावेज़ों के बारे में सवाल पूछना बंद है।"},
   "error.ask_failed": {en: "Your question could not be answered this time. Try again.", hi: "आपके सवाल का उत्तर इस बार नहीं मिल सका। फिर कोशिश करें।"},
+  "error.decode_unavailable": {en: "Reading a bank letter is switched off on this site.", hi: "इस साइट पर बैंक का पत्र पढ़ना बंद है।"},
+  "error.decode_failed": {en: "The letter could not be read this time. Try again.", hi: "पत्र इस बार पढ़ा नहीं जा सका। फिर कोशिश करें।"},
   "error.rate_limited": {
     en: "Too many requests from your connection. Wait a minute, then try again.",
     hi: "आपके कनेक्शन से बहुत ज़्यादा अनुरोध आए हैं। एक मिनट रुककर फिर कोशिश करें।",
@@ -346,6 +393,10 @@ export const STRINGS = {
   "privacy.send.screen": {
     en: "Text that looks like a long number or a PAN is turned back before anything is sent. This cannot catch names, so leave those out yourself.",
     hi: "लंबी संख्या या PAN जैसा दिखने वाला पाठ भेजे जाने से पहले लौटा दिया जाता है। यह नाम नहीं पहचान सकता, इसलिए नाम आप खुद न लिखें।",
+  },
+  "privacy.send.letter": {
+    en: "A bank's letter, where this page lets you read one, goes the same way. Before it is sent, this site's server hides long numbers, PANs and email addresses in it, and the page tells you how many it hid. Names and short numbers are not hidden, so leave those out yourself. This site holds the letter only while it is read. The draft reply is put together on this site's server from fixed wording, the letter's own words and the documents' sources. No model writes it, and nothing is stored.",
+    hi: "बैंक का पत्र, जहाँ यह पेज उसे पढ़ने की सुविधा देता है, इसी तरह भेजा जाता है। भेजे जाने से पहले इस साइट का सर्वर उसमें से लंबी संख्याएँ, PAN और ईमेल पते छिपा देता है, और पेज बताता है कि कितने छिपाए गए। नाम और छोटी संख्याएँ नहीं छिपाई जातीं, इसलिए उन्हें आप खुद न लिखें। यह साइट पत्र को केवल पढ़े जाने तक रखती है। जवाब का मसौदा इस साइट के सर्वर पर तय शब्दों, पत्र के अपने शब्दों और दस्तावेज़ों के स्रोतों से बनता है। उसे कोई मॉडल नहीं लिखता, और कुछ भी रखा नहीं जाता।",
   },
   "privacy.send.theirs": {
     en: "This site cannot see or control what the gateway or Amazon keeps, or where in the world your text is processed, which may be outside India. Their own terms apply.",

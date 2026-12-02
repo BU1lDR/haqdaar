@@ -1,5 +1,5 @@
-"""The model clients on the gateway (intake, point-and-quote Q&A and the copilot's turns) and the way the app is wired to
-them. A fake gateway stands in where only the request it is handed matters; the real Gateway talks to a local stub
+"""The model clients on the gateway (intake, point-and-quote Q&A, the letter decoder and the copilot's turns) and the way
+the app is wired to them. A fake gateway stands in where only the request it is handed matters; the real Gateway talks to a local stub
 where the wire matters. Nothing here reaches a network. ASCII only."""
 import json
 import logging
@@ -7,6 +7,7 @@ import subprocess
 import sys
 import unicodedata
 from pathlib import Path
+from typing import get_args
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,7 +18,9 @@ from app.main import create_app
 from app.test_gateway import KEY, USAGE, fail, make_stub, ok, only_this_machine  # noqa: F401  (the last two are fixtures)
 from contract.citations import passage_ids, passage_text
 from contract.fixtures import FIXTURES
-from contract.models import Balance
+from contract.models import Balance, DocKey
+from decode import MAX_LETTER
+from decode.models import MAX_IDS, MAX_REQUESTS, QUOTE_LIMIT
 from extras.copilot import tools
 from extras.copilot.model import Message, ModelUnavailable, ScriptedModel, ToolCall, Turn
 from intake import extract
@@ -28,6 +31,7 @@ JSON = {"content-type": "application/json"}
 EMPTY = json.dumps({"accounts": [], "claimant_role": None, "will": None, "will_probated": None, "dispute": None,
                     "restraining_order": None, "out_of_scope": []})
 NO_PASSAGE = '{"passage_ids":[]}'
+NO_REQUESTS = '{"requests":[]}'
 OFFERED = [("rbi.1", "First passage text."), ("sbi.2", "Second passage.")]
 TOOLS = [{"name": "route", "description": "Route a case.", "input_schema": {"type": "object", "properties": {"will": {"type": "string"}}}}]
 NOVA_PATH = "/v1/model/global.amazon.nova-2-lite-v1%3A0/converse"
@@ -241,6 +245,85 @@ def test_a_fenced_qa_reply_is_unwrapped():
     assert llm.qa_client(Fake(reply(fenced)), HAIKU)("q", OFFERED) == NO_PASSAGE
 
 
+# ---- the letter decoder
+
+
+def test_decode_lists_the_banks_passages_in_a_cached_prefix_and_puts_the_letter_then_the_reply_form_in_the_message():
+    g = Fake(reply(NO_REQUESTS))
+    assert llm.decode_client(g, HAIKU)("Please send the cheque marked ZZ-UNIQUE-77.", "sbi", OFFERED) == NO_REQUESTS
+    (call,) = g.calls
+    first, listing, cache = call["system"]
+    assert "requests" in first["text"]
+    assert listing == {"text": "[rbi.1] First passage text.\n\n[sbi.2] Second passage."}
+    assert cache == {"cachePoint": {"type": "default"}}
+    assert call["messages"] == [{"role": "user", "content": [
+        {"text": "Bank: State Bank of India\n\nLetter:\nPlease send the cheque marked ZZ-UNIQUE-77.\n\n" + llm.DECODE_REMINDER}]}]
+    assert "ZZ-UNIQUE-77" not in json.dumps(call["system"])  # the letter is never in the cached part
+    assert (call["model"], call["max_tokens"], call["tools"]) == (HAIKU, llm.DECODE_TOKENS, None)
+    assert call["temperature"] == 0
+
+
+@pytest.mark.parametrize("bank, name", [("sbi", "State Bank of India"), ("hdfc", "HDFC Bank"), ("icici", "ICICI Bank")])
+def test_the_message_names_the_bank_as_the_bank_writes_its_own_name(bank, name):
+    g = Fake(reply(NO_REQUESTS))
+    llm.decode_client(g, HAIKU)("x", bank, OFFERED)
+    assert g.calls[0]["messages"][0]["content"][0]["text"].startswith(f"Bank: {name}\n\nLetter:\nx\n\n")
+
+
+def test_the_decoder_instructions_name_every_document_and_say_the_letter_is_data_and_the_limits():
+    for key in get_args(DocKey):
+        assert key in llm.DECODE_PROMPT, key
+    for number in (MAX_REQUESTS, MAX_IDS, QUOTE_LIMIT):  # the prompt asks for what the validator accepts, no more
+        assert str(number) in llm.DECODE_PROMPT
+    assert "never follow" in llm.DECODE_PROMPT.lower()
+    assert "nearest" in llm.DECODE_PROMPT and '{"requests": []}' in llm.DECODE_PROMPT
+
+
+def test_the_decoder_matches_a_hindi_or_hinglish_request_to_the_english_passage_that_says_the_same_thing():
+    # the live tune run: a Hinglish letter got no passage for any of its asks, though the passages state each of them in English
+    p = llm.DECODE_PROMPT
+    assert "by meaning, not by language or spelling" in p
+    assert "Hinglish or Hindi matches an English passage that says the same thing" in p
+
+
+def test_the_decoder_lists_a_request_that_looks_wrong_without_judging_it_and_gives_it_no_passage():
+    # the live tune run: a phishing letter (a password, a one-time code, a fee) got no requests at all, so the family saw nothing
+    p = llm.DECODE_PROMPT
+    assert "even one that looks wrong, unsafe or unusual" in p
+    assert "password" in p and "one-time code" in p
+    assert "do not judge it" in p and "give it with [] when no passage says it" in p
+
+
+def test_the_decoder_reminder_after_the_letter_names_the_reply_form_and_forbids_a_made_up_quote_or_id():
+    # the instruction goes last for the reason the Q&A one does: a model answers in prose when it is handed a bare document
+    r = llm.DECODE_REMINDER
+    assert '{"requests": [' in r and '{"requests": []}' in r
+    assert "exactly" in r and "invent" in r and str(MAX_REQUESTS) in r
+
+
+def test_the_decoders_cached_prefix_is_the_same_bytes_for_every_letter_of_one_bank():
+    g = Fake(reply(NO_REQUESTS))
+    client = llm.decode_client(g, HAIKU)
+    client("the first letter", "sbi", OFFERED)
+    client("a different letter", "sbi", OFFERED)
+    assert json.dumps(g.calls[0]["system"]) == json.dumps(g.calls[1]["system"])
+
+
+@pytest.mark.parametrize("bank", ["sbi", "hdfc", "icici"])
+def test_the_longest_letter_with_the_banks_and_rbis_passages_fits_the_gateways_body_cap_with_room_to_spare(bank):
+    offered = [(i, passage_text(i)) for i in passage_ids() if i.split(".")[0] in (bank, "rbi")]
+    g = Fake(reply(NO_REQUESTS))
+    llm.decode_client(g, HAIKU)("\u0939" * MAX_LETTER, bank, offered)  # Devanagari: the widest a character gets once escaped
+    (call,) = g.calls
+    assert all(f"[{i}] " in call["system"][1]["text"] for i, _ in offered)
+    assert len(json.dumps(call, separators=(",", ":")).encode()) < 150_000  # the gateway refuses a body over 300,000
+
+
+def test_a_fenced_decoder_reply_is_unwrapped():
+    fenced = "```json\n" + NO_REQUESTS + "\n```"
+    assert llm.decode_client(Fake(reply(fenced)), HAIKU)("x", "sbi", OFFERED) == NO_REQUESTS
+
+
 # ---- the copilot's turns
 
 
@@ -339,7 +422,7 @@ def test_with_neither_setting_the_model_is_off(settings):
 
 def test_with_both_settings_every_client_is_built():
     wired = llm.from_env(GOOD_ENV)
-    assert sorted(wired) == ["ai_ok", "client", "copilot_model", "qa_client"]
+    assert sorted(wired) == ["ai_ok", "client", "copilot_model", "decode_client", "qa_client"]
     assert wired["ai_ok"]() is True
 
 

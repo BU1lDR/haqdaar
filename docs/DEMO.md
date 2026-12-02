@@ -102,4 +102,4 @@ With the model switched off, the page still works: fill in the answers yourself 
 
 ## Not in the video
 
-The Hindi page and the privacy page are not shown. The README lists everything the app does, what was left out and why, and what has not been checked.
+The Hindi page, the privacy page and the letter reader (the page where a bank's letter is pasted and read) are not shown. The README lists everything the app does, what was left out and why, and what has not been checked.

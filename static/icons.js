@@ -54,6 +54,7 @@ export const DRAWINGS = {
   'nav.stop': ['M7 7h10v10H7z'],
   'nav.pictures': ['M3.5 5.5h17v13h-17z', 'M3.5 16l5-5 4 4 3-3 5 5', 'M14.5 9.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0z'],
   'nav.chat': ['M4 4h16v12h-3v4l-4-4H4z', 'M8.5 10h0.01', 'M12 10h0.01', 'M15.5 10h0.01'],
+  'nav.letter': ['M3.5 6h17v12h-17z', 'M3.5 7l8.5 6.5L20.5 7'], // an envelope
 };
 
 export const STEPS = ['step.describe', 'step.details', 'step.plan', 'step.ask'];

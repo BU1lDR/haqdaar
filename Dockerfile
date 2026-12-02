@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # originals in corpus/raw and every test file (see .dockerignore) stay out.
 COPY app app
 COPY contract contract
+COPY decode decode
 COPY engine engine
 COPY extras extras
 COPY intake intake

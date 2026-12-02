@@ -301,9 +301,9 @@ class Metered:
         return answer
 
 
-def real_readers(model_name, environ=None):
-    """(intake reader, Q&A reader, cost) for a model on the gateway: the app's own clients. The settings come from the
-    environment and `.env` and are never printed. cost() describes what the run spent, by the gateway's own meter.
+def dev_gateway(model_name, environ=None):
+    """(metered gateway, model id, cost) for a model on the gateway. The settings come from the environment and `.env` and are
+    never printed. cost() describes what the run spent, by the gateway's own meter.
 
     Stops, before anything is run, unless the key is the dev key: an evaluation must not spend the public key's budget.
     """
@@ -331,6 +331,14 @@ def real_readers(model_name, environ=None):
         return (f"INR {gateway.spent_inr - before:.2f} by the gateway's meter; {metered.calls} model calls; tokens in "
                 f"{t['inputTokens']}, out {t['outputTokens']}, cache read {t['cacheReadInputTokens']}, "
                 f"cache write {t['cacheWriteInputTokens']}")
+    return metered, model, cost
+
+
+def real_readers(model_name, environ=None):
+    """(intake reader, Q&A reader, cost) for a model on the gateway: the app's own clients, on the dev key only."""
+    from app import llm
+
+    metered, model, cost = dev_gateway(model_name, environ)
     return llm.intake_client(metered, model), llm.qa_client(metered, model), cost
 
 

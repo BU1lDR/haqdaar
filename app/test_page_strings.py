@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from app.errors import MESSAGES
+from decode.core import MAX_LETTER
 from intake.core import MAX_TEXT, Rejected, screen
 from intake.models import Notice
 
@@ -61,3 +62,8 @@ def test_each_way_to_refuse_a_text_is_known_and_gives_its_own_reason():
 def test_the_length_the_page_names_for_a_text_is_the_one_the_server_allows():
     said = re.search(r"export const MAX_TEXT = (\d+);", (TABLE.parent / "card.js").read_text(encoding="utf-8"))
     assert said and int(said.group(1)) == MAX_TEXT
+
+
+def test_the_length_the_page_names_for_a_letter_is_the_one_the_server_allows():
+    said = re.search(r"export const MAX_LETTER = (\d+);", (TABLE.parent / "letter.js").read_text(encoding="utf-8"))
+    assert said and int(said.group(1)) == MAX_LETTER

@@ -11,8 +11,8 @@ from pydantic import ValidationError
 
 from contract.models import Account, Balance, Case
 from intake import Draft, Rejected, Unusable, extract
-from intake.core import find, normalise, screen
-from intake.models import DraftAccount, ExtractedAccount, Extraction, Notice
+from intake.core import find, normalise, redact, screen
+from intake.models import QUOTE_MAX, DraftAccount, ExtractedAccount, Extraction, Notice
 
 TEXT = "papa guzar gaye, SBI mein savings account hai, nominee nahi hai"
 TEXT2 = "ICICI ka joint FD hai, survivorship ke saath, nominee bhi hai, dusre holder bhi nahi rahe"
@@ -149,6 +149,13 @@ def test_word_boundaries_hold_for_devanagari_letters_and_vowel_signs():
     assert find(word, KHA + AA) is None                  # a letter follows
     assert find(word, TA + AA) is None                   # a vowel sign comes before
     assert find(KHA + AA + " hai", KHA + AA) == KHA + AA  # a final vowel sign belongs to the quote, it is not trimmed
+
+
+def test_find_shows_nothing_longer_than_its_limit_which_is_the_drafts_by_default():
+    words = " ".join(["word"] * 40)                      # 159 characters
+    assert len(words) > QUOTE_MAX
+    assert find(words, words) is None and find(words, words, limit=len(words)) == words
+    assert find(words, words, limit=len(words) - 1) is None
 
 
 # --- balances, banks the app does not cover, things it does not cover ----------------------------------------------------
@@ -331,6 +338,23 @@ def test_screen_rejects_text_that_looks_like_an_identifier_without_echoing_it(te
 ])
 def test_screen_passes_ordinary_text(text):
     screen(text)
+
+
+@pytest.mark.parametrize("text, hidden, count", [
+    ("account " + "7" * 12 + " hai", "account [hidden] hai", 1),       # the space after a number stays a space
+    ("aadhaar 1234-5678-9012- hai", "aadhaar [hidden]- hai", 1),         # a hyphen that ends the number stays
+    ("pan ABCDE1234F, mail a@b.co", "pan [hidden], mail [hidden]", 2),
+    ("upi ramesh@oksbi", "upi [hidden]", 1),
+    ("balance 15,00,000 on 15-11-2026", "balance 15,00,000 on 15-11-2026", 0),   # amounts and dates are not identifiers
+    ("khata \u0967\u0968\u0969\u096a\u096b\u096c\u096d\u096e\u096f hai", "khata [hidden] hai", 1),   # Devanagari digits count
+    ("", "", 0),
+])
+def test_redact_hides_what_screen_would_reject_and_counts_it(text, hidden, count):
+    assert redact(text) == (hidden, count)
+    if count:
+        with pytest.raises(Rejected):
+            screen(text)
+        screen(redact(text)[0])                          # what is left may go to the model
 
 
 def test_a_huge_text_is_refused_before_any_pattern_scans_it():

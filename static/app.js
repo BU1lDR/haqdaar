@@ -24,8 +24,9 @@ import { HINDI_REVIEWED, LANGS, LANG_NAMES, startLang, t } from './strings.js';
 // kept through a language switch and a changed answer, and emptied when the card is filled in anew.
 // flow is the picture questions (flow-view.js) while they are answered, null otherwise; the page shows them in place of the rest, and the answers become the card (values) after the last.
 // chat: the Chat view's data (chat.js), null until it is first opened; while chat.open it is shown in place of the rest.
+// letter: the same for the Letter view (letter.js). The chat and the letter page are never both open: opening one closes the other.
 const state = { lang: startLang(location.search), features: {}, docInfo: {}, text: '', values: null, evidence: {}, notices: [], sample: false, result: null, case: null, problem: null, working: false, reading: false,
-  question: '', answer: null, asking: false, edited: false, offline: false, ticked: new Set(), flow: null, chat: null };
+  question: '', answer: null, asking: false, edited: false, offline: false, ticked: new Set(), flow: null, chat: null, letter: null };
 
 // The extras on the page (see extras.js). The three that work from the plan are made once and moved with the page each time it is drawn, so what they hold (an open
 // list, a question being written) survives a redraw; the voice control is made afresh by each drawing, as it starts afresh whenever it is put on a page.
@@ -103,7 +104,8 @@ async function openChat() {
   }
   state.chat ??= chatView.start();
   if (!state.chat.open) { // a second press while the code was coming must not take the chat's place for the page's
-    pageAt = scrollY;
+    if (!covered()) pageAt = scrollY; // from the letter page the page is not on the screen: its place is the one kept already
+    if (state.letter) state.letter.open = false;
     state.chat.open = true;
     draw();
   }
@@ -134,6 +136,55 @@ async function sendChat() {
   chatView.patch(chat, state.lang);
   if (!chat.open) return; // the reader went back meanwhile: the answer is in the log when they come again
   document.getElementById(res.ok ? `chat-a-${chat.log.length}-h` : 'chat-error-h').focus();
+  buzz(res.ok ? ARRIVED : WRONG);
+}
+
+// "Letter": a bank's letter read for what it asks the family for, on a page of its own like the chat (letter-view.js, fetched only now, with its style sheet). The page behind it is not drawn while it
+// is open, and is drawn as it was when the reader goes back. A letter goes to /api/decode and counts against the same allowance as a question.
+let letterView = null;
+async function openLetter() {
+  if (!letterView) {
+    try {
+      letterView = await import('./letter-view.js');
+      await letterView.styled;
+    } catch {
+      return show({ ok: false, status: 0, slug: 'network' }); // said as any other file the page could not get
+    }
+  }
+  state.letter ??= letterView.start();
+  if (!state.letter.open) { // a second press while the code was coming must not take the letter page's place for the page's
+    if (!covered()) pageAt = scrollY; // from the chat the page is not on the screen: its place is the one kept already
+    if (state.chat) state.chat.open = false;
+    state.letter.open = true;
+    draw();
+  }
+  document.getElementById('letter').scrollIntoView({ block: 'start' });
+  document.getElementById('letter-h').focus({ preventScroll: true });
+}
+
+function closeLetter() {
+  state.letter.open = false;
+  draw();
+  scrollTo(0, pageAt);
+  document.getElementById('bar-letter').focus({ preventScroll: true });
+}
+
+// The reading is drawn under the form; a refusal or a failure is said there, and the letter and the bank stay as they were.
+async function sendLetter() {
+  const letter = state.letter;
+  if (letter.reading) return; // marked busy, not disabled, so a second press gets here
+  const body = letterView.sending(letter);
+  letterView.patch(letter, { lang: state.lang, docInfo: state.docInfo });
+  if (body === null) { // no bank or nothing written: said here, and nothing is sent, as the server counts every request against the allowance, a refused one too
+    document.getElementById('letter-error-h').focus();
+    buzz(WRONG);
+    return;
+  }
+  const res = await post(fetch, '/api/decode', body);
+  letterView.answered(letter, res);
+  letterView.patch(letter, { lang: state.lang, docInfo: state.docInfo });
+  if (!letter.open) return; // the reader went back meanwhile: the reading is on the page when they come again
+  document.getElementById(res.ok ? 'letter-result-h' : 'letter-error-h').focus();
   buzz(res.ok ? ARRIVED : WRONG);
 }
 
@@ -246,12 +297,14 @@ const ARRIVED = [60];
 const WRONG = [80, 60, 80, 60, 80];
 const buzz = (pattern) => navigator.vibrate?.(pattern);
 
-// The page's code runs on while the chat is open: a reading, plan or answer that comes back meanwhile is kept in state, not drawn over the chat, and no buzz for what is not on the screen.
+// The page's code runs on while the chat or the letter page is open: a reading, plan or answer that comes back meanwhile is kept in state, not drawn over it, and no buzz for what is not on the screen.
 const inChat = () => state.chat?.open === true;
+const inLetter = () => state.letter?.open === true;
+const covered = () => inChat() || inLetter();
 
 function show(problem) {
   Object.assign(state, { problem, result: null });
-  if (inChat()) return;
+  if (covered()) return;
   drawOutcome();
   document.getElementById('problem-h').focus();
   buzz(WRONG);
@@ -274,7 +327,7 @@ async function read() {
   const { draft } = res.data;
   Object.assign(state, { values: draftToValues(draft), evidence: draft.evidence, notices: draft.notices, sample: false, edited: false, result: null, problem: null });
   state.ticked.clear();
-  if (inChat()) return;
+  if (covered()) return;
   draw();
   document.getElementById('card-h').focus();
   buzz(ARRIVED);
@@ -332,15 +385,17 @@ function help(e) {
 }
 
 // "Start again" in the bar. A page with something on it that the reader wrote or answered asks first, as the card's own "Clear everything and start again" does (so does a chat with questions
-// in it, or one being written);
+// in it, or one being written, and a letter page with a letter written or read in it);
 // a page with nothing on it has nothing to lose, so nothing is asked and the reader is only taken to the top.
 function home(e) {
   const answered = state.flow && Object.keys(state.flow.answered).length > 0;
   const chatted = state.chat && (state.chat.log.length > 0 || state.chat.draft.trim());
-  if (state.text.trim() || state.values || state.question.trim() || answered || chatted) return startAgain(e);
-  if (state.flow || inChat()) { // nothing answered, nothing to lose
+  const lettered = state.letter && (state.letter.draft.trim() || state.letter.result); // the bank chosen alone is nothing to lose
+  if (state.text.trim() || state.values || state.question.trim() || answered || chatted || lettered) return startAgain(e);
+  if (state.flow || covered()) { // nothing answered, nothing to lose
     state.flow = null;
     if (state.chat) state.chat.open = false;
+    if (state.letter) state.letter.open = false;
     draw();
   }
   scrollTo(0, 0);
@@ -380,7 +435,7 @@ function listen() {
   if (!voice) return syncListen(); // the voice went and the page was not told
   const mine = ++listenRun;
   listenOn = true;
-  const lines = inChat() ? chatView.lines(state.lang) : state.flow ? flowView.lines(state.flow, state.lang) : LISTEN.map((key) => t(key, state.lang));
+  const lines = inChat() ? chatView.lines(state.lang) : inLetter() ? letterView.lines(state.lang) : state.flow ? flowView.lines(state.flow, state.lang) : LISTEN.map((key) => t(key, state.lang));
   listenHeld = lines.map((line, i) => {
     const u = new SpeechSynthesisUtterance(line);
     u.voice = voice;
@@ -466,7 +521,7 @@ async function ask() {
   if (mine !== askRun) return;
   Object.assign(state, { asking: false, answer: res });
   drawAnswer();
-  if (inChat()) return;
+  if (covered()) return;
   document.getElementById('answer-h')?.focus();
   buzz(res.ok ? ARRIVED : WRONG);
 }
@@ -489,7 +544,7 @@ async function submit(e) {
     if (mine !== run) return;
     if (!step.ok) return show(step);
     Object.assign(state, { result: step.data, case: made, problem: null });
-    if (inChat()) return;
+    if (covered()) return;
     drawOutcome();
     document.getElementById('result-h').focus();
     buzz(ARRIVED);
@@ -538,19 +593,21 @@ function draw() {
       h('label', { for: 'lang' }, say('lang.label')),
       h('select', { id: 'lang', onchange: switchLanguage }, LANGS.map((code) => h('option', { value: code, lang: code, selected: code === lang }, LANG_NAMES[code])))));
 
-  // The bar under the heading (index.html has its place): buttons, each a drawing and its words, in reach from every part of the page (Chat after Help, when the server answers
-  // questions and not over the picture questions; Listen after those, when the browser has a voice: syncListen), and the four steps as drawings (drawSteps).
+  // The bar under the heading (index.html has its place): buttons, each a drawing and its words, in reach from every part of the page (Chat after Help and Letter after Chat, when the
+  // server answers questions and reads letters, and not over the picture questions; Listen after those, when the browser has a voice: syncListen), and the four steps as drawings (drawSteps).
   const bar = document.getElementById('bar');
   bar.setAttribute('aria-label', say('bar.label'));
   fill(bar,
     h('button', { type: 'button', id: 'bar-home', onclick: home }, icon('nav.home'), say('bar.home')),
     h('button', { type: 'button', id: 'bar-help', onclick: help }, icon('nav.help'), say('bar.help')),
     features.ask && !state.flow && h('button', { type: 'button', id: 'bar-chat', onclick: openChat }, icon('nav.chat'), say('bar.chat')),
+    features.decode && !state.flow && h('button', { type: 'button', id: 'bar-letter', onclick: openLetter }, icon('nav.letter'), say('bar.letter')),
     h('ol', { id: 'steps', role: 'list', 'aria-label': say('steps.label') }));
   syncListen();
 
   const notice = lang === 'hi' && !HINDI_REVIEWED && h('p', { class: 'notice' }, say('hindi.unreviewed'));
   if (inChat()) fill(document.getElementById('main'), notice, chatView.view(state.chat, { lang, voice: features.voice, send: sendChat, back: closeChat, heard: heardInChat }));
+  else if (inLetter()) fill(document.getElementById('main'), notice, letterView.view(state.letter, { lang, docInfo: state.docInfo, send: sendLetter, back: closeLetter }));
   else if (state.flow) fill(document.getElementById('main'), notice, flowView.view(state.flow, { lang, moved: flowMoved, finished: endPictures }));
   else fill(document.getElementById('main'),
     notice,

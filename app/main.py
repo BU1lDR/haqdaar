@@ -7,13 +7,14 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from starlette.middleware.gzip import GZipMiddleware
 
+import decode
 import engine
 import qa
 from app import limits, web
 from app.errors import CatchAll, error, log, log_failure
 from app.mount import mount
 from contract.docinfo import DOC_INFO
-from contract.models import Case, RouteFn
+from contract.models import Bank, Case, RouteFn
 from intake import Draft, Incomplete, Rejected, extract, missing, to_case
 
 MAX_BODY = 131_072  # bytes: about 2.5 times the widest card the page can send (a test builds that card)
@@ -38,11 +39,17 @@ class AskIn(BaseModel):
     question: str
 
 
+class DecodeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    letter: str
+    bank: Bank
+
+
 def create_app(route: RouteFn = engine.route, client=None, qa_client=None, environ=os.environ, static_dir=web.STATIC,
-               transcriber=None, copilot_model=None, ai_ok=lambda: True) -> FastAPI:
-    """`client` / `qa_client` None means no model is set up: /api/features says so and /api/intake / /api/ask answer 503.
-    `ai_ok` tells whether the model can still be reached: the gateway switches itself off for good on some failures.
-    /api/intake, /api/ask and the copilot share the allowances on calls to the model: a minute's and a day's for each address, and
+               transcriber=None, copilot_model=None, ai_ok=lambda: True, decode_client=None) -> FastAPI:
+    """`client` / `qa_client` / `decode_client` None means no model is set up: /api/features says so and /api/intake, /api/ask
+    and /api/decode answer 503. `ai_ok` tells whether the model can still be reached: the gateway switches itself off for good
+    on some failures. /api/intake, /api/ask, /api/decode and the copilot share the allowances on calls to the model: a minute's and a day's for each address, and
     a day's for the whole site (MODEL_PER_IP_PER_MIN, MODEL_PER_IP_PER_DAY, MODEL_PER_DAY, MODEL_TRUSTED_PROXY_HOPS in `environ`).
     Voice has day allowances of its own (VOICE_PER_IP_PER_DAY, VOICE_PER_DAY; the extra keeps minute caps only). Voice and the
     copilot count addresses behind a proxy as the core does, unless they have a proxy count of their own.
@@ -88,7 +95,8 @@ def create_app(route: RouteFn = engine.route, client=None, qa_client=None, envir
     @app.get("/api/features")
     def features():
         live = ai_ok()
-        return {**on, "copilot": on["copilot"] and live, "intake": client is not None and live, "ask": qa_client is not None and live}
+        return {**on, "copilot": on["copilot"] and live, "intake": client is not None and live, "ask": qa_client is not None and live,
+                "decode": decode_client is not None and live}
 
     @app.get("/api/doc-info")
     def doc_info():  # a .json file cannot be served from static/, so the page gets the document labels here
@@ -136,5 +144,19 @@ def create_app(route: RouteFn = engine.route, client=None, qa_client=None, envir
         except Exception as e:  # the reply stayed unusable or the model's service failed
             log_failure(e)
             return error(502, "ask_failed")
+
+    @app.post("/api/decode")
+    def post_decode(body: DecodeIn, request: Request):  # no requests in the answer means the letter asks for nothing: not an error
+        if decode_client is None or not ai_ok():
+            return error(503, "decode_unavailable")
+        if refused := too_many(request):
+            return refused
+        try:
+            return JSONResponse(decode.read(body.letter, body.bank, decode_client).model_dump(mode="json"))
+        except Rejected as e:
+            return error(422, "rejected", reason=e.reason)
+        except Exception as e:  # the reply stayed unusable or the model's service failed
+            log_failure(e)
+            return error(502, "decode_failed")
 
     return app
