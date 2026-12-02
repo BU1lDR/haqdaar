@@ -325,7 +325,7 @@ def test_the_seed_intake_cases_cover_what_the_contract_can_say():
         said["out_of_scope"] |= {k for k, _ in c.out_of_scope}
         said["not_covered"] |= set(c.not_covered)
     assert said["bank"] == {"sbi", "hdfc", "icici"}
-    assert said["kind"] == {"savings", "term_deposit"}  # ponytail: no recurring deposit in the seed set yet
+    assert said["kind"] == {"savings", "term_deposit", "recurring_deposit"}  # the recurring deposit is in one adversarial case only
     assert said["holders"] == {"joint"} and said["survivorship"] == {"yes"} and said["other_holder_alive"] == {"yes"}
     assert said["nominee"] == {"yes", "no"}
     assert said["claimant_role"] == {"nominee", "surviving_holder", "legal_heir"}
@@ -352,7 +352,9 @@ def test_the_seed_guard_cases_have_every_way_to_refuse_and_some_that_must_pass()
 
 
 def test_the_cases_flagged_reviewed_are_the_22_hindi_and_hinglish_ones_on_the_sheet_the_author_returned_on_30_nov_2026():
-    # The review is the author's, not an independent one. The 12 English cases were not on that sheet, so they stay flagged.
+    # The review is the author's, not an independent one. The English cases were not on that sheet, and neither were the cases written
+    # on 2 Dec 2026 (ids that start with x and a digit, 17 of them), so those stay flagged: 12 + 11 English and 6 Hindi or Hinglish.
     cases = load_intake() + load_qa()
-    assert {c.id for c in cases if c.reviewed} == {c.id for c in cases if c.lang != "en"}
-    assert sum(c.reviewed for c in cases) == 22 and sum(not c.reviewed for c in cases) == 12
+    on_the_sheet = {c.id for c in cases if c.lang != "en" and not re.fullmatch(r"x\d", c.id.split("-")[1])}
+    assert {c.id for c in cases if c.reviewed} == on_the_sheet
+    assert sum(c.reviewed for c in cases) == 22 and sum(not c.reviewed for c in cases) == 29

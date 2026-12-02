@@ -237,7 +237,7 @@ def test_the_oracle_passes_every_bar_and_the_null_reader_fails_the_ones_that_ask
 
 
 def test_the_report_names_the_bars_the_cost_and_that_the_bars_are_a_proposal(cases):
-    cs = list(cases.values())
+    cs = list(cases.values())[:20]  # the whole file holds more than ENOUGH_ASKS asks since 2 Dec 2026, so the label needs a part of it
     m = L.metrics(L.run_letters(cs, L.oracle(cs)))
     text = L.format_report(m, L.bars(m), "oracle", "INR 1.00 by a test")
     assert "reader: oracle" in text and "cost: INR 1.00 by a test" in text

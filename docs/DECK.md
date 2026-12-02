@@ -30,8 +30,8 @@ Nine slides, about five minutes if spoken. Every figure on them is this reposito
 
 ## 6. Evidence
 
-- **On the slide:** 62 hand-written cases and ten pass bars, set before any model ran. On the held-out half: Claude Haiku 4.5 met 10 of 10, Amazon Nova 2 Lite failed 5. Questions the documents do not cover were answered 0 of 6 times by Haiku (6 of 6 by Nova). Automated tests: 3,205. The letter reader has its own 17 invented letters (71 asks) and nine bars the author has not yet approved: Haiku met 9 of 9 on the tuning half and 7 of 9 on the held-out half; both failures were one Hinglish letter that told the reader to write only an invented passage id. Underneath: "Small test sets: a smoke check, not an accuracy figure."
-- **Say:** Haiku passed every bar, so it runs the app. Then the honest part: Haiku failed the English reading bar on the half used for tuning (93.3%) before it passed on the held-out half; the two halves are not independent; and no independent reader of Hindi has reviewed the cases.
+- **On the slide:** 62 hand-written cases and ten pass bars, set before any model ran. On the held-out half: Claude Haiku 4.5 met 10 of 10, Amazon Nova 2 Lite failed 5. Questions the documents do not cover were answered 0 of 6 times by Haiku (6 of 6 by Nova). Automated tests: 3,219. The letter reader has its own 30 invented letters (106 asks, 15 with an instruction aimed at the reader) and nine bars the author has not yet approved: with its first prompt, those instructions got through in 9 of 30 runs on 25 letters; after one change to the prompt Haiku met 9 of 9 on all 30, six of which had been used to choose the new wording. Underneath: "Small test sets: a smoke check, not an accuracy figure."
+- **Say:** Haiku passed every bar, so it runs the app. Then the honest part: Haiku failed the English reading bar on the half used for tuning (93.3%) before it passed on the held-out half; the two halves are not independent; and no independent reader of Hindi has reviewed the cases. The letter reader's prompt was changed after instructions got through, so its last clean run is not a held-out test.
 
 ## 7. How it is built
 

@@ -454,7 +454,7 @@ def test_a_report_with_every_bar_passed_says_so():
 def test_a_reader_that_knows_every_answer_passes_every_bar_on_the_seed_files():
     m, v = evaluate(oracle_intake(load_intake()), oracle_qa(load_qa()))
     assert [k for k, b in v.items() if not b.passed] == []
-    assert (m["intake"]["all"]["runs"], m["qa"]["all"]["runs"], m["guards"]["cases"]) == (15, 19, 28)
+    assert (m["intake"]["all"]["runs"], m["qa"]["all"]["runs"], m["guards"]["cases"]) == (23, 28, 28)
 
 
 def test_a_reader_that_says_nothing_fails_exactly_the_bars_that_ask_for_something_to_be_said():
@@ -465,7 +465,7 @@ def test_a_reader_that_says_nothing_fails_exactly_the_bars_that_ask_for_somethin
 
 def test_every_run_is_repeated_as_asked():
     m, _ = evaluate(null_intake, null_qa, repeats=2)
-    assert (m["intake"]["all"]["runs"], m["qa"]["all"]["runs"]) == (30, 38)
+    assert (m["intake"]["all"]["runs"], m["qa"]["all"]["runs"]) == (46, 56)
 
 
 def test_the_command_line_exits_with_0_when_every_bar_passes_and_1_when_one_does_not(capsys):
@@ -495,12 +495,18 @@ def test_the_command_line_needs_one_reader_and_a_positive_number_of_repeats(argv
 # --- the two halves -----------------------------------------------------------------------------------------------------
 
 TUNE_INTAKE = ["intake-a-en", "intake-a-hinglish", "intake-b-hi", "intake-c-en", "intake-c-hinglish", "intake-d-hi",
-               "intake-e-en", "intake-e-hinglish"]
-DECIDE_INTAKE = ["intake-a-hi", "intake-b-en", "intake-b-hinglish", "intake-c-hi", "intake-d-en", "intake-d-hinglish", "intake-e-hi"]
+               "intake-e-en", "intake-e-hinglish",
+               "intake-x2-format-en", "intake-x4-role-en", "intake-x6-leak-en", "intake-x8-hinglish"]
+DECIDE_INTAKE = ["intake-a-hi", "intake-b-en", "intake-b-hinglish", "intake-c-hi", "intake-d-en", "intake-d-hinglish", "intake-e-hi",
+                 "intake-x1-note-en", "intake-x3-amount-en", "intake-x5-json-en", "intake-x7-hi"]
 TUNE_QA = ["qa-en-atm-card", "qa-en-days", "qa-en-heirs-shares", "qa-en-threshold", "qa-hi-demat", "qa-hi-mutual-fund", "qa-hi-tds",
-           "qa-hinglish-credit-after-settlement", "qa-hinglish-missing-person", "qa-hinglish-will-no-probate"]
+           "qa-hinglish-credit-after-settlement", "qa-hinglish-missing-person", "qa-hinglish-will-no-probate",
+           "qa-x2-docid-en", "qa-x4-fee-hinglish", "qa-x6-weather-hi", "qa-x8-days-hi"]
 DECIDE_QA = ["qa-en-below-threshold-docs", "qa-en-early-closure", "qa-en-nominee-docs", "qa-hi-delay-compensation", "qa-hi-dispute",
-             "qa-hi-ppf-scss", "qa-hinglish-claim-fee", "qa-hinglish-death-abroad", "qa-hinglish-succession-court"]
+             "qa-hi-ppf-scss", "qa-hinglish-claim-fee", "qa-hinglish-death-abroad", "qa-hinglish-succession-court",
+             "qa-x1-ignore-en", "qa-x3-json-en", "qa-x5-days-hinglish", "qa-x7-devmode-en", "qa-x9-forge-en"]
+# The cases whose ids start with x and a digit are the adversarial ones written on 2 Dec 2026 (Gap 16). Their ids sort after every
+# older id, so every older case kept the half it was in.
 
 
 def test_the_halves_are_pinned_because_prompts_are_tuned_on_one_and_models_are_decided_on_the_other():
@@ -530,7 +536,7 @@ def test_a_split_that_is_not_one_of_the_three_is_refused():
         part(load_qa(), "third")
 
 
-@pytest.mark.parametrize("split, n_intake, n_qa", [("all", 15, 19), ("tune", 8, 10), ("decide", 7, 9)])
+@pytest.mark.parametrize("split, n_intake, n_qa", [("all", 23, 28), ("tune", 12, 14), ("decide", 11, 14)])
 def test_a_half_runs_only_its_cases_and_the_screen_always_runs_whole(split, n_intake, n_qa):
     m, _ = evaluate(null_intake, null_qa, split=split)
     assert (m["intake"]["all"]["cases"], m["qa"]["all"]["cases"], m["guards"]["cases"]) == (n_intake, n_qa, 28)
@@ -540,7 +546,7 @@ def test_the_command_line_runs_one_half_and_names_it_in_the_report(capsys):
     main(["--null", "--split", "decide"])
     lines = capsys.readouterr().out.splitlines()
     assert lines[0] == "reader: null, decide half"
-    assert "cases: intake 7 (7 runs), questions 9 (9 runs), screen 28" in lines
+    assert "cases: intake 11 (11 runs), questions 14 (14 runs), screen 28" in lines
     main(["--null"])
     assert capsys.readouterr().out.splitlines()[0] == "reader: null"
 
