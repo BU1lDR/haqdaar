@@ -22,9 +22,15 @@ NOMINEE, UP, ABOVE, DISPUTE = ("nominee_or_survivor", "legal_heir_up_to_limit", 
 WILL_P, WILL_N = "will_with_probate", "will_without_probate"
 
 
-def acct(bank, id=None, kind="savings", nominee="no", low=0, high=None, holders="single"):
+def acct(bank, id=None, kind="savings", nominee="no", low=0, high=None, holders="single", survivorship="unknown",
+         other_holder_alive="unknown"):
     return Account(id=id or f"{bank}-{kind}", bank=bank, kind=kind, holders=holders, nominee=nominee,
-                   balance=Balance(low=low, high=high))
+                   survivorship=survivorship, other_holder_alive=other_holder_alive, balance=Balance(low=low, high=high))
+
+
+def joint(bank, **more):
+    """A joint account with a survivorship clause, one holder alive."""
+    return acct(bank, holders="joint", survivorship="yes", other_holder_alive="yes", **more)
 
 
 def make(*accounts, **facts):
@@ -66,6 +72,13 @@ GRID = {  # cases that between them make the engine say every text it has
     "hdfc_will_unknown_and_everything_else_too": make(acct("hdfc", nominee="unknown", low=100_000, high=100_000),
                                                       claimant_role="unknown", will="unknown", dispute="unknown",
                                                       restraining_order="unknown"),
+    "sbi_survivor": make(joint("sbi"), claimant_role="surviving_holder"),
+    "sbi_survivor_of_a_joint_term_deposit": make(joint("sbi", kind="term_deposit"), claimant_role="surviving_holder"),
+    "hdfc_survivor_of_a_joint_term_deposit": make(joint("hdfc", kind="term_deposit"), claimant_role="surviving_holder"),
+    "icici_survivor_of_a_joint_term_deposit": make(joint("icici", kind="term_deposit"), claimant_role="surviving_holder"),
+    "hdfc_survivor_and_a_court_order": make(joint("hdfc"), claimant_role="surviving_holder", restraining_order="yes"),
+    "icici_joint_account_and_everything_unknown": make(acct("icici", holders="joint"), claimant_role="unknown",
+                                                       restraining_order="unknown"),
 }
 
 
@@ -398,22 +411,24 @@ def test_the_sbi_and_hdfc_nominee_checklist_is_the_banks_own_form_and_the_two_pa
     assert [c.passage_id for c in branch.citations] == ["rbi.284", "rbi.286", f"{bank}.i-a.title"]
 
 
-@pytest.mark.parametrize("facts, word", [
-    ({"holders": "joint"}, "joint"),
-    ({"holders": "unknown"}, "joint"),
-    ({"claimant_role": "surviving_holder"}, "surviving"),
-    ({"claimant_role": "nominee"}, "no nominee"),
+@pytest.mark.parametrize("account, claimant, word", [
+    ({"holders": "unknown"}, "legal_heir", "not known"),
+    ({"holders": "joint", "survivorship": "no"}, "surviving_holder", "no survivorship clause"),
+    ({"holders": "joint", "survivorship": "yes"}, "legal_heir", "legal heir"),
+    ({"holders": "joint", "survivorship": "yes"}, "nominee", "nominee"),
+    ({"holders": "joint", "survivorship": "yes", "other_holder_alive": "no"}, "surviving_holder", "no other holder is alive"),
+    ({"holders": "joint", "survivorship": "yes", "other_holder_alive": "no"}, "unknown", "have all died"),
+    ({}, "surviving_holder", "in one name"),
+    ({}, "nominee", "no nominee"),
 ])
-def test_what_the_sources_in_hand_cannot_answer_yet_is_refused_in_plain_words(facts, word):
-    account = {"holders": facts["holders"]} if "holders" in facts else {}
-    case = {k: v for k, v in facts.items() if k != "holders"}
+def test_what_the_sources_in_hand_cannot_answer_yet_is_refused_in_plain_words(account, claimant, word):
     with pytest.raises(Unsupported, match=word):
-        route(make(acct("sbi", **account), **case))
+        route(make(acct("sbi", **account), claimant_role=claimant))
 
 
 def test_a_refusal_names_the_account():
     with pytest.raises(Unsupported, match="sbi-savings"):
-        route(make(acct("sbi", holders="joint")))
+        route(make(acct("sbi", holders="joint")))  # a legal heir (the case's default) claiming a joint account
 
 
 def test_a_route_without_a_source_for_the_bank_is_a_refusal_too(monkeypatch):
@@ -620,3 +635,83 @@ def test_the_icici_note_says_its_annex_can_be_read_two_ways_and_which_reading_th
     en = note.text.en.lower()
     assert note.kind == "not_stated" and "two ways" in en and "ask the branch" in en and "first reading" in en
     assert note.text.hi
+
+
+# ---- the surviving holder of a joint account (RBI paras 284 to 286 and 297; Annex I-A of SBI and HDFC; ICICI policy 3.1.1(a) and
+# Annex 1). One route for the survivor, on the same form and papers as the nominee's: the sources name the two side by side.
+
+SURVIVOR = {"claimant_role": "surviving_holder"}
+
+
+@pytest.mark.parametrize("bank", BANKS3)
+def test_a_surviving_holder_gets_the_nominees_forms_and_papers_on_conditions_of_their_own_and_no_other_route(bank):
+    # RBI 286: no legal paper and no bond whatever the amount, so a balance of 5 crore, a will and a dispute change nothing
+    plan, = route(make(joint(bank, low=50_000_000, high=50_000_000), will="yes", dispute="yes", **SURVIVOR)).plans
+    branch, = plan.branches
+    assert branch.route == NOMINEE and plan.threshold is None
+    assert [(c.key, c.status, c.facts) for c in branch.conditions] == [
+        ("joint_survivorship", "met", ["/accounts/0/survivorship"]),
+        ("claimant_is_survivor", "met", ["/claimant_role"]),
+        ("no_restraining_order", "met", ["/restraining_order"])]
+    nominee, = route(make(acct(bank, nominee="yes"), claimant_role="nominee")).plans[0].branches
+    assert _checklist(branch) == _checklist(nominee) and _cited(branch) == _cited(nominee)
+    assert branch.alternatives == [] and branch.citations == nominee.citations
+
+
+@pytest.mark.parametrize("bank, survivorship, claimant", [
+    ("sbi", ["rbi.284", "sbi.i-a.title"], ["sbi.i-a.decl"]),
+    ("hdfc", ["rbi.284", "hdfc.i-a.title"], ["hdfc.i-a.decl"]),
+    ("icici", ["icici.policy.3.1.1.a.i-iii"], ["icici.policy.3.1.1.a.i-iii"]),
+])
+def test_the_survivor_conditions_cite_the_passages_that_name_the_survivor(bank, survivorship, claimant):
+    branch, = route(make(joint(bank), **SURVIVOR)).plans[0].branches
+    assert [[c.passage_id for c in cond.citations] for cond in branch.conditions] == [survivorship, claimant, ["rbi.284"]]
+
+
+@pytest.mark.parametrize("bank", BANKS3)
+def test_a_surviving_holder_is_told_the_payment_comes_as_a_trustee_and_that_no_legal_paper_can_be_asked_for(bank):
+    branch, = route(make(joint(bank), **SURVIVOR)).plans[0].branches
+    assert _notes(branch) == [("nominee_trustee", ["rbi.284"]), ("nominee_any_amount", ["rbi.286"])]
+    assert [n.text.en for n in branch.notes] == [TEXTS["note.survivor_trustee"]["en"], TEXTS["note.nominee_any_amount"]["en"]]
+
+
+@pytest.mark.parametrize("bank", BANKS3)
+def test_a_court_order_leaves_a_joint_account_no_route_and_a_note_that_the_claim_is_on_hold(bank):
+    plan, = route(make(joint(bank), restraining_order="yes", **SURVIVOR)).plans
+    assert plan.branches == [] and [n.kind for n in plan.notes] == ["claim_on_hold", "not_stated"]
+
+
+@pytest.mark.parametrize("bank", BANKS3)
+def test_a_joint_account_with_the_other_facts_unknown_keeps_the_survivor_route_each_unknown_fact_shown_as_unknown(bank):
+    plan, = route(make(acct(bank, holders="joint"), claimant_role="unknown", restraining_order="unknown")).plans
+    branch, = plan.branches
+    assert branch.route == NOMINEE
+    assert [(c.key, c.status) for c in branch.conditions] == [
+        ("joint_survivorship", "unknown"), ("claimant_is_survivor", "unknown"), ("no_restraining_order", "unknown")]
+
+
+@pytest.mark.parametrize("bank, kind, ids", [
+    ("sbi", "joint_term_deposit_consent", ["rbi.297"]),
+    ("hdfc", "sources_differ", ["rbi.297", "hdfc.policy.5.i.h"]),  # HDFC's own policy differs from RBI's para 297
+    ("icici", "joint_term_deposit_consent", ["rbi.297", "icici.policy.3.1.1.a.iv"]),
+])
+def test_a_joint_term_deposit_adds_what_the_sources_say_on_closing_it_early_after_the_note_every_term_deposit_gets(bank, kind, ids):
+    plan, = route(make(joint(bank, kind="term_deposit"), **SURVIVOR)).plans
+    assert [n.kind for n in plan.notes] == ["term_deposit_premature", kind]
+    assert [c.passage_id for c in plan.notes[1].citations] == ids
+
+
+def test_the_joint_term_deposit_note_is_only_for_a_joint_term_deposit():
+    savings, = route(make(joint("sbi"), **SURVIVOR)).plans
+    single, = route(make(acct("sbi", kind="term_deposit"))).plans
+    assert [n.kind for n in savings.notes] == [] and [n.kind for n in single.notes] == ["term_deposit_premature"]
+
+
+def test_a_joint_account_that_goes_to_the_survivor_is_not_added_to_the_legal_heir_sum_of_the_banks_single_accounts():
+    # claimant unknown: the joint account takes the survivor route and the single account the legal-heir routes
+    both = make(acct("sbi", id="j", holders="joint", survivorship="yes", low=900_000, high=900_000),
+                acct("sbi", id="s", low=900_000, high=900_000), claimant_role="unknown")
+    joint_plan, single_plan = route(both).plans
+    assert [b.route for b in joint_plan.branches] == [NOMINEE]
+    assert [b.route for b in single_plan.branches] == [UP]  # 900,000 on its own is below the limit; added to the other it would not be
+    assert "aggregation_unstated" not in [n.kind for n in single_plan.notes]

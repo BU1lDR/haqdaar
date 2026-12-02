@@ -71,6 +71,18 @@
   "en": "The bank cannot insist on legal documents such as a Succession Certificate, Letter of Administration or Probate of Will, or ask for a bond of indemnity or surety from the nominee, the survivor or a third party, whatever the amount in the account.",
   "hi": "बैंक उत्तराधिकार प्रमाण पत्र, प्रशासन पत्र या वसीयत का प्रोबेट जैसे कानूनी दस्तावेज़ों पर ज़ोर नहीं दे सकता, और नॉमिनी, जीवित खाताधारक या किसी तीसरे व्यक्ति से क्षतिपूर्ति बंधपत्र या जमानत भी नहीं माँग सकता; खाते में चाहे जितनी भी राशि हो।"
  },
+ "cond.survivor.survivorship": {
+  "en": "The joint account has a survivorship clause: it says the surviving holder is paid",
+  "hi": "संयुक्त खाते में लिखा है कि जीवित खाताधारक को राशि मिलेगी"
+ },
+ "cond.survivor.claimant_is_survivor": {
+  "en": "The claimant is the surviving holder of the joint account",
+  "hi": "दावेदार संयुक्त खाते का जीवित खाताधारक है"
+ },
+ "note.survivor_trustee": {
+  "en": "The surviving holder receives the payment as a trustee of the legal heirs, so the payment does not affect any right or claim a person may have against the surviving holder to the extent of the amount paid. The bank must make this clear to the surviving holder in writing.",
+  "hi": "जीवित खाताधारक को यह भुगतान कानूनी वारिसों के न्यासी (ट्रस्टी) के रूप में मिलता है, इसलिए भुगतान की गई राशि तक जीवित खाताधारक के विरुद्ध किसी व्यक्ति का जो भी अधिकार या दावा हो, वह इस भुगतान से प्रभावित नहीं होता। बैंक को यह बात जीवित खाताधारक को लिखित में स्पष्ट करनी होती है।"
+ },
  "threshold.icici": {
   "en": "ICICI Bank states a threshold limit of ₹ 2 crores, up to which claims are settled on simplified documents.",
   "hi": "ICICI Bank ने सीमा ₹ 2 करोड़ तय की है; इस राशि तक के दावे सरल दस्तावेज़ों के आधार पर निपटाए जाते हैं।"
@@ -98,6 +110,14 @@
  "note.term_deposit_premature_rbi": {
   "en": "RBI directs banks to put a clause in the account opening form allowing a term deposit to be closed early without penal charge on the depositor's death, even within the lock-in period.",
   "hi": "RBI के निर्देश के अनुसार बैंक खाता खोलने के फॉर्म में ऐसा खंड रखेंगे कि जमाकर्ता की मृत्यु पर सावधि जमा को लॉक-इन अवधि के भीतर भी बिना दंडात्मक शुल्क के समय से पहले बंद किया जा सकता है।"
+ },
+ "note.joint_term_deposit_consent": {
+  "en": "RBI directs that a joint term deposit can be closed early after one holder's death only with the consent of the surviving holders and the legal heirs of the deceased holder. The exception is a joint account with a survivorship clause where all the holders jointly gave the bank a specific mandate for this, when the deposit was placed or at any time during its term: the survivor can then close it early without the consent of the legal heirs. Ask the branch whether such a mandate is on record.",
+  "hi": "RBI के निर्देश के अनुसार संयुक्त सावधि जमा को एक खाताधारक की मृत्यु के बाद समय से पहले बंद करने के लिए जीवित खाताधारकों और मृतक खाताधारक के कानूनी वारिसों की सहमति चाहिए। अपवाद: जिस संयुक्त खाते में लिखा है कि जीवित खाताधारक को राशि मिलेगी, उसमें यदि सभी खाताधारकों ने मिलकर बैंक को जमा करते समय या उसकी अवधि में कभी भी इसका विशेष निर्देश (मैंडेट) दिया हो, तो जीवित खाताधारक कानूनी वारिसों की सहमति के बिना उसे समय से पहले बंद कर सकता है। शाखा से पूछें कि ऐसा निर्देश दर्ज है या नहीं।"
+ },
+ "note.joint_term_deposit_hdfc": {
+  "en": "RBI directs that a joint term deposit can be closed early after one holder's death only with the consent of the surviving holders and the legal heirs of the deceased holder, unless all the holders jointly gave the bank a specific mandate (for a joint account with a survivorship clause). HDFC's policy says that for a joint fixed deposit with a survivorship clause the bank is discharged by paying the proceeds early to the survivor on request; that paragraph does not mention the consent of the legal heirs or a joint mandate. The two differ, so ask the branch which applies to this deposit.",
+  "hi": "RBI के निर्देश के अनुसार संयुक्त सावधि जमा को एक खाताधारक की मृत्यु के बाद समय से पहले बंद करने के लिए जीवित खाताधारकों और मृतक खाताधारक के कानूनी वारिसों की सहमति चाहिए, जब तक कि सभी खाताधारकों ने मिलकर बैंक को इसका विशेष निर्देश (मैंडेट) न दिया हो (यह उस संयुक्त खाते के लिए है जिसमें लिखा है कि जीवित खाताधारक को राशि मिलेगी)। HDFC की नीति कहती है कि जीवित खाताधारक को राशि मिलने की शर्त वाली संयुक्त फिक्स्ड डिपॉज़िट में बैंक, जीवित खाताधारक के कहने पर राशि समय से पहले देकर दायित्व से मुक्त हो जाता है; उस अनुच्छेद में कानूनी वारिसों की सहमति या संयुक्त मैंडेट की बात नहीं है। दोनों में अंतर है, इसलिए शाखा से पूछें कि इस जमा पर क्या लागू होगा।"
  },
  "cond.up.met": {
   "en": "The amount payable is within the bank's limit for the simplified procedure",

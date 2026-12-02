@@ -33,6 +33,8 @@ FACT_OF = {  # the part of the case each condition key is about; {i} is the inde
     "no_contest": "/dispute",
     "no_restraining_order": "/restraining_order",
     "claimant_is_nominee": "/claimant_role",
+    "joint_survivorship": "/accounts/{i}/survivorship",
+    "claimant_is_survivor": "/claimant_role",
     "contest": "/dispute",
     "court_order": "/restraining_order",
 }

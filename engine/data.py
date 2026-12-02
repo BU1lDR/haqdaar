@@ -216,6 +216,16 @@ SBI_HDFC_SPECS = {
         "cites": ("rbi.292", "{p}.i-b.4.3"),
     },
 }
+# A joint account's surviving holder. RBI paras 284 to 286 name the nominee and the survivor side by side and Annex I-A is the
+# form of both, so the forms, papers and cites are the nominee's; the conditions and the first note are the survivor's own.
+SBI_HDFC_SPECS["survivor"] = {
+    **SBI_HDFC_SPECS["nominee_or_survivor"],
+    "conds": {"joint_survivorship": ("cond.survivor.survivorship", ("rbi.284", "{p}.i-a.title")),
+              "claimant_is_survivor": ("cond.survivor.claimant_is_survivor", ("{p}.i-a.decl",)),
+              "no_restraining_order": ("cond.nominee.no_restraining_order", ("rbi.284",))},
+    "notes": [("nominee_trustee", "note.survivor_trustee", ("rbi.284",)),
+              ("nominee_any_amount", "note.nominee_any_amount", ("rbi.286",))],
+}
 
 ICICI_SPECS = {
     "nominee_or_survivor": {
@@ -293,9 +303,18 @@ ICICI_SPECS = {
         "cites": (_C, "rbi.292"),
     },
 }
+ICICI_SPECS["survivor"] = {  # as for SBI and HDFC; policy 3.1.1(a)(ii) is the passage that pays the surviving depositor
+    **ICICI_SPECS["nominee_or_survivor"],
+    "conds": {"joint_survivorship": ("cond.survivor.survivorship", (_NOM_ROUTE,)),
+              "claimant_is_survivor": ("cond.survivor.claimant_is_survivor", (_NOM_ROUTE,)),
+              "no_restraining_order": ("cond.nominee.no_restraining_order", ("rbi.284",))},
+    "notes": [("nominee_trustee", "note.survivor_trustee", ("rbi.284",)),
+              ("nominee_any_amount", "note.nominee_any_amount", ("rbi.286",))],
+}
 
 # threshold: (rupees, basis, text id, passage ids). "boundary": the condition text kind and the note shown when the balance
-# range has the limit as an end. "premature": the note on closing a term deposit early.
+# range has the limit as an end. "premature": the note on closing a term deposit early; "joint_premature": the note a joint
+# term deposit gets after it (note kind, text id, passage ids).
 BANKS = {
     "sbi": {
         "prefix": "sbi", "specs": SBI_HDFC_SPECS,
@@ -303,6 +322,7 @@ BANKS = {
         "boundary": ("boundary_rbi", "note.rbi_threshold_boundary", ("rbi.287", "rbi.288", "rbi.290")),
         "not_stated": None,
         "premature": ("note.term_deposit_premature_rbi", ("rbi.296",)),
+        "joint_premature": ("joint_term_deposit_consent", "note.joint_term_deposit_consent", ("rbi.297",)),
     },
     "hdfc": {
         "prefix": "hdfc", "specs": SBI_HDFC_SPECS,
@@ -310,6 +330,7 @@ BANKS = {
         "boundary": None,
         "not_stated": ("note.hdfc_threshold_not_stated", ("hdfc.policy.5.i.d",)),
         "premature": ("note.term_deposit_premature_rbi", ("rbi.296",)),
+        "joint_premature": ("sources_differ", "note.joint_term_deposit_hdfc", ("rbi.297", "hdfc.policy.5.i.h")),
     },
     "icici": {
         "prefix": "", "specs": ICICI_SPECS,
@@ -317,6 +338,8 @@ BANKS = {
         "boundary": ("boundary", "note.icici_threshold_boundary", (_BI, _BII, "icici.annex3.surety-note")),
         "not_stated": None,
         "premature": ("note.term_deposit_premature_icici", ("rbi.296", "icici.policy.7.1.11")),
+        "joint_premature": ("joint_term_deposit_consent", "note.joint_term_deposit_consent",
+                            ("rbi.297", "icici.policy.3.1.1.a.iv")),
     },
 }
 
@@ -352,6 +375,13 @@ GATES = {
     ),
     "disputed_or_restrained": (("no_nomination", "/accounts/{i}/nominee", "no"),),
 }
+# A joint account has the one route, for its surviving holder; a will, a dispute or a large balance do not add another
+# (RBI 286: no legal paper whatever the amount). It shares the route key of the nominee's route and the forms of its spec.
+SURVIVOR_GATES = (
+    ("joint_survivorship", "/accounts/{i}/survivorship", "yes"),
+    ("claimant_is_survivor", "/claimant_role", "surviving_holder"),
+    ("no_restraining_order", "/restraining_order", "no"),
+)
 # A route that needs only one of several facts: (condition key, where the fact sits). Every one the case does not rule
 # out (the value is not "no") is shown, "met" on a "yes" and "unknown" otherwise; the route goes when none is left.
 ANY_OF = {"disputed_or_restrained": (("contest", "/dispute"), ("court_order", "/restraining_order"))}

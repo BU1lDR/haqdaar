@@ -9,7 +9,7 @@ from pathlib import Path
 
 from contract.citations import cite, corpus_retrieved
 from contract.models import AccountPlan, Branch, CaseResult, ChecklistItem, Condition, Doc, Note, Text, Threshold
-from engine.data import ANY_OF, BALANCE_KEYS, BANKS, GATES, OUT_OF_SCOPE_WORDS
+from engine.data import ANY_OF, BALANCE_KEYS, BANKS, GATES, OUT_OF_SCOPE_WORDS, SURVIVOR_GATES
 
 TEXTS = json.loads(Path(__file__).with_name("texts.json").read_text(encoding="utf-8"))
 
@@ -50,11 +50,19 @@ def _items(entries, docs, p, r):
             for need, *ids in entries]
 
 
-def _gates(case, i, route):
+def _routes(account):
+    """The routes that can apply to an account, in the order a plan shows them: route -> (its gates, the key of its spec).
+    A joint account has the one route, for its surviving holder; the legal heir's routes are for a single account."""
+    if account.holders == "joint":
+        return {"nominee_or_survivor": (SURVIVOR_GATES, "survivor")}
+    return {route: (gates, route) for route, gates in GATES.items()}
+
+
+def _gates(case, i, route, table):
     """[(key, fact pointer, status)] in the route's order, or None when a fact the case states rules the route out.
     A route with ANY_OF facts also needs one of them to be not ruled out, and shows each one that is not."""
     out = []
-    for key, pointer, wanted in GATES[route]:
+    for key, pointer, wanted in table:
         pointer = pointer.format(i=i)
         value = _fact(case, pointer)
         if value not in (wanted, "unknown"):
@@ -67,13 +75,17 @@ def _gates(case, i, route):
     return out + either
 
 
+def _counted(case, bank):
+    """The accounts at this bank that a legal heir's limit is added up over: not those a nominee will be paid for, and not a
+    joint account (its surviving holder is paid, whatever the amount)."""
+    return [a for a in case.accounts if a.bank == bank and a.nominee != "yes" and a.holders != "joint"]
+
+
 def _range(case, bank):
-    """The balance range compared with the bank's limit: the accounts at this bank that no nominee will be paid for.
+    """The balance range compared with the bank's limit: the accounts counted at this bank.
     An account that may have a nominee adds its upper end only (RBI does not say which accounts are added up)."""
     lo, hi = 0, 0
-    for a in case.accounts:
-        if a.bank != bank or a.nominee == "yes":
-            continue
+    for a in _counted(case, bank):
         lo += a.balance.low if a.nominee == "no" else 0
         hi = None if hi is None or a.balance.high is None else hi + a.balance.high
     return lo, hi
@@ -98,12 +110,23 @@ def _side(lo, hi, limit, floor, has_boundary):
 
 
 def _unanswerable(case, account):
-    """What the sources in hand cannot answer yet, or None."""
-    if account.holders != "single":
-        return "joint accounts, and accounts whose holders are not known, need the survivor route, which is not built yet"
-    if case.claimant_role == "surviving_holder":
-        return "a surviving account holder as the claimant needs the survivor route, which is not built yet"
-    if case.claimant_role == "nominee" and account.nominee == "no":
+    """What the sources in hand cannot answer yet, or None. A joint account is answered for its surviving holder only (RBI 284
+    to 286, Annex I-A): with no survivorship clause, no holder left alive or a claimant who is not the survivor, no source in
+    hand says who is paid or on what papers."""
+    role = case.claimant_role
+    if account.holders == "unknown":
+        return "it is not known whether the account was in one name or in joint names"
+    if account.holders == "joint":
+        if account.survivorship == "no":
+            return "a joint account with no survivorship clause is not covered yet"
+        if account.other_holder_alive == "no":
+            return ("the claimant is said to be a surviving holder, but no other holder is alive" if role == "surviving_holder"
+                    else "a joint account whose holders have all died is not covered yet")
+        if role in ("legal_heir", "nominee"):
+            return "a joint account claimed by a legal heir or a nominee is not covered yet"
+    elif role == "surviving_holder":
+        return "the claimant is said to be a surviving holder, but the account is in one name"
+    if role == "nominee" and account.nominee == "no":
         return "the claimant is said to be the nominee, but this account has no nominee"
     return None
 
@@ -115,13 +138,13 @@ def _plan(case, i, account):
     if why:
         raise Unsupported(f"{account.id}: {why}")
 
-    kept = {}
-    for route in GATES:
-        gates = _gates(case, i, route)
+    kept = {}  # route -> (its gates, its spec)
+    for route, (table, spec_key) in _routes(account).items():
+        gates = _gates(case, i, route, table)
         if gates is not None:
-            if route not in specs:
+            if spec_key not in specs:
                 raise Unsupported(f"{account.id}: no sourced route '{route}' for {account.bank} yet")
-            kept[route] = gates
+            kept[route] = gates, specs[spec_key]
 
     heir = [r for r in kept if r in BALANCE_KEYS]
     limit, basis = bank["threshold"][:2]
@@ -130,11 +153,10 @@ def _plan(case, i, account):
         lo, hi = _range(case, account.bank)
         how, up, above = _side(lo, hi, limit, basis == "rbi_floor", bank["boundary"] is not None)
         keep = {"legal_heir_up_to_limit": up, "legal_heir_above_limit": above}
-        kept = {r: g for r, g in kept.items() if r not in keep or keep[r]}
+        kept = {r: v for r, v in kept.items() if r not in keep or keep[r]}
 
     branches = []
-    for route, gates in kept.items():
-        spec = specs[route]
+    for route, (gates, spec) in kept.items():
         conditions = [Condition(key=key, status=status, text=_text(spec["conds"][key][0]), facts=[pointer],
                                 citations=_cites(spec["conds"][key][1], p))
                       for key, pointer, status in gates]
@@ -163,13 +185,15 @@ def _plan(case, i, account):
             notes.append(_note("threshold_not_stated", *bank["not_stated"]))
         if how == "boundary":
             notes.append(_note("threshold_boundary", *bank["boundary"][1:]))
-        counted = [a for a in case.accounts if a.bank == account.bank and a.nominee != "yes"]
+        counted = _counted(case, account.bank)
         if len(counted) >= 2 and any((a.balance.low, a.balance.high) != (0, None) for a in counted):
             notes.append(_note("aggregation_unstated", "note.aggregation_unstated", ("rbi.287",)))
     if not branches:
         notes.append(Note(kind="not_stated", text=_text("note.no_route")))
     if account.kind == "term_deposit":
         notes.append(_note("term_deposit_premature", *bank["premature"]))
+        if account.holders == "joint":
+            notes.append(_note(*bank["joint_premature"]))
     if account.kind == "recurring_deposit":
         notes.append(_note("not_stated", "note.recurring_deposit_not_stated", ("rbi.283",)))
     return AccountPlan(account_id=account.id, bank=account.bank, kind=account.kind, threshold=threshold,
