@@ -57,8 +57,17 @@ def test_the_start_command_is_one_process_with_no_access_log():
 
 def test_the_guide_keeps_the_checks_for_deploy_day():
     guide = (ROOT / "docs" / "DEPLOY.md").read_text(encoding="utf-8")
-    for part in ("10000", "MODEL_TRUSTED_PROXY_HOPS", "--no-access-log", "VOICE_LEDGER_PATH", "31 Dec", "unverified", "frame-ancestors"):
+    for part in ("10000", "MODEL_TRUSTED_PROXY_HOPS", "--no-access-log", "VOICE_LEDGER_PATH", "31 Dec", "unverified", "frame-ancestors",
+                 "MODEL_PER_DAY", "UptimeRobot", "/api/features"):  # the site's day for the public key, and the monitor that keeps the one instance awake
         assert part in guide, part
+
+
+def test_no_doc_offers_hugging_face_spaces_as_a_host():
+    # Its overview page (read 2 Dec 2026) says a Docker Space needs a paid plan to create, and the rule is completely free.
+    for name in ("README.md", "docs/DEPLOY.md", "docs/READINESS.md"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        assert "Fallback: **Hugging Face" not in text and "two hosts" not in text, name
+    assert "require a paid plan" in (ROOT / "docs" / "DEPLOY.md").read_text(encoding="utf-8")
 
 
 def test_the_guide_records_what_the_owner_found_in_the_speech_console():
