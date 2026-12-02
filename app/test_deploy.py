@@ -89,3 +89,33 @@ def test_no_doc_calls_the_speech_balance_a_hard_stop_while_a_card_is_on_the_acco
         text = (ROOT / name).read_text(encoding="utf-8")
         for part in stale:
             assert part not in text, (name, part)
+
+
+def pins(name):
+    """The requirements of one requirements file, one string each (a backslash at the end of a line joins it to the next); comments and -r lines left out."""
+    lines = (ROOT / name).read_text(encoding="utf-8").replace("\\\n", " ").splitlines()
+    return [x.strip() for x in lines if x.strip() and not x.lstrip().startswith(("#", "-"))]
+
+
+def test_every_library_is_pinned_to_one_version_and_to_the_files_it_may_come_from():
+    # With a hash on any line, pip checks every file it installs against the hashes listed and refuses a library that has none. The hashes are the SHA-256 of the
+    # files PyPI lists for that version (taken 2 Dec 2026): they say a file is the one that was looked up then, not that it is harmless.
+    for name in ("requirements.txt", "requirements-dev.txt"):
+        found = pins(name)
+        assert found, name
+        for line in found:
+            head, *hashes = re.split(r"\s+--hash=", line)
+            assert re.fullmatch(r"[A-Za-z0-9_.-]+==[0-9][^\s;]*( ; .+)?", head), (name, head)
+            assert hashes and all(re.fullmatch(r"sha256:[0-9a-f]{64}", h.strip()) for h in hashes), (name, head)
+
+
+def test_the_image_installs_only_what_the_hashes_allow():
+    install = [rest for rest in steps("RUN") if "pip install" in rest]
+    assert len(install) == 1 and "--require-hashes" in install[0] and "requirements.txt" in install[0], install
+
+
+def test_the_one_library_pytest_needs_on_windows_is_listed_there_and_the_app_needs_none_extra():
+    # Hash checking covers every library pip installs, so one missing from the file stops a Windows install: pytest needs colorama there. click 8.5.1 does not,
+    # so the file that runs the app has none.
+    assert any(x.startswith("colorama==") and 'sys_platform == "win32"' in x for x in pins("requirements-dev.txt"))
+    assert not any(x.startswith("colorama==") for x in pins("requirements.txt"))

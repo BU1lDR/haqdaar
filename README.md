@@ -296,9 +296,9 @@ When the model is switched on, the words a person types, and a bank's letter if 
 
 **AI coding tool:** Claude Code (Claude Sonnet 5.5, through Amazon Bedrock), used to write code, tests and documentation. It is the only AI coding tool used. The author has reviewed the code base.
 
-**Container:** the `Dockerfile` starts from the official `python:3.11-slim` image (Python 3.11 on Debian) and installs the pinned libraries below; Docker was used to build and run it on the author's laptop.
+**Container:** the `Dockerfile` starts from the official `python:3.11-slim` image (Python 3.11 on Debian) and installs the pinned libraries below with `pip install --require-hashes`, so each library must match the SHA-256 of a file listed for it; Docker was used to build and run it on the author's laptop.
 
-**Python libraries that run the app** (`requirements.txt`, pinned)
+**Python libraries that run the app** (`requirements.txt`, pinned, each with the SHA-256 of the files it may come from)
 
 | Library | Version | Licence | Used for |
 |---|---|---|---|
@@ -308,11 +308,11 @@ When the model is switched on, the words a person types, and a bank's letter if 
 | Uvicorn | 0.54.0 | BSD-3-Clause | The server (with click 8.5.1 BSD-3-Clause, h11 0.16.0 MIT) |
 | AnyIO, idna | 4.16.0, 3.20 | MIT, BSD-3-Clause | Async plumbing used by Starlette |
 
-**Only for tests and corpus tools** (`requirements-dev.txt`, pinned)
+**Only for tests and corpus tools** (`requirements-dev.txt`, pinned and hashed the same way)
 
 | Library | Version | Licence | Used for |
 |---|---|---|---|
-| pytest | 9.2.0 | MIT | The test runner (with pluggy 1.7.0 MIT, iniconfig 2.3.1 MIT, packaging 26.3 Apache-2.0 or BSD-2-Clause, Pygments 2.21.0 BSD-2-Clause, colorama 0.4.6 BSD) |
+| pytest | 9.2.0 | MIT | The test runner (with pluggy 1.7.0 MIT, iniconfig 2.3.1 MIT, packaging 26.3 Apache-2.0 or BSD-2-Clause, Pygments 2.21.0 BSD-2-Clause, and on Windows only colorama 0.4.6 BSD) |
 | httpx | 0.28.1 | BSD-3-Clause | The test client for the API (with httpcore 1.0.9 BSD-3-Clause, certifi 2026.11.20 MPL-2.0) |
 | PyMuPDF | 1.28.2 | AGPL-3.0 or Artifex commercial | Reads the source PDFs when the corpus is cross-checked. The app never imports it. |
 

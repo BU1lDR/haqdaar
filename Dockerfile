@@ -7,7 +7,8 @@ RUN useradd --uid 10001 --no-create-home app && mkdir /data && chown app /data
 
 WORKDIR /srv
 COPY requirements.txt requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+# --require-hashes: every library, each dependency too, must be listed in requirements.txt with the hashes of its files, or the build stops.
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 
 # Named folders only (never the whole folder), and only what the app reads at run time. The 37 MB of downloaded
 # originals in corpus/raw and every test file (see .dockerignore) stay out.
