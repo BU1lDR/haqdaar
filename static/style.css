@@ -51,6 +51,12 @@ a { color: var(--blue); }
 #bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; max-width: 44rem; margin: .75rem auto 0; padding: .5rem 1rem; background: #fff; border-bottom: 1px solid var(--line); }
 #bar:empty { display: none; }
 #bar button { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .75rem; }
+/* Under 26 rem (416 px) the three buttons with their drawings beside their words do not fit one row (351 px, 379 in Hindi) and the steps would get a row of their own: so the drawing
+   goes over the words, and the three share the first row, Listen and the steps the second. */
+@media (max-width: 26rem) {
+  #bar > button { flex-direction: column; justify-content: center; gap: .1rem; padding: .25rem .6rem; line-height: 1.25; }
+  #bar > button .ico { width: 1.5rem; height: 1.5rem; }
+}
 /* The steps, in the bar after the buttons (app.js, drawSteps): each a box of 44 px (a button when its step is on the page, a drawing when it is not) round a circle of 28 px. The
    boxes touch, and the list takes back the bar's gap with a margin of the same size (a circle has 8 px of its box round it anyway), so that four fit beside the Listen button at
    320 px, with 2 px to spare: a wider font there, and they wrap to a row of their own, which the bar's height (--bar-height) allows for. A step done is filled, the reader's step
@@ -127,9 +133,9 @@ dialog p { margin-top: 0; }
 .passage { margin: 1rem 0; }
 .passage blockquote { margin: 0; padding: .25rem 1rem; border-left: 4px solid var(--line); font-family: var(--serif); white-space: pre-line; }
 .passage figcaption { color: var(--muted); font-size: 1rem; margin: .35rem 0 0 1rem; }
-#answer.error { background: var(--error-bg); border-left: 4px solid var(--error-ink); padding: .25rem 1rem 1rem; margin: 1.5rem 0; }
-#answer.error h3 { color: var(--error-ink); font-size: 1.25rem; margin: .75rem 0 .5rem; }
-#answer.error p { margin: .5rem 0; }
+section.error { background: var(--error-bg); border-left: 4px solid var(--error-ink); padding: .25rem 1rem 1rem; margin: 1.5rem 0; } /* the answer's refusal, under the question and in the chat */
+section.error h3 { color: var(--error-ink); font-size: 1.25rem; margin: .75rem 0 .5rem; }
+section.error p { margin: .5rem 0; }
 
 /* The details card. Each account and the claim itself is one bordered group; each question is a group of its own. */
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }

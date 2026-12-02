@@ -6,11 +6,11 @@ export const LANGS = ["en", "hi"];
 export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its own script, so a Hindi reader finds it
 
 // The author, who reads Hindi, reviewed every Hindi line below on 28 Nov 2026 and, for the lines added since, on 30 Nov 2026 (not an
-// independent review, and a language review does not check a bank's rule), apart from the lines in UNREVIEWED: written on 1 Dec 2026 and
+// independent review, and a language review does not check a bank's rule), apart from the lines in UNREVIEWED: written on 1 and 2 Dec 2026 and
 // not yet seen by the author. While one waits the flag is false, the page says so, and "Listen" stays silent in Hindi. When the author has
 // seen them, empty the list and set the flag to true. The gathering list keeps its own UNREVIEWED (static/extras/gather/strings.js); the flag
 // waits for both lists (web_tests/strings.test.mjs ties them).
-export const UNREVIEWED = ["flow.start", "flow.progress", "flow.another", "flow.back", "flow.next"];
+export const UNREVIEWED = ["flow.start", "flow.progress", "flow.another", "flow.back", "flow.next", "bar.chat"];
 export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
@@ -55,6 +55,7 @@ export const STRINGS = {
   "bar.help": {en: "Help", hi: "मदद"},
   "bar.listen": {en: "Listen", hi: "सुनें"},
   "bar.stop": {en: "Stop", hi: "रोकें"},
+  "bar.chat": {en: "Chat", hi: "चैट"},
   "help.title": {en: "Help", hi: "मदद"},
   "help.steps": {en: "The page has four steps, one under the other:", hi: "इस पेज में चार चरण हैं, एक के नीचे एक:"},
   "help.circles": {en: "To go to a step, press its circle at the top.", hi: "किसी चरण पर जाने के लिए ऊपर उसका गोल बटन दबाएँ।"},

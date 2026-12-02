@@ -134,6 +134,7 @@ const MEANING = [
   ['app.nosave', [/does not save/], [/सहेजता नहीं/]],
   ['bar.home', [/start again/i], [/फिर से शुरू/]],
   ['bar.listen', [/^listen$/i], [/सुनें/]],
+  ['bar.chat', [/^chat$/i], [/चैट/]], // the button that opens the separate chat view; "chat" is the word a phone user already knows, in Devanagari
   ['bar.stop', [/^stop$/i], [/रोकें/]],
   ['help.again', [/\{button\}/, /clear everything/], [/\{button\}/, /मिटाकर/]],
   ['steps.label', [/steps/i], [/चरण/]],
@@ -258,6 +259,10 @@ test('every text the picture questions show has its own line', () => {
   need(['flow.start', 'flow.progress', 'flow.another', 'flow.back', 'flow.next'], 'picture questions');
 });
 
+test('the button that opens the chat has its own line, and its view uses the lines the page already has for a question', () => {
+  need(['bar.chat', 'ask.heading', 'ask.label', 'ask.hint', 'ask.send', 'ask.working', 'ask.ai', 'reject.empty'], 'chat');
+});
+
 test('every way an amount can be refused has its text', () => {
   const slugs = new Set();
   for (const [low, high] of [['1,5', ''], ['9'.repeat(14), ''], ['10', '5']]) {
@@ -291,6 +296,12 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
   assert.ok(Array.isArray(GATHER_UNREVIEWED), 'the gathering list has no UNREVIEWED list');
   const waiting = UNREVIEWED.length + GATHER_UNREVIEWED.length;
   assert.equal(HINDI_REVIEWED, waiting === 0, 'HINDI_REVIEWED must be false while a line waits for review (here or in the gathering list), and true when none does');
+});
+
+// The lines written on 1 and 2 Dec 2026, which the author has not seen yet. When the author has seen them, this list becomes [] together with UNREVIEWED and the flag.
+test('the lines written on 1 and 2 Dec 2026 are marked as not yet reviewed, and each is a line of the page', () => {
+  assert.deepEqual([...UNREVIEWED].sort(), ['bar.chat', 'flow.another', 'flow.back', 'flow.next', 'flow.progress', 'flow.start']);
+  for (const key of UNREVIEWED) assert.ok(has(key), key);
 });
 
 test('each language is named in its own script, outside the table of page text', () => {

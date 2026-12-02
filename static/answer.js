@@ -7,18 +7,19 @@ import { h } from './dom.js';
 import { t } from './strings.js';
 import { fmtDate } from './view.js';
 
-/** res: what api.js gave for /api/ask, either {ok: true, data: {passages}} or a refusal. The heading is what the reader is taken to. */
-export function renderAnswer(res, lang) {
+/** res: what api.js gave for /api/ask, either {ok: true, data: {passages}} or a refusal. The heading is what the reader is taken to.
+ * id: the section's id (its heading's is `${id}-h`): the page has one answer, "answer"; the chat has one for each question. */
+export function renderAnswer(res, lang, id = 'answer') {
   const say = (key, vars) => t(key, lang, vars);
   if (!res.ok) {
     const view = errorView(res);
-    return h('section', { id: 'answer', class: 'error', 'aria-labelledby': 'answer-h' },
-      h('h3', { id: 'answer-h', tabindex: -1 }, say(view.key)),
+    return h('section', { id, class: 'error', 'aria-labelledby': `${id}-h` },
+      h('h3', { id: `${id}-h`, tabindex: -1 }, say(view.key)),
       view.reasonKey && h('p', null, say(view.reasonKey, { max: MAX_TEXT })));
   }
   const { passages } = res.data;
-  return h('section', { id: 'answer', 'aria-labelledby': 'answer-h' },
-    h('h3', { id: 'answer-h', tabindex: -1 }, say(passages.length ? 'ask.found' : 'ask.none')),
+  return h('section', { id, 'aria-labelledby': `${id}-h` },
+    h('h3', { id: `${id}-h`, tabindex: -1 }, say(passages.length ? 'ask.found' : 'ask.none')),
     passages.length > 0 && lang === 'hi' && h('p', { class: 'notice' }, say('hindi.fallback')),
     passages.map(({ citation: c, text }) => h('figure', { class: 'passage' },
       h('blockquote', { lang: 'en' }, text),

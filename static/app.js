@@ -23,12 +23,13 @@ import { HINDI_REVIEWED, LANGS, LANG_NAMES, startLang, t } from './strings.js';
 // ticked is the reader's own note of the documents they have ready ("account id/document key", see render.js). It is in the page's memory only: never sent, never stored,
 // kept through a language switch and a changed answer, and emptied when the card is filled in anew.
 // flow is the picture questions (flow-view.js) while they are answered, null otherwise; the page shows them in place of the rest, and the answers become the card (values) after the last.
+// chat: the Chat view's data (chat.js), null until it is first opened; while chat.open it is shown in place of the rest.
 const state = { lang: startLang(location.search), features: {}, docInfo: {}, text: '', values: null, evidence: {}, notices: [], sample: false, result: null, case: null, problem: null, working: false, reading: false,
-  question: '', answer: null, asking: false, edited: false, offline: false, ticked: new Set(), flow: null };
+  question: '', answer: null, asking: false, edited: false, offline: false, ticked: new Set(), flow: null, chat: null };
 
 // The extras on the page (see extras.js). The three that work from the plan are made once and moved with the page each time it is drawn, so what they hold (an open
 // list, a question being written) survives a redraw; the voice control is made afresh by each drawing, as it starts afresh whenever it is put on a page.
-// ponytail: a redraw (a language switch) while the copilot waits for a reply cancels the wait and it says so; the question can be asked again.
+// ponytail: a redraw (a language switch, opening the chat or going back from it) while the copilot waits for a reply cancels the wait and it says so; the question can be asked again.
 let extras = {};
 
 // Counts the times the words or the card were sent and the times the card was changed or replaced. An answer that comes back after either is for
@@ -87,6 +88,55 @@ function endPictures(values) {
   document.getElementById('card-h').focus();
 }
 
+// "Chat": the questions about the documents on a page of their own (chat-view.js, fetched only now, as the picture questions are), each kept with its answer, in this page's memory only. The same
+// /api/ask and the same allowance as the question box. The page behind it is not drawn while it is open, and is drawn as it was (state, and pageAt for where they were) when the reader goes back.
+let chatView = null;
+let pageAt = 0;
+async function openChat() {
+  if (!chatView) {
+    try {
+      chatView = await import('./chat-view.js');
+      await chatView.styled;
+    } catch {
+      return show({ ok: false, status: 0, slug: 'network' }); // said as any other file the page could not get
+    }
+  }
+  state.chat ??= chatView.start();
+  if (!state.chat.open) { // a second press while the code was coming must not take the chat's place for the page's
+    pageAt = scrollY;
+    state.chat.open = true;
+    draw();
+  }
+  document.getElementById('chat').scrollIntoView({ block: 'start' });
+  document.getElementById('chat-h').focus({ preventScroll: true });
+}
+
+function closeChat() {
+  state.chat.open = false;
+  draw();
+  scrollTo(0, pageAt);
+  document.getElementById('bar-chat').focus({ preventScroll: true });
+}
+
+// The answer is logged under the question; a refusal or a failure is said under the log, and the question stays in its box.
+async function sendChat() {
+  const chat = state.chat;
+  if (chat.asking) return; // marked busy, not disabled, so a second press gets here
+  const question = chatView.sending(chat);
+  chatView.patch(chat, state.lang);
+  if (question === null) { // nothing written: said here, and nothing is asked, as the server counts every request against the allowance, a refused one too
+    document.getElementById('chat-error-h').focus();
+    buzz(WRONG);
+    return;
+  }
+  const res = await post(fetch, '/api/ask', { question });
+  chatView.answered(chat, question, res);
+  chatView.patch(chat, state.lang);
+  if (!chat.open) return; // the reader went back meanwhile: the answer is in the log when they come again
+  document.getElementById(res.ok ? `chat-a-${chat.log.length}-h` : 'chat-error-h').focus();
+  buzz(res.ok ? ARRIVED : WRONG);
+}
+
 function drawOutcome() {
   const shown = state.problem ? renderProblem(state.problem, state.lang) : state.result ? renderResult(state.result, state.lang, state.docInfo, state.ticked) : null;
   document.getElementById('outcome')?.replaceChildren(...(shown ? [shown] : []));
@@ -141,13 +191,24 @@ function syncExtras() {
 
 // What the voice control heard goes into the box after what is there (a blank line between), and the reader is taken to the box to check it.
 // Nothing is read until they press Read.
+const spoken = (e) => (typeof e.detail?.text === 'string' ? e.detail.text.trim() : '');
 function heard(e) {
-  const said = typeof e.detail?.text === 'string' ? e.detail.text.trim() : '';
+  const said = spoken(e);
   if (!said) return;
   state.text = state.text.trim() ? `${state.text.trimEnd()}\n\n${said}` : said;
   const box = document.getElementById('situation');
   box.value = state.text;
   box.focus();
+}
+
+// ponytail: words heard while a question is looked up are dropped (the box can not change meanwhile, and the answer empties it).
+function heardInChat(e) {
+  const said = spoken(e);
+  const chat = state.chat;
+  if (!said || chat.asking) return;
+  chat.draft = chatView.heard(chat.draft, said);
+  chatView.patch(chat, state.lang);
+  document.getElementById('chat-input').focus();
 }
 
 // While a plan is asked for the page says so, and the button asks for nothing more. It is marked busy, not disabled, so it keeps the focus the
@@ -185,8 +246,12 @@ const ARRIVED = [60];
 const WRONG = [80, 60, 80, 60, 80];
 const buzz = (pattern) => navigator.vibrate?.(pattern);
 
+// The page's code runs on while the chat is open: a reading, plan or answer that comes back meanwhile is kept in state, not drawn over the chat, and no buzz for what is not on the screen.
+const inChat = () => state.chat?.open === true;
+
 function show(problem) {
   Object.assign(state, { problem, result: null });
+  if (inChat()) return;
   drawOutcome();
   document.getElementById('problem-h').focus();
   buzz(WRONG);
@@ -209,6 +274,7 @@ async function read() {
   const { draft } = res.data;
   Object.assign(state, { values: draftToValues(draft), evidence: draft.evidence, notices: draft.notices, sample: false, edited: false, result: null, problem: null });
   state.ticked.clear();
+  if (inChat()) return;
   draw();
   document.getElementById('card-h').focus();
   buzz(ARRIVED);
@@ -265,13 +331,16 @@ function help(e) {
   document.getElementById('help-h').focus();
 }
 
-// "Start again" in the bar. A page with something on it that the reader wrote or answered asks first, as the card's own "Clear everything and start again" does;
+// "Start again" in the bar. A page with something on it that the reader wrote or answered asks first, as the card's own "Clear everything and start again" does (so does a chat with questions
+// in it, or one being written);
 // a page with nothing on it has nothing to lose, so nothing is asked and the reader is only taken to the top.
 function home(e) {
   const answered = state.flow && Object.keys(state.flow.answered).length > 0;
-  if (state.text.trim() || state.values || state.question.trim() || answered) return startAgain(e);
-  if (state.flow) { // nothing answered, nothing to lose
+  const chatted = state.chat && (state.chat.log.length > 0 || state.chat.draft.trim());
+  if (state.text.trim() || state.values || state.question.trim() || answered || chatted) return startAgain(e);
+  if (state.flow || inChat()) { // nothing answered, nothing to lose
     state.flow = null;
+    if (state.chat) state.chat.open = false;
     draw();
   }
   scrollTo(0, 0);
@@ -311,7 +380,7 @@ function listen() {
   if (!voice) return syncListen(); // the voice went and the page was not told
   const mine = ++listenRun;
   listenOn = true;
-  const lines = state.flow ? flowView.lines(state.flow, state.lang) : LISTEN.map((key) => t(key, state.lang));
+  const lines = inChat() ? chatView.lines(state.lang) : state.flow ? flowView.lines(state.flow, state.lang) : LISTEN.map((key) => t(key, state.lang));
   listenHeld = lines.map((line, i) => {
     const u = new SpeechSynthesisUtterance(line);
     u.voice = voice;
@@ -397,6 +466,7 @@ async function ask() {
   if (mine !== askRun) return;
   Object.assign(state, { asking: false, answer: res });
   drawAnswer();
+  if (inChat()) return;
   document.getElementById('answer-h')?.focus();
   buzz(res.ok ? ARRIVED : WRONG);
 }
@@ -419,6 +489,7 @@ async function submit(e) {
     if (mine !== run) return;
     if (!step.ok) return show(step);
     Object.assign(state, { result: step.data, case: made, problem: null });
+    if (inChat()) return;
     drawOutcome();
     document.getElementById('result-h').focus();
     buzz(ARRIVED);
@@ -467,18 +538,20 @@ function draw() {
       h('label', { for: 'lang' }, say('lang.label')),
       h('select', { id: 'lang', onchange: switchLanguage }, LANGS.map((code) => h('option', { value: code, lang: code, selected: code === lang }, LANG_NAMES[code])))));
 
-  // The bar under the heading (index.html has its place): buttons, each a drawing and its words, in reach from every part of the page (Listen comes after Help, when the browser
-  // has a voice: syncListen), and the four steps as drawings (drawSteps).
+  // The bar under the heading (index.html has its place): buttons, each a drawing and its words, in reach from every part of the page (Chat after Help, when the server answers
+  // questions and not over the picture questions; Listen after those, when the browser has a voice: syncListen), and the four steps as drawings (drawSteps).
   const bar = document.getElementById('bar');
   bar.setAttribute('aria-label', say('bar.label'));
   fill(bar,
     h('button', { type: 'button', id: 'bar-home', onclick: home }, icon('nav.home'), say('bar.home')),
     h('button', { type: 'button', id: 'bar-help', onclick: help }, icon('nav.help'), say('bar.help')),
+    features.ask && !state.flow && h('button', { type: 'button', id: 'bar-chat', onclick: openChat }, icon('nav.chat'), say('bar.chat')),
     h('ol', { id: 'steps', role: 'list', 'aria-label': say('steps.label') }));
   syncListen();
 
   const notice = lang === 'hi' && !HINDI_REVIEWED && h('p', { class: 'notice' }, say('hindi.unreviewed'));
-  if (state.flow) fill(document.getElementById('main'), notice, flowView.view(state.flow, { lang, moved: flowMoved, finished: endPictures }));
+  if (inChat()) fill(document.getElementById('main'), notice, chatView.view(state.chat, { lang, voice: features.voice, send: sendChat, back: closeChat, heard: heardInChat }));
+  else if (state.flow) fill(document.getElementById('main'), notice, flowView.view(state.flow, { lang, moved: flowMoved, finished: endPictures }));
   else fill(document.getElementById('main'),
     notice,
     h('p', { class: 'lead' }, say('app.purpose')),
