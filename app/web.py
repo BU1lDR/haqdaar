@@ -53,11 +53,24 @@ class SecurityHeaders:
         await self.app(scope, receive, add)
 
 
+class HeadAsGet:
+    """FastAPI (unlike Starlette) answers a route made for GET to GET alone, and turns a HEAD away with a 405: a link check, `curl -I`
+    and some uptime monitors send HEAD. Here a HEAD is looked up as the GET it stands for; uvicorn drops the body of the answer itself."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["method"] == "HEAD":
+            scope = {**scope, "method": "GET"}
+        await self.app(scope, receive, send)
+
+
 class App(FastAPI):
     """The headers go outside the whole stack, so even Starlette's own answer to an over-long body carries them."""
 
     def build_middleware_stack(self):
-        return SecurityHeaders(super().build_middleware_stack())
+        return SecurityHeaders(HeadAsGet(super().build_middleware_stack()))
 
 
 def holds(request, tag) -> bool:

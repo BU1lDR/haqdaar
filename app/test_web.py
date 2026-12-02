@@ -279,6 +279,20 @@ def test_any_method_but_get_on_a_file_is_told_which_one_is_allowed(site, path):
     assert (r.status_code, r.headers["allow"], r.json()["error"]) == (405, "GET", "method_not_allowed")
 
 
+@pytest.mark.parametrize("path", ["/", "/privacy", "/static/app.js", "/sw.js", "/api/features", "/api/doc-info"])
+def test_head_gets_the_answer_get_gets_so_a_link_check_or_curl_i_is_not_turned_away(site, path):
+    c = client(site)
+    got, head = c.get(path), c.head(path)
+    assert (head.status_code, got.status_code) == (200, 200)
+    for name in ("content-type", "content-length", "cache-control", "etag", *map(str.lower, web.HEADERS)):  # the same head, the headers of every answer too
+        assert head.headers.get(name) == got.headers.get(name), name
+
+
+def test_head_on_a_route_that_is_not_for_get_is_still_turned_away_with_the_method_that_is(site):
+    r = client(site).head("/api/route")
+    assert (r.status_code, r.headers["allow"]) == (405, "POST")
+
+
 # --- the browser's copy of the page's own files ----------------------------------------------------------------------------------
 
 def worker(c):
