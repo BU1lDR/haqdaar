@@ -217,7 +217,27 @@ button.primary:not([aria-disabled="true"]):not(:disabled):active { background: #
    until then. Only when floor.js has put "can-run" on the page, so a browser with no scripts or one too old for them is not shown a ring that never ends. */
 .can-run main[aria-busy="true"]::before { content: ""; display: block; width: 3rem; height: 3rem; margin: 4rem auto; border: 5px solid var(--blue); border-right-color: transparent; border-radius: 50%; animation: ring 1s linear infinite; }
 
+/* The look (3 Dec 2026): the page lies on a white sheet over a band of fine banknote-style rings. No image file and no script: the rings are gradients, the sheet is an edge and a shadow.
+   Nothing that holds words has a background image (the page's own check cannot read the colour behind one), and no colour is faded, so a press still shows at once. */
+:root { --paper: #eaf0f7; --gold: #f2b134; --navy: #0b2f5b; }
+body { background: var(--paper); }
+body > header { position: relative; isolation: isolate; max-width: none; margin: 0; padding: 1.25rem 1rem 3.5rem; background-color: var(--navy); color: #fff; }
+@media (min-width: 46rem) { body > header { padding-inline: calc(50% - 21rem); } }
+body > header::before { content: ""; position: absolute; inset: 0; z-index: -1; animation: fade 1s ease-out; background: repeating-radial-gradient(circle at 100% 0, rgb(255 255 255 / .16) 0 1px, transparent 1px 9px), repeating-radial-gradient(circle at 0 100%, rgb(255 255 255 / .1) 0 1px, transparent 1px 7px), linear-gradient(115deg, var(--navy), var(--blue)); }
+body > header select { color: var(--ink); border-color: #fff; } /* its edge is read against the band (3:1): white on navy */
+body > header a:not(.skip) { color: #fff; }
+body > header :focus-visible { outline-color: var(--gold); }
+@keyframes fade { from { opacity: 0; } }
+#bar { margin: -2.25rem auto 0; border-top: 4px solid var(--gold); border-radius: 14px 14px 0 0; box-shadow: 0 0 0 1px #cfdbe8; }
+@media (max-height: 29.99rem) { #bar { margin-top: .75rem; } } /* a window too short for the sticky bar keeps it in the page (it scrolls away) and under the band, not over it */
+main { background: #fff; border-radius: 0 0 14px 14px; box-shadow: 0 0 0 1px #cfdbe8, 0 18px 30px -22px rgb(11 47 91 / .6); margin-bottom: 1.25rem; }
+main h2, main h3 { color: var(--navy); }
+button, .opt, label.tick, textarea, select, input[type="text"], .scope, dialog { border-radius: 10px; }
+button.primary { box-shadow: 0 3px 0 #073b73, 0 8px 14px -8px rgb(11 47 91 / .7); }
+button.primary:not([aria-disabled="true"]):not(:disabled):active { box-shadow: none; }
+
 @media (prefers-reduced-motion: reduce) {
+  body > header::before { animation: none; }
   * { scroll-behavior: auto !important; }
   :is(#submit, #read, #ask-send)[aria-disabled="true"]::after { animation: none; } /* a reader who asked for less motion gets the ring standing still */
   .can-run main[aria-busy="true"]::before { animation: none; }
