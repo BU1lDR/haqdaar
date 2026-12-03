@@ -63,12 +63,12 @@ The two follow-up questions, typed in Hinglish:
 | Narration | On screen | Caption |
 |---|---|---|
 | Then a plan for each account, built from dated documents. | The plan appears: "Based on documents retrieved on 21 Nov 2026" |  |
-| SBI states its own limit: fifteen lakh. This claim is above it, so the route is different. | SBI: limit 15,00,000 circled, "Stated by the bank" | Above the limit |
+| SBI states its own limit: fifteen lakh. This claim is above it, so the route is different. | SBI: the sentence about the limit circled: "this bank's limit of ₹15 lakh" | Above the limit |
 | Each condition is checked against your answers. | Conditions with "Matches your answers" |  |
 | The papers to bring, under the bank's own names. | Documents you need, "Its name at the bank" |  |
 | And every line points to the document it came from. | The numbered sources, each with its date |  |
-| HDFC's policy gives no figure. The app shows the RBI's lowest limit, and says to check with the bank. | HDFC: "The lowest limit the RBI allows" circled | No figure: it says so |
-| ICICI states two crore. Within it, claims are settled on simplified documents. | ICICI: limit 2,00,00,000 circled, "within the limit" | Within the limit |
+| HDFC's policy gives no figure. The app shows the RBI's lowest limit, and says to check with the bank. | HDFC: the sentence about the limit circled: "not stated by the bank; at least ₹15 lakh" | No figure: it says so |
+| ICICI states two crore. Within it, claims are settled on simplified documents. | ICICI: the sentence about the limit circled: "within this bank's limit of ₹2 crore" | Within the limit |
 | Tick papers off as you collect them. The ticks stay on this page only. | Two papers ticked off |  |
 
 ### A follow-up with a source, and a refusal
@@ -94,7 +94,7 @@ The two follow-up questions, typed in Hinglish:
 1. Open the page (the live link in the README, or start it locally as the README says).
 2. Paste the case text above into the box, tick the box under the notice that the words go to a third-party AI service, and press **Fill in the details from my text**. A card shows each detail it found, with the words you wrote beside it.
 3. Answer the two questions the text does not settle: who is claiming (**A legal heir**) and whether a court order stops the bank from paying (**No**).
-4. Press **Show my claim plan**. There is one plan for each bank: SBI, HDFC and ICICI. SBI states a limit of ₹15,00,000 and ICICI one of ₹2,00,00,000; HDFC states none, so the page shows the RBI's lowest limit and tells you to check with the bank.
+4. Press **Show my claim plan**. There is one plan for each bank: SBI, HDFC and ICICI. SBI states a limit of ₹15 lakh and ICICI one of ₹2 crore; HDFC states none, so the page says the limit is not stated by the bank, gives the RBI's ₹15 lakh as the lowest it can be, and tells you to check with the bank.
 5. Under **Ask about the documents**, type the first question and press **Find the passage**. The answer is the document's own words with its source: the RBI, paragraph 319, fifteen calendar days.
 6. Type the second question. The page says that the documents held here do not answer it and sends you to the bank branch.
 

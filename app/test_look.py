@@ -1,5 +1,6 @@
 """The look of the page (3 Dec 2026): the one drawing in the band, and the motion. What a first visit weighs and how the band looks on a screen are the browser
 scenes' (web_tests/browser/page.mjs); this file reads the files. ASCII only."""
+import colorsys
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -65,6 +66,36 @@ def test_the_drawing_in_the_band_is_only_shapes_and_light():
     used = re.findall(r"url\(([^)]*)\)", raw.decode("utf-8"))
     assert used and all(u.startswith("#") for u in used), "it points only at its own gradients"
     assert {u[1:] for u in used} <= ids, "and they are there"
+
+
+def colours(root):
+    """Every colour a drawing uses, read from fill, stroke and stop-color, as #rrggbb. Only #rgb and #rrggbb are accepted, so a name or rgb() cannot slip past the hue check below."""
+    out = []
+    for el in root.iter():
+        for name in ("fill", "stroke", "stop-color"):
+            value = el.get(name)
+            if value is None or value == "none" or value.startswith("url(#"):
+                continue
+            assert re.fullmatch(r"#(?:[0-9a-f]{3}|[0-9a-f]{6})", value), f"{name}={value}: write a colour as #rgb or #rrggbb"
+            out.append("#" + "".join(c * 2 for c in value[1:]) if len(value) == 4 else value)
+    return out
+
+
+def is_green(colour):
+    """True for a clear green: a hue between lime and teal with some colour and some light in it."""
+    h, s, v = colorsys.rgb_to_hsv(*(int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+    return 75 <= h * 360 <= 170 and s >= 0.25 and v >= 0.2
+
+
+def test_the_drawing_in_the_band_has_no_green_in_it():
+    # A green tick with coins says "payout approved", which the page cannot promise (the owner's feedback, 3 Dec 2026).
+    assert [c for c in colours(ET.fromstring((STATIC / "hero.svg").read_bytes())) if is_green(c)] == []
+
+
+def test_the_check_for_green_finds_a_green_and_leaves_the_rest():
+    assert all(is_green(c) for c in ("#5fd394", "#1d8a52", "#00ff00", "#2e7d32", "#6ab04c"))
+    assert not any(is_green(c) for c in ("#f2b134", "#ffe08a", "#b9780a", "#0b2f5b", "#fff6df", "#8fa8c8", "#ffffff", "#041a38", "#808080"))
+    assert colours(ET.fromstring('<svg xmlns="http://www.w3.org/2000/svg"><rect fill="#123456" stroke="none"/><stop stop-color="#abcdef"/><g fill="url(#a)"/><path stroke="#0f8"/></svg>')) == ["#123456", "#abcdef", "#00ff88"]
 
 
 def test_the_band_shows_the_drawing_and_nothing_else_does():

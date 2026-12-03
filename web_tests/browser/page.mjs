@@ -498,14 +498,39 @@ function checkConditions(where, found, expected) {
   }
 }
 
-scene('each plan says what its limit is, and whether the bank or only the RBI set the figure', async (page) => {
+// The limit as a route says it: the sentence right under the route's name (p.limit), then, in the first route that depends on the limit, the engine's own statement
+// of it (the paragraph before the route's sources). null when the route says nothing of a limit.
+const limitIn = (page, id) => page.eval((r) => {
+  const first = document.getElementById(r).nextElementSibling;
+  if (!first?.matches('p.limit')) return null;
+  const then = first.nextElementSibling;
+  const text = (el) => el.innerText.replace(/\s+/g, ' ').trim();
+  return { says: text(first), size: getComputedStyle(first).fontSize, body: getComputedStyle(document.body).fontSize,
+    statement: then && !then.matches('p.route-sources') ? text(then) : null };
+}, id);
+// The two routes that depend on the limit, each on its side of it; and the sentence the page owes such a route while the engine does not have the balance yet (the example
+// leaves it open): the limit.<side>.open line, with the limit.of.<basis> line, which says whose figure it is, in it. The example's limit is 15 lakh.
+const SIDE = { legal_heir_up_to_limit: 'up', legal_heir_above_limit: 'above' };
+const limitSaid = (side, basis) => squash(en(`limit.${side}.open`, { limit: en(`limit.of.${basis}`, { amount: '₹15 lakh' }) }));
+
+scene("the limit is said in one sentence under the name of each route that depends on it, with whose figure it is, and is not a card of its own", async (page) => {
   await planFor(page);
+  assert.equal(await page.eval(() => document.querySelectorAll('#result .limit-amount, #result .limit-label, #result .limit-basis, #result div.limit').length), 0, 'no card for the limit, and no figure set large');
   for (const [i, plan] of FIXTURE.plans.entries()) {
-    const said = await blockSaid(page, `plan-${i}`);
+    const where = `plan ${i + 1}`;
     const th = plan.threshold;
-    for (const part of [en('threshold.label'), '₹15,00,000', en(`basis.${th.basis}`), th.text.en]) assert.ok(said.includes(squash(part)), `plan ${i + 1} says: ${part}`);
     const other = th.basis === 'bank_stated' ? 'rbi_floor' : 'bank_stated';
-    assert.ok(!said.includes(squash(en(`basis.${other}`))), `plan ${i + 1} does not claim the figure is ${other}`);
+    assert.ok(!(await blockSaid(page, `plan-${i}`)).includes(squash(en(`limit.of.${other}`, { amount: '₹15 lakh' }))), `${where} does not claim the figure is ${other}`);
+    const on = plan.branches.map((b, j) => [b, j]).filter(([b]) => SIDE[b.route]);
+    assert.equal(on.length, 2, `${where}: the example has two routes that depend on the limit, or the checks below prove little`);
+    for (const [k, [b, j]] of on.entries()) {
+      const limit = await limitIn(page, branchId(i, j));
+      assert.notEqual(limit, null, `${where}, route ${j + 1}: the limit is said right under the route's name`);
+      assert.equal(unmarked(limit.says), limitSaid(SIDE[b.route], th.basis), `${where}, route ${j + 1}: one sentence, for its side of the limit, saying whose figure it is`);
+      assert.ok(parseFloat(limit.size) <= parseFloat(limit.body), `${where}, route ${j + 1}: said in words no bigger than the page's own`);
+      assert.equal(unmarked(limit.statement) ?? null, k === 0 ? squash(th.text.en) : null,
+        `${where}, route ${j + 1}: ${k === 0 ? "the engine's own statement of the limit follows the sentence" : 'the statement is not said a second time'}`);
+    }
     const check = await itemsUnder(page, `plan-${i}`, en('group.check'));
     for (const n of plan.notes) assert.ok(itemAbout(check, n.text.en), `plan ${i + 1}: "${n.kind}" is listed as something to check with the bank`);
     assert.deepEqual(await groupHeadings(page, `plan-${i}`, 4), expectedGroups(plan.notes), `plan ${i + 1}: a heading for each group of notes it has, and none for a group it has none in`);
@@ -628,7 +653,8 @@ scene('a plan with one route and no limit shows that route alone: what is still 
   const route = en('route.nominee_or_survivor');
   assert.equal(tree.filter((n) => n.role === 'heading' && n.props.level === 4 && n.name === route).length, 2, 'one route under each account, and no other');
   const said = squash(await page.eval(() => document.querySelector('#result').innerText));
-  for (const key of ['result.several', 'threshold.label', 'branch.packages']) assert.ok(!said.includes(squash(en(key))), `says nothing of "${en(key)}": there is no choice of route, no limit and no set of documents`);
+  for (const key of ['result.several', 'branch.packages']) assert.ok(!said.includes(squash(en(key))), `says nothing of "${en(key)}": there is no choice of route and no set of documents`);
+  assert.equal(await page.eval(() => document.querySelectorAll('#result .limit').length), 0, 'and nothing of a limit: no route here depends on one');
 
   for (const [i, plan] of result.plans.entries()) {
     const where = `plan ${i + 1}`;
@@ -669,8 +695,9 @@ scene('one account with two routes beside one with none: the page says there is 
   result.plans.forEach((plan, i) => assert.ok(tree.some((n) => n.role === 'heading' && n.name === titleOf(plan, i) && n.props.level === 3), `a plan titled "${titleOf(plan, i)}"`));
   const routeIds = await page.eval(() => [...document.querySelectorAll('#result h4')].map((x) => x.id).filter((id) => /^plan-\d+-b\d+$/.test(id)));
   assert.deepEqual(routeIds, ['plan-0-b0', 'plan-0-b1'], 'two routes under the first account and none under the second');
-  assert.ok((await blockSaid(page, 'plan-0')).includes(squash(en('threshold.label'))), 'the first account shows its limit');
-  assert.ok(!(await blockSaid(page, 'plan-1')).includes(squash(en('threshold.label'))), 'the second has no limit to show');
+  const limits = (id) => page.eval((r) => document.getElementById(r).parentElement.querySelectorAll('p.limit').length, id);
+  assert.equal(await limits('plan-0'), 2, 'the first account says its limit under each of its two routes');
+  assert.equal(await limits('plan-1'), 0, 'the second has no limit to say');
   assert.ok(itemAbout(await itemsUnder(page, 'plan-1', en('group.check')), result.plans[1].notes[0].text.en), 'what could not be worked out is listed as something to check with the bank');
   assert.deepEqual(await groupHeadings(page, 'plan-1', 4), [en('group.check')], 'under the one heading it needs');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#result [id$="-sources"]')].map((x) => x.id)), ['plan-0-sources'],
@@ -702,15 +729,19 @@ const marked = (refs) => refs.map((n) => `[${n}]`).join(' ');
 const noted = (s) => squash(`${s.source_title}, ${s.locator} (${en(`dated.${s.dated}`, { date: s.date })})`);
 const hi = (key, vars) => t(key, 'hi', vars);
 
-// What a plan has to put marks on, in the order they stand (view.js numbers in this order): its limit, its notes, then for each route the route as a whole,
-// its conditions, its documents (its own, then the sets) and its notes. Words with no source have no mark.
+// What a plan has to put marks on, in the order they stand (view.js numbers in this order): its notes (and a limit that no route depends on), then for each route the limit
+// it depends on (the sentence, and in the first such route the engine's own statement of the limit), the route as a whole, its conditions, its documents (its own, then
+// the sets) and its notes. Words with no source have no mark.
 function claimsOf(plan) {
   const docs = (groups) => groups.flatMap((g) => g.items.flatMap((it) => it.docs));
   const said = (d) => `${d.label.text} ${en('doc.name')} ${d.name}`;
+  const sayLimit = (l) => en(`limit.${l.side}.${l.open ? 'open' : 'met'}`, { limit: en(`limit.of.${l.basis}`, { amount: l.amount }) });
   return [
-    plan.threshold && { says: plan.threshold.text.text, refs: plan.threshold.refs },
     ...plan.notes.map((n) => ({ says: n.text.text, refs: n.refs })),
+    plan.limitAlone && { says: plan.limitAlone.text.text, refs: plan.limitAlone.refs },
     ...plan.branches.flatMap((b) => [
+      b.limit && { says: sayLimit(b.limit), refs: b.limit.refs },
+      b.limit?.text && { says: b.limit.text.text, refs: b.limit.refs },
       { says: `${en('sources.heading')}:`, refs: b.refs },
       ...b.conditions.map((c) => ({ says: c.text.text, refs: c.refs })),
       ...[...docs(b.needs), ...b.packages.flatMap(docs)].map((d) => ({ says: said(d), refs: d.refs })),
@@ -745,8 +776,8 @@ scene('every claim says which sources it rests on, and each plan lists its own, 
     const where = `plan ${i + 1}`;
     const listed = await itemsUnder(page, `plan-${i}`, en('sources.heading'));
     assert.deepEqual(listed, plan.sources.map(noted), `${where}: lists each source once, in the order they come up`);
-    const first = FIXTURE.plans[i].threshold.citations[0];
-    assert.ok(listed[0].startsWith(squash(`${first.source_title}, ${first.locator}`)), `${where}: and the first is what its limit rests on first`);
+    const [first] = [...FIXTURE.plans[i].notes.flatMap((n) => n.citations), ...FIXTURE.plans[i].threshold.citations]; // the plan's notes first, then the limit, said under its first route
+    assert.ok(listed[0].startsWith(squash(`${first.source_title}, ${first.locator}`)), `${where}: and the first is what the first thing said rests on`);
 
     const found = await marksIn(page, `plan-${i}`);
     const claims = claimsOf(plan);
@@ -764,7 +795,10 @@ scene('every claim says which sources it rests on, and each plan lists its own, 
     assert.deepEqual([...new Set(found.flatMap((f) => f.marks.map(numberOf)))], plan.sources.map((s) => s.n), `${where}: numbered 1, 2, 3 ... in the order they first come up on the page`);
 
     for (const [j, b] of plan.branches.entries()) {
-      const own = await page.eval((r) => { const p = document.getElementById(r).nextElementSibling; return p?.matches('p.route-sources') ? p.textContent.replace(/\s+/g, ' ').trim() : null; }, branchId(i, j));
+      const own = await page.eval((r) => {
+        for (let p = document.getElementById(r).nextElementSibling; p; p = p.nextElementSibling) if (p.matches('p.route-sources')) return p.textContent.replace(/\s+/g, ' ').trim();
+        return null;
+      }, branchId(i, j)); // after the limit the route depends on, when it has one
       assert.equal(own, `${en('sources.heading')}: ${marked(b.refs)}`, `${where}, route ${j + 1}: says under its heading which sources the whole route rests on`);
     }
     const langs = await page.eval((r) => [...document.getElementById(r).parentElement.querySelectorAll('.src-title, .src-locator')].map((x) => x.lang), `plan-${i}`);
@@ -787,6 +821,35 @@ const renderedIn = (page, result, lang, docs = DOC_INFO) => page.eval(async (r, 
   view.setAttribute('lang', l); // the page sets its language on the whole document; this page is English, so what is put into it brings its own
   document.body.append(view);
 }, result, lang, docs);
+
+scene('a route the engine already has the balance for says the limit is met, and the route on the other side of it still says only if', async (page) => {
+  const result = structuredClone(FIXTURE);
+  result.plans[0].branches[0].conditions.find((c) => c.key === 'balance_up_to_threshold').status = 'met';
+  await renderedIn(page, result, 'en');
+  const said = async (j) => unmarked((await limitIn(page, branchId(0, j))).says);
+  assert.equal(await said(0), squash(en('limit.up.met', { limit: en('limit.of.bank_stated', { amount: '₹15 lakh' }) })));
+  assert.equal(await said(1), limitSaid('above', 'bank_stated'));
+});
+
+scene("on a Hindi page the sentence about the limit is in Hindi, with the amount in Hindi, and the engine's statement under it is the engine's Hindi", async (page) => {
+  await renderedIn(page, FIXTURE, 'hi');
+  const [first, second] = [await limitIn(page, branchId(0, 0)), await limitIn(page, branchId(0, 1))];
+  assert.equal(unmarked(first.says), squash(hi('limit.up.open', { limit: hi('limit.of.bank_stated', { amount: '₹15 लाख' }) })));
+  assert.equal(unmarked(second.says), squash(hi('limit.above.open', { limit: hi('limit.of.bank_stated', { amount: '₹15 लाख' }) })));
+  assert.equal(unmarked(first.statement), squash(FIXTURE.plans[0].threshold.text.hi));
+  assert.equal(second.statement, null);
+});
+
+scene('a limit that no route depends on is still told, once, with its sources, before the routes, and no sentence of the routes says it', async (page) => {
+  const result = structuredClone(FIXTURE);
+  result.plans[0].branches.forEach((b) => { b.route = 'nominee_or_survivor'; }); // the engine does not give this today: a limit with no route that depends on it
+  await renderedIn(page, result, 'en');
+  const [tag, cls, text] = await afterTitle(page, 0);
+  assert.deepEqual([tag, cls], ['P', ''], 'a plain paragraph straight after the plan title');
+  assert.equal(unmarked(text), squash(FIXTURE.plans[0].threshold.text.en), 'with the limit in the engine\'s own words');
+  assert.match(text, / \[1\] \[2\]$/, 'and the sources it rests on');
+  assert.equal(await page.eval(() => document.getElementById('plan-0').parentElement.querySelectorAll('p.limit').length), 0, 'the routes have no sentence of the limit: none depends on it');
+});
 
 scene('a note about the whole case that rests on sources has them listed and numbered, above the accounts', async (page) => {
   const said = 'The two sources give different figures.';
@@ -1809,7 +1872,8 @@ scene('the page watch\'s line follows the language, with its dates written in it
 scene('with no page watch on the server, the page does not ask for one and puts nothing under the plan titles', async (page) => {
   await planFor(page);
   assert.deepEqual(askedFreshness(page), []);
-  for (const i of [0, 1]) assert.deepEqual((await afterTitle(page, i)).slice(0, 2), ['DIV', 'limit'], `plan ${i + 1} goes straight from its title to its limit`);
+  assert.deepEqual((await afterTitle(page, 0)).slice(0, 2), ['DIV', 'route'], 'plan 1, with no note of its own, goes straight from its title to its first route');
+  assert.deepEqual((await afterTitle(page, 1)).slice(0, 2), ['H4', 'kind'], 'plan 2 goes straight from its title to the heading of its notes');
 });
 
 // ---- the daily check of the sources (app/readcheck.py): under each source of a plan, a line says when its file was last read again by Olostep (SBI, HDFC) or checked by hand (ICICI, RBI), and a closed

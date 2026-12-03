@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { NEEDS, NOTE_GROUPS, fmtDate, fmtInr, freshView, groupByNeed, pick, resultView } from '../static/view.js';
+import { NEEDS, NOTE_GROUPS, fmtDate, fmtInr, fmtLakh, freshView, groupByNeed, pick, resultView } from '../static/view.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
 const NAMES = ['two_banks_no_nominee', 'nominee_icici', 'icici_term_deposit_on_threshold'];
@@ -30,6 +30,22 @@ test('an amount is written in rupees with lakh and crore grouping and plain digi
   assert.equal(fmtInr(20000000), `${RUPEE}2,00,00,000`);
   assert.equal(fmtInr(999), `${RUPEE}999`);
   assert.equal(fmtInr(0), `${RUPEE}0`);
+});
+
+test('an amount is said the way a reader says it: in lakh or crore when it comes out whole, in full when it does not', () => {
+  for (const [inr, en, hi] of [
+    [1500000, `${RUPEE}15 lakh`, `${RUPEE}15 लाख`],
+    [100000, `${RUPEE}1 lakh`, `${RUPEE}1 लाख`],
+    [20000000, `${RUPEE}2 crore`, `${RUPEE}2 करोड़`],
+    [10000000, `${RUPEE}1 crore`, `${RUPEE}1 करोड़`],
+    [12500000, `${RUPEE}125 lakh`, `${RUPEE}125 लाख`], // whole lakhs but not whole crores: still said in lakh
+    [1250000, `${RUPEE}12,50,000`, `${RUPEE}12,50,000`], // half a lakh over: written in full, never as a decimal
+    [99999, `${RUPEE}99,999`, `${RUPEE}99,999`],
+    [0, `${RUPEE}0`, `${RUPEE}0`], // not "0 crore"
+  ]) {
+    assert.equal(fmtLakh(inr, 'en'), en, String(inr));
+    assert.equal(fmtLakh(inr, 'hi'), hi, String(inr));
+  }
 });
 
 test('a date is written for the reader, from a full date, a month or a year, with plain digits', () => {
@@ -123,12 +139,73 @@ test('each account is a plan with its bank and kind, and every branch the engine
   assert.equal(v.plans[0].branches.length, 2);
 });
 
+// The limit is said where a route depends on it, in the two legal-heir routes (the old card at the top of the account, with the figure large, is gone).
+const LIMIT_SIDE = { legal_heir_up_to_limit: 'up', legal_heir_above_limit: 'above' };
+const LIMIT_ROUTES = Object.keys(LIMIT_SIDE);
+
+test('only the two legal-heir routes depend on the limit, so only they carry it, each on its own side', () => {
+  for (const name of NAMES) {
+    view(name).plans.forEach((p, i) => p.branches.forEach((b) => {
+      const want = RESULTS[name].plans[i].threshold ? (LIMIT_SIDE[b.route] ?? null) : null;
+      assert.equal(b.limit === null ? null : b.limit.side, want, `${name}: ${b.route}`);
+    }));
+  }
+  assert.deepEqual(view('nominee_icici').plans[0].branches.map((b) => b.limit), [null], 'a route by a nominee has no limit to say');
+  assert.ok(view('two_banks_no_nominee').plans.every((p) => p.branches.length === 2 && p.branches.every((b) => b.limit !== null)), 'the example has two limit routes in each plan, or the checks above prove little');
+  assert.ok(view('two_banks_no_nominee').plans.every((p) => !('threshold' in p)), 'the account no longer has a limit of its own to show above its routes');
+});
+
 test('a limit the bank states and a limit that is only the lowest RBI allows are never mixed up', () => {
   const [sbi, hdfc] = view('two_banks_no_nominee').plans;
-  assert.deepEqual([sbi.threshold.inr, sbi.threshold.amount, sbi.threshold.basis], [1500000, `${RUPEE}15,00,000`, 'bank_stated']);
-  assert.equal(hdfc.threshold.basis, 'rbi_floor');
+  const said = (p) => p.branches.map((b) => [b.limit.side, b.limit.basis, b.limit.amount]);
+  assert.deepEqual(said(sbi), [['up', 'bank_stated', `${RUPEE}15 lakh`], ['above', 'bank_stated', `${RUPEE}15 lakh`]]);
+  assert.deepEqual(said(hdfc), [['up', 'rbi_floor', `${RUPEE}15 lakh`], ['above', 'rbi_floor', `${RUPEE}15 lakh`]]);
   assert.ok(hdfc.notes.some((n) => n.kind === 'threshold_not_stated' && n.group === 'check'));
-  assert.equal(view('nominee_icici').plans[0].threshold, null);
+  const icici = view('icici_term_deposit_on_threshold').plans[0];
+  assert.ok(icici.branches.filter((b) => b.limit).length > 0);
+  assert.ok(icici.branches.filter((b) => b.limit).every((b) => b.limit.basis === 'bank_stated' && b.limit.amount === `${RUPEE}2 crore`));
+  assert.equal(view('two_banks_no_nominee', 'hi').plans[0].branches[0].limit.amount, `${RUPEE}15 लाख`, 'and in Hindi the amount is said in Hindi');
+});
+
+test('a route is told whether the engine already has the balance on its side: only then does the page say the limit is met', () => {
+  const open = (edit) => view('two_banks_no_nominee', 'en', (r) => edit(r.plans[0].branches)).plans[0].branches.map((b) => b.limit.open);
+  const balance = (b, key) => b.conditions.find((c) => c.key === key);
+  assert.deepEqual(open(() => {}), [true, true], 'the examples leave the balance open');
+  assert.deepEqual(open(([up]) => { balance(up, 'balance_up_to_threshold').status = 'met'; }), [false, true]);
+  assert.deepEqual(open(([, above]) => { balance(above, 'balance_above_threshold').status = 'met'; }), [true, false]);
+  // a route with no balance condition at all is never called met
+  assert.deepEqual(open(([up]) => { up.conditions = up.conditions.filter((c) => c.key !== 'balance_up_to_threshold'); }), [true, true]);
+  // and the other side's condition says nothing about this one
+  assert.deepEqual(open(([up]) => { balance(up, 'balance_up_to_threshold').key = 'balance_above_threshold'; }), [true, true]);
+});
+
+test("the engine's own statement of the limit is carried once, by the first route that depends on it, and rests on the sources the limit rests on", () => {
+  const v = view('two_banks_no_nominee');
+  v.plans.forEach((p, i) => {
+    const raw = RESULTS.two_banks_no_nominee.plans[i].threshold;
+    assert.deepEqual(p.branches.map((b) => b.limit.text?.text ?? null), [raw.text.en, null]);
+    assert.ok(p.branches[0].limit.refs.length > 0);
+    assert.deepEqual(p.branches[1].limit.refs, p.branches[0].limit.refs, 'both routes rest on the same sources for the limit');
+    assert.equal(p.limitAlone, null);
+  });
+  // when the engine has dropped the first of the two, the one left carries it
+  const above = view('two_banks_no_nominee', 'en', (r) => { r.plans[0].branches.shift(); }).plans[0];
+  assert.deepEqual(above.branches.map((b) => [b.limit.side, b.limit.text !== null]), [['above', true]]);
+  // in Hindi it is Hindi; a statement with no Hindi is English, marked, and counted once however many routes carry the limit
+  const hi = view('two_banks_no_nominee', 'hi');
+  assert.deepEqual([hi.plans[0].branches[0].limit.text.lang, hi.fallbackCount], ['hi', 0]);
+  const none = view('two_banks_no_nominee', 'hi', (r) => { r.plans[0].threshold.text.hi = null; });
+  assert.deepEqual([none.plans[0].branches[0].limit.text.lang, none.plans[0].branches[0].limit.text.fallback, none.fallbackCount], ['en', true, 1]);
+});
+
+test('a limit the engine gives to a plan with no route that depends on it is not dropped: it is told on its own, with its sources', () => {
+  const stated = RESULTS.icici_term_deposit_on_threshold.plans[0].threshold;
+  const p = view('nominee_icici', 'en', (r) => { r.plans[0].threshold = clone(stated); }).plans[0];
+  assert.deepEqual(p.branches.map((b) => b.limit), [null]);
+  assert.equal(p.limitAlone.text.text, stated.text.en);
+  assert.ok(p.limitAlone.refs.length > 0);
+  assert.equal(view('nominee_icici').plans[0].limitAlone, null, 'and a plan with no limit says nothing of one');
+  assert.equal(view('two_banks_no_nominee').plans[0].limitAlone, null, 'nor does a plan whose routes already carry it');
 });
 
 test('every condition is kept in the order given, and every open one stays visible as open', () => {
@@ -209,11 +286,14 @@ const shown = (notes) => Object.values(NOTE_GROUPS).flatMap((kinds) => notes.fil
 
 // every citation of a plan in the order the page shows it (view.js says why the numbers follow this order)
 function* readingOrder(plan) {
-  if (plan.threshold) yield* plan.threshold.citations;
   for (const n of shown(plan.notes)) yield* n.citations;
+  // the limit is said in the routes that depend on it, under their heading; a plan with no such route says it on its own, after the notes
+  const carried = plan.branches.some((b) => LIMIT_ROUTES.includes(b.route));
+  if (plan.threshold && !carried) yield* plan.threshold.citations;
   const docs = (items) => items.flatMap((i) => i.docs.flatMap((d) => d.citations));
   const grouped = (items) => NEEDS.flatMap((need) => items.filter((i) => i.need === need));
   for (const b of plan.branches) {
+    if (plan.threshold && LIMIT_ROUTES.includes(b.route)) yield* plan.threshold.citations;
     yield* b.citations;
     for (const c of b.conditions) yield* c.citations;
     yield* docs(grouped(b.checklist));
@@ -225,9 +305,10 @@ function* readingOrder(plan) {
 // every list of source numbers on a plan, one list per claim
 function* refLists(p) {
   const docs = (groups) => groups.flatMap((g) => g.items.flatMap((i) => i.docs));
-  if (p.threshold) yield p.threshold.refs;
+  if (p.limitAlone) yield p.limitAlone.refs;
   for (const n of p.notes) yield n.refs;
   for (const b of p.branches) {
+    if (b.limit) yield b.limit.refs;
     yield b.refs;
     for (const c of b.conditions) yield c.refs;
     for (const d of [...docs(b.needs), ...b.packages.flatMap(docs)]) yield d.refs;
@@ -236,11 +317,12 @@ function* refLists(p) {
 }
 
 function refsInReadingOrder(p) {
-  const out = [...(p.threshold?.refs ?? [])];
+  const out = [];
   const docs = (groups) => groups.flatMap((g) => g.items.flatMap((i) => i.docs.flatMap((d) => d.refs)));
   for (const n of shown(p.notes)) out.push(...n.refs);
+  out.push(...(p.limitAlone?.refs ?? []));
   for (const b of p.branches) {
-    out.push(...b.refs, ...b.conditions.flatMap((c) => c.refs), ...docs(b.needs));
+    out.push(...(b.limit?.refs ?? []), ...b.refs, ...b.conditions.flatMap((c) => c.refs), ...docs(b.needs));
     for (const pkg of b.packages) out.push(...docs(pkg));
     for (const n of shown(b.notes)) out.push(...n.refs);
   }
@@ -282,8 +364,16 @@ function notesAgainstTheOrder(result) {
   return raw;
 }
 
+// A plan that has a limit and no route that depends on it (the engine does not give this today; the page still says the limit, once, on its own).
+function aLimitNoRouteDependsOn() {
+  const raw = everyClaimItsOwnSource(RESULTS.nominee_icici);
+  raw.plans[0].threshold = { ...clone(RESULTS.icici_term_deposit_on_threshold.plans[0].threshold), citations: [cite('t.1')] };
+  return raw;
+}
+
 test('each plan lists its sources once each, numbered in the order they first appear on the page', () => {
   const cases = [...NAMES.map((name) => [name, RESULTS[name]]), ['one source per claim', everyClaimItsOwnSource(RESULTS.two_banks_no_nominee)],
+    ['a limit no route depends on', aLimitNoRouteDependsOn()],
     ['notes listed against the page order', notesAgainstTheOrder(everyClaimItsOwnSource(RESULTS.icici_term_deposit_on_threshold))]];
   for (const [name, result] of cases) {
     const v = resultView(clone(result), 'en', DOCS);

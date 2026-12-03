@@ -157,8 +157,12 @@ const MEANING = [
   ['ticks.hint', [/Tick a document/, /stay on this page only/, /they are gone/], [/टिक करें/, /सिर्फ़ इसी पेज पर/, /मिट जाते हैं/]], // the ticks are the reader's own note, in memory only: it must say they do not last
   ['app.how', [/never decides/], [/तय नहीं करता/]],
   ['card.hint', [/cannot be worked out/, /this page says so/], [/नहीं बन पाती/, /यह पेज आपको बता देगा/]], // it promises no more than a plan or a reason why there is none
-  ['basis.rbi_floor', [/not the bank/], [/बैंक की अपनी राशि नहीं/]],
-  ['basis.bank_stated', [/by the bank/], [/बैंक ने/]],
+  ['limit.of.bank_stated', [/this bank's limit of \{amount\}/], [/इस बैंक की \{amount\} की सीमा/]], // the limit the bank itself states
+  ['limit.of.rbi_floor', [/not stated by the bank/, /at least \{amount\}/], [/बैंक ने नहीं बताई/, /कम से कम \{amount\}/]], // only the lowest the RBI allows: never passed off as the bank's own figure
+  ['limit.up.met', [/within \{limit\}/, /simpler process applies/], [/\{limit\} के भीतर है/, /सरल प्रक्रिया लागू होती है/]],
+  ['limit.up.open', [/only if/, /within \{limit\}/], [/तभी/, /\{limit\} के भीतर हो/]], // while the balance is not known the sentence says "only if", never that the process applies
+  ['limit.above.met', [/above \{limit\}/, /this process applies/], [/\{limit\} से अधिक है/, /यही प्रक्रिया लागू होती है/]],
+  ['limit.above.open', [/only if/, /above \{limit\}/], [/तभी/, /\{limit\} से अधिक हो/]],
   ['branch.packages', [/plus/i], [/इसके साथ/]],
   ['checklist.any_one', [/any one/i], [/कोई एक/]],
   ['need.required', [/you need/], [/आवश्यक/]],
@@ -312,7 +316,8 @@ test('every route, document need, condition status, limit basis, note group and 
   need(enumOf('Branch', 'route').map((r) => `route.${r}`), 'routes');
   need(enumOf('ChecklistItem', 'need').map((n) => `need.${n}`), 'document needs');
   need(enumOf('Condition', 'status').map((s) => `status.${s}`), 'condition statuses');
-  need(enumOf('Threshold', 'basis').map((b) => `basis.${b}`), 'limit bases');
+  need(enumOf('Threshold', 'basis').map((b) => `limit.of.${b}`), 'limit bases');
+  need(['up', 'above'].flatMap((side) => ['met', 'open'].map((s) => `limit.${side}.${s}`)), 'limit sentences');
   need(Object.keys(NOTE_GROUPS).map((g) => `group.${g}`), 'note groups');
   need(['dated.as_of', 'dated.retrieved'], 'source dates');
 });
@@ -347,10 +352,10 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
   assert.equal(HINDI_REVIEWED, waiting === 0, 'HINDI_REVIEWED must be false while a line waits for review (here, in the gathering list, in the stamps on the sources or in ENGINE_WAITING), and true when none does');
 });
 
-// The author reviewed the 46 lines written from 1 to 3 Dec 2026 on 3 Dec 2026 (33 here, 3 in the gathering list, 10 in the stamps on the sources) and changed four, so none waits.
-// A Hindi line added or changed later goes on its list and into this test, and the flag stays false until the author has seen it.
-test("no line of the page waits for the author's review", () => {
-  assert.deepEqual([...UNREVIEWED].sort(), []);
+// The author reviewed the 46 lines written from 1 to 3 Dec 2026 on 3 Dec 2026 (33 here, 3 in the gathering list, 10 in the stamps on the sources) and changed four. The six lines that say the bank's
+// limit inside a route (written on 3 Dec 2026, after that review) wait for the author. A Hindi line added or changed later goes on its list and into this test, and the flag stays false until the author has seen it.
+test("the six lines of the limit sentence, written after the author's review of 3 Dec 2026, are the only lines of the page that wait for it", () => {
+  assert.deepEqual([...UNREVIEWED].sort(), ['limit.above.met', 'limit.above.open', 'limit.of.bank_stated', 'limit.of.rbi_floor', 'limit.up.met', 'limit.up.open']);
 });
 
 // The tick-box before the page sends what a reader wrote to the AI service (static/consent.js): its words agree with the notices above it, and what it says when it is not ticked

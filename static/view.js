@@ -2,9 +2,13 @@
 // render.js turns the view into elements and never decides anything the engine decided.
 //
 // Source numbers: every plan lists its sources once each, numbered 1, 2, 3 ... in the order they first appear on the page:
-// threshold, plan notes, then per branch its own sources, its conditions, its documents (grouped by need, then the
-// alternative sets), its notes (the ones to check first, as the page lists them). The code below allocates numbers in
-// exactly that order; web_tests/view.test.mjs walks it.
+// plan notes, the limit when no route depends on it (then it is said on its own), then per branch the limit it depends on,
+// its own sources, its conditions, its documents (grouped by need, then the alternative sets), its notes (the ones to check
+// first, as the page lists them). The code below allocates numbers in exactly that order; web_tests/view.test.mjs walks it.
+//
+// The bank's limit for the simplified procedure is not a card of its own: it is said inside the two legal-heir routes, the only
+// ones that depend on it, as a sentence under the route's name. The raw result still carries it per plan (the contract, the
+// copilot and the counter sheet read it there); only this view moves it.
 
 export const NEEDS = ["required", "if_applicable", "bank_may_ask"];
 
@@ -24,6 +28,17 @@ const inGroupOrder = (notes) => [...notes].sort((a, b) => Object.keys(NOTE_GROUP
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export const fmtInr = (n) => "₹" + new Intl.NumberFormat("en-IN-u-nu-latn").format(n);
+
+// An amount as a reader says it: whole crores in crore, whole lakhs in lakh, anything else in full (never a decimal: "₹12,50,000", not "₹12.5 lakh").
+export function fmtLakh(inr, lang) {
+  const unit = inr > 0 && inr % 1e7 === 0 ? [1e7, "crore", "करोड़"] : inr > 0 && inr % 1e5 === 0 ? [1e5, "lakh", "लाख"] : null;
+  return unit ? `${fmtInr(inr / unit[0])} ${unit[lang === "hi" ? 2 : 1]}` : fmtInr(inr);
+}
+
+// The two routes that depend on the bank's limit, each on its own side of it, and the engine's condition that says whether the balance is known on that side.
+const LIMIT_SIDE = {legal_heir_up_to_limit: "up", legal_heir_above_limit: "above"};
+const BALANCE_KEY = {up: "balance_up_to_threshold", above: "balance_above_threshold"};
+const dependsOnLimit = (b) => Object.hasOwn(LIMIT_SIDE, b.route);
 
 // "2026-10-01", "2025-09" or "2025" as the reader writes it; anything else is shown as it came, never as "Invalid Date".
 export function fmtDate(iso, lang) {
@@ -83,22 +98,35 @@ export function resultView(result, lang, docInfo) {
 
   const planView = (plan) => {
     const {sources, refs} = notebook();
+    const t = plan.threshold;
     const note = (n) => ({kind: n.kind, group: groupOf(n.kind), text: text(n.text), refs: refs(n.citations)});
     const doc = (d) => ({key: d.key, label: text(docInfo[d.key]?.label ?? {en: d.name}), name: d.name, form: d.form, refs: refs(d.citations)});
     const item = (i) => ({docs: i.docs.map(doc), anyOne: i.docs.length > 1});
     const needs = (items) => groupByNeed(items).map((g) => ({need: g.need, items: g.items.map(item)}));
+    // What a limit route says of the limit: its side, whether the balance is still open, whose figure it is and how it is said. The engine's own
+    // statement of the limit (with its sources) is carried once, by the first route that depends on it; the others point at the same sources.
+    let stated = false;
+    const limit = (b) => {
+      if (!t || !dependsOnLimit(b)) return null;
+      const side = LIMIT_SIDE[b.route];
+      const out = {side, open: b.conditions.find((c) => c.key === BALANCE_KEY[side])?.status !== "met", basis: t.basis,
+        amount: fmtLakh(t.inr, lang), refs: refs(t.citations), text: stated ? null : text(t.text)};
+      stated = true;
+      return out;
+    };
     const branch = (b) => {
+      const said = limit(b); // numbered before the route's own sources: it is said under the route's name, above them
       const own = refs(b.citations);
       const conditions = b.conditions.map((c) => ({key: c.key, status: c.status, text: text(c.text), refs: refs(c.citations)}));
       const checklist = needs(b.checklist);
       const packages = b.alternatives.map(needs);
-      return {route: b.route, refs: own, conditions, needs: checklist, packages, notes: inGroupOrder(b.notes).map(note)};
+      return {route: b.route, limit: said, refs: own, conditions, needs: checklist, packages, notes: inGroupOrder(b.notes).map(note)};
     };
-    const t = plan.threshold;
-    const threshold = t && {inr: t.inr, amount: fmtInr(t.inr), basis: t.basis, text: text(t.text), refs: refs(t.citations)};
     const notes = inGroupOrder(plan.notes).map(note);
+    // A limit with no route that depends on it is not dropped: it is said on its own, after the notes.
+    const limitAlone = t && !plan.branches.some(dependsOnLimit) ? {text: text(t.text), refs: refs(t.citations)} : null;
     const branches = plan.branches.map(branch);
-    return {id: plan.account_id, bank: plan.bank, kind: plan.kind, threshold, notes, branches, sources};
+    return {id: plan.account_id, bank: plan.bank, kind: plan.kind, limitAlone, notes, branches, sources};
   };
 
   const policy = result.notes.find((n) => n.kind === "bank_policy_governs");

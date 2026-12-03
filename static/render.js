@@ -31,12 +31,11 @@ export function renderResult(result, lang, docInfo, ticked = new Set(), fresh = 
       h('span', { class: 'src-title', lang: 'en' }, s.source_title), ', ', h('span', { class: 'src-locator', lang: 'en' }, s.locator),
       ` (${say(`dated.${s.dated}`, { date: s.date })})`)))];
 
-  // The limit, with whose figure it is: the bank's own, or only the lowest the RBI allows.
-  const limit = (th, m) => th && h('div', { class: 'limit' },
-    h('p', { class: 'limit-label' }, say('threshold.label')),
-    h('p', { class: 'limit-amount' }, th.amount),
-    h('p', { class: 'limit-basis' }, say(`basis.${th.basis}`)),
-    h('p', null, said(th.text), m(th.refs)));
+  // The limit, said by a route that depends on it: one sentence under the route's name, in the words of its side of the limit, with whose figure it is (the bank's own,
+  // or only the lowest the RBI allows) inside it. In the first such route the engine's own statement of the limit follows (view.js carries it once).
+  const limit = (l, m) => l && [
+    h('p', { class: 'limit' }, say(`limit.${l.side}.${l.open ? 'open' : 'met'}`, { limit: say(`limit.of.${l.basis}`, { amount: l.amount }) }), m(l.refs)),
+    l.text && h('p', null, said(l.text), m(l.refs))];
 
   // A name for a kind of line (a need, a group of notes, how sure a condition is): its drawing first, then its words and nothing between, in the colour of
   // its kind (style.css). The kind is the name of the drawing and of the words, the same in every account, whichever the bank.
@@ -89,10 +88,11 @@ export function renderResult(result, lang, docInfo, ticked = new Set(), fresh = 
     for (const other of section.querySelectorAll('input[data-doc]')) if (other.dataset.doc === box.dataset.doc) other.checked = box.checked;
   };
 
-  // One way the claim could go: the sources for the route as a whole, what it depends on (and which of that is still open), what it takes,
-  // the sets to add, then what is said about it.
+  // One way the claim could go: the limit it depends on, if it does, the sources for the route as a whole, what it depends on (and which of that is still open),
+  // what it takes, the sets to add, then what is said about it.
   const route = (b, id, m) => h('div', { class: 'route' },
     h('h4', { id }, say(`route.${b.route}`)),
+    limit(b.limit, m),
     h('p', { class: 'route-sources' }, `${say('sources.heading')}:`, m(b.refs)),
     h('h5', { id: `${id}-conditions` }, say('branch.conditions')),
     h('ul', { 'aria-labelledby': `${id}-conditions` }, b.conditions.map((c) => h('li', null,
@@ -106,8 +106,8 @@ export function renderResult(result, lang, docInfo, ticked = new Set(), fresh = 
     const section = h('section', { 'aria-labelledby': `plan-${i}`, onchange: (e) => tick(plan, section, e.target) },
       h('h3', { id: `plan-${i}` }, say('plan.title', { n: i + 1, bank: say(`opt.${plan.bank}`), kind: say(`kind.${plan.kind}`) })),
       freshLine(plan.bank),
-      limit(plan.threshold, m),
       notes(plan.notes, `plan-${i}`, 'h4', m),
+      plan.limitAlone && h('p', null, said(plan.limitAlone.text), m(plan.limitAlone.refs)), // a limit no route depends on is still told, with its sources
       plan.branches.map((b, j) => route(b, `plan-${i}-b${j}`, m)),
       plan.sources.length > 0 && sourceList(`plan-${i}`, plan.sources, 'h4')); // an account that rests on no source has no list
     for (const box of section.querySelectorAll('input[data-doc]')) box.checked = ticked.has(`${plan.id}/${box.dataset.doc}`);

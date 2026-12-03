@@ -10,8 +10,9 @@ export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its
 // while one waits the flag is false, the page says so, and "Listen" stays silent in Hindi. When the author has seen it, take it out of the list.
 // The gathering list and the stamps on the sources keep their own UNREVIEWED (static/extras/gather/strings.js, static/sources.js), and 13 lines of the
 // rule engine's Hindi (engine/texts.json) written on 2 Dec 2026 are named in web_tests/strings.test.mjs (ENGINE_WAITING): the flag is true only when all of
-// them are empty, and that test ties the flag to them. All the lists here are empty on 3 Dec 2026; the flag waits for the 13 engine lines.
-export const UNREVIEWED = [];
+// them are empty, and that test ties the flag to them. On 3 Dec 2026 this list holds the six lines that say the bank's limit inside a route (the author has
+// not seen them), and the flag waits for them and for the 13 engine lines.
+export const UNREVIEWED = ["limit.up.met", "limit.up.open", "limit.above.met", "limit.above.open", "limit.of.bank_stated", "limit.of.rbi_floor"];
 export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
@@ -228,12 +229,15 @@ export const STRINGS = {
     hi: "जहाँ कोई जवाब बाकी है, वहाँ एक से अधिक रास्ते दिखते हैं। ऊपर के विवरण में उसका जवाब भरें, ताकि दिखाए गए रास्ते कम हो सकें।",
   },
   "plan.title": {en: "Account {n}: {bank}, {kind}", hi: "खाता {n}: {bank}, {kind}"},
-  "threshold.label": {en: "Limit for the simplified procedure", hi: "सरल प्रक्रिया की सीमा"},
-  "basis.bank_stated": {en: "Stated by the bank", hi: "बैंक ने बताई है"},
-  "basis.rbi_floor": {
-    en: "The lowest limit the RBI allows, not the bank's own figure",
-    hi: "RBI द्वारा अनुमत न्यूनतम सीमा, बैंक की अपनी राशि नहीं",
-  },
+  // The limit is said inside the two legal-heir routes, as one sentence under the route's name (render.js route()): {limit} is limit.of.* with the amount in it.
+  // "only if" while the balance is not known; "so ... applies" only when the engine has the balance on that side. "Within" and "above" are the route's own words
+  // (route.legal_heir_*_limit): a balance of exactly the limit is within it.
+  "limit.up.met": {en: "The money is within {limit}, so the simpler process applies.", hi: "राशि {limit} के भीतर है, इसलिए सरल प्रक्रिया लागू होती है।"},
+  "limit.up.open": {en: "The simpler process applies only if the money is within {limit}.", hi: "सरल प्रक्रिया तभी लागू होती है जब राशि {limit} के भीतर हो।"},
+  "limit.above.met": {en: "The money is above {limit}, so this process applies.", hi: "राशि {limit} से अधिक है, इसलिए यही प्रक्रिया लागू होती है।"},
+  "limit.above.open": {en: "This process applies only if the money is above {limit}.", hi: "यह प्रक्रिया तभी लागू होती है जब राशि {limit} से अधिक हो।"},
+  "limit.of.bank_stated": {en: "this bank's limit of {amount}", hi: "इस बैंक की {amount} की सीमा"},
+  "limit.of.rbi_floor": {en: "this bank's limit (not stated by the bank; at least {amount})", hi: "इस बैंक की सीमा (बैंक ने नहीं बताई; कम से कम {amount})"},
   "route.nominee_or_survivor": {en: "Claim by the nominee or the surviving holder", hi: "नॉमिनी या जीवित खाताधारक द्वारा दावा"},
   "route.legal_heir_up_to_limit": {en: "Claim by a legal heir, amount within the limit", hi: "कानूनी वारिस द्वारा दावा, राशि सीमा के भीतर"},
   "route.legal_heir_above_limit": {en: "Claim by a legal heir, amount above the limit", hi: "कानूनी वारिस द्वारा दावा, राशि सीमा से अधिक"},
