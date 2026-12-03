@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { LINES, UNREVIEWED, rowFor, say, stampFor } from '../static/sources.js';
+import { LINES, UNREVIEWED, namedSources, rowFor, say, stampFor } from '../static/sources.js';
 
 // The shape app/readcheck.py sends: a file read again by Olostep (SBI and HDFC) has the day, the passages not found and the passages that could not be judged;
 // a file checked by hand (ICICI, RBI) has the day and how: a saved copy of the file, or the page's own date and version.
@@ -80,6 +80,21 @@ test('a file checked by hand is listed with the day, and one with no check on re
   assert.deepEqual(rowFor(CHECKS, 'icici-policy'), { key: 'checks.hand', date: '2026-12-03' });
   assert.deepEqual(rowFor(CHECKS, 'rbi-170md-web-page'), { key: 'checks.hand', date: '2026-12-03' });
   assert.deepEqual(rowFor(CHECKS, 'hdfc-policy'), { key: 'checks.none', date: null });
+});
+
+// --- the sources the server names ----------------------------------------------------------------------------------------------
+
+test('the sources the server names are read as data: each with its title, in the order sent, and nothing that is not a title', () => {
+  assert.deepEqual(namedSources({ titles: { 'sbi-forms': 'SBI forms', 'hdfc-policy': 'HDFC policy' } }), [['sbi-forms', 'SBI forms'], ['hdfc-policy', 'HDFC policy']]);
+  assert.deepEqual(namedSources({ titles: { a: 'A', b: 5, c: '', d: null, e: ['E'], f: '  ' } }), [['a', 'A']]);
+  for (const odd of [null, undefined, 5, 'titles', [], {}, CHECKS, { titles: null }, { titles: 'SBI' }, { titles: ['SBI forms'] }, { titles: {} }, { titles: 7 }]) {
+    assert.deepEqual(namedSources(odd), [], JSON.stringify(odd));
+  }
+});
+
+test('names the object only inherits are no names', () => {
+  assert.deepEqual(namedSources({ titles: Object.create({ 'sbi-forms': 'SBI forms' }) }), []);
+  assert.deepEqual(namedSources(Object.create({ titles: { 'sbi-forms': 'SBI forms' } })), []);
 });
 
 // --- the words ----------------------------------------------------------------------------------------------------------------

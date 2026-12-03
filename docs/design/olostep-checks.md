@@ -37,9 +37,10 @@ the reader is known to run words together) shows nothing from the live read, and
 1. A stamp per source line in a plan and per passage an answer quotes (question box, chat, letter page): found again (live), looked at by hand, or reads differently. Nothing otherwise.
 2. A daily server job: for each source on an SBI or HDFC file address, ask Olostep for the file as text and look for every saved
    passage in it (the drift tool's second-reader rule, up to three readings because the conversion varies from call to call).
-3. A "where these words come from" list of all 15 sources: state, date, and what the check does and does not show. Plain words.
+3. A "where these words come from" list of all 15 sources: state, date, and what the check does and does not show. Plain words. A plan ends with the list of the files it rests on; the first
+   screen's "What this covers and how it works" ends, once it is pressed open, with the list of all 15.
 4. The by-hand dates for ICICI and RBI come from a small record in the repo, written only when the author really looked.
-5. No weight on a first visit beyond a few bytes: everything new loads when the first plan, or the first answer with a passage, is drawn.
+5. No weight on a first visit beyond a few bytes: everything new loads when the first plan, or the first answer with a passage, is drawn, or when "What this covers and how it works" is pressed open.
 6. The page works with Olostep off (hand stamps only) and with the model off.
 
 ## Non-goals
@@ -91,9 +92,9 @@ readings no older than three days. A daemon thread runs it 90 s after a start an
 with `OLOSTEP_DAILY_READ=1` and a key; without it `/api/checks` still answers with the by-hand stamps.
 
 **Route.** `GET /api/checks` answers from memory, never calls Olostep, and gives
-`{"live": {source id: {date, bad, unread}}, "hand": {source id: {date, how}}}`, where `how` is `copy` (the saved copy of the file was
-compared word for word) or `page` (only a page's date and version were compared). Dates and passage ids only; nothing from Olostep's
-reply. `/api/features` says `"checks": true` when the route exists, so the page never asks a server that has none.
+`{"live": {source id: {date, bad, unread}}, "hand": {source id: {date, how}}, "titles": {source id: title}}`, where `titles` names all 15 sources in the corpus order (the ones with no check on
+record too, so the page can list every source) and `how` is `copy` (the saved copy of the file was compared word for word) or `page` (only a page's date and version were compared). Dates,
+passage ids and the corpus' own titles only; nothing from Olostep's reply. `/api/features` says `"checks": true` when the route exists, so the page never asks a server that has none.
 
 **Hand record.** `corpus/checked-by-hand.json`: source id to `{date, how}`, ICICI and RBI sources only (a source on a live host is
 refused when the file is loaded, and so is a date in the future). Changed only when the author has really looked.
@@ -103,6 +104,12 @@ once, and only when `/api/features` says `checks` (its own file, its own style s
 `/api/checks` once, puts a `span.stamp` under each source line in place (no redraw, so the reader's focus stays), and appends the
 closed `<details class="checks">` to the plan. Everything is set as text, never as markup. A language switch draws a new plan and
 marks it afresh.
+
+**First screen.** The summary of "What this covers and how it works" carries an `onclick` (`listSources` in `app.js`), not a `toggle` hook, so a scene that sets `open` itself does not set it
+off. Pressed to open it (not to fold it up), and only when `/api/features` says `checks`, it imports `sources.js` and calls `standing()`. That waits for the one ask and the one style sheet, reads
+`titles` as data (`namedSources`: the object's own names, text values only), and appends the same closed list, for all 15 sources, at the end of that block. Pressed again it adds no second list.
+If the page was drawn again meanwhile (another language) the block it was for is gone and nothing is put anywhere; if the ask fails, nothing is put in, the failed ask is forgotten, and the next
+press asks again. A first visit that does not open the block asks for nothing and loads nothing.
 
 **Answers.** `answer.js` gives the caption of each passage `data-source` and `data-passage`, and the same stamp goes into the caption as its
 last line (a `figcaption` is the first or last child of its `figure`, so it cannot go after it). `app.js` `stampAnswers()` runs when the
@@ -118,7 +125,8 @@ the floor, delete the key or the switch to stop it), the privacy page (what leav
 Reader logic against the tool's own cases; verdicts (ok, differs, unread, error keeps the old reading); the allow-list (ICICI and RBI
 never scraped); the credits floor and the per-run cap; stale readings dropped; the route's shape and `GET`-only; the hand record's
 ids and dates; no key or address in a log line; the page strings in both languages with the Latin-word rule; browser scenes for the
-stamps, the language switch, the closed `<details>` (touch target of 44 px, no link in it) and the first-visit weight.
+stamps (plan and answers), the language switch, the closed `<details>` (touch target of 44 px, no link in it), the first screen's list of all 15 sources (asked for only when pressed, once, in the
+page's language, nothing when the server has no checks or they are cut off) and the first-visit weight.
 
 ## My calls (the author can overrule any)
 

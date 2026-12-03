@@ -200,15 +200,16 @@ class Checks:
             by.setdefault(p["source"], []).append(p)
         self._live = {sid: (src["url"], by.get(sid, [])) for sid, src in data["sources"].items()
                       if urlsplit(src["url"]).netloc.lower() in LIVE_HOSTS}
+        self.titles = {sid: src["title"] for sid, src in data["sources"].items()}  # every source, in the corpus order: the page lists them all, with or without a check on record
         self._seen = {}  # swapped in whole, so a request that is reading it never sees it change
 
     def status(self):
-        """{"live": {source id: {"date", "bad", "unread"}}, "hand": the by-hand record}; dates are days in India; a reading older than
-        STALE is left out."""
+        """{"live": {source id: {"date", "bad", "unread"}}, "hand": the by-hand record, "titles": {source id: title}}; dates are days in India;
+        a reading older than STALE is left out."""
         now = self.clock()
         live = {sid: {"date": _day(r["at"]), "bad": list(r["bad"]), "unread": list(r["unread"])}
                 for sid, r in self._seen.items() if now - r["at"] <= STALE}
-        return {"live": live, "hand": self.hand}
+        return {"live": live, "hand": self.hand, "titles": self.titles}
 
     def run_once(self):
         """Read every live source once (up to READINGS times), keeping the last reading of a source whose read fails. Never raises."""

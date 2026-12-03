@@ -1,6 +1,6 @@
 // The daily check of the sources, on the page. GET /api/checks (app/readcheck.py) says when each source file was last read again by Olostep (the SBI and HDFC files) or checked by hand
 // (the ICICI files and the RBI page). Each source line of a plan then carries a stamp ("Checked 3 Dec 2026: still in the bank's file"), and a closed list at the end of the plan names each
-// source with the day of its last check; each passage an answer quotes carries the same stamp. Nothing here decides what a plan or an answer says: a stamp says only whether the words the plan quotes were found again, a check that found nothing says
+// source with the day of its last check; each passage an answer quotes carries the same stamp, and the first screen lists every source the same way. Nothing here decides what a plan or an answer says: a stamp says only whether the words the plan quotes were found again, a check that found nothing says
 // nothing, and a reply the page cannot read is no stamp. The page loads this file, with its style sheet, only when the server says it has checks (app.js), so a first visit is no heavier for it.
 import { get } from './api.js';
 import { h } from './dom.js';
@@ -66,6 +66,23 @@ let asked = null, styled = null;
 const ask = () => (asked ??= get(fetch, '/api/checks', 8000).then((res) => { if (!res.ok) asked = null; return res.ok ? res.data : null; }));
 const sheet = () => (styled ??= new Promise((done) => document.head.append(h('link', { rel: 'stylesheet', href: '/static/sources.css', onload: done, onerror: done }))));
 
+// The sources the server names (`titles`, every source it has, in its order) as [source, title] pairs: a title is text, a name is the object's own, and anything else is left out.
+export const namedSources = (checks) => {
+  const titles = own(checks, 'titles');
+  return titles !== null && typeof titles === 'object' && !Array.isArray(titles)
+    ? Object.entries(titles).filter(([, title]) => typeof title === 'string' && title.trim() !== '') : [];
+};
+
+// The closed list of sources: `named` is [source, title] pairs, each line with the day of its file's last check (or that there is none on record).
+const closedList = (checks, named, lang) => h('details', { class: 'checks' },
+  h('summary', null, say('checks.title', lang)),
+  h('p', null, say('checks.intro', lang)),
+  h('ul', null, named.map(([source, title]) => {
+    const row = rowFor(checks, source);
+    return h('li', null, h('span', { lang: 'en' }, title), ': ', say(row.key, lang, row.date ? { date: fmtDate(row.date, lang) } : {}));
+  })),
+  h('p', null, say('checks.limit', lang)));
+
 // The stamp for one element that names its file and passage (data-source, data-passage), as its last child: nothing when the checks say nothing about it.
 const stampOn = (el, checks, lang) => {
   const stamp = stampFor(checks, el.dataset.source, el.dataset.passage);
@@ -77,7 +94,6 @@ const stampOn = (el, checks, lang) => {
 export async function mark(root, lang) {
   const [checks] = await Promise.all([ask(), sheet()]);
   if (!checks) return;
-  const day = (iso) => fmtDate(iso, lang);
   const titles = new Map(); // each source once, in the order the plan lists them, with the title its first line shows
   for (const li of root.querySelectorAll('li[data-passage]')) {
     stampOn(li, checks, lang);
@@ -85,14 +101,16 @@ export async function mark(root, lang) {
     if (!titles.has(source)) titles.set(source, li.querySelector('.src-title')?.textContent ?? source);
   }
   if (titles.size === 0) return;
-  root.append(h('details', { class: 'checks' },
-    h('summary', null, say('checks.title', lang)),
-    h('p', null, say('checks.intro', lang)),
-    h('ul', null, [...titles].map(([source, title]) => {
-      const row = rowFor(checks, source);
-      return h('li', null, h('span', { lang: 'en' }, title), ': ', say(row.key, lang, row.date ? { date: day(row.date) } : {}));
-    })),
-    h('p', null, say('checks.limit', lang))));
+  root.append(closedList(checks, [...titles], lang));
+}
+
+// The same list for every source the server names, for the first screen's "What this covers and how it works" (app.js asks when it is pressed open): a plan's list names only the files that plan rests on.
+// Put at the end of `host` once; a page drawn again meanwhile (another language) has dropped `host`, so nothing is put into a page nobody sees. Without names, or without checks, nothing is put in.
+export async function standing(host, langNow) {
+  const [checks] = await Promise.all([ask(), sheet()]);
+  const named = namedSources(checks);
+  if (!host.isConnected || named.length === 0 || host.querySelector(':scope > details.checks')) return;
+  host.append(closedList(checks, named, langNow()));
 }
 
 // The same stamp under each passage an answer quotes (static/answer.js names the file and the passage on the caption), wherever one stands under `root`: the question box, the chat, the letter page.

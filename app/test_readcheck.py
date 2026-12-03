@@ -45,6 +45,7 @@ FILE = ("## Claims\n\n1.  Claims up to **Rs 15,00,000** need no surety.\n2.  The
 NO_T2 = FILE.replace("2.  The bank settles the claim within 15 calendar days.\n", "")
 SBI, HDFC = "https://sbi.bank.in/a/forms.pdf", "https://www.hdfc.bank.in/a/b.pdf"
 ICICI, RBI = "https://www.icici.bank.in/a/c.pdf", "https://www.rbi.org.in/Scripts/d.aspx?Id=1"
+TITLES = {"sbi-forms": "SBI forms", "hdfc-i-a": "HDFC Annex I-A", "icici-annex-1": "ICICI Annex 1", "rbi-page": "RBI page"}  # what the page lists the sources by
 
 
 def passages(*texts):
@@ -56,7 +57,7 @@ def corpus():
         return [{"id": f"{sid}.{i}", "source": sid, "locator": "p", "path": "x", "text": t} for i, t in enumerate(texts, 1)]
 
     urls = {"sbi-forms": SBI, "hdfc-i-a": HDFC, "icici-annex-1": ICICI, "rbi-page": RBI}
-    return {"sources": {sid: {"url": url} for sid, url in urls.items()},
+    return {"sources": {sid: {"url": url, "title": TITLES[sid]} for sid, url in urls.items()},
             "passages": ps("sbi-forms", T1, T2) + ps("hdfc-i-a", T3) + ps("icici-annex-1", T1) + ps("rbi-page", T2)}
 
 
@@ -311,7 +312,7 @@ def test_without_a_transport_a_run_does_nothing_and_the_hand_record_is_still_ser
     hand = {"icici-annex-1": {"date": "2026-12-03", "how": "copy"}}
     c = Checks(corpus(), hand, None, None)
     c.run_once()
-    assert c.status() == {"live": {}, "hand": hand}
+    assert c.status() == {"live": {}, "hand": hand, "titles": TITLES}
 
 
 def test_the_status_holds_ids_and_dates_and_nothing_of_the_files():
@@ -319,6 +320,12 @@ def test_the_status_holds_ids_and_dates_and_nothing_of_the_files():
     c.run_once()
     said = json.dumps(c.status())
     assert "MARKER-TEXT" not in said and "http" not in said
+
+
+def test_the_status_names_every_source_by_its_title_in_the_corpus_order_so_the_page_can_list_them_all():
+    c, _, _ = make({SBI: got(), HDFC: got()})
+    c.run_once()
+    assert c.status()["titles"] == TITLES and list(c.status()["titles"]) == list(TITLES)  # the ones no check is on record for as well
 
 
 # --- the job -------------------------------------------------------------------------------------------------------------
@@ -417,7 +424,7 @@ def threads(monkeypatch):
 def test_without_a_key_there_is_no_job_and_the_hand_record_is_still_served(threads):
     hand = {"icici-annex-1": {"date": "2026-12-03", "how": "copy"}}
     c = readcheck.from_env({}, data=corpus(), hand=hand)
-    assert threads.made == [] and c.scrape is None and c.status() == {"live": {}, "hand": hand}
+    assert threads.made == [] and c.scrape is None and c.status() == {"live": {}, "hand": hand, "titles": TITLES}
 
 
 def test_a_key_alone_starts_no_job_because_a_read_spends_credits_and_has_its_own_switch(threads):
@@ -459,6 +466,7 @@ def test_the_shipped_files_are_what_the_job_reads_when_none_are_given(threads):
     c = readcheck.from_env({}, start=False)
     data = json.loads((ROOT / "corpus" / "passages.json").read_text(encoding="utf-8"))
     assert set(c.status()["hand"]) <= set(data["sources"]) and c.status()["hand"]
+    assert c.status()["titles"] == {sid: src["title"] for sid, src in data["sources"].items()} and c.status()["titles"]
 
 
 # --- the transport, against a stub on this machine -----------------------------------------------------------------------

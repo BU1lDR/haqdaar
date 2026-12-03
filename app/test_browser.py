@@ -177,15 +177,19 @@ class FakeWatch:
         return {"sbi": {"state": "ok", "date": "2026-12-02", "since": "2026-12-01"}, "hdfc": {"state": "changed", "date": "2026-12-05"}}
 
 
+SOURCE_TITLES = {sid: src["title"] for sid, src in json.loads((ROOT / "corpus" / "passages.json").read_text(encoding="utf-8"))["sources"].items()}  # every source, as the real checks name them
+
+
 class FakeChecks:
     """The daily read of the sources for the scenes (app/readcheck.py is the real one and asks Olostep; this one asks nobody): SBI's file was read again on 3 Dec and every passage was found;
     HDFC's file with the forms of one kind (hdfc-i-b) was read again on 2 Dec, and one of its passages was not found and one could not be judged; the RBI page was checked by hand on 3 Dec;
-    no other file has a check (the example's plans are SBI's and HDFC's, in that order)."""
+    no other file has a check (the example's plans are SBI's and HDFC's, in that order). It names every source by its title in the corpus, as the real one does."""
 
     def status(self):
         return {"live": {"sbi-forms": {"date": "2026-12-03", "bad": [], "unread": []},
                          "hdfc-i-b": {"date": "2026-12-02", "bad": ["hdfc.i-b.6"], "unread": ["hdfc.i-b.title"]}},
-                "hand": {"rbi-170md-web-page": {"date": "2026-12-03", "how": "page"}}}
+                "hand": {"rbi-170md-web-page": {"date": "2026-12-03", "how": "page"}},
+                "titles": SOURCE_TITLES}
 
 
 def every_extra(tmp_path, name):

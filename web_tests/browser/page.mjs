@@ -1947,13 +1947,13 @@ const titlesOnce = () => {
   return titles;
 };
 const rowsOf = (lang) => FILES.map(([id, key, iso]) => squash(`${titlesOnce().get(id)}: ${sayCheck(key, lang, iso ? { date: fmtDate(iso, lang) } : {})}`));
-// The closed list at the end of the plans, as a reader meets it (null when there is none).
-const listIn = (page) => page.eval(() => {
-  const d = document.querySelector('#result > details.checks');
+// The closed list at the end of the plans (or of what the first screen says it covers: where is '#more'), as a reader meets it (null when there is none).
+const listIn = (page, where = '#result') => page.eval((w) => {
+  const d = document.querySelector(`${w} > details.checks`);
   const said = (el) => el.textContent.replace(/\s+/g, ' ').trim();
-  return d && { open: d.open, last: d === document.getElementById('result').lastElementChild, summary: said(d.querySelector('summary')), tall: d.querySelector('summary').getBoundingClientRect().height,
+  return d && { open: d.open, last: d === document.querySelector(w).lastElementChild, summary: said(d.querySelector('summary')), tall: d.querySelector('summary').getBoundingClientRect().height,
     rows: [...d.querySelectorAll('li')].map(said), paragraphs: [...d.querySelectorAll(':scope > p')].map(said), links: d.querySelectorAll('a').length, titles: [...d.querySelectorAll('li > span')].map((s) => s.lang) };
-});
+}, where);
 
 scene('with the checks on, each source of a plan says under it when its file was last checked: found again, not found, by hand, or nothing', async (page) => {
   await stamped(page);
@@ -2203,6 +2203,89 @@ scene('checks that come after the page was drawn again are written in the langua
   assert.equal(await page.eval(() => document.querySelectorAll('#answer .stamp').length), 1);
   assert.equal(askedChecks(page).length, 1);
 }, { ...CHECKED, before: heldChecks });
+
+// ---- the same closed list on the first screen: "What this covers and how it works" ends, once opened, with every source the corpus has and the day it was last checked (static/sources.js standing(), asked
+// for when the summary is pressed, so a first visit that does not open it asks and loads nothing). The checks are FakeChecks' as above; the names are the corpus' own.
+const CORPUS = JSON.parse(readFileSync(new URL('../../corpus/passages.json', import.meta.url), 'utf8')).sources;
+const STANDS = { 'sbi-forms': ['checks.live', '2026-12-03'], 'hdfc-i-b': ['checks.live', '2026-12-02'], 'rbi-170md-web-page': ['checks.hand', '2026-12-03'] }; // any other file has no check
+const standingRows = (lang) => Object.entries(CORPUS).map(([id, { title }]) => {
+  const [key, iso] = STANDS[id] ?? ['checks.none'];
+  return squash(`${title}: ${sayCheck(key, lang, iso ? { date: fmtDate(iso, lang) } : {})}`);
+});
+const openStanding = async (page) => {
+  await page.click('#more > summary');
+  await page.until('the list of sources', () => document.querySelector('#more > details.checks') !== null);
+};
+
+scene('"What this covers and how it works" ends, once opened, with a closed list of every source and the day it was last checked, and no link', async (page) => {
+  assert.equal(Object.keys(CORPUS).length, 15);
+  await openStanding(page);
+  const list = await listIn(page, '#more');
+  assert.deepEqual(list.rows, standingRows('en'));
+  assert.equal(list.open, false, 'closed until it is pressed');
+  assert.equal(list.last, true, 'at the end, below the example\'s button');
+  assert.equal(list.summary, sayCheck('checks.title', 'en'));
+  assert.ok(list.tall >= 44, `its heading is ${list.tall} px tall: a finger needs 44`);
+  assert.equal(list.links, 0, 'no link to a bank\'s or the RBI\'s address');
+  assert.deepEqual(list.titles, Object.keys(CORPUS).map(() => 'en'), 'a file\'s title is the document\'s own words, so it is marked as English');
+  assert.equal(await page.eval(() => document.getElementById('sample').nextElementSibling === document.querySelector('#more > details.checks')), true, 'the example\'s button stays where it was');
+  await page.click('#more > details.checks > summary');
+  assert.deepEqual((await listIn(page, '#more')).paragraphs, [squash(sayCheck('checks.intro', 'en')), squash(sayCheck('checks.limit', 'en'))], 'what a check is, then what it is not');
+}, CHECKED);
+
+scene('the list, its code and the ask for the checks come only when "What this covers and how it works" is pressed, and pressing it again adds nothing', async (page) => {
+  assert.deepEqual(stampsLoaded(page), [0, 0, 0], 'not on the first visit');
+  await openStanding(page);
+  assert.deepEqual(stampsLoaded(page), [1, 1, 1]);
+  await page.click('#more > summary');
+  await page.click('#more > summary');
+  await settle();
+  assert.equal(await page.eval(() => document.getElementById('more').open), true);
+  assert.equal(await page.eval(() => document.querySelectorAll('#more details.checks').length), 1, 'one list, not one for each time it is opened');
+  assert.deepEqual(stampsLoaded(page), [1, 1, 1]);
+}, CHECKED);
+
+scene('the list is in the language of the page, drawn again with it, and the server is not asked again', async (page) => {
+  await openStanding(page);
+  await page.choose('#lang', 'hi');
+  await page.until('the page in Hindi', () => document.documentElement.lang === 'hi');
+  assert.equal(await page.eval(() => document.querySelectorAll('details.checks').length), 0, 'the first screen is drawn again, folded, with no list until it is pressed');
+  await openStanding(page);
+  const list = await listIn(page, '#more');
+  assert.equal(list.summary, sayCheck('checks.title', 'hi'));
+  assert.deepEqual(list.rows, standingRows('hi'));
+  assert.deepEqual(list.titles, Object.keys(CORPUS).map(() => 'en'), 'the files\' titles stay the documents\' own English words');
+  assert.equal(askedChecks(page).length, 1);
+}, CHECKED);
+
+scene('the list on the first screen and the plan that follows ask the server for the checks once', async (page) => {
+  await openStanding(page);
+  await page.click('#sample');
+  await page.until('the details card', () => document.querySelector('form#card') !== null);
+  await page.click('#submit');
+  await page.until('the stamps', () => document.querySelector('.stamp') !== null);
+  assert.equal(askedChecks(page).length, 1);
+  assert.deepEqual(stampsLoaded(page), [1, 1, 1]);
+}, CHECKED);
+
+scene('with no checks on the server, pressing "What this covers and how it works" adds nothing, and asks and loads nothing', async (page) => {
+  await page.click('#more > summary');
+  await settle();
+  assert.equal(await page.eval(() => document.getElementById('more').open), true);
+  assert.equal(await page.eval(() => document.querySelectorAll('details.checks').length), 0);
+  assert.deepEqual(stampsLoaded(page), [0, 0, 0]);
+});
+
+scene('when the checks cannot be had, "What this covers and how it works" stands as it was, and pressing it again asks again', async (page) => {
+  await page.click('#more > summary');
+  await page.until('the ask to have failed', () => window.cut.settled === 1);
+  assert.equal(await page.eval(() => document.querySelectorAll('details.checks').length), 0);
+  assert.equal(await page.eval(() => document.getElementById('sample') !== null), true, 'the example is still there');
+  await page.click('#more > summary');
+  await page.click('#more > summary');
+  await page.until('the second ask to have failed', () => window.cut.settled === 2);
+  assert.equal(await page.eval(() => document.querySelectorAll('details.checks').length), 0);
+}, { ...CHECKED, before: cutOff });
 
 // What the privacy page says, in order. app.notice.* are the main page's own words, said again where they matter.
 const PRIVACY_PARTS = ['what', 'send', 'keeps', 'terms', 'contact'];

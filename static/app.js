@@ -276,6 +276,17 @@ async function markSources(plan) {
 
 // The same stamps under the passages an answer quotes, wherever one stands (the question box, the chat, the letter page): from the one ask the plan's stamps use. With no passage on the page nothing
 // is loaded or asked; the language is taken when the stamps are written, as the page may have been drawn again meanwhile.
+// "What this covers and how it works" ends with the list of every source and the day it was last checked, put there when the summary is pressed to open it (not before: a first visit that does not open
+// it asks for nothing and loads nothing). On a server without checks, or when the checks cannot be had, it stays as it was.
+async function listSources(e) {
+  const host = e.currentTarget.parentElement;
+  if (host.open || !state.features.checks) return; // pressed to fold it up, or there is nothing to say
+  try {
+    sources ??= await import('./sources.js');
+    await sources.standing(host, () => state.lang);
+  } catch { /* the page stands as it was */ }
+}
+
 async function stampAnswers() {
   if (!state.features.checks || !document.querySelector('figcaption[data-passage]')) return;
   try {
@@ -795,7 +806,7 @@ function firstScreen(lang, features) {
     h('button', { type: 'button', id: 'pictures', class: 'primary', onclick: () => press('pictures') }, icon('nav.pictures'), say('flow.start')),
     features.intake && h('button', { type: 'button', id: 'words', onclick: () => press('words') }, say('start.words')),
     h('details', { id: 'more' },
-      h('summary', null, say('start.more')),
+      h('summary', { onclick: listSources }, say('start.more')),
       h('p', null, say('app.scope')),
       h('p', null, say('app.how')),
       h('button', { type: 'button', id: 'sample', onclick: () => press('sample') }, say('intake.sample')))];
