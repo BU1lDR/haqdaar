@@ -40,7 +40,7 @@ SITE = {  # relative path -> content: the page, the other files a folder can hol
     "a" * 64 + ".js": "export const longest = 1;",  # the longest name that is served ...
     "a" * 65 + ".js": "x",  # ... and one letter more, which is on disk and still not served
     ".js": "x",  # no name at all before the extension
-    "big.js": "// " + "the same words again and again, so it packs small. " * 400,  # a file worth compressing (the others are under the size that is)
+    "big.js": "export const big = '" + "the same words again and again, so it packs small. " * 400 + "';",  # a file worth compressing (the others are under the size that is); code, because a line of only a comment is not sent
 }
 BIG = "big.js"
 

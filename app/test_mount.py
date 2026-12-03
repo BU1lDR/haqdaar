@@ -180,7 +180,7 @@ def test_the_cores_own_routes_keep_their_small_cap_with_every_extra_on(tmp_path)
 
 
 def test_the_voice_files_are_served_only_while_voice_works(tmp_path):
-    real = (web.STATIC / "extras" / "voice" / "voice-input.js").read_bytes()
+    real = web.shrunk("js", (web.STATIC / "extras" / "voice" / "voice-input.js").read_bytes())  # what is sent: the file without its comment lines
     assert make({"FEATURE_VOICE": "1"}).get(VOICE_JS).status_code == 404  # switched on, but nothing is wired to hear
     on = make(voice_environ(tmp_path), transcriber=FakeTranscriber()).get(VOICE_JS)
     assert (on.status_code, on.content) == (200, real)

@@ -321,7 +321,7 @@ When the model is switched on, the words a person types, and a bank's letter if 
 | httpx | 0.28.1 | BSD-3-Clause | The test client for the API (with httpcore 1.0.9 BSD-3-Clause, certifi 2026.11.20 MPL-2.0) |
 | PyMuPDF | 1.28.2 | AGPL-3.0 or Artifex commercial | Reads the source PDFs when the corpus is cross-checked. The app never imports it. |
 
-**In the page:** no libraries, no build step. The page's tests use Node's built-in test runner, and a headless Edge or Chrome driven over the DevTools protocol; neither adds a package.
+**In the page:** no libraries, no build step. The files in `static/` are the files that are read and run; the server only leaves the comments out of the scripts and stylesheets it sends (`app/web.py`; `app/test_shrink.py` holds what that relies on), nothing else in a file is changed, and a first visit went from 68 KB to 51 KB by it (3 Dec 2026). The page's tests use Node's built-in test runner, and a headless Edge or Chrome driven over the DevTools protocol; neither adds a package.
 
 ## Challenges and what's next
 

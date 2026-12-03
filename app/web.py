@@ -1,4 +1,5 @@
 """The page's files, and the headers every answer carries."""
+import functools
 import hashlib
 import json
 import re
@@ -18,6 +19,29 @@ TYPES = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf
 # Every name that can be served: lowercase, bounded, no dots but the one before the extension, no slashes but those
 # around the folder of an extra. Anything else is not looked up on disk at all.
 FILE = re.compile(r"(?:extras/(?P<extra>[a-z_]+)/)?(?P<stem>[a-z0-9-]{1,64})\.(?P<ext>html|js|css|svg)")
+
+# The comments of the page's own files are for whoever reads the repository; on the wire they were over a quarter of the page's own files (3 Dec 2026), and a phone on a slow
+# connection pays for each byte. So a script goes out without the lines that hold only a // comment, and a stylesheet without its /* */ comments; the file on disk is not touched.
+# ponytail: nothing is parsed. The cut is right while no template literal runs over a line end and no string or url() holds "/*", and app/test_shrink.py checks that of every file
+# (and that each shrunk script still parses). A comment that follows code on its line, and a /* */ in a script, are sent as they are.
+JS_COMMENT_LINES = re.compile(rb"^[ \t]*//[^\n]*\n", re.M)
+CSS_COMMENT_LINES = re.compile(rb"^[ \t]*/\*(?:(?!\*/).)*\*/[ \t]*\r?\n", re.M | re.S)  # (?!\*/): a comment ends at the first */, never at a later one
+CSS_COMMENTS = re.compile(rb"[ \t]*/\*(?:(?!\*/).)*\*/", re.S)
+
+
+@functools.lru_cache(maxsize=256)  # the same bytes are asked for again on each visit and by the worker's version
+def shrunk(ext: str, body: bytes) -> bytes:
+    """What goes over the wire for a file of this kind."""
+    if ext == "js":
+        return JS_COMMENT_LINES.sub(b"", body)
+    if ext == "css":
+        return CSS_COMMENTS.sub(b"", CSS_COMMENT_LINES.sub(b"", body))
+    return body
+
+
+def shipped(path: Path) -> bytes:
+    """The bytes the server sends for this file under the page's folder: what the tag and the worker's version are made from as well."""
+    return shrunk(path.suffix[1:], path.read_bytes())
 
 # Every script, style, image, font and request comes from this server alone; the page is never framed; the microphone is
 # left at its default (this page only), what the page never uses is off.
@@ -100,7 +124,7 @@ def pages(static_dir, on) -> APIRouter:
         # Checked each visit (no-cache) with a weak tag made from the bytes, so a browser that holds the file is told "not changed" in a few hundred bytes. The tag is weak
         # because the same words go out packed or not (main.py packs the large answers).
         # ponytail: the whole file is read on every request, for the tag; the files are small (the largest 45 KB), so read and hash cost a fraction of a millisecond
-        body = path.read_bytes()
+        body = shipped(path)
         headers = {"Cache-Control": "no-cache", "ETag": 'W/"%s"' % hashlib.sha256(body).hexdigest()[:20]}
         if holds(request, headers["ETag"]):
             return Response(status_code=304, headers=headers)
@@ -124,7 +148,7 @@ def pages(static_dir, on) -> APIRouter:
         names = sorted((n for n in found if served(n, on)), key=lambda n: (n not in PAGES, n))
         version = hashlib.sha256()
         for n in names:
-            version.update(n.encode() + b"\0" + (root / n).read_bytes() + b"\0")
+            version.update(n.encode() + b"\0" + shipped(root / n) + b"\0")
         head = "const VERSION = %s;\nconst FILES = %s;\n" % (json.dumps(version.hexdigest()[:16]), json.dumps([PAGES.get(n, "/static/" + n) for n in names]))
         return Response(head + WORKER.read_text(encoding="utf-8"), media_type=TYPES["js"], headers={"Cache-Control": "no-cache"})
 

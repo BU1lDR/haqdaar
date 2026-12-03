@@ -2431,7 +2431,9 @@ for (const [what, url, budget] of WEIGHED) {
     for (const r of got) assert.equal(r.status, 200, `${r.url}: arrives whole the first time`);
     for (const r of files) {
       const size = statSync(onDisk(r.url)).size;
-      if (size > 1000) assert.ok(r.encoding === 'gzip' && r.body < size * 0.6, `${r.url}: ${size} bytes on disk, a body of ${r.body} over the wire (${r.encoding ?? 'not packed'})`);
+      // The server leaves out the comments of what it sends (app/web.py), so a file of 1.1 KB on disk can go out as 550 bytes, and a body under the size the server packs from
+      // (1,000 bytes: app/main.py) goes as it is. A file that is packed must come to under 0.6 of its size on disk; one that is not must be that small already.
+      if (size > 1000) assert.ok(r.encoding === 'gzip' ? r.body < size * 0.6 : r.body <= 1000, `${r.url}: ${size} bytes on disk, a body of ${r.body} over the wire (${r.encoding ?? 'not packed'})`);
     }
     const total = got.reduce((sum, r) => sum + r.bytes, 0);
     assert.ok(total < budget, `${total} bytes over the wire in ${got.length} requests, the ceiling is ${budget}`);

@@ -35,7 +35,7 @@ Nine slides, about five minutes if spoken. Every figure on them is this reposito
 
 ## 7. How it is built
 
-- **On the slide:** Python 3.11 with FastAPI, Pydantic and Uvicorn; plain HTTPS from the standard library to the model gateway (Amazon Bedrock Converse API), no provider SDK; the whole corpus cached as the prompt prefix; strict JSON shapes for every input and output; a page with no libraries, no build step and no third-party scripts or fonts; Node tests and a run in a real headless browser.
+- **On the slide:** Python 3.11 with FastAPI, Pydantic and Uvicorn; plain HTTPS from the standard library to the model gateway (Amazon Bedrock Converse API), no provider SDK; the whole corpus cached as the prompt prefix; strict JSON shapes for every input and output; a page with no libraries, no build step (the server only leaves comments out of the scripts and styles it sends) and no third-party scripts or fonts; Node tests and a run in a real headless browser.
 - **Say:** small on purpose. The things that decide a plan are plain code that can be read in an afternoon, and each is tested.
 
 ## 8. What it does not do

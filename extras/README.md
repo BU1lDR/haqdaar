@@ -591,7 +591,7 @@ No package is added by the extras. They use the pins in the root `requirements.t
 
 Licences are read from the installed package metadata.
 
-Two tools are needed at test time only and are not packages of the project: Node (its built-in test runner, `fetch` and `WebSocket`; no npm package is used) and a Chrome-family browser (Edge or Chrome, run headless and driven over the DevTools protocol on a throwaway profile). Neither ships with the app. The extras ship plain HTML, ES modules and CSS with no build step, no CDN script, no web font and no analytics.
+Two tools are needed at test time only and are not packages of the project: Node (its built-in test runner, `fetch` and `WebSocket`; no npm package is used) and a Chrome-family browser (Edge or Chrome, run headless and driven over the DevTools protocol on a throwaway profile). Neither ships with the app. The extras ship plain HTML, ES modules and CSS with no build step (the app's server leaves comments out of the scripts and styles it sends), no CDN script, no web font and no analytics.
 
 Running the tests prints one deprecation warning from the test client of the pinned Starlette and httpx versions. It is not silenced.
 
