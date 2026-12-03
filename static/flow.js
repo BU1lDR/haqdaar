@@ -1,7 +1,7 @@
 // The picture questions: the card's questions as a list of screens, one question each, worked out from the answers so far. Plain data, no page.
 // The accounts come first (the bank is the easiest thing to answer), then the questions about the claim. A question that depends on an
 // earlier answer is listed right after it, only while that answer calls for it, so the list is worked out again after every answer.
-import {ACCOUNT_FIELDS, CASE_FIELDS, MAX_ACCOUNTS, addAccount, blankAccount, blankValues, shown} from "./card.js";
+import {ACCOUNT_FIELDS, CASE_FIELDS, MAX_ACCOUNTS, addAccount, blankAccount, blankValues, cleanAmount, cleanValues, shown} from "./card.js";
 
 // id is the card's own name for the answer (a JSON pointer); kind is "field" (a question of the card, in `field`), "balance" or "another".
 // `account` is the account's place in the list, left out for a question about the claim.
@@ -33,4 +33,17 @@ export function answer(values, screen, value) {
     : {...place, [screen.field.key]: Array.isArray(value) ? [...value] : value ?? blank[screen.field.key]};
   if (i === undefined) return put(values, blankValues());
   return {...values, accounts: values.accounts.map((a, j) => (j === i ? put(a, blankAccount()) : a))};
+}
+
+// The questions as they were kept (static/keep.js), cleaned as the card cleans its values; null for what is not questions. The reader is put on their question, or on the last one if it is no longer asked;
+// only a question that is asked keeps its mark as answered, and what was typed in the amount comes back only on the amount's own question.
+export function revive(raw) {
+  const values = cleanValues(raw?.values);
+  if (!values) return null;
+  const list = screens(values);
+  const at = list.some((s) => s.id === raw.at) ? raw.at : list[list.length - 1].id;
+  const answered = Object.fromEntries(list.filter((s) => raw.answered?.[s.id] === true).map((s) => [s.id, true]));
+  const typed = at === raw.at && list.find((s) => s.id === at).kind === "balance" && raw.typed && typeof raw.typed === "object"
+    ? {low: cleanAmount(raw.typed.low), high: cleanAmount(raw.typed.high)} : null;
+  return {values, at, answered, typed};
 }

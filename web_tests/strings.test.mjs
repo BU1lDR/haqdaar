@@ -141,7 +141,7 @@ const MEANING = [
   ['hindi.unreviewed', [/Hindi/, /has not been reviewed/], [/हिंदी/, /जाँचा नहीं/]],
   ['hindi.fallback', [/\bonly\b/], [/केवल/]],
   ['help.circles', [/press its circle/, /at the top/], [/गोल बटन/, /ऊपर/]], // the four step circles are buttons, and nothing else on the page says so
-  ['app.nosave', [/does not save/], [/सहेजता नहीं/]],
+  ['app.nosave', [/stay in this tab until you close it/, /never saved in your browser/], [/इस टैब में तब तक रहते हैं/, /टैब बंद नहीं करते/, /कभी नहीं सहेजे जाते/]], // the tab keeps the answers (static/keep.js) and never the words
   ['bar.home', [/start again/i], [/फिर से शुरू/]],
   ['bar.listen', [/^listen$/i], [/सुनें/]],
   ['bar.chat', [/^chat$/i], [/चैट/]], // the button that opens the separate chat view; "chat" is the word a phone user already knows, in Devanagari
@@ -154,7 +154,7 @@ const MEANING = [
   ['bar.stop', [/^stop$/i], [/रोकें/]],
   ['help.again', [/\{button\}/, /clear everything/], [/\{button\}/, /मिटाकर/]],
   ['steps.label', [/steps/i], [/चरण/]],
-  ['ticks.hint', [/Tick a document/, /stay on this page only/, /they are gone/], [/टिक करें/, /सिर्फ़ इसी पेज पर/, /मिट जाते हैं/]], // the ticks are the reader's own note, in memory only: it must say they do not last
+  ['ticks.hint', [/Tick a document/, /stay in this tab until you close it/], [/टिक करें/, /इस टैब में तब तक रहते हैं/, /टैब बंद नहीं करते/]], // the ticks are the reader's own note, kept in the tab until it is closed: it must say how long
   ['app.how', [/never decides/], [/तय नहीं करता/]],
   ['card.hint', [/cannot be worked out/, /this page says so/], [/नहीं बन पाती/, /यह पेज आपको बता देगा/]], // it promises no more than a plan or a reason why there is none
   ['limit.of.bank_stated', [/this bank's limit of \{amount\}/], [/इस बैंक की \{amount\} की सीमा/]], // the limit the bank itself states
@@ -196,8 +196,8 @@ const MEANING = [
     [/Olostep/, /दिन में एक बार/, /दर्ज करती है कि हर पेज बदला या नहीं/, /Olostep से वह दर्ज किया हुआ ब्योरा माँग सकता है/, /केवल तारीख़ें दिखती हैं/, /कुछ भी Olostep को नहीं भेजा जाता/, /ब्राउज़र नहीं देखती/, /केवल सूची वाले पेज/, /बदलाव के रूप में न दिखे/, /अपनी शर्तें/]],
   ['privacy.send.checks', [/Olostep/, /once a day/, /only the public address of each file/, /Nothing you write or choose is sent to Olostep/, /does not see your browser/, /does not show that nothing else changed/, /not read by Olostep/, /checked by hand/, /own terms apply/],
     [/Olostep/, /दिन में एक बार/, /केवल हर फ़ाइल का सार्वजनिक पता/, /कुछ भी Olostep को नहीं भेजा जाता/, /ब्राउज़र नहीं देखती/, /और कुछ नहीं बदला/, /Olostep नहीं पढ़ती/, /हाथ से जाँचे/, /अपनी शर्तें/]],
-  ['privacy.keeps.nothing', [/does not keep what you type/, /not written to a file or a database/, /sets no cookies/, /keeps nothing you type or choose in your browser's storage/, /nothing from any other website/],
-    [/आपका लिखा हुआ नहीं रखती/, /फ़ाइल या डेटाबेस में नहीं लिखा/, /कोई कुकी नहीं/, /आपका टाइप किया या चुना हुआ कुछ भी/, /दूसरी वेबसाइट से कुछ नहीं/]],
+  ['privacy.keeps.nothing', [/does not keep what you type/, /not written to a file or a database/, /sets no cookies/, /Your own browser keeps your answers/, /in this browser tab until you close it/, /“Start again” clears them/, /close the tab when you finish/, /never kept in your browser/, /nothing from any other website/],
+    [/आपका लिखा हुआ नहीं रखती/, /फ़ाइल या डेटाबेस में नहीं लिखा/, /कोई कुकी नहीं/, /आपका अपना ब्राउज़र/, /इस ब्राउज़र टैब में तब तक रखता है/, /“फिर से शुरू करें” दबाने पर वे मिट जाते हैं/, /टैब बंद कर दें/, /कभी नहीं रखा जाता/, /दूसरी वेबसाइट से कुछ नहीं/]],
   ['privacy.keeps.copy', [/saves a copy of the page's own files/, /holds nothing about your case/, /clearing this site's data/, /all need this site's server/, /only once you are back online/],
     [/पेज की अपनी फ़ाइलों/, /मामले की कोई जानकारी नहीं होती/, /इस साइट का डेटा मिटाकर/, /सर्वर की ज़रूरत होती है/, /दोबारा ऑनलाइन होंगे/]],
   ['privacy.keeps.logs', [/never holds anything you typed/], [/आपका लिखा कुछ भी कभी नहीं/]],
@@ -354,10 +354,11 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
 
 // The author reviewed the 46 lines written from 1 to 3 Dec 2026 on 3 Dec 2026 (33 here, 3 in the gathering list, 10 in the stamps on the sources) and changed four. The six lines that say the bank's
 // limit inside a route (written on 3 Dec 2026, after that review) wait for the author, and so do the three of the first screen (the button "Answer the questions", "Tell us in your own words" and the
-// fold "What this covers and how it works") and the sentence on the privacy page that says what "Listen" reads (privacy.send.listen, written again on 3 Dec 2026 for a question and for an account).
+// fold "What this covers and how it works") and the sentence on the privacy page that says what "Listen" reads (privacy.send.listen, written again on 3 Dec 2026 for a question and for an account),
+// and the three lines that say the tab keeps the answers and the ticks until it is closed (app.nosave, ticks.hint, privacy.keeps.nothing; written on 3 Dec 2026).
 // A Hindi line added or changed later goes on its list and into this test, and the flag stays false until the author has seen it.
-test("the lines written after the author's review of 3 Dec 2026 (the limit sentence, the first screen, the privacy page's sentence on Listen) are the only lines of the page that wait for it", () => {
-  assert.deepEqual([...UNREVIEWED].sort(), ['flow.start', 'limit.above.met', 'limit.above.open', 'limit.of.bank_stated', 'limit.of.rbi_floor', 'limit.up.met', 'limit.up.open', 'privacy.send.listen', 'start.more', 'start.words']);
+test("the lines written after the author's review of 3 Dec 2026 (the limit sentence, the first screen, the privacy page's sentence on Listen, the three lines on what the tab keeps) are the only lines of the page that wait for it", () => {
+  assert.deepEqual([...UNREVIEWED].sort(), ['app.nosave', 'flow.start', 'limit.above.met', 'limit.above.open', 'limit.of.bank_stated', 'limit.of.rbi_floor', 'limit.up.met', 'limit.up.open', 'privacy.keeps.nothing', 'privacy.send.listen', 'start.more', 'start.words', 'ticks.hint']);
 });
 
 // The tick-box before the page sends what a reader wrote to the AI service (static/consent.js): its words agree with the notices above it, and what it says when it is not ticked

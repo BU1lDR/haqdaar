@@ -7,6 +7,8 @@ import { answer, screens } from './flow.js';
 import { picture } from './pictures.js';
 import { t } from './strings.js';
 
+export { revive } from './flow.js'; // the questions as the tab kept them, cleaned (app.js, keep.js)
+
 // The style sheet of the questions comes with the file; a question is not drawn until it is in (styled), so none is seen bare. One that fails to come leaves them plain, and they work.
 export const styled = new Promise((done) => document.head.append(h('link', { rel: 'stylesheet', href: '/static/flow.css', onload: done, onerror: done })));
 

@@ -1,17 +1,19 @@
 // The page. It asks the server what it can do, then draws everything from the page's own fixed strings.
-// Nothing the person types or chooses is kept in the browser (what the browser holds is a copy of the page's own files, see floor.js and app/sw.js), and nothing a person types is ever put into the page as markup (see dom.js).
+// Of what the person types or chooses the browser keeps only their answers to the questions and their ticks, in the tab until it is closed (keep.js); what else it holds is a copy of the page's own files (floor.js, app/sw.js).
+// Nothing a person types is ever put into the page as markup (see dom.js).
 import { renderAnswer } from './answer.js';
 import { get, post } from './api.js';
-import { SAMPLE, buildDraft, draftToValues, valuesFromFormData } from './card.js';
+import { SAMPLE, buildDraft, cleanValues, draftToValues, valuesFromFormData } from './card.js';
 import { cardForm } from './card-form.js';
 import { agreed, consentBox, needed } from './consent.js';
 import { fill, h } from './dom.js';
 import { TAG, loadExtras } from './extras.js';
 import { STEPS, icon } from './icons.js';
+import * as keep from './keep.js';
 import { keysFor, planLines, voiceFor } from './listen.js';
 import { renderProblem } from './problem.js';
 import { renderResult } from './render.js';
-import { HINDI_REVIEWED, LANGS, LANG_NAMES, startLang, t } from './strings.js';
+import { HINDI_REVIEWED, LANGS, LANG_NAMES, has, startLang, t } from './strings.js';
 import { resultView } from './view.js';
 
 // values is null until one of the ways to fill in the card is used (the questions, the words read, the example). What the card last got back is a plan (result, as it came) or a problem
@@ -22,7 +24,7 @@ import { resultView } from './view.js';
 // typing is true while the box for the words is on the screen (opened by "Tell us in your own words"), in place of the first screen; the words are kept in text, so they are in the box when the reader comes back.
 // offline is true when the page got no answer at all to its first question to the server (what it can do): a browser that holds a copy of the page opens it with no connection,
 // and then the page says the site could not be reached, not that reading and questions are switched off.
-// ticked is the reader's own note of the documents they have ready ("account id/document key", see render.js). It is in the page's memory only: never sent, never stored,
+// ticked is the reader's own note of the documents they have ready ("account id/document key", see render.js). It is never sent; it is kept in the tab until the tab is closed (keep.js),
 // kept through a language switch and a changed answer, and emptied when the card is filled in anew.
 // flow is the picture questions (flow-view.js) while they are answered, null otherwise; the page shows them in place of the rest, and the answers become the card (values) after the last.
 // chat: the Chat view's data (chat.js), null until it is first opened; while chat.open it is shown in place of the rest.
@@ -60,15 +62,19 @@ function openTyping() {
 
 // "Answer the questions": the card's questions one to a screen, each with a picture (flow-view.js). Fetched only now, so a reader who writes never pays for it. Nothing is sent from here.
 let flowView = null;
-async function startPictures() {
-  if (!flowView) {
-    try {
-      flowView = await import('./flow-view.js');
-      await flowView.styled;
-    } catch {
-      return show({ ok: false, status: 0, slug: 'network' }); // said as any other file the page could not get
-    }
+async function loadFlowView() {
+  if (flowView) return true;
+  try {
+    flowView = await import('./flow-view.js');
+    await flowView.styled;
+    return true;
+  } catch {
+    flowView = null;
+    return false;
   }
+}
+async function startPictures() {
+  if (!(await loadFlowView())) return show({ ok: false, status: 0, slug: 'network' }); // said as any other file the page could not get
   run++; // a reading or a plan still being asked for is for a card that is gone
   Object.assign(state, { values: null, evidence: {}, notices: [], sample: false, result: null, problem: null, working: false, reading: false, flow: flowView.start() });
   state.ticked.clear();
@@ -157,6 +163,7 @@ async function openChat() {
   state.chat ??= chatView.start();
   if (!state.chat.open) { // a second press while the code was coming must not take the chat's place for the page's
     if (!covered()) pageAt = scrollY; // from the letter page the page is not on the screen: its place is the one kept already
+    takeCard();
     if (state.letter) state.letter.open = false;
     state.chat.open = true;
     draw();
@@ -207,6 +214,7 @@ async function openLetter() {
   state.letter ??= letterView.start();
   if (!state.letter.open) { // a second press while the code was coming must not take the letter page's place for the page's
     if (!covered()) pageAt = scrollY; // from the chat the page is not on the screen: its place is the one kept already
+    takeCard();
     if (state.chat) state.chat.open = false;
     state.letter.open = true;
     draw();
@@ -250,6 +258,7 @@ function drawOutcome() {
   drawSteps();
   syncExtras();
   syncListen(); // the buttons in the plan and on a question, and the bar's, as the browser's voices allow
+  keepNow(); // the tab's note follows what the page shows (every drawing ends here)
 }
 
 // The daily check of the sources (app/readcheck.py): when the server has it, each source line of the plan says when its file was last checked. The code (static/sources.js) comes only then, and
@@ -357,6 +366,16 @@ function forget() {
   drawWorking();
   drawReading();
   drawOutcome();
+}
+
+// The card as the reader has it now, what they changed on it included, goes into state before the page is drawn without it or anew (another language; the Chat or the letter page over it): drawn again,
+// it has their answers. The words written behind an answer that was changed are dropped for good (see setLanguage). A page with no card on it leaves state as it is.
+function takeCard() {
+  const form = document.getElementById('card');
+  if (!form) return;
+  const changed = new Set([...form.querySelectorAll('[data-pointer][hidden]')].map((q) => q.dataset.pointer));
+  state.values = valuesFromFormData(new FormData(form));
+  state.evidence = Object.fromEntries(Object.entries(state.evidence).filter(([pointer]) => !changed.has(pointer))); // a new object: the old one is the example's
 }
 
 // A phone buzzes when what the reader asked for has come (one short pulse) and when the page has to say something is wrong (three): feedback for a reader who does not
@@ -585,10 +604,12 @@ function press(name) {
   fillIn[name]();
 }
 
-// "Clear everything and start again": the page is loaded anew, in the language it is in. Nothing is kept in the browser, so that is all it takes, and it clears
-// what the extras hold as well. It asks first, even of a card nobody changed: the reader put that card there.
+// "Clear everything and start again": the tab's note is taken away (and the page, which says once more what it holds on its way out, is told not to bring it back), then the page is loaded anew, in the
+// language it is in. That clears what the extras hold as well. It asks first, even of a card nobody changed: the reader put that card there.
 async function startAgain(e) {
-  if (await sure(e.currentTarget, 'confirm.clear', 'card.reset')) location.assign(`${location.pathname}?lang=${state.lang}`);
+  if (!(await sure(e.currentTarget, 'confirm.clear', 'card.reset'))) return;
+  keep.clear();
+  location.assign(`${location.pathname}?lang=${state.lang}`);
 }
 
 // While a question is looked up the page says so, and the button asks for nothing more: marked busy, not disabled, like the others, so it keeps the
@@ -634,6 +655,11 @@ async function submit(e) {
   if (state.working) return;
   const { draft, errors } = buildDraft(valuesFromFormData(new FormData(e.target)));
   if (errors) return show({ slug: 'amounts', amounts: errors });
+  return askPlan(draft);
+}
+
+// The same two steps for a draft. again is a plan asked for anew after the tab was loaded again (the tab's note holds the answers, never the plan): the reader pressed nothing, so the phone does not buzz.
+async function askPlan(draft, again = false) {
   const mine = ++run;
   Object.assign(state, { working: true, reading: false });
   drawReading();
@@ -648,7 +674,7 @@ async function submit(e) {
     if (covered()) return;
     drawOutcome();
     document.getElementById('result-h').focus();
-    buzz(ARRIVED);
+    if (!again) buzz(ARRIVED);
   } finally {
     if (mine === run) {
       state.working = false;
@@ -664,12 +690,7 @@ async function submit(e) {
 // ponytail: an answer changed, then put back to the original after a switch, does not get its words back; it never shows a quote that is not true.
 function setLanguage(lang, focus) {
   if (!LANGS.includes(lang)) return;
-  const form = document.getElementById('card');
-  if (form) {
-    const changed = new Set([...form.querySelectorAll('[data-pointer][hidden]')].map((q) => q.dataset.pointer));
-    state.values = valuesFromFormData(new FormData(form));
-    state.evidence = Object.fromEntries(Object.entries(state.evidence).filter(([pointer]) => !changed.has(pointer))); // a new object: the old one is the example's
-  }
+  takeCard();
   state.lang = lang;
   sayLang();
   draw();
@@ -742,7 +763,7 @@ function draw() {
   drawReading();
   drawAnswer();
 
-  // The privacy page opens in a new tab so a card being filled in is not lost; the address carries the language, as nothing is kept in the browser.
+  // The privacy page opens in a new tab so a card being filled in is not lost; the address carries the language, which the tab's note does not.
   document.getElementById('foot').replaceChildren(
     h('p', null, say('app.notice.affiliation')),
     h('p', null, h('a', { href: `/privacy?lang=${lang}`, target: '_blank', rel: 'noopener noreferrer' }, say('app.privacy_link'))));
@@ -786,6 +807,52 @@ function typingScreen(lang, features, situation) {
     h('p', { id: 'reading', role: 'status', class: 'working' }));
 }
 
+// What the tab keeps (keep.js): the reader's answers and their ticks, so that a tab a phone loads again (after a trip to another app) comes back to where it was. One note, in one of three shapes with the same
+// five parts: the questions as they stand ('q'), the card ('card'), the card with a plan ('plan': the plan is asked for again from the answers, it is not kept). The questions, the card and the ticks pass the
+// cleaners of flow.js, card.js and keep.js on the way in and on the way out, so no word of the reader's (an amount box with a sentence in it) is in the note, and a note put there by hand comes back as no more
+// than the card can hold. Never in it: the words typed to describe the case, the quotes read from them, a question, the Chat, a letter, and the example (it is nobody's case).
+function snapshot() {
+  if (state.sample) return null;
+  const ticked = [...state.ticked];
+  if (state.flow) {
+    const flow = flowView.revive(state.flow);
+    return flow && Object.keys(flow.answered).length > 0 ? { at: 'q', flow, values: null, notices: [], ticked } : null; // nothing answered is nothing to come back to
+  }
+  if (!state.values) return null; // the first screen and the box for the words
+  const form = document.getElementById('card'); // the Chat or the letter page over the card leaves none on the page: state has the card then
+  return { at: state.result || state.working ? 'plan' : 'card', flow: lastFlow && flowView.revive(lastFlow), notices: state.notices.map((n) => n.kind), ticked,
+    values: cleanValues(form ? valuesFromFormData(new FormData(form)) : state.values) };
+}
+
+function keepNow() {
+  let note = null;
+  try { note = snapshot(); } catch { /* a note that cannot be made is no note: the page goes on without one */ }
+  keep.save(note);
+}
+
+// The tab's note put back before the first drawing: the questions as they were, the card, or the card with its plan asked for again. Gives the draft of that plan, or null. A note that is not usable, or whose
+// code for the questions cannot be had, leaves the first screen (and the first drawing takes the note away).
+async function restore() {
+  try {
+    const note = keep.load();
+    if (!note || !['q', 'card', 'plan'].includes(note.at)) return null;
+    const values = note.at === 'q' ? null : cleanValues(note.values);
+    if (note.at !== 'q' && !values) return null;
+    if ((note.at === 'q' || note.flow) && !(await loadFlowView())) return null;
+    const flow = note.flow ? flowView.revive(note.flow) : null;
+    if (note.at === 'q' && !flow) return null;
+    const notices = [...new Set(Array.isArray(note.notices) ? note.notices : [])].filter((kind) => typeof kind === 'string' && has(`notice.${kind}`)).map((kind) => ({ kind }));
+    const built = note.at === 'plan' ? buildDraft(values) : null;
+    keep.cleanTicks(note.ticked).forEach((key) => state.ticked.add(key));
+    if (note.at === 'q') state.flow = flow;
+    else Object.assign(state, { values, notices });
+    lastFlow = note.at === 'q' ? null : flow;
+    return built?.draft ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function boot() {
   const [features, docInfo] = await Promise.all([get(fetch, '/api/features'), get(fetch, '/api/doc-info')]);
   if (features.ok) state.features = await loadExtras(features.data);
@@ -796,11 +863,22 @@ async function boot() {
   if (state.features.freshness) get(fetch, '/api/freshness', 8000).then((res) => { state.fresh = res.ok ? res.data.banks ?? null : null; });
   extras = Object.fromEntries(['counter_sheet', 'gather', 'copilot'].filter((name) => state.features[name]).map((name) => [name, document.createElement(TAG[name])]));
   if (extras.gather) extras.gather.icon = icon; // the list draws each document with the page's own drawings
-  draw();
+  const plan = await restore(); // what the tab kept, back in state; null, or the draft of the plan to be asked for again
+  if (plan) askPlan(plan, true); // before the first drawing, so that the note it makes says there is a plan
+  if (state.flow) flowMoved(); // the reader is put on their question, as when they come to one
+  else {
+    draw();
+    if (state.values) document.getElementById('card-h').focus();
+  }
   quiet = false;
   keepClearOfBar();
   synth()?.addEventListener?.('voiceschanged', syncListen); // after the first draw, which is what asks the browser for its voices
   document.getElementById('main').removeAttribute('aria-busy');
+  // The note is said again when the reader leaves a tick or an answer on the card (every drawing says it for the rest), and last of all when the page goes out of sight: a trip to another app, a reload, a close.
+  // That is the moment for an amount that was typed and not left, which is on the page and nowhere else. Set up only now, so that a page still being put back does not say it holds nothing.
+  document.addEventListener('change', keepNow);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && keepNow());
+  addEventListener('pagehide', keepNow);
 }
 
 boot();

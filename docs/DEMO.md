@@ -69,7 +69,7 @@ The two follow-up questions, typed in Hinglish:
 | And every line points to the document it came from. | The numbered sources, each with its date |  |
 | HDFC's policy gives no figure. The app shows the RBI's lowest limit, and says to check with the bank. | HDFC: the sentence about the limit circled: "not stated by the bank; at least ₹15 lakh" | No figure: it says so |
 | ICICI states two crore. Within it, claims are settled on simplified documents. | ICICI: the sentence about the limit circled: "within this bank's limit of ₹2 crore" | Within the limit |
-| Tick papers off as you collect them. The ticks stay on this page only. | Two papers ticked off |  |
+| Tick papers off as you collect them. They stay in this tab until you close it. | Two papers ticked off |  |
 
 ### A follow-up with a source, and a refusal
 

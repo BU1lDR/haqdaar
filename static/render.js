@@ -7,8 +7,8 @@ import { NOTE_GROUPS, freshView, resultView } from './view.js';
 // Each document on the page gets a box to tick with a name of its own, which the box's name points to.
 let docs = 0;
 
-// ticked holds the reader's own note of the documents they have ready, as "account id/document key". It belongs to the page (app.js) and lives in its memory only: it is
-// never sent and never stored, so it is gone when the page is opened again. A document the plan lists more than once is one tick for its account, shown in each place.
+// ticked holds the reader's own note of the documents they have ready, as "account id/document key". It belongs to the page (app.js): it is never sent, and the page keeps it in the tab until the
+// tab is closed (keep.js), so a tab loaded again has it. A document the plan lists more than once is one tick for its account, shown in each place.
 // fresh is what the server's page watch said about each bank (state.fresh in app.js; null when there is no watch or it has not answered).
 export function renderResult(result, lang, docInfo, ticked = new Set(), fresh = null) {
   const say = (key, vars) => t(key, lang, vars);

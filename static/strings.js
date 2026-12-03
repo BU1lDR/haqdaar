@@ -13,7 +13,8 @@ export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its
 // them are empty, and that test ties the flag to them. On 3 Dec 2026 this list holds the six lines that say the bank's limit inside a route (the author has
 // not seen them), and the flag waits for them and for the 13 engine lines. The three lines of the first screen (3 Dec 2026) wait as well: the button's new words and the two lines
 // that fold the rest away. So does the sentence on the privacy page that says what "Listen" reads (privacy.send.listen, written again on 3 Dec 2026 for a question and for an account).
-export const UNREVIEWED = ["limit.up.met", "limit.up.open", "limit.above.met", "limit.above.open", "limit.of.bank_stated", "limit.of.rbi_floor", "start.words", "start.more", "flow.start", "privacy.send.listen"];
+// So do the three lines that say the tab keeps the answers and the ticks until it is closed (app.nosave, ticks.hint and, on the privacy page, privacy.keeps.nothing; written on 3 Dec 2026).
+export const UNREVIEWED = ["limit.up.met", "limit.up.open", "limit.above.met", "limit.above.open", "limit.of.bank_stated", "limit.of.rbi_floor", "start.words", "start.more", "flow.start", "privacy.send.listen", "app.nosave", "ticks.hint", "privacy.keeps.nothing"];
 export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
@@ -35,8 +36,8 @@ export const STRINGS = {
     hi: "रास्ते और दस्तावेज़ों की सूचियाँ RBI और बैंकों के दस्तावेज़ों पर आधारित तय नियमों से बनती हैं। इन्हें कोई AI मॉडल तय नहीं करता।",
   },
   "app.nosave": {
-    en: "This page does not save your answers in your browser.",
-    hi: "यह पेज आपके जवाब आपके ब्राउज़र में सहेजता नहीं है।",
+    en: "Your answers stay in this tab until you close it. The words you type are never saved in your browser.",
+    hi: "आपके जवाब इस टैब में तब तक रहते हैं, जब तक आप टैब बंद नहीं करते। आपके लिखे शब्द आपके ब्राउज़र में कभी नहीं सहेजे जाते।",
   },
   "app.notice.guide": {
     en: "This is a guide, not legal advice. The bank's current policy governs.",
@@ -67,8 +68,8 @@ export const STRINGS = {
   "help.close": {en: "Close", hi: "बंद करें"},
   "steps.label": {en: "Steps", hi: "चरण"},
   "ticks.hint": {
-    en: "Tick a document when you have it ready. The ticks stay on this page only: if you open the page again, they are gone.",
-    hi: "जब कोई दस्तावेज़ आपके पास तैयार हो, तो उसे टिक करें। टिक सिर्फ़ इसी पेज पर रहते हैं: पेज दोबारा खोलने पर वे मिट जाते हैं।",
+    en: "Tick a document when you have it ready. The ticks stay in this tab until you close it.",
+    hi: "जब कोई दस्तावेज़ आपके पास तैयार हो, तो उसे टिक करें। टिक इस टैब में तब तक रहते हैं, जब तक आप टैब बंद नहीं करते।",
   },
   "hindi.unreviewed": {
     en: "The Hindi text on this page has not been reviewed yet. If in doubt, read the English.",

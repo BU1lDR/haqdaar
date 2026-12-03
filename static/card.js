@@ -141,6 +141,20 @@ export function dropAccount(values, evidence, at) {
   return {values: {...values, accounts: accounts.length ? accounts : [blankAccount()]}, evidence: kept};
 }
 
+// --- what a tab keeps ---------------------------------------------------------------------------------------------------------
+
+// The values as the card itself could hold them, from anything that was kept (static/keep.js): an answer that is not one of the question's options is "not sure", a list keeps only its own options, an
+// amount keeps only digits and commas (twenty at most), and nothing the card has no place for stays. Gives null for what is not values at all. The argument is left as it was.
+const AMOUNT = /^[0-9०-९,]{0,20}$/;
+export const cleanAmount = (text) => (typeof text === "string" && AMOUNT.test(text.trim()) ? text.trim() : "");
+const pick = (f, v) => (f.control === "check" ? f.options.filter((o) => Array.isArray(v) && v.includes(o)) : f.options.includes(v) ? v : blank(f));
+const cleanFields = (list, src) => Object.fromEntries(list.map((f) => [f.key, pick(f, src?.[f.key])]));
+export function cleanValues(raw) {
+  if (!Array.isArray(raw?.accounts) || raw.accounts.length === 0) return null;
+  const accounts = raw.accounts.slice(0, MAX_ACCOUNTS).map((a) => ({...cleanFields(ACCOUNT_FIELDS, a), low: cleanAmount(a?.low), high: cleanAmount(a?.high)}));
+  return {...cleanFields(CASE_FIELDS, raw), accounts};
+}
+
 // --- the example ------------------------------------------------------------------------------------------------------------
 
 // The two-bank case of contract/fixtures/two_banks_no_nominee, as the intake would read it from `text`. It fills the card with

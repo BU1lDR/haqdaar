@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 import {
   ACCOUNT_FIELDS, CASE_FIELDS, MAX_ACCOUNTS, SAMPLE,
-  addAccount, blankAccount, blankValues, buildDraft, draftToValues, dropAccount, parseRupees, valuesFromFormData,
+  addAccount, blankAccount, blankValues, buildDraft, cleanAmount, cleanValues, draftToValues, dropAccount, parseRupees, valuesFromFormData,
 } from '../static/card.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
@@ -350,4 +350,39 @@ test('the example text is plain: one short paragraph, no digits to mistake for a
   assert.ok(SAMPLE.text.length > 40 && SAMPLE.text.length < 400);
   assert.doesNotMatch(SAMPLE.text, /\d/);
   assert.doesNotMatch(SAMPLE.text, /[<>]/);
+});
+
+// --- what a tab keeps (static/keep.js): the answers, cleaned to what the card itself can hold --------------------------------------------------------------------
+
+test('cleanValues gives back values the card itself made, as they were', () => {
+  for (const values of [blankValues(), draftToValues(SAMPLE.draft), valuesFromFormData(new FormData())]) assert.deepEqual(cleanValues(clone(values)), values);
+});
+
+test('cleanValues keeps only what the card can hold: an option of the question, a list of options, an amount of digits, and no key the card does not have', () => {
+  const dirty = clone(draftToValues(SAMPLE.draft));
+  Object.assign(dirty, {
+    will: 'maybe', claimant_role: 'her son Ramesh', out_of_scope: ['locker', 'her name', 7, 'locker'], name: 'Ramesh',
+    accounts: [{ ...dirty.accounts[0], bank: 'axis', kind: 'term_deposit', low: 'about fifteen lakh', high: ' १५,००,००० ', extra: 'x' }],
+  });
+  const clean = cleanValues(dirty);
+  assert.equal(clean.will, 'unknown', 'not an option of the question');
+  assert.equal(clean.claimant_role, 'unknown', 'words');
+  assert.deepEqual(clean.out_of_scope, ['locker'], 'a list keeps only its own options, once');
+  assert.equal('name' in clean, false, 'no key the card does not have');
+  assert.deepEqual(clean.accounts, [{ bank: '', kind: 'term_deposit', holders: 'single', nominee: 'no', survivorship: 'unknown', other_holder_alive: 'unknown', low: '', high: '१५,००,०००' }]);
+});
+
+test('cleanValues refuses what is not values at all, and takes no more accounts than the card allows', () => {
+  for (const bad of [null, undefined, 3, 'x', [], {}, { accounts: 'x' }, { accounts: [] }]) assert.equal(cleanValues(bad), null, JSON.stringify(bad) ?? 'undefined');
+  const many = { ...blankValues(), accounts: Array.from({ length: MAX_ACCOUNTS + 5 }, () => blankAccount()) };
+  assert.equal(cleanValues(many).accounts.length, MAX_ACCOUNTS);
+  assert.deepEqual(cleanValues({ ...blankValues(), accounts: [null, 'x', 4] }).accounts, [blankAccount(), blankAccount(), blankAccount()], 'an account that is not an account is an empty one');
+});
+
+test('an amount is kept only as digits (ASCII or Devanagari) and commas, twenty at most: never words', () => {
+  const twenty = '1'.repeat(20);
+  for (const [typed, kept] of [['1500000', '1500000'], [' 15,00,000 ', '15,00,000'], ['१५,००,०००', '१५,००,०००'], ['', ''], ['fifteen lakh', ''], ['15 lakh', ''], ['15.5', ''], ['-5', ''],
+    [twenty, twenty], [`${twenty}1`, ''], [15, ''], [null, ''], [undefined, ''], [['1'], ''], ['1\n2', '']]) {
+    assert.equal(cleanAmount(typed), kept, JSON.stringify(typed) ?? 'undefined');
+  }
 });

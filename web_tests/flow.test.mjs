@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { ACCOUNT_FIELDS, CASE_FIELDS, MAX_ACCOUNTS, SAMPLE, blankValues, buildDraft, draftToValues } from '../static/card.js';
-import { answer, screens } from '../static/flow.js';
+import { answer, revive, screens } from '../static/flow.js';
 import { answerFrom } from './flow-walk.mjs';
 
 const ids = (values) => screens(values).map((s) => s.id);
@@ -127,4 +127,42 @@ test('going through every screen with the example\'s answers makes the example\'
   }
   assert.deepEqual(v, want);
   assert.equal(walked, screens(v).length, 'and the list ends where the walk does');
+});
+
+// --- what a tab keeps of the questions (static/keep.js): revived from what was kept, cleaned as it is read ----------------------------------------------------------
+
+const kept = (over = {}) => ({ values: draftToValues(SAMPLE.draft), at: '/will', answered: { '/accounts/0/bank': true, '/will': true }, typed: null, ...over });
+
+test('revive gives back questions as they were kept: the answers, the question the reader was on, the ones answered, and what was typed in the amount', () => {
+  assert.deepEqual(revive(clone(kept())), kept());
+  const onAmount = kept({ at: '/accounts/0/balance', typed: { low: '15,00,000', high: '' } });
+  assert.deepEqual(revive(clone(onAmount)), onAmount);
+});
+
+test('revive puts the reader on the last question when theirs is no longer one, and keeps no mark for a question that is not asked', () => {
+  const list = screens(kept().values);
+  const back = revive(clone(kept({ at: '/accounts/9/bank', answered: { '/will': true, '/accounts/9/bank': true, '/nope': true, '/dispute': 'yes' } })));
+  assert.equal(back.at, list[list.length - 1].id);
+  assert.deepEqual(back.answered, { '/will': true }, 'only a mark that is true, on a question that is asked');
+});
+
+test('revive keeps what was typed in the amount only on the amount\'s own question, and only as digits and commas', () => {
+  const typed = { low: 'about 5', high: '1,00,000' };
+  assert.deepEqual(revive(clone(kept({ at: '/accounts/0/balance', typed }))).typed, { low: '', high: '1,00,000' });
+  assert.equal(revive(clone(kept({ at: '/will', typed }))).typed, null, 'not on the amount');
+  assert.equal(revive(clone(kept({ at: '/accounts/0/balance', typed: 'x' }))).typed, null, 'not two boxes');
+  assert.equal(revive(clone(kept({ at: '/accounts/9/balance', typed }))).typed, null, 'the question is gone, so is what was typed in it');
+});
+
+test('revive gives nothing for what is not questions', () => {
+  for (const bad of [null, undefined, 3, 'x', [], {}, { values: 1 }, { values: { accounts: [] } }]) assert.equal(revive(bad), null, JSON.stringify(bad) ?? 'undefined');
+});
+
+test('revive cleans the answers as the card does: only what the card can hold comes back', () => {
+  const dirty = kept();
+  dirty.values.will = 'a story';
+  dirty.values.accounts[0].low = 'many';
+  const back = revive(clone(dirty));
+  assert.equal(back.values.will, 'unknown');
+  assert.equal(back.values.accounts[0].low, '');
 });

@@ -2633,7 +2633,7 @@ scene('the bar is rebuilt in the new language when the language changes, and the
 });
 
 // ---- where the reader is, and what they have ready (row 13 of the brief for readers who read little): the four steps as drawings in the bar, the reader's step marked,
-// and a box to tick beside each document of a plan. The ticks are the reader's own note, kept in the page's memory only: nothing is sent and nothing is stored.
+// and a box to tick beside each document of a plan. The ticks are the reader's own note: nothing is sent, the example's are kept in the page's memory only, and a reader's own are kept in the tab until it is closed (the scenes on what the tab keeps).
 // A step that is on the page is a button that takes the reader to its heading (row 7: the way back to an earlier step, and on to a later one); a step that is not is only a drawing.
 const STEP_ICONS = ['step.describe', 'step.details', 'step.plan', 'step.ask'];
 const STEP_HEADS = ['intake-h', 'card-h', 'result-h', 'ask-h'];
@@ -2840,7 +2840,7 @@ scene('what is ticked stays through a new language, and through an answer change
   assert.deepEqual(await tickedKeys(page), ticked, 'an answer changed and put back gives the same plan, with the same ticks');
 });
 
-scene('ticks are kept in the page\'s memory only: no cookie, no storage, nothing sent', async (page) => {
+scene('the example\'s ticks are kept in the page\'s memory only: no cookie, no storage, nothing sent', async (page) => {
   await planFor(page);
   const sent = page.requests().length;
   await page.click('#result input[type=checkbox]');
@@ -4036,6 +4036,256 @@ scene('the Chat opened over a card is closed by the phone\'s Back and leaves the
   await phoneBack(page);
   await firstScreenAgain(page);
 });
+
+// ---- what the tab keeps until it is closed (static/keep.js): the reader's answers to the questions and their ticks, as one note under one key. A phone's browser often loads a tab again after a trip
+// to another app, and without the note every answer and tick would be gone; with it the page comes back to the question, the card or the plan it was on. The words the reader typed, the quotes read
+// from them, a question, the Chat, a letter and the plan itself are never put in it (the plan is asked for again from the answers), the example is nobody's case, and "Start again" takes the note
+// away. What is in it is read back through cleaners (static/card.js, flow.js and keep.js: web_tests/keep.test.mjs), so a note put there by hand comes back as no more than the card can hold.
+const NOTE = 'claim-navigator';
+const kept = (page) => page.eval((key) => ({ keys: Object.keys(sessionStorage), note: sessionStorage.getItem(key) }), NOTE);
+const noteOf = async (page) => { const { note } = await kept(page); return note === null ? null : JSON.parse(note).d; };
+// The page loaded again, as a phone's browser does after a trip to another app: the answer is a new page that has drawn itself (the old one is told apart by a mark it carries).
+async function reloaded(page) {
+  await page.eval(() => { window.oldPage = true; setTimeout(() => location.reload(), 0); });
+  await page.until('a new page', () => window.oldPage === undefined && document.readyState === 'complete');
+  await page.until('the page to be ready', () => { const m = document.querySelector('main'); return m !== null && !m.hasAttribute('aria-busy'); });
+  await page.until('the voice control to have its answer', () => [...document.querySelectorAll('voice-input')].every((v) => v.dataset.phase !== 'checking'));
+}
+// The page told that it is going out of sight, as it is when the reader leaves for another app: the last moment to say what it holds.
+const goesAway = (page) => page.eval(() => {
+  Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+  document.dispatchEvent(new Event('visibilitychange'));
+  delete document.visibilityState;
+  window.dispatchEvent(new Event('pagehide'));
+});
+// A note put in the tab by hand, as another page of this address, an older version of this one or a curious reader could. It is passed through a second key to the next page that loads, which sets it
+// down before the page's own scripts run (the old page, on its way out, takes its own note away, so the note cannot be put there directly).
+const plants = (page) => page.before(() => {
+  const note = sessionStorage.getItem('planted-note');
+  if (note !== null) { sessionStorage.setItem('claim-navigator', note); sessionStorage.removeItem('planted-note'); }
+});
+async function plantedAndReloaded(page, note) {
+  await page.eval((n) => sessionStorage.setItem('planted-note', n), typeof note === 'string' ? note : JSON.stringify(note));
+  await reloaded(page);
+}
+const onFirstScreen = (page) => page.eval(() => document.getElementById('pictures') !== null && document.getElementById('flow') === null && document.querySelector('form#card') === null);
+
+scene('the first screen, the box for the words and the example keep nothing in the tab, whatever the page is told on its way out', async (page) => {
+  await goesAway(page);
+  assert.deepEqual((await kept(page)).keys, [], 'the first screen');
+  await words(page, TEXTS.found);
+  await goesAway(page);
+  assert.deepEqual((await kept(page)).keys, [], 'the words typed are not kept');
+  await backToStart(page);
+  await example(page);
+  await theCard(page);
+  await goesAway(page);
+  assert.deepEqual((await kept(page)).keys, [], 'the example is nobody\'s own case');
+  await page.click('#submit');
+  await page.until('the plan', () => document.querySelector('#result') !== null);
+  await page.click('#result input[type=checkbox]');
+  await goesAway(page);
+  assert.deepEqual((await kept(page)).keys, [], 'nor are its plan and its ticks');
+});
+
+scene('the answers to the questions are kept in the tab as one note and nowhere else in the browser: no cookie, no other storage, no database, no cache, and nothing sent', async (page) => {
+  await startPictures(page);
+  assert.deepEqual((await kept(page)).keys, [], 'nothing before there is an answer');
+  await pressAnswer(page, '#flow-opt-hdfc');
+  await pressAnswer(page, '#flow-opt-savings');
+  assert.deepEqual((await kept(page)).keys, [NOTE], 'one note, and no other key');
+  const note = await noteOf(page);
+  assert.equal(note.at, 'q', 'the reader is on a question');
+  assert.equal(note.flow.at, '/accounts/0/holders', 'which one');
+  assert.deepEqual([note.flow.values.accounts[0].bank, note.flow.values.accounts[0].kind], ['hdfc', 'savings'], 'and what has been answered');
+  assert.equal(await page.eval(() => localStorage.length), 0, 'no other storage');
+  assert.deepEqual(await page.cookies(), [], 'no cookies');
+  assert.equal(await page.eval(async () => (await indexedDB.databases()).length), 0, 'no database of the page\'s own');
+  assert.equal(await page.eval(async () => (typeof caches === 'undefined' ? 0 : (await caches.keys()).length)), 0, 'and no cache');
+  assert.deepEqual(posted(page), [], 'nothing was sent');
+});
+
+for (const lang of ['en', 'hi']) {
+  scene(`a page loaded again on a question comes back to that question, in the same language, with the answers given (${lang})`, async (page) => {
+    const say = (key, vars) => t(key, lang, vars);
+    await startPictures(page);
+    await pressAnswer(page, '#flow-opt-hdfc');
+    await pressAnswer(page, '#flow-opt-savings');
+    await reloaded(page);
+    assert.equal(await flowAt(page), '/accounts/0/holders', 'the same question');
+    assert.equal(await progressOf(page), say('flow.progress', { n: 3, total: 11 }), 'at the same place');
+    assert.equal(await focused(page), 'flow-h', 'the reader is on the question');
+    assert.equal(await page.eval(() => document.documentElement.lang), lang);
+    await pressAnswer(page, '#flow-back');
+    assert.equal(await flowAt(page), '/accounts/0/kind');
+    assert.deepEqual(await marks(page), ['true', 'false', 'false', 'false'], 'savings is marked as the answer given');
+    await pressAnswer(page, '#flow-back');
+    assert.deepEqual(await marks(page), ['false', 'true', 'false', 'false'], 'and HDFC');
+    assert.deepEqual(posted(page), [], 'nothing was sent');
+  }, where(`/?lang=${lang}`));
+}
+
+scene('after a page is loaded again the phone\'s Back goes back one question at a time to the first screen, and there the tab keeps nothing', async (page) => {
+  await startPictures(page);
+  await pressAnswer(page, '#flow-opt-hdfc');
+  await pressAnswer(page, '#flow-opt-savings');
+  await reloaded(page);
+  for (const [id, mark] of [['/accounts/0/kind', ['true', 'false', 'false', 'false']], ['/accounts/0/bank', ['false', 'true', 'false', 'false']]]) {
+    await phoneBack(page);
+    await page.until(`the question ${id}`, (want) => document.getElementById('flow')?.dataset.screen === want, id);
+    assert.deepEqual(await marks(page), mark, `${id}: the answer given`);
+  }
+  await phoneBack(page);
+  await firstScreenAgain(page);
+  assert.deepEqual((await kept(page)).keys, [], 'the first screen holds nothing');
+  assert.deepEqual(posted(page), [], 'nothing was sent');
+});
+
+scene('a page loaded again on the card comes back to the card with what the reader changed on it, an amount typed and not yet left included, and Back goes to the last question', async (page) => {
+  await startPictures(page);
+  await walkThrough(page, smallCase());
+  await theCard(page);
+  await page.choose(byId('/accounts/0/bank'), 'icici');
+  assert.equal((await noteOf(page)).values.accounts[0].bank, 'icici', 'a change on the card is kept as it is made');
+  await page.fill(byId('/accounts/0/balance/low'), '15,00,000'); // the box is not left, so only what the page says on its way out holds it
+  const before = valuesOf(await answersOn(page));
+  assert.deepEqual([before.accounts[0].bank, before.accounts[0].low], ['icici', '15,00,000']);
+  await reloaded(page);
+  await theCard(page);
+  assert.deepEqual(valuesOf(await answersOn(page)), before, 'the card as it was left');
+  assert.equal(await focused(page), 'card-h', 'the reader is at the top of the card');
+  assert.equal(await page.eval(() => document.getElementById('result')), null, 'no plan until one is asked for');
+  await phoneBack(page);
+  await page.until('the last question', () => document.getElementById('flow') !== null);
+  assert.equal(await flowAt(page), '/out_of_scope');
+  assert.deepEqual(posted(page), [], 'nothing was sent');
+});
+
+scene('a page loaded again on a plan asks for the plan again from the answers and brings back the ticks; the note holds the answers and the ticks, none of the plan', async (page) => {
+  await startPictures(page);
+  await walkThrough(page, smallCase());
+  await theCard(page);
+  await page.click('#submit');
+  await page.until('the plan', () => document.querySelector('#result') !== null);
+  await page.click('#result input[type=checkbox]');
+  const ticked = await tickedKeys(page);
+  assert.equal(ticked[0].length, 1, 'a document is ticked');
+  const note = await noteOf(page);
+  assert.deepEqual(Object.keys(note).sort(), ['at', 'flow', 'notices', 'ticked', 'values']);
+  assert.equal(note.at, 'plan');
+  assert.equal(note.ticked.length, 1, 'the tick');
+  const text = (await kept(page)).note;
+  const labels = await page.eval(() => [...document.querySelectorAll('#result .doc-label')].map((el) => el.textContent.trim()));
+  assert.ok(labels.length > 5, 'the scene found the documents');
+  assert.deepEqual(labels.filter((label) => label.length > 6 && text.includes(label)), [], 'no document of the plan is in the note');
+  const asked = posted(page).length;
+  await reloaded(page);
+  await page.until('the plan', () => document.querySelector('#result') !== null);
+  assert.deepEqual(await tickedKeys(page), ticked, 'the ticks are back');
+  assert.deepEqual(posted(page).slice(asked), ['/api/case', '/api/route'], 'the plan was asked for again, from the answers');
+  assert.equal(await focused(page), 'result-h', 'the reader is on the plan');
+  assert.notEqual(await page.eval(() => document.querySelector('form#card')), null, 'the card is above it');
+});
+
+scene('what the reader typed to describe the case is not in the note: a card read from the words comes back with its answers, without the words and without the quotes', async (page) => {
+  await readThe(page, TEXTS.found);
+  await theCard(page);
+  assert.ok(Object.keys(await quotesShown(page)).length > 0, 'the card shows the words behind its answers');
+  await page.fill('#question', ASK.found);
+  await page.fill(byId('/accounts/0/balance/low'), 'my father Ramesh died');
+  await goesAway(page);
+  const text = (await kept(page)).note;
+  for (const word of ['papa', 'guzar', 'unka', 'beta', 'nahi', 'savings account', 'depositor', 'settle', 'Ramesh', 'father']) assert.equal(text.includes(word), false, `"${word}" is not in the note`);
+  const note = JSON.parse(text).d;
+  assert.equal(note.at, 'card');
+  assert.equal(note.values.accounts[0].bank, 'sbi', 'the answers are');
+  const before = valuesOf(await answersOn(page));
+  before.accounts[0].low = ''; // words in the box for an amount are not an amount
+  await reloaded(page);
+  await theCard(page);
+  assert.deepEqual(valuesOf(await answersOn(page)), before, 'the card, with the answers and without the words');
+  assert.deepEqual(await quotesShown(page), {}, 'the words behind the answers are not kept');
+  assert.equal(await page.eval(() => document.getElementById('question')?.value ?? ''), '', 'nor is a question');
+});
+
+scene('the notes under a card read from the words come back with the card', async (page) => {
+  await readThe(page, TEXTS.unmatched);
+  await theCard(page);
+  const before = await notices(page);
+  assert.ok(before !== null && before.length > 0, 'the card has a note: a quote that is not in the words');
+  await reloaded(page);
+  await theCard(page);
+  assert.deepEqual(await notices(page), before, 'the same notes');
+});
+
+scene('"Start again" takes the note away, and a page loaded again after it is the first screen', async (page) => {
+  await startPictures(page);
+  await pressAnswer(page, '#flow-opt-hdfc');
+  assert.deepEqual((await kept(page)).keys, [NOTE]);
+  await page.eval(() => { window.oldPage = true; });
+  await page.click('#bar-home');
+  await page.until('the question', () => document.getElementById('confirm') !== null);
+  await page.click('#confirm-yes');
+  await page.until('the first screen of a new page', () => window.oldPage === undefined && document.getElementById('pictures') !== null);
+  assert.deepEqual((await kept(page)).keys, [], 'the note is gone, and what the old page said on its way out did not bring it back');
+  await reloaded(page);
+  assert.equal(await onFirstScreen(page), true, 'a page loaded again is the first screen');
+});
+
+scene('a note that is not the page\'s own, or holds nothing to come back to, is taken away and the page is the first screen', async (page) => {
+  await plants(page);
+  for (const note of ['not json', '{"v":2,"d":{"at":"card"}}', {}, { v: 1 }, { v: 1, d: {} }, { v: 1, d: { at: 'plan' } }, { v: 1, d: { at: 'q', flow: { values: { accounts: [] } } } }, { v: 1, d: { at: 'card', values: { accounts: [] } } }]) {
+    await plantedAndReloaded(page, note);
+    assert.equal(await onFirstScreen(page), true, `${JSON.stringify(note)}: the first screen`);
+    assert.deepEqual((await kept(page)).keys, [], `${JSON.stringify(note)}: nothing is left`);
+  }
+  assert.deepEqual(posted(page), [], 'nothing was sent');
+});
+
+scene('a card put in the tab by hand comes back as no more than the card can hold: no markup, no choice it does not offer, no words in an amount, no note it does not know', async (page) => {
+  await plants(page);
+  await plantedAndReloaded(page, { v: 1, d: { at: 'card', flow: null, ticked: ['<b>/x'], notices: ['<b>', 'nothing_like_this'],
+    values: { will: '<img src=x onerror=alert(1)>', claimant_role: 'the king', accounts: [{ bank: 'not-a-bank', kind: '<b>', low: '<b>big</b>', high: 'lots' }] } } });
+  await theCard(page);
+  assert.deepEqual(valuesOf(await answersOn(page)), blankValues(), 'nothing of it was held by the card');
+  assert.deepEqual(await page.eval(() => [document.querySelector('img[src="x"], [onerror]'), document.getElementById('notices')]), [null, null], 'no markup and no note');
+  assert.deepEqual(posted(page), [], 'nothing was sent');
+});
+
+scene('a plan put in the tab by hand brings back only the ticks that belong to a document of the plan', async (page) => {
+  await plants(page);
+  await plantedAndReloaded(page, { v: 1, d: { at: 'plan', flow: null, notices: ['<b>'], ticked: ['<b>/x', 'no-such-plan/claim_form', 7, null], values: smallCase() } });
+  await page.until('the plan', () => document.querySelector('#result') !== null);
+  assert.deepEqual((await tickedKeys(page)).flat(), [], 'nothing is ticked');
+  assert.equal(await page.eval(() => document.getElementById('notices')), null, 'no note');
+  assert.deepEqual(posted(page), ['/api/case', '/api/route'], 'the plan was asked for from the answers');
+});
+
+for (const [what, ahead] of [
+  ['a browser that does not let the page see its session storage', () => Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('denied', 'SecurityError'); }, configurable: true })],
+  ['a store that is full', () => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; }],
+]) {
+  scene(`with ${what} the page works as before, and a page loaded again is the first screen`, async (page) => {
+    await startPictures(page);
+    await pressAnswer(page, '#flow-opt-hdfc');
+    await pressAnswer(page, '#flow-opt-savings');
+    assert.equal(await flowAt(page), '/accounts/0/holders');
+    await reloaded(page);
+    assert.equal(await onFirstScreen(page), true);
+  }, { before: ahead });
+}
+
+for (const [what, open] of [['the Chat', openChat], ['the letter page', openLetter]]) {
+  scene(`what was changed on the card is still there after ${what} was opened over it and closed`, async (page) => {
+    await exampleCard(page);
+    await page.choose(byId('/accounts/0/bank'), 'icici');
+    const before = await answersOn(page);
+    await open(page);
+    await phoneBack(page);
+    await theCard(page);
+    assert.deepEqual(await answersOn(page), before, 'the card as it was left');
+  });
+}
 
 // ---- the Chat view: the same questions about the documents as "Ask about the documents", on a page of its own, each kept with its answer, one under the other. A button in the bar opens it
 // (when the server can answer questions, and not over the picture questions); "Back" closes it. static/chat.js is its data (web_tests/chat.test.mjs), static/chat-view.js what is drawn: the page

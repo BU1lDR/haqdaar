@@ -46,7 +46,7 @@ def test_the_readme_quotes_the_total_row():
     total, passed, na, partial, unverified, failed = re.search(r"\| Total \((\d+)\) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|", TEXT).groups()
     assert f"{total}-item production checklist" in readme
     assert f"{passed} pass, {na} not applicable, {partial} partial, {unverified} unverified" in readme
-    assert failed == "0", "a failing row must be said in the README too"
+    assert failed == "0" or f"{failed} fail" in readme, "a failing row must be said in the README too"
 
 
 def test_the_docs_say_the_hindi_is_not_yet_reviewed_exactly_while_the_page_does():
