@@ -44,11 +44,12 @@ def mount(app, on, environ, route, transcriber=None, copilot_model=None, caps=No
     `caps` maps an extra's name to the allowance its POSTs are counted against (limits.Allowance).
     `checks` is the daily read of the sources (app/readcheck.py) or None: the counter sheet asks its status() at each sheet, so each clause says the day its file was last checked."""
     caps = caps or {}
+    status = checks.status if checks is not None else None  # the counter sheet and the copilot's list of days both ask it
     app.add_exception_handler(429, too_many)
     makers = {
-        "counter_sheet": lambda x: (x.build(environ, route, no_route=NO_ROUTE, status=checks.status if checks is not None else None), None),
+        "counter_sheet": lambda x: (x.build(environ, route, no_route=NO_ROUTE, status=status), None),
         "voice": lambda x: _voice(x, environ, transcriber),
-        "copilot": lambda x: (x.build(environ, route, copilot_model, no_route=NO_ROUTE), None),
+        "copilot": lambda x: (x.build(environ, route, copilot_model, no_route=NO_ROUTE, status=status), None),
     }
     for name, make in makers.items():
         if not on[name]:

@@ -28,6 +28,8 @@ LINES = {
     },
 }
 HOW = ("copy", "page")  # how a file is checked by hand: its copy was compared, or its page shows the same date and version
+# The page's "checks.none" line (reviewed by the project owner on 3 Dec 2026, not independent). It says no day, so it is not one of the stamps above.
+NONE = {"en": "No recent check on record.", "hi": "हाल की कोई जाँच दर्ज नहीं है।"}
 
 
 def _day(value):
@@ -66,3 +68,8 @@ def stamp_for(status, source, passage):
 def say(key, lang, day):
     """The line in the language asked for (any language but "hi" reads as English) with the day written in."""
     return LINES[key]["hi" if lang == "hi" else "en"].replace("{date}", day)
+
+
+def none(lang):
+    """What a source with no usable check on record says (any language but "hi" reads as English)."""
+    return NONE["hi" if lang == "hi" else "en"]

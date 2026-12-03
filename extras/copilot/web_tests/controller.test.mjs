@@ -23,6 +23,13 @@ const RECORD = {
 };
 const ANSWER = { answered: true, scenarios: [RECORD], explanation: 'A Will adds a route.' };
 const NO_ANSWER = { answered: false };
+// The list of days the sources were last checked, as freshness.py builds it: the app's own words, each in both languages.
+const SOURCE_LIST = [
+  { title: 'ICICI Bank, Annex 1', text: { en: "Checked 2026-12-01: still in the bank's file.", hi: '2026-12-01 को जाँचा गया: ये शब्द अब भी बैंक की फ़ाइल में हैं।' } },
+  { title: 'RBI 170MD', text: { en: 'No recent check on record.', hi: 'हाल की कोई जाँच दर्ज नहीं है।' } },
+];
+const LISTED = { answered: true, scenarios: [], freshness: SOURCE_LIST, explanation: null };
+const MIXED = { answered: true, scenarios: [RECORD], freshness: SOURCE_LIST, explanation: null };
 
 const run = (state, ...inputs) => {
   const effects = [];
@@ -148,7 +155,7 @@ test('an answer is shown, the draft is cleared and the exchange is remembered', 
   const next = step(state, reply(1, ANSWER)).state;
   assert.deepEqual(view(next), {
     visible: true, lang: 'en', draft: '', busy: false, canAsk: false, agreed: true, failed: null,
-    turns: [{ question: 'What if there is a Will?', answered: true, scenarios: [RECORD], explanation: 'A Will adds a route.' }],
+    turns: [{ question: 'What if there is a Will?', answered: true, scenarios: [RECORD], freshness: [], explanation: 'A Will adds a route.' }],
   });
 });
 
@@ -163,8 +170,32 @@ test('a reply that ran the rules with no explanation is remembered by a fixed no
     assert.equal(view(s).turns[0].explanation, null);
   }
   assert.match(none.history[1].text, /not run/);
-  assert.deepEqual(view(none).turns, [{ question: 'Tell me a joke', answered: false, scenarios: [], explanation: null }]);
+  assert.deepEqual(view(none).turns, [{ question: 'Tell me a joke', answered: false, scenarios: [], freshness: [], explanation: null }]);
   for (const s of [quiet, none]) assert.ok(s.history.every((e) => e.text.length > 0 && e.text.length <= 800 && !/\d/.test(e.text) || e.role === 'user'));
+});
+
+test('a reply that lists the days the sources were checked is an answer with its list, remembered by a note that holds no day', () => {
+  const next = exchange(withCase(), 'Are these rules current?', LISTED);
+  assert.deepEqual(view(next).turns, [{ question: 'Are these rules current?', answered: true, scenarios: [], freshness: SOURCE_LIST, explanation: null }]);
+  assert.equal(view(next).failed, null);
+  assert.deepEqual(next.history.map((e) => e.role), ['user', 'assistant']);
+  assert.equal(next.history[1].text, 'The days the sources were last checked were listed.');
+  assert.doesNotMatch(next.history[1].text, /\d|current|up to date|unchanged/i, 'the note cannot be read as a claim that anything is current');
+});
+
+test('a reply with a list and scenarios keeps both, and is remembered as the rules having been run', () => {
+  const next = exchange(withCase(), 'What if there is a Will, and are the rules current?', MIXED);
+  assert.deepEqual(view(next).turns[0].scenarios, [RECORD]);
+  assert.deepEqual(view(next).turns[0].freshness, SOURCE_LIST);
+  assert.match(next.history[1].text, /rules were run/);
+});
+
+test('a reply with no list, or an empty or null one, has an empty list on its turn', () => {
+  for (const freshness of [undefined, null, []]) {
+    const next = exchange(withCase(), 'What if there is a Will?', { ...ANSWER, freshness });
+    assert.deepEqual(view(next).turns[0].freshness, [], String(freshness));
+    assert.equal(view(next).turns[0].explanation, 'A Will adds a route.');
+  }
 });
 
 test('the history is never more than six entries, whole pairs, and starts with a question', () => {
@@ -195,7 +226,17 @@ test('what the route would not say is an unexpected failure, never a thrown erro
   const bad = [
     [200, null], [200, 'ok'], [200, {}], [200, { answered: 'yes' }], [200, { answered: true }], [200, { answered: true, scenarios: 'x' }],
     [200, { answered: true, scenarios: [], explanation: 7 }], [200, { answered: true, scenarios: [null] }],
-    [200, { answered: true, scenarios: [] }], // the route never says "answered" without a scenario to show
+    [200, { answered: true, scenarios: [] }], // the route never says "answered" without a scenario or a list to show
+    [200, { answered: true, scenarios: [], freshness: [] }], [200, { answered: true, scenarios: [], freshness: null }],
+    // each of these has a scenario to show and no words of the model's, so the list's own shape is the only thing wrong with it
+    [200, { ...MIXED, freshness: 'x' }], [200, { ...MIXED, freshness: {} }], [200, { ...MIXED, freshness: [null] }], [200, { ...MIXED, freshness: ['x'] }],
+    [200, { ...MIXED, freshness: [{ title: 'a' }] }], [200, { ...MIXED, freshness: [{ text: { en: 'a', hi: 'b' } }] }],
+    [200, { ...MIXED, freshness: [{ title: 7, text: { en: 'a', hi: 'b' } }] }], [200, { ...MIXED, freshness: [{ title: 'a', text: 'b' }] }],
+    [200, { ...MIXED, freshness: [{ title: 'a', text: { en: 'a' } }] }], [200, { ...MIXED, freshness: [{ title: 'a', text: { en: 'a', hi: 5 } }] }],
+    [200, { ...MIXED, freshness: [...SOURCE_LIST, null] }], [200, { ...MIXED, freshness: [{ title: '', text: { en: 'a', hi: 'b' } }] }],
+    [200, { ...MIXED, freshness: [{ title: 'a', text: { en: '', hi: 'b' } }] }], [200, { ...MIXED, freshness: [{ title: 'a', text: { en: 'a', hi: '' } }] }],
+    // the model's words never come with the list: a reply that has both is not one the route makes, and is not shown
+    [200, { ...LISTED, explanation: 'Everything is current.' }], [200, { ...ANSWER, freshness: SOURCE_LIST }],
     [200, { answered: true, scenarios: [{ ...RECORD, assumed: 'will' }] }], [200, { answered: true, scenarios: [{ ...RECORD, diff: {} }] }],
     [200, { answered: true, scenarios: [{ ...RECORD, citations: [{ passage_id: 1 }] }] }],
     [200, { answered: true, scenarios: [{ ...RECORD, diff: { accounts: [{ ...RECORD.diff.accounts[0], docs: { added: [{ key: 'x' }], removed: [] } }] } }] }],

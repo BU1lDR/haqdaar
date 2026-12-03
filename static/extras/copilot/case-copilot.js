@@ -1,5 +1,6 @@
 // <case-copilot>: a question box that asks the server what would change if one of the case's answers were different, and shows
-// what the rules found, the sources, and a short summary. controller.js decides everything; this element runs the effects it asks
+// what the rules found, the sources, and a short summary. Asked whether the rules are current, it shows the day each source was
+// last checked instead, in the app's own words. controller.js decides everything; this element runs the effects it asks
 // for (one request, one timer) and draws what it is given, always as text and never as markup.
 //
 // Use: set `case` to the case object. Set `lang` to "en" or "hi". The element stays hidden until it has a case.
@@ -81,10 +82,24 @@ function scenarioBlock(scenario, n, lang) {
   );
 }
 
+// The days the sources were last checked, one line for each source. The route builds the lines (and drops the model's words, so none
+// comes with them); a title is the document's own, in English, so it says so, and the line after it is in the language asked.
+function freshnessBlock(items, lang) {
+  const line = lang === 'hi' ? 'hi' : 'en';
+  return el(
+    'section',
+    { class: 'cc-scenario' },
+    el('h4', { text: say(TEXT, 'freshTitle', lang) }),
+    el('ul', {}, ...items.map((item) => el('li', {}, el('span', { lang: 'en', text: item.title }), `: ${item.text[line]}`))),
+    el('p', { class: 'cc-note', text: say(TEXT, 'freshLimit', lang) }),
+  );
+}
+
 // One question and its reply. The summary comes last, after what the rules found, with the note that it was written automatically.
 function turnBlock(turn, lang) {
   const summary = turn.explanation === null ? [] : [el('p', { text: turn.explanation }), el('p', { class: 'cc-note', text: say(TEXT, 'automated', lang) })];
-  const reply = turn.answered ? [...turn.scenarios.map((s, i) => scenarioBlock(s, i + 1, lang)), ...summary] : [el('p', { text: say(TEXT, 'notAnswered', lang) })];
+  const days = turn.freshness.length === 0 ? [] : [freshnessBlock(turn.freshness, lang)];
+  const reply = turn.answered ? [...turn.scenarios.map((s, i) => scenarioBlock(s, i + 1, lang)), ...days, ...summary] : [el('p', { text: say(TEXT, 'notAnswered', lang) })];
   return el('li', { class: 'cc-turn' }, el('h3', { text: say(TEXT, 'youAsked', lang) }), el('p', { text: turn.question }), ...reply);
 }
 

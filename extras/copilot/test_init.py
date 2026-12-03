@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 import extras.copilot as copilot
 from contract.fixtures import FIXTURES, fixture_route
+from extras.copilot import freshness
 from extras.copilot.model import ScriptedModel, ToolCall, Turn
 from extras.copilot.tools import TOOL_NAME
 
@@ -233,6 +234,37 @@ def test_a_route_function_that_cannot_be_called_is_not_swallowed_at_start_up(env
 def test_a_model_without_next_turn_is_not_swallowed_at_start_up(env):
     with pytest.raises(TypeError, match="next_turn"):
         copilot.build(env, fixture_route, object())
+
+
+STATUS = {"live": {}, "hand": {"icici-policy": {"date": "2026-12-01", "how": "copy"}}}
+
+
+def asks_for_the_list():
+    return ScriptedModel([Turn(tool_calls=(ToolCall("f-1", freshness.TOOL_NAME, {}),)), Turn(text=SENTENCE)])
+
+
+def test_the_status_the_host_gives_reaches_the_router_and_makes_the_list(env):
+    model = asks_for_the_list()
+    with TestClient(app_for(copilot.build(env, fixture_route, model, status=lambda: STATUS))) as client:
+        body = post(client).json()
+    assert body == {"answered": True, "scenarios": [], "freshness": freshness.report(STATUS, RESULT, []), "explanation": None}
+    assert [spec["name"] for spec in model.calls[0].tools] == [TOOL_NAME, freshness.TOOL_NAME]
+
+
+def test_without_a_status_the_model_is_offered_the_one_tool_it_always_had(env):
+    model = scripted()
+    with TestClient(app_for(copilot.build(env, fixture_route, model))) as client:
+        post(client)
+    assert [spec["name"] for spec in model.calls[0].tools] == [TOOL_NAME]
+
+
+def test_a_status_that_cannot_be_called_is_not_swallowed_at_start_up(env):
+    with pytest.raises(TypeError, match="status must be callable"):
+        copilot.build(env, fixture_route, scripted(), status="not callable")
+
+
+def test_a_status_with_the_flag_off_is_quiet_and_the_router_stays_empty():
+    assert paths(copilot.build({}, fixture_route, scripted(), status=lambda: STATUS)) == set()
 
 
 def test_with_the_flag_off_the_wiring_is_not_looked_at():

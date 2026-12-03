@@ -88,6 +88,35 @@ const HOSTILE = {
   explanation: MARKUP,
 };
 
+// The reply to "are these rules current?": the route lists the day each source was last checked in its own words and drops the model's.
+// The demo's stand-in model never asks for it, so the tests that need it hold the request and answer it themselves.
+const Q_CURRENT = 'Are these rules current?';
+const CHECKED = [
+  { title: SBI, text: { en: "Checked 2026-12-03: still in the bank's file.", hi: '2026-12-03 को जाँचा गया: ये शब्द अब भी बैंक की फ़ाइल में हैं।' } },
+  { title: 'RBI 170MD', text: { en: "Checked by hand 2026-12-03: same words as the bank's file.", hi: '2026-12-03 को हाथ से जाँचा गया: शब्द बैंक की फ़ाइल जैसे ही हैं।' } },
+  { title: 'ICICI Bank, Annex 1', text: { en: 'No recent check on record.', hi: 'हाल की कोई जाँच दर्ज नहीं है।' } },
+];
+const CHECKED_REPLY = { answered: true, scenarios: [], freshness: CHECKED, explanation: null };
+const LIMIT_EN = 'A check shows the quoted words were in the file that day. It does not show that nothing else changed.';
+const CHECKED_TURN = [
+  'You asked',
+  Q_CURRENT,
+  'When the sources were last checked',
+  `${SBI}: Checked 2026-12-03: still in the bank's file.`,
+  "RBI 170MD: Checked by hand 2026-12-03: same words as the bank's file.",
+  'ICICI Bank, Annex 1: No recent check on record.',
+  LIMIT_EN,
+];
+const CHECKED_TURN_HI = [
+  'आपने पूछा',
+  Q_CURRENT,
+  'स्रोतों की पिछली जाँच कब हुई',
+  `${SBI}: 2026-12-03 को जाँचा गया: ये शब्द अब भी बैंक की फ़ाइल में हैं।`,
+  'RBI 170MD: 2026-12-03 को हाथ से जाँचा गया: शब्द बैंक की फ़ाइल जैसे ही हैं।',
+  'ICICI Bank, Annex 1: हाल की कोई जाँच दर्ज नहीं है।',
+  'जाँच बस इतना दिखाती है कि उस दिन ये शब्द फ़ाइल में थे। इससे यह नहीं पता चलता कि और कुछ नहीं बदला।',
+];
+
 // ---- the page side: probes installed before every page ----
 
 // Runs inside the page, so it uses nothing from this file.
@@ -433,6 +462,74 @@ test('a reply of another shape is not shown, and markup inside a reply is only e
   await waitFor(async () => (await view()).turns.length === 1, 'the hostile reply to be shown');
   const lines = (await view()).turns[0];
   assert.ok(lines.some((line) => line.includes('<img src=x')), `the markup was not shown as text: ${JSON.stringify(lines)}`);
+  assert.equal(await page.eval('window.__pwned'), undefined);
+  assert.equal(await page.eval("document.querySelectorAll('case-copilot ol img, case-copilot ol script, case-copilot ol b, case-copilot ol i, case-copilot ol u').length"), 0);
+  await page.reset();
+  finish();
+});
+
+test('a reply that lists the days the sources were checked shows each source with its day and the limit of a check, in the language asked, and no summary', async () => {
+  await open();
+  const held = await ask(Q_CURRENT);
+  await held.answer(200, CHECKED_REPLY);
+  await shows({
+    status: REPLY_SHOWN,
+    draft: '',
+    readOnly: false,
+    turns: [CHECKED_TURN],
+    headings: ['h2 Ask about your case', 'h3 You asked', 'h4 When the sources were last checked'],
+  });
+  assert.equal(await readable(10), true);
+  // a source's title is the document's own English one, so it says so; the line after it is in the language asked
+  assert.deepEqual(await page.eval("[...document.querySelectorAll('case-copilot .cc-turn li span')].map((s) => s.getAttribute('lang'))"), ['en', 'en', 'en']);
+
+  await pick('#panel-lang', 'hi');
+  await shows({
+    lang: 'hi',
+    status: say(TEXT, 'answered', 'hi'),
+    turns: [CHECKED_TURN_HI],
+    headings: ['h2 अपने मामले के बारे में पूछें', 'h3 आपने पूछा', 'h4 स्रोतों की पिछली जाँच कब हुई'],
+  });
+  await readable(10);
+
+  // the note the next question carries holds no day, and no word that says anything is current
+  await pick('#panel-lang', 'en');
+  const second = await ask(Q_OTHER);
+  assert.deepEqual(JSON.parse(second.body).history, [
+    { role: 'user', text: Q_CURRENT },
+    { role: 'assistant', text: 'The days the sources were last checked were listed.' },
+  ]);
+  await second.release();
+  await shows({ status: REPLY_SHOWN, turns: [CHECKED_TURN, NOT_CHECKED_TURN] });
+  await page.reset();
+  await leavesNoTrace();
+  finish();
+});
+
+test("a list of days beside a scenario shows both, and a list with the model's words beside it is not shown at all", async () => {
+  await open();
+  const both = await ask(Q_WILL);
+  await both.answer(200, { ...HOSTILE, explanation: null, freshness: CHECKED }); // the scenario is the hostile one: only its place in the turn matters here
+  await waitFor(async () => (await view()).turns.length === 1, 'the reply with a scenario and a list to be shown');
+  const [lines] = (await view()).turns;
+  assert.ok(lines.includes('Change 1') && lines.includes('When the sources were last checked'), JSON.stringify(lines));
+  assert.ok(lines.indexOf('Change 1') < lines.indexOf('When the sources were last checked'), 'the list comes after what the rules found');
+  assert.ok(!lines.includes(say(TEXT, 'automated', 'en')), 'no summary, so no note that it was written automatically');
+
+  const words = await ask(Q_CURRENT);
+  await words.answer(200, { answered: true, scenarios: [], freshness: CHECKED, explanation: 'Everything is current.' });
+  await shows({ status: 'Something went wrong. Please try again.', draft: Q_CURRENT, turns: [lines] });
+  await page.reset();
+  finish();
+});
+
+test('a list is only ever text: markup in a source title or a line is shown as it is', async () => {
+  await open();
+  const held = await ask(Q_CURRENT);
+  await held.answer(200, { answered: true, scenarios: [], freshness: [{ title: MARKUP, text: { en: MARKUP, hi: MARKUP } }], explanation: null });
+  await waitFor(async () => (await view()).turns.length === 1, 'the hostile list to be shown');
+  const [lines] = (await view()).turns;
+  assert.ok(lines.includes(`${MARKUP}: ${MARKUP}`), JSON.stringify(lines));
   assert.equal(await page.eval('window.__pwned'), undefined);
   assert.equal(await page.eval("document.querySelectorAll('case-copilot ol img, case-copilot ol script, case-copilot ol b, case-copilot ol i, case-copilot ol u').length"), 0);
   await page.reset();

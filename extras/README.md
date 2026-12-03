@@ -492,19 +492,20 @@ router = build(os.environ, SomeTranscriber())         # empty unless the flag, t
 
 ## Case copilot
 
-`POST /api/copilot` takes a case, a question in English or Hindi and the earlier turns of the talk. A model reads the question and may call one tool, `route`, with the facts of the case the question changes ("what if there were a will?"). The rule engine answers for the changed case, and the reply holds the engine's own differences and citations next to the model's words.
+`POST /api/copilot` takes a case, a question in English or Hindi and the earlier turns of the talk. A model reads the question and may call a tool, `route`, with the facts of the case the question changes ("what if there were a will?"). The rule engine answers for the changed case, and the reply holds the engine's own differences and citations next to the model's words. When the host also gives `build` a `status`, the model has a second tool, `source_freshness`, for "are these rules current?": the reply then holds a list of the days the sources were last checked, written by the server in the app's own words, and none of the model's words.
 
-**The back end and the page element exist, and the host's adapter has been run against a real model.** `<case-copilot>` (`static/extras/copilot/`, with a demo page of its own) asks `POST /api/copilot` and shows the answer; its words are in English and Hindi (`strings.js`). The demo server runs it against `DemoCopilotModel`, a stand-in with fixed turns, and the tests run the back end against `ScriptedModel`. The adapter that calls a real model is the host's (`CopilotModel` in the host's `app/llm.py`); it is not part of this package. The panel's Hindi was reviewed by the project owner: the lines it shares with the what-if panel and the counter sheet on 25 November 2026, the new lines on 28 November 2026 (neither is an independent review). `HINDI_REVIEWED` has been false since 2 December 2026, because the sentence of its tick box is not yet reviewed, so the panel shows its draft notice in Hindi until the owner has seen that sentence. Its message for a press without the tick is the page's own `consent.needed`, which the owner reviewed on 3 December 2026.
+**The back end and the page element exist, and the host's adapter has been run against a real model.** `<case-copilot>` (`static/extras/copilot/`, with a demo page of its own) asks `POST /api/copilot` and shows the answer; its words are in English and Hindi (`strings.js`). The demo server runs it against `DemoCopilotModel`, a stand-in with fixed turns, and the tests run the back end against `ScriptedModel`. The adapter that calls a real model is the host's (`CopilotModel` in the host's `app/llm.py`); it is not part of this package. The panel's Hindi was reviewed by the project owner: the lines it shares with the what-if panel and the counter sheet on 25 November 2026, the new lines on 28 November 2026 (neither is an independent review). `HINDI_REVIEWED` has been false since 2 December 2026, because two lines are not yet reviewed (the sentence of its tick box, written on 2 December, and the heading of the list of checked days, written on 3 December), so the panel shows its draft notice in Hindi until the owner has seen them. The limit written under that list is the page's own reviewed `checks.limit`, and the line for each source is the stamps' own line (`extras/stamps.py`), both reviewed on 3 December 2026. Its message for a press without the tick is the page's own `consent.needed`, which the owner reviewed on 3 December 2026.
 
 ### Endpoint
 
 | Route | Request | Success reply |
 |---|---|---|
-| `POST /api/copilot` | `application/json`, no query string, at most 98,304 bytes: `case` (the contract's `Case`), `question` (at most 400 characters), `lang` (`en` or `hi`) and `history` (at most 6 entries, each `{"role": "user" or "assistant", "text": ...}` with at most 800 characters; the page sends the earlier turns back each time and the server keeps none) | `200` JSON, with `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`: `{"answered": false}`, or `{"answered": true, "scenarios": [...], "explanation": null or a string}` |
+| `POST /api/copilot` | `application/json`, no query string, at most 98,304 bytes: `case` (the contract's `Case`), `question` (at most 400 characters), `lang` (`en` or `hi`) and `history` (at most 6 entries, each `{"role": "user" or "assistant", "text": ...}` with at most 800 characters; the page sends the earlier turns back each time and the server keeps none) | `200` JSON, with `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`: `{"answered": false}`, or `{"answered": true, "scenarios": [...], "explanation": null or a string}`, or, after a call of `source_freshness`, `{"answered": true, "scenarios": [...], "freshness": [...], "explanation": null}` |
 
 - `scenarios` has one record for each successful tool call: `assumed` (each fact that really changed, with its old and new value), `diff` (how the routes and documents differ from the case as it stands) and `citations` (the passages behind the difference). It is the engine's data. The model writes none of it, so nothing it says can add a route, a document or a citation.
 - `explanation` is the model's closing words. They are returned only if `explain.guard` passes them: plain text on one line, at most 800 characters, no control or invisible character, and every figure written in digits is one that the person or the rule engine gave the model. Otherwise it is `null` and the page has the differences alone. The guard looks at digits only: a number written in words passes.
-- `answered: false` means no tool call succeeded (the question is not about the claim, or every call was refused). The reply carries no model text.
+- `freshness` is there only after a call of `source_freshness`, and then `explanation` is always `null`: whatever the model says about the days, or about what is current, is not the app's to show. It has one entry for each source the case result and the scenarios cite, in the order they are first cited: `{"title": the source's own English title, "text": {"en": ..., "hi": ...}}`, written by the server from `status()` as it is when the talk ends, once for the question however often the model asked, with the day written 2026-12-03. A source's line is that of its weakest passage: a passage not found again makes it say so, and passages whose stamps differ, or that have none, give "No recent check on record." The list is empty when nothing is cited; with no scenario and no line the reply is `{"answered": false}`.
+- `answered: false` means no tool call succeeded and no list was made (the question is not about the claim, or every call was refused). The reply carries no model text.
 
 ### Errors
 
@@ -530,11 +531,11 @@ The personal-data check is a screen, not a guarantee: a name, or a number spelle
 4. The request schema, then the personal-data screen.
 5. The rule engine on the case as it stands (`no_route` or `copilot_failed` here, before any model spend).
 6. The shared limit, which counts only questions that get this far: it is the cap on how fast the model's bill can grow.
-7. The talk with the model: up to `COPILOT_MAX_STEPS` model turns and `COPILOT_MAX_TOOL_CALLS` tool calls, all inside `COPILOT_TIMEOUT_S`. A tool call that the model got wrong (a fact the tool does not have, an account that is not in the case, a changed case the rules have no answer for) goes back to the model as a short error that names places and never values; the question is not failed for it.
+7. The talk with the model: up to `COPILOT_MAX_STEPS` model turns and `COPILOT_MAX_TOOL_CALLS` tool calls, all inside `COPILOT_TIMEOUT_S`. A tool call that the model got wrong (a fact the tool does not have, an account that is not in the case, a changed case the rules have no answer for) goes back to the model as a short error that names places and never values; the question is not failed for it. A call of `source_freshness` goes back as a fixed text (what the model sent with it is ignored) and counts as a tool call. The list is made once, after the talk, from `status()`; if that fails the answer is `copilot_failed`, and only the name of the exception's type is logged.
 
 ### What the tool can and cannot change
 
-It can set `claimant_role`, `will`, `will_probated`, `dispute` and `restraining_order` on the case, and `holders`, `survivorship`, `other_holder_alive`, `nominee` and `balance` on an account that is in the case. Its schema has no field to add or drop an account, to change a bank, a kind or an account id, or to touch what is out of scope. A request for any of those is an error, never a changed case. The engine's result reaches the model in English only and without citations.
+It can set `claimant_role`, `will`, `will_probated`, `dispute` and `restraining_order` on the case, and `holders`, `survivorship`, `other_holder_alive`, `nominee` and `balance` on an account that is in the case. Its schema has no field to add or drop an account, to change a bank, a kind or an account id, or to touch what is out of scope. A request for any of those is an error, never a changed case. The engine's result reaches the model in English only and without citations. `source_freshness` changes nothing: it takes no arguments, and the text it returns to the model names no day and no source.
 
 ### Settings (environment)
 
@@ -556,10 +557,10 @@ A setting that is not a whole number in its range keeps the copilot off and logs
 ```python
 import engine
 from extras.copilot import build
-app.include_router(build(os.environ, engine.route, model, no_route=(engine.Unsupported,)))
+app.include_router(build(os.environ, engine.route, model, no_route=(engine.Unsupported,), status=checks.status))
 ```
 
-`build` returns an empty router when the flag is off (silently), when the route function or the model is `None`, or when a setting is unusable (one logged error each). Arguments that cannot work at all (a route function that cannot be called, a model without `next_turn`, a `no_route` that is not an exception class or a tuple of them) raise at start-up instead of failing on the first question. The exported `extras.copilot.router` is empty on purpose.
+`build` returns an empty router when the flag is off (silently), when the route function or the model is `None`, or when a setting is unusable (one logged error each). Arguments that cannot work at all (a route function that cannot be called, a model without `next_turn`, a `no_route` that is not an exception class or a tuple of them, a `status` that cannot be called) raise at start-up instead of failing on the first question. `status` is optional: a function with no arguments that returns what `Checks.status` of the host's `app/readcheck.py` returns (`{"live": ..., "hand": ..., "titles": ...}`). Without it the second tool does not exist, and the instructions and the tool list are as they were. The exported `extras.copilot.router` is empty on purpose.
 
 `model` has one blocking method, `next_turn(system, messages, tools, max_tokens) -> Turn`, described in `copilot/model.py` (`Turn`, `ToolCall`, `Message`, `ModelUnavailable` and the `ScriptedModel` used by the tests). The adapter for a real provider turns the tool definition into that provider's shape, decodes the arguments to an object, and raises `ModelUnavailable` when the provider cannot be reached.
 
@@ -570,6 +571,7 @@ app.include_router(build(os.environ, engine.route, model, no_route=(engine.Unsup
 - The explicit deadline check in `routes.py` is redundant on the two Python versions tried (3.11.9 and 3.14.10): there `wait_for` raises before it starts the call once its time is spent. 3.12 and 3.13 were not tried, and nothing is claimed for them.
 - The numbers rule checks digits only. A figure in words, or a claim that has no figure in it, is not checked. Nothing checks that the model's words are true to the engine's answer beyond that, which is why the differences and citations are shown from the engine's data and the words are labelled as automated.
 - Hindi in the model's reply is the model's own. It is not reviewed and no test judges it.
+- **The list says what the stamps say, and no more.** A day shows that the quoted words were in a file on that day (or, for a source checked by hand, that the author compared the saved copy with the file), not that nothing else changed. Whenever the model called `source_freshness`, its words are dropped, so a question that also asked what a rule change would do keeps its scenario and loses its summary.
 - There is no account, no session and no bot protection. Apart from the request schema and the body limit, the per-minute limits and the personal-data screen are what stand between a visitor and the model.
 
 ### Evidence
@@ -577,6 +579,7 @@ app.include_router(build(os.environ, engine.route, model, no_route=(engine.Unsup
 - `pytest extras/copilot` was 646 passed on 25 November. It covers the settings, the screen and the numbers rule, the tool's schema and arguments, the summary of an engine result and its diff, the router (every error, the order of checks, the limits, a model that is slow, absent or broken, a route function that is not what it should be), the build function and the model port.
 - `extras/copilot/test_parity.py` runs the same pairs of results through the summary and through the what-if panel's `diff.js` and requires the same differences. It is skipped, with the reason shown by `-rs`, when Node is not installed.
 - Mutation checks (one plausible bug applied at a time, the test files run, the file put back byte for byte): `tools.py` and `summary.py`, 119 mutants, none survived; `__init__.py`, 21 of 21 caught; `routes.py`, 153 mutants, 149 caught and 4 accepted as equivalent (the body limit plus or minus one, which any limit that holds the largest valid request satisfies, and the deadline check on the two Python versions above). Not checked this way: `screen.py`, `explain.py`, `model.py` and `config.py`, which passed on their first run, so their tests are unproven against a bug until they are.
+- `copilot/test_freshness.py` and the tests added on 3 December 2026 to `test_routes.py`, `test_init.py`, `app/test_mount.py` and `extras/test_stamps.py` cover the second tool; the page's controller, strings and element have node tests and three browser scenes. Mutation checks of the new code (66 mutants over the server, the wiring and the page): 63 were caught on the first run; two that were not (the reply's "listed" sentence, and the model's words when the list is empty) now have tests that fail under them, and the third (the list drawn after the summary instead of before it) is equivalent, because the page never receives both. One run against a real model (Claude Haiku 4.5, seven questions, 3 December 2026) is in `docs/design/olostep-checks.md`.
 - The tests in this package never call a real model. The host has run its adapter against a real model, but nothing measures how well a model answers copilot questions: the host's evaluation covers its intake reader and its question answerer, not the copilot.
 
 ### Files
@@ -586,11 +589,12 @@ app.include_router(build(os.environ, engine.route, model, no_route=(engine.Unsup
 | `copilot/config.py` | Reads and validates the settings |
 | `copilot/screen.py` | `clean` (one line of plain text or a refusal) and `personal_data` |
 | `copilot/explain.py` | `guard`: the numbers rule for the model's words |
-| `copilot/tools.py` | The one tool: its schema, its arguments and applying the changes to a case |
+| `copilot/tools.py` | The first tool, `route`: its schema, its arguments and applying the changes to a case |
+| `copilot/freshness.py` | The second tool, `source_freshness`: its schema, its fixed reply and the list of the days the sources were last checked |
 | `copilot/summary.py` | The English view of a result for the model, and the difference between two results |
 | `copilot/model.py` | The model port, `ScriptedModel` and `ModelUnavailable` |
 | `copilot/routes.py` | The endpoint, the order of checks and the talk with the model |
-| `copilot/__init__.py` | `build(environ, route_fn, model, no_route)` and the empty exported `router` |
+| `copilot/__init__.py` | `build(environ, route_fn, model, no_route, status)` and the empty exported `router` |
 
 ## Dependencies
 

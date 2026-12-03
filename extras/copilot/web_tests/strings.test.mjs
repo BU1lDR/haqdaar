@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CODES, MAX_QUESTION } from '../../../static/extras/copilot/controller.js';
 import * as WHATIF from '../../../static/extras/whatif/strings.js';
+import { LINES as PAGE_LINES } from '../../../static/sources.js';
 import {
   TEXT, FIELD_LABEL, VALUE_LABEL, BANK, KIND, ROUTE, NEED, DOC, ERROR, HINDI_REVIEWED,
   say, fill, amount, valueText, failureText, draftNotice, accountName, docLine, sourceLine,
@@ -113,7 +114,7 @@ test('a template names the same blanks in both languages, each once, and nothing
 });
 
 test('a sentence ends with its own full stop', () => {
-  const sentences = ['intro', 'ai', 'privacy', 'agree', 'answered', 'tooLong', 'notAnswered', 'automated', 'draft', 'retryIn', 'retryInOne', 'nothingChanged'];
+  const sentences = ['intro', 'ai', 'privacy', 'agree', 'answered', 'tooLong', 'notAnswered', 'automated', 'draft', 'retryIn', 'retryInOne', 'nothingChanged', 'freshLimit'];
   for (const key of sentences) {
     assert.ok(TEXT[key].en.endsWith('.'), key);
     assert.ok(TEXT[key].hi.endsWith('।'), key);
@@ -148,7 +149,13 @@ test('the tick box says what is agreed to, and the message for a press without t
   assert.doesNotMatch(TEXT.agree.hi + ERROR.consent.hi, /ता हूँ|ती हूँ|ता हूं|ती हूं/u, 'no verb that changes with the reader\'s sex');
 });
 
-test("the Hindi is marked not yet reviewed (one line of 2 Dec 2026: the tick box's sentence), so the draft notice shows in Hindi only", () => {
+test('the list of days the sources were checked has a heading and the limit of a check, and the limit is the sentence the page has reviewed', () => {
+  assert.deepEqual(TEXT.freshTitle, { en: 'When the sources were last checked', hi: 'स्रोतों की पिछली जाँच कब हुई' });
+  assert.deepEqual(TEXT.freshLimit, PAGE_LINES['checks.limit']);
+  assert.match(TEXT.freshLimit.en, /does not show that nothing else changed/, 'a check never says that nothing changed');
+});
+
+test("the Hindi is marked not yet reviewed (two lines of 2 and 3 Dec 2026: the tick box's sentence and the heading of the list of checked days), so the draft notice shows in Hindi only", () => {
   assert.equal(HINDI_REVIEWED, false);
   assert.equal(draftNotice('hi', false), TEXT.draft.hi);
   assert.equal(draftNotice('en', false), null);

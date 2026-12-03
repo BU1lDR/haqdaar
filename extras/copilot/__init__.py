@@ -3,7 +3,9 @@
 `build(environ, route_fn, model)` is the host's entry point. It returns the copilot's router, or an empty one when the flag is off or
 the setup is unusable; a flag that is on with nothing to run on is logged once, without any value from the environment. The host
 passes the engine's route function (Case -> CaseResult) and a model client (the port is in model.py), and names the engine's own
-"no sourced answer" error class as `no_route`, since the extras never import the engine. The settings are in config.py.
+"no sourced answer" error class as `no_route`, since the extras never import the engine. The host may also pass `status`, the
+daily read's status (a function that answers at once), and the model is then offered a second tool that lists the day each source was
+last checked (freshness.py). The settings are in config.py.
 """
 import logging
 
@@ -19,9 +21,10 @@ log = logging.getLogger(__name__)
 router = APIRouter()
 
 
-def build(environ, route_fn, model, no_route=NO_ROUTE):
+def build(environ, route_fn, model, no_route=NO_ROUTE, status=None):
     """The copilot router for `environ`, or an empty one. A flag that is off is quiet (the normal case). Arguments that cannot work
-    (a route function that cannot be called, a model without next_turn, a `no_route` that is not an error class) are not swallowed:
+    (a route function that cannot be called, a model without next_turn, a `no_route` that is not an error class, a `status` that
+    cannot be called) are not swallowed:
     make_router raises, so that start-up stops instead of the first question failing."""
     if not flag_on(environ):
         return APIRouter()
@@ -36,4 +39,4 @@ def build(environ, route_fn, model, no_route=NO_ROUTE):
     except ConfigError as err:
         log.error("copilot is off: %s", err)
         return APIRouter()
-    return make_router(cfg, route_fn, model, no_route=no_route)
+    return make_router(cfg, route_fn, model, no_route=no_route, status=status)

@@ -4,6 +4,7 @@ The page and the server read the same daily-read status (GET /api/checks, which 
 under a source on the page, extras/stamps.py into the line under a printed clause. This feeds both the same status and requires the same stamp
 (which line, which day) and the same words. The parity part is skipped, with the reason shown, when node is not installed."""
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -25,6 +26,7 @@ const { LINES, stampFor, say } = await import(pathToFileURL(sourcesPath).href);
 const { asks, day } = JSON.parse(readFileSync(askPath, 'utf8'));
 const keys = Object.keys(LINES).filter((key) => key.startsWith('stamp.'));
 process.stdout.write(JSON.stringify({
+  none: LINES['checks.none'],
   lines: Object.fromEntries(keys.map((key) => [key, LINES[key]])),
   said: Object.fromEntries(keys.map((key) => [key, { en: say(key, 'en', { date: day }), hi: say(key, 'hi', { date: day }) }])),
   stamps: asks.map(([checks, source, passage]) => stampFor(checks, source, passage)),
@@ -151,6 +153,14 @@ def test_a_line_that_does_not_exist_is_an_error_not_a_blank():
         stamps.say("stamp.nothing", "en", "2026-12-03")
 
 
+def test_the_line_for_a_source_with_no_check_on_record_is_not_a_stamp_and_reads_as_english_in_any_language_but_hindi():
+    assert stamps.none("en") == "No recent check on record."
+    assert stamps.none("fr") == stamps.none("en")
+    assert re.search("[ऀ-ॿ]", stamps.none("hi")) and stamps.none("hi") != stamps.none("en")
+    assert "{date}" not in stamps.none("en") and "{date}" not in stamps.none("hi")
+    assert "checks.none" not in stamps.LINES and not any(key == "none" for key in stamps.LINES)  # a stamp is a line about a day; this is not
+
+
 # ---- the page and the server agree ------------------------------------------------------------------------------------------------
 
 @needs_node
@@ -158,6 +168,7 @@ def test_the_server_says_the_stamps_in_the_words_the_page_does(tmp_path):
     page = from_js(tmp_path, ASKS[:1])
     assert page["lines"] == stamps.LINES
     assert set(page["lines"]) == {"stamp.found", "stamp.missing", "stamp.hand.copy", "stamp.hand.page"}
+    assert page["none"] == stamps.NONE  # the one reviewed text of "No recent check on record." is the page's
     for key in stamps.LINES:
         assert page["said"][key] == {"en": stamps.say(key, "en", "2026-12-03"), "hi": stamps.say(key, "hi", "2026-12-03")}
 

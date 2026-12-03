@@ -19,7 +19,7 @@ from app import main, web
 from app.main import create_app
 from app.test_app import JSON, SECRET, UNSUPPORTED, padded, pointing_at, spy
 from contract.fixtures import FIXTURES
-from extras.copilot import tools
+from extras.copilot import freshness, tools
 from extras.copilot.model import ScriptedModel, ToolCall, Turn
 from extras.voice.audio import MAX_BYTES
 from extras.voice.transcribe import FakeTranscriber
@@ -306,6 +306,18 @@ def test_the_copilot_answers_through_the_core_with_the_real_rules():
 
 def test_a_case_the_rules_do_not_cover_gets_the_copilots_own_refusal_not_a_server_error():
     nested(ask(make({"FEATURE_COPILOT": "1"}, copilot_model=scripted()), UNSUPPORTED), 422, "no_route")
+
+
+def test_the_copilot_lists_the_day_each_source_was_checked_only_when_the_app_is_given_its_checks():
+    case, _ = FIXTURES["two_banks_no_nominee"]
+    wants_the_list = lambda: ScriptedModel([Turn(tool_calls=(ToolCall("f-1", freshness.TOOL_NAME, {}),)), Turn(text=PROSE)])
+    body = case.model_dump(mode="json")
+    listed = ask(make({"FEATURE_COPILOT": "1"}, copilot_model=wants_the_list(), checks=DailyRead()), body).json()
+    never_offered = ask(make({"FEATURE_COPILOT": "1"}, copilot_model=wants_the_list()), body).json()
+    sbi = next(item for item in listed["freshness"] if item["title"].startswith("State Bank of India"))
+    assert listed["answered"] is True and listed["explanation"] is None and listed["scenarios"] == []
+    assert sbi["text"]["en"] == "Checked 2026-12-03: still in the bank's file."
+    assert never_offered == {"answered": False}
 
 
 # One copilot question can use four calls of the model's service, so it is counted with reading text and asking questions: the same

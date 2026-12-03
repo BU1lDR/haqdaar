@@ -11,6 +11,7 @@ export const CODES = ['bad_request', 'personal_data', 'too_large', 'rate_limited
 // What the model is told a turn said when the page has no words of the model's to send back. Fixed text, no figure in it.
 const RAN = 'The rules were run for the changed answers.';
 const NOT_RUN = 'The rules were not run for this question.';
+const LISTED = 'The days the sources were last checked were listed.'; // no day in it, and no word that says a rule is current
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 // A copy of whatever the host gave, or undefined when it cannot be copied (nothing, a BigInt, a loop).
@@ -40,9 +41,19 @@ const citation = (c) => isObject(c) && isText(c.passage_id) && isText(c.source_t
 const record = (r) =>
   isObject(r) && isList(r.assumed) && r.assumed.every(fact) && isObject(r.diff) && isList(r.diff.accounts) && r.diff.accounts.every(account) &&
   isList(r.citations) && r.citations.every(citation);
+// The days the sources were last checked (extras/copilot/freshness.py): the app's own line for each source, in both languages.
+const filled = (x) => isText(x) && x.trim() !== '';
+const checked = (l) => isObject(l) && filled(l.title) && isObject(l.text) && filled(l.text.en) && filled(l.text.hi);
+const hasList = (b) => isList(b.freshness) && b.freshness.length > 0;
+// An answer shows a scenario, a list of days, or both. The list never comes with the model's words: the route drops them, so a
+// body that has both is not one it makes, and the words could say what the list does not.
 const isAnswer = (b) =>
   isObject(b) && typeof b.answered === 'boolean' &&
-  (!b.answered || (isList(b.scenarios) && b.scenarios.length > 0 && b.scenarios.every(record) && (b.explanation == null || isText(b.explanation))));
+  (!b.answered || (
+    isList(b.scenarios) && b.scenarios.every(record) &&
+    (b.freshness == null || (isList(b.freshness) && b.freshness.every(checked))) &&
+    (b.scenarios.length > 0 || hasList(b)) &&
+    (hasList(b) ? b.explanation == null : b.explanation == null || isText(b.explanation))));
 
 // `agreed` is the tick box: nothing is sent to the AI service until the person has ticked it. It is the person's, not the case's.
 export const init = () => ({ seq: 0, case: null, lang: 'en', agreed: false, draft: '', history: [], turns: [], awaiting: null, failed: null });
@@ -84,8 +95,10 @@ const fail = (state, code, retryAfter = null) => ({ state: { ...state, awaiting:
 const answered = (state, body) => {
   const { question: q } = state.awaiting;
   const words = body.answered && isText(body.explanation) && body.explanation.trim() !== '' ? body.explanation : null;
-  const turn = body.answered ? { question: q, answered: true, scenarios: body.scenarios, explanation: words } : { question: q, answered: false, scenarios: [], explanation: null };
-  const said = words ?? (body.answered ? RAN : NOT_RUN);
+  const turn = body.answered
+    ? { question: q, answered: true, scenarios: body.scenarios, freshness: hasList(body) ? body.freshness : [], explanation: words }
+    : { question: q, answered: false, scenarios: [], freshness: [], explanation: null };
+  const said = words ?? (!body.answered ? NOT_RUN : body.scenarios.length > 0 ? RAN : LISTED);
   return {
     state: {
       ...state,

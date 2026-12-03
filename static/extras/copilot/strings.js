@@ -1,8 +1,9 @@
 // The case copilot panel's words, and the helpers that turn contract values into words. Plain text only: the element shows every line with textContent.
 // The tables up to DOC, and the lines marked "reused", are word for word the ones in the what-if panel and the counter sheet, which the project owner,
 // a first-language Hindi speaker, reviewed on 25 November 2026 (that is not an independent review); a test pins them to the what-if panel and to the contract.
-// The lines marked "new" were reviewed by the owner on 28 November 2026 (also not an independent review), apart from the one marked "2 Dec" (the tick box's
-// sentence), which was written on 2 December 2026 and not yet seen by the owner. The panel says in Hindi that the Hindi is a draft while HINDI_REVIEWED is false.
+// The lines marked "new" were reviewed by the owner on 28 November 2026 (also not an independent review), apart from the ones marked "2 Dec" (the tick box's
+// sentence) and "3 Dec" (the heading of the list of days the sources were checked), which were written after that and not yet seen by the owner. The panel says
+// in Hindi that the Hindi is a draft while HINDI_REVIEWED is false.
 
 const TRI = {
   yes: { en: 'Yes', hi: 'हाँ' },
@@ -150,6 +151,13 @@ export const TEXT = {
   balAtLeast: { en: '{amount} or more', hi: '{amount} या उससे अधिक' },
   balUpTo: { en: 'Up to {amount}', hi: '{amount} तक' },
   balRange: { en: '{low} to {high}', hi: '{low} से {high} तक' },
+  // 3 Dec: the list of days the sources were last checked (the tool that answers "is this current?"). The heading is new; the limit is word for word the
+  // page's checks.limit (static/sources.js), which the owner reviewed on 3 Dec 2026, and a test pins it there.
+  freshTitle: { en: 'When the sources were last checked', hi: 'स्रोतों की पिछली जाँच कब हुई' },
+  freshLimit: {
+    en: 'A check shows the quoted words were in the file that day. It does not show that nothing else changed.',
+    hi: 'जाँच बस इतना दिखाती है कि उस दिन ये शब्द फ़ाइल में थे। इससे यह नहीं पता चलता कि और कुछ नहीं बदला।',
+  },
 };
 
 // What the page says for each failure. no_route and timeout are the what-if panel's reviewed lines; the rest are new.
@@ -182,8 +190,8 @@ export const ERROR = {
   unexpected: { en: 'Something went wrong. Please try again.', hi: 'कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।' },
 };
 
-// False since 2 Dec 2026: the tick box's sentence (agree, marked "2 Dec") is not yet reviewed, so the panel shows its draft notice in Hindi.
-// The project owner reviewed everything else on 28 Nov 2026 and the message for a press without the tick on 3 Dec 2026. Set it to true when they have seen that sentence, and to false again whenever a Hindi line changes without a review.
+// False since 2 Dec 2026: the tick box's sentence (agree, marked "2 Dec") and the heading freshTitle (marked "3 Dec") are not yet reviewed, so the panel shows its draft notice in Hindi.
+// The project owner reviewed everything else on 28 Nov 2026, and the message for a press without the tick and the limit freshLimit on 3 Dec 2026. Set it to true when they have seen those two lines, and to false again whenever a Hindi line changes without a review.
 export const HINDI_REVIEWED = false;
 
 const language = (lang) => (lang === 'hi' ? 'hi' : 'en');
