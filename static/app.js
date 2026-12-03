@@ -57,15 +57,6 @@ function openTyping() {
   document.getElementById('intake-h').focus();
 }
 
-// Back to the first screen. Words still being read are let go of: the reader said they do not want them read, so the card they would make must not appear later. A message about the
-// words (they could not be read, they were turned back) goes with the screen it was about.
-function closeTyping() {
-  run++;
-  Object.assign(state, { typing: false, reading: false, problem: null });
-  draw();
-  document.getElementById('words').focus();
-}
-
 // "Answer the questions": the card's questions one to a screen, each with a picture (flow-view.js). Fetched only now, so a reader who writes never pays for it. Nothing is sent from here.
 let flowView = null;
 async function startPictures() {
@@ -91,10 +82,63 @@ function flowMoved() {
 }
 
 function endPictures(values) {
+  lastFlow = state.flow;
   Object.assign(state, { flow: null, values, evidence: {}, notices: [], sample: false, result: null, problem: null });
   draw();
   document.getElementById('card-h').focus();
 }
+
+// The phone's Back button. The page draws its screens itself, so it makes the browser's steps itself: one for each screen the reader comes to (a question, the box for the words, the card, and the Chat or
+// the letter page over any of them), and none for what happens on a screen (a language, a plan, an answer changed on the card). A step holds only which screen it is for (history.state), never an answer.
+// Back and Forward only say which screen the reader is to be on: the page is drawn again here, from what it holds, and the Back buttons on the page's own screens press the browser's.
+const at = () => (covered() ? 'side' : state.flow ? `q:${state.flow.at}` : state.values ? 'card' : state.typing ? 'typing' : 'start');
+// The questions as they were when the card was made from them, for the Back from the card.
+let lastFlow = null;
+// True while the page is first drawn and while it answers a Back or Forward: the screen drawn is then the step the reader is on, not a new one.
+let quiet = true;
+// Drawing a screen that the step is not for makes a step. A step with no screen (a link to a place on the page makes one) is taken as the step of the screen drawn.
+function mark() {
+  const here = at();
+  if (history.state?.at !== here) history[quiet || !history.state ? 'replaceState' : 'pushState']({ at: here }, '');
+}
+const goBack = () => history.back();
+// The address of the step the reader is on says the page's language.
+const sayLang = () => history.replaceState(history.state, '', `${location.pathname}?lang=${state.lang}`);
+history.scrollRestoration = 'manual'; // the page puts the reader where they were (the question, the button) itself
+
+// The screen to go to, drawn again from what the page holds: the questions as they were left (with what was changed on the card), the box for the words (with the words) or the first screen. A card or the
+// Chat is not drawn by a Forward: the step is only taken as the screen the reader is on. A reading or a plan still being asked for is let go of (the reader left the screen it was for), so is a message
+// about the words (they could not be read, they were turned back), and the example's words are not left in the box for the reader's own.
+function popTo(to) {
+  const q = to.startsWith('q:') ? to.slice(2) : null;
+  const flow = state.flow ?? lastFlow;
+  if (q ? !flow : to !== 'start' && to !== 'typing') return;
+  const from = at();
+  run++;
+  const card = document.getElementById('card');
+  if (q && card) flow.values = valuesFromFormData(new FormData(card));
+  lastFlow = flow;
+  if (state.sample) state.text = '';
+  Object.assign(state, { flow: q ? flow : null, values: null, evidence: {}, notices: [], sample: false, result: null, problem: null, working: false, reading: false, typing: to === 'typing' });
+  if (q) {
+    flowView.to(flow, q);
+    return flowMoved();
+  }
+  draw();
+  document.getElementById(to === 'typing' ? 'intake-h' : from === 'typing' ? 'words' : 'pictures').focus();
+}
+
+addEventListener('popstate', (e) => {
+  const to = e.state?.at;
+  if (!to || to === at()) return; // a step with no screen, or the screen the reader is on
+  quiet = true;
+  if (inChat()) closeChat(); // a page under the Chat or the letter page is as it was, even if a reading came meanwhile
+  else if (inLetter()) closeLetter();
+  else popTo(to);
+  mark();
+  sayLang();
+  quiet = false;
+});
 
 // "Chat": the questions about the documents on a page of their own (chat-view.js, fetched only now, as the picture questions are), each kept with its answer, in this page's memory only. The same
 // /api/ask and the same allowance as the question box. The page behind it is not drawn while it is open, and is drawn as it was (state, and pageAt for where they were) when the reader goes back.
@@ -425,7 +469,9 @@ function home(e) {
     state.typing = false;
     if (state.chat) state.chat.open = false;
     if (state.letter) state.letter.open = false;
+    quiet = true; // nothing was lost: the first screen takes the place of the step the reader is on
     draw();
+    quiet = false;
   }
   scrollTo(0, 0);
   document.getElementById('main').focus({ preventScroll: true });
@@ -601,7 +647,7 @@ function setLanguage(lang, focus) {
     state.evidence = Object.fromEntries(Object.entries(state.evidence).filter(([pointer]) => !changed.has(pointer))); // a new object: the old one is the example's
   }
   state.lang = lang;
-  history.replaceState(history.state, '', `${location.pathname}?lang=${lang}`);
+  sayLang();
   draw();
   document.getElementById(focus).focus(); // the control was drawn again with the page
 }
@@ -639,9 +685,9 @@ function draw() {
   syncListen();
 
   const notice = lang === 'hi' && !HINDI_REVIEWED && h('p', { class: 'notice' }, say('hindi.unreviewed'));
-  if (inChat()) fill(document.getElementById('main'), notice, chatView.view(state.chat, { lang, voice: features.voice, send: sendChat, back: closeChat, heard: heardInChat }));
-  else if (inLetter()) fill(document.getElementById('main'), notice, letterView.view(state.letter, { lang, docInfo: state.docInfo, send: sendLetter, back: closeLetter }));
-  else if (state.flow) fill(document.getElementById('main'), notice, flowView.view(state.flow, { lang, moved: flowMoved, finished: endPictures }));
+  if (inChat()) fill(document.getElementById('main'), notice, chatView.view(state.chat, { lang, voice: features.voice, send: sendChat, back: goBack, heard: heardInChat }));
+  else if (inLetter()) fill(document.getElementById('main'), notice, letterView.view(state.letter, { lang, docInfo: state.docInfo, send: sendLetter, back: goBack }));
+  else if (state.flow) fill(document.getElementById('main'), notice, flowView.view(state.flow, { lang, moved: flowMoved, finished: endPictures, back: goBack }));
   else fill(document.getElementById('main'),
     notice,
     !state.values && (state.typing ? typingScreen(lang, features, situation) : firstScreen(lang, features)),
@@ -677,6 +723,7 @@ function draw() {
   document.getElementById('foot').replaceChildren(
     h('p', null, say('app.notice.affiliation')),
     h('p', null, h('a', { href: `/privacy?lang=${lang}`, target: '_blank', rel: 'noopener noreferrer' }, say('app.privacy_link'))));
+  mark();
 }
 
 // The first screen: the language in two big tiles, each in its own words (the pressed one is the page's), what the page is for in one line, the notice that this is a guide, and the two ways in: the
@@ -712,7 +759,7 @@ function typingScreen(lang, features, situation) {
     features.voice && h('voice-input', { lang, 'onvoice-transcript': heard }),
     h('div', { class: 'actions' },
       h('button', { type: 'button', id: 'read', class: 'primary', onclick: () => press('read') }, say('intake.read')),
-      h('button', { type: 'button', id: 'typing-back', onclick: closeTyping }, say('flow.back'))),
+      h('button', { type: 'button', id: 'typing-back', onclick: goBack }, say('flow.back'))),
     h('p', { id: 'reading', role: 'status', class: 'working' }));
 }
 
@@ -727,6 +774,7 @@ async function boot() {
   extras = Object.fromEntries(['counter_sheet', 'gather', 'copilot'].filter((name) => state.features[name]).map((name) => [name, document.createElement(TAG[name])]));
   if (extras.gather) extras.gather.icon = icon; // the list draws each document with the page's own drawings
   draw();
+  quiet = false;
   keepClearOfBar();
   synth()?.addEventListener?.('voiceschanged', syncListen); // after the first draw, which is what asks the browser for its voices
   document.getElementById('main').removeAttribute('aria-busy');

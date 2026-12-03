@@ -13,6 +13,12 @@ export const styled = new Promise((done) => document.head.append(h('link', { rel
 // What the questions hold: values (the card's answers so far), at (the id of the question on the screen), answered (the ids the reader has answered, "Not sure" included: only an
 // answered question marks an answer as the one given), and typed (what is in the two boxes of the amount, so that drawing the page again does not lose it).
 export const start = () => ({ values: blankValues(), at: '/accounts/0/bank', answered: {}, typed: null });
+// Puts the questions on the question with this id, or on the last one if the answers as they stand no longer have it (the browser's Back and Forward bring the reader to a question by its id).
+export function to(flow, id) {
+  const list = screens(flow.values);
+  flow.at = list.some((s) => s.id === id) ? id : list[list.length - 1].id;
+  flow.typed = null;
+}
 
 const here = (flow) => {
   const list = screens(flow.values);
@@ -51,7 +57,7 @@ function forward(flow, s, value, { moved, finished }) {
   } else finished(flow.values);
 }
 
-export function view(flow, { lang, moved, finished }) {
+export function view(flow, { lang, moved, finished, back }) {
   const say = (key, vars) => t(key, lang, vars);
   const { list, i, screen: s } = here(flow);
   const go = (value) => forward(flow, s, value, { moved, finished });
@@ -103,7 +109,7 @@ export function view(flow, { lang, moved, finished }) {
       choices(s).map(([name, value]) => pick(name, isList(s) ? tick(name) : () => go(value))),
       hasUnsure(s) && pick('unsure', () => go(null))),
     h('div', { class: 'actions' },
-      i > 0 && h('button', { type: 'button', id: 'flow-back', onclick: () => { flow.at = list[i - 1].id; flow.typed = null; moved(); } }, say('flow.back')),
+      i > 0 && h('button', { type: 'button', id: 'flow-back', onclick: back }, say('flow.back')),
       (isList(s) || s.kind === 'balance') && h('button', { type: 'button', id: 'flow-next', class: 'primary', onclick: next }, say('flow.next'))));
 }
 

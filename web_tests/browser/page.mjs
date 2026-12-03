@@ -377,6 +377,16 @@ async function words(page, text) {
   await typing(page);
   await page.fill('#situation', text);
 }
+// The phone's Back button is the browser's Back: a step for each screen the reader has been on (a question, the box for the words, the card), and it closes the Chat and the letter page. The page
+// does its part a moment after the press, as it does for a link, so a scene waits for the screen it should show.
+const phoneBack = (page) => page.eval(() => history.back());
+const phoneForward = (page) => page.eval(() => history.forward());
+const steps = (page) => page.eval(() => history.length);
+const firstScreenAgain = (page) => page.until('the first screen', () => document.getElementById('pictures') !== null);
+async function backToStart(page) {
+  await page.click('#typing-back');
+  await firstScreenAgain(page);
+}
 
 scene('the two language tiles say which language the page is in, switch it, and keep the address in step', async (page) => {
   const tiles = () => page.eval(() => [...document.querySelectorAll('#tiles button')].map((b) => [b.textContent, b.lang, b.getAttribute('aria-pressed')]));
@@ -429,7 +439,7 @@ scene('"Tell us in your own words" opens the box on a screen of its own, with wh
   for (const id of ['pictures', 'words', 'more']) assert.equal(await page.eval((i) => document.getElementById(i), id), null, `${id} is not on this screen`);
 
   await page.fill('#situation', 'my father died');
-  await page.click('#typing-back');
+  await backToStart(page);
   assert.equal(await focused(page), 'words', 'the reader is back on the button that opened the box');
   assert.equal(await page.eval(() => document.getElementById('situation')), null, 'the first screen again');
   await page.click('#words');
@@ -1432,7 +1442,7 @@ scene('when the words cannot be read the reader is told so, keeps what they wrot
   assert.equal(await reading(page), '', 'it no longer says it is reading');
   assert.equal(await readBusy(page), false, 'and the button is available again');
   assert.deepEqual(posted(page), ['/api/intake']);
-  await page.click('#typing-back');
+  await backToStart(page);
   assert.equal(await problemShown(page), false, 'going back to the first screen takes the message about the words away');
   await startPictures(page);
   assert.equal(await flowAt(page), '/accounts/0/bank', 'the questions are still the way on');
@@ -1477,7 +1487,7 @@ scene('a reading that comes back after the reader has gone back from the words a
   await holdRequests(page);
   await readThe(page, TEXTS.found);
   await page.until('the words to be sent', () => window.held.length === 1);
-  await page.click('#typing-back');
+  await backToStart(page);
   await example(page);
   await theCard(page);
   assert.equal(await reading(page), null, 'the screen for the words is gone');
@@ -1789,7 +1799,7 @@ for (const [what, url, key] of [['a minute', MINUTE_CAP_URL, 'error.rate_limited
     assert.equal(await problemSays(page), squash(hi(key)), 'a switch says it in Hindi');
     await page.choose('#lang', 'en');
 
-    await page.click('#typing-back');
+    await backToStart(page);
     await startPictures(page);
     assert.equal(await flowAt(page), '/accounts/0/bank', 'the questions are still the way on');
   }, { url, ...TOO_MANY });
@@ -2372,7 +2382,7 @@ for (const lang of ['en', 'hi']) {
     await typing(page);
     const [intake, ask] = await look(['intake-h', 'ask-h']);
     await named(['intake.heading', 'ask.heading']);
-    await page.click('#typing-back');
+    await backToStart(page);
     await planFor(page);
     const [card, plan] = await look(['card-h', 'result-h']);
     await named(['card.heading', 'result.heading']);
@@ -3647,6 +3657,180 @@ scene('the picture questions are loaded when they are asked for, so a visit that
   assert.equal(await page.eval(() => getComputedStyle(document.querySelector('.choices')).display), 'flex');
 });
 
+// ---- the phone's Back button: one step for each screen, as on any page of the web. The page draws its screens itself, so it makes the steps itself (static/app.js); the cases are the ways a reader
+// meets a screen: by a question, by the words, by the example, and the Chat and the letter page over any of them.
+scene('the phone\'s Back button goes to the question before, one press for each, and from the first question to the first screen; the answers given are as they were and nothing is sent', async (page) => {
+  const before = await steps(page);
+  await startPictures(page);
+  await pressAnswer(page, '#flow-opt-hdfc');
+  await pressAnswer(page, '#flow-opt-savings');
+  assert.equal(await flowAt(page), '/accounts/0/holders');
+  assert.equal(await steps(page), before + 3, 'each question is a step of its own');
+
+  await phoneBack(page);
+  await movedFrom(page, '/accounts/0/holders');
+  assert.equal(await flowAt(page), '/accounts/0/kind');
+  assert.equal(await focused(page), 'flow-h', 'the reader is on the question');
+  assert.deepEqual(await marks(page), ['true', 'false', 'false', 'false'], 'the answer given is marked');
+  await phoneBack(page);
+  await movedFrom(page, '/accounts/0/kind');
+  assert.equal(await flowAt(page), '/accounts/0/bank');
+  assert.deepEqual(await marks(page), ['false', 'true', 'false', 'false'], 'HDFC is the answer given');
+
+  await phoneBack(page);
+  await firstScreenAgain(page);
+  assert.equal(await flowAt(page), null, 'the questions are gone');
+  assert.equal(await focused(page), 'pictures', 'the reader is on the button that began them');
+  assert.equal(await steps(page), before + 3, 'going back makes no step');
+  assert.deepEqual(posted(page), []);
+});
+
+scene('a question\'s own Back button is the same step as the phone\'s, and Forward after it goes to the question it came from', async (page) => {
+  await startPictures(page);
+  await pressAnswer(page, '#flow-opt-hdfc');
+  await pressAnswer(page, '#flow-back');
+  assert.equal(await flowAt(page), '/accounts/0/bank');
+  await phoneForward(page);
+  await movedFrom(page, '/accounts/0/bank');
+  assert.equal(await flowAt(page), '/accounts/0/kind');
+  assert.equal(await focused(page), 'flow-h');
+  assert.deepEqual(await marks(page), [null, null, null, null], 'a question not answered yet has no mark');
+});
+
+scene('a language switched on the way is not a step, and the Back after it keeps the language and says it in the address', async (page) => {
+  await startPictures(page);
+  await pressAnswer(page, '#flow-opt-hdfc');
+  const before = await steps(page);
+  await page.choose('#lang', 'hi');
+  assert.equal(await steps(page), before, 'a switch makes no step');
+
+  await phoneBack(page);
+  await movedFrom(page, '/accounts/0/kind');
+  assert.equal(await flowAt(page), '/accounts/0/bank');
+  assert.deepEqual(await page.eval(() => [document.documentElement.lang, location.search]), ['hi', '?lang=hi'], 'still in Hindi, and the address says so');
+  await phoneBack(page);
+  await firstScreenAgain(page);
+  assert.deepEqual(await page.eval(() => [document.documentElement.lang, location.search]), ['hi', '?lang=hi'], 'and on the first screen');
+});
+
+scene('Back from the card the questions made goes to the last question, the answers as they were, and what was changed on the card goes with the reader', async (page) => {
+  await startPictures(page);
+  await walkThrough(page, smallCase());
+  await theCard(page);
+  await page.choose(byId('/accounts/0/bank'), 'icici');
+  await phoneBack(page);
+  await page.until('the last question', () => document.getElementById('flow') !== null);
+  assert.equal(await flowAt(page), '/out_of_scope');
+  assert.equal(await focused(page), 'flow-h', 'the reader is on the question');
+  assert.deepEqual(await page.eval(() => [document.querySelector('form#card'), document.getElementById('result')]), [null, null], 'the card is not on the page');
+  await page.click('#flow-next');
+  await theCard(page);
+  const want = smallCase();
+  want.accounts[0].bank = 'icici';
+  assert.deepEqual(valuesOf(await answersOn(page)), want, 'the answers are as they were given, with the bank changed on the card');
+  assert.deepEqual(posted(page), []);
+});
+
+scene('Back from the card read from the words goes to the box for the words, with the words in it, and from there to the first screen', async (page) => {
+  await readThe(page, TEXTS.found);
+  await theCard(page);
+  await phoneBack(page);
+  await page.until('the box for the words', () => document.getElementById('situation') !== null);
+  assert.equal(await page.eval(() => document.getElementById('situation').value), TEXTS.found, 'what was written is there');
+  assert.equal(await focused(page), 'intake-h', 'the reader is at the top of the screen');
+  assert.equal(await page.eval(() => document.querySelector('form#card')), null, 'the card is not on the page');
+  await phoneBack(page);
+  await firstScreenAgain(page);
+  assert.equal(await focused(page), 'words', 'the reader is on the button that opened the box');
+  assert.deepEqual(posted(page), ['/api/intake']);
+});
+
+scene('Back from the example goes to the first screen, and the example\'s words are not in the box for the words', async (page) => {
+  await example(page);
+  await theCard(page);
+  await phoneBack(page);
+  await firstScreenAgain(page);
+  assert.equal(await page.eval(() => document.querySelector('form#card')), null, 'the card is not on the page');
+  assert.equal(await focused(page), 'pictures');
+  await typing(page);
+  assert.equal(await page.eval(() => document.getElementById('situation').value), '', 'the example was not written by the reader');
+});
+
+scene('a plan is not a step of its own: Back from it goes where Back from the card goes, and the card made again asks for a new plan', async (page) => {
+  await startPictures(page);
+  await walkThrough(page, smallCase());
+  await theCard(page);
+  const before = await steps(page);
+  await page.click('#submit');
+  await page.until('the plan', () => document.querySelector('#result') !== null);
+  assert.equal(await steps(page), before, 'a plan makes no step');
+
+  await phoneBack(page);
+  await page.until('the last question', () => document.getElementById('flow') !== null);
+  assert.equal(await flowAt(page), '/out_of_scope');
+  assert.deepEqual(await page.eval(() => [document.querySelector('form#card'), document.getElementById('result')]), [null, null], 'neither the card nor the plan is on the page');
+  await page.click('#flow-next');
+  await theCard(page);
+  assert.equal(await page.eval(() => document.getElementById('result')), null, 'a plan is for the answers it was worked out from, so there is none until it is asked for');
+});
+
+scene('the phone\'s Back from the box for the words, while the words are being read, goes to the first screen, and the reading that comes back is not shown', async (page) => {
+  await holdRequests(page);
+  await readThe(page, TEXTS.found);
+  await page.until('the words to be sent', () => window.held.length === 1);
+  await phoneBack(page);
+  await firstScreenAgain(page);
+  assert.equal(await focused(page), 'words');
+  await letGo(page);
+  await settle();
+  assert.deepEqual(await page.eval(() => [document.querySelector('form#card'), document.getElementById('reading'), document.getElementById('pictures') !== null]), [null, null, true], 'the late reading changes nothing');
+});
+
+scene('a jump to a place on the page (a link to it) is not a screen: the Back after it leaves the card and the plan as they are', async (page) => {
+  await planFor(page);
+  await page.eval(() => { location.hash = '#card-h'; });
+  await phoneBack(page);
+  await settle();
+  assert.deepEqual(await page.eval(() => [document.querySelector('form#card') !== null, document.getElementById('result') !== null]), [true, true]);
+});
+
+scene('"Start again" with nothing to lose, on the first question or on the box for the words, takes the reader to the first screen and makes no step', async (page) => {
+  await startPictures(page);
+  const before = await steps(page);
+  await page.click('#bar-home');
+  await firstScreenAgain(page);
+  assert.equal(await steps(page), before, 'no step on the first question');
+  await typing(page);
+  const typingAt = await steps(page);
+  await page.click('#bar-home');
+  await firstScreenAgain(page);
+  assert.equal(await steps(page), typingAt, 'and none from the box for the words');
+});
+
+for (const [what, open, button] of [['the Chat', openChat, 'bar-chat'], ['the letter page', openLetter, 'bar-letter']]) {
+  scene(`the phone's Back button closes ${what} and gives the page back as it was, the reader on the button they pressed; Back again goes on from there`, async (page) => {
+    await words(page, 'my father died');
+    await open(page);
+    await phoneBack(page);
+    await page.until('the page', () => document.getElementById('chat') === null && document.getElementById('letter') === null && document.getElementById('situation') !== null);
+    assert.equal(await page.eval(() => document.getElementById('situation').value), 'my father died', 'what they wrote is still there');
+    assert.equal(await focused(page), button, 'the reader is back on the button they pressed');
+    await phoneBack(page);
+    await firstScreenAgain(page);
+  });
+}
+
+scene('the Chat opened over a card is closed by the phone\'s Back and leaves the card on the page; Back again goes to the first screen', async (page) => {
+  await example(page);
+  await theCard(page);
+  await openChat(page);
+  await phoneBack(page);
+  await page.until('the card', () => document.getElementById('chat') === null && document.querySelector('form#card') !== null);
+  assert.equal(await focused(page), 'bar-chat');
+  await phoneBack(page);
+  await firstScreenAgain(page);
+});
+
 // ---- the Chat view: the same questions about the documents as "Ask about the documents", on a page of its own, each kept with its answer, one under the other. A button in the bar opens it
 // (when the server can answer questions, and not over the picture questions); "Back" closes it. static/chat.js is its data (web_tests/chat.test.mjs), static/chat-view.js what is drawn: the page
 // loads both, and the style sheet, only when the reader asks, as it does for the picture questions. A question goes to /api/ask as on the page and counts against the same allowance.
@@ -4626,11 +4810,13 @@ scene('one tick covers the page: the tick under the words to be read is the tick
   assert.equal((await consentIn(page, 'chat')).ticked, true, 'the Chat opens with the tick the page has');
   await page.click(tickOf('chat'));
   await page.click('#chat-back');
+  await page.until('the page', () => document.getElementById('chat') === null);
   assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [false, false], 'taken away in the Chat, it is gone from the page');
   await openLetter(page);
   assert.equal((await consentIn(page, 'letter')).ticked, false, 'the letter page opens without it');
   await page.click(tickOf('letter'));
   await page.click('#letter-back');
+  await page.until('the page', () => document.getElementById('letter') === null);
   assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [true, true], 'given on the letter page, it is on the page');
   await page.click(tickOf('question'));
   await page.fill('#situation', TEXTS.found);
