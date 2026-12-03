@@ -13,9 +13,9 @@ PAGES = [("index.html", "app.js"), ("privacy.html", "privacy.js")]
 
 
 def imports_of(name):
-    """The files a module names in its own import lines (not in a dynamic import())."""
+    """The files a module names in its own import lines, with or without names taken from them (not in a dynamic import())."""
     text = (STATIC / name).read_text(encoding="utf-8")
-    return re.findall(r"^import\b[^;]*?from\s+'\./([\w-]+\.js)'", text, flags=re.M)
+    return re.findall(r"^import\b(?:[^;]*?\bfrom)?\s*'\./([\w-]+\.js)'", text, flags=re.M)
 
 
 def graph(entry):
@@ -38,6 +38,7 @@ def test_the_import_reader_finds_what_a_module_names():
     assert imports_of("app.js") and "answer.js" in imports_of("app.js")
     assert "view.js" in graph("app.js") and "view.js" not in imports_of("app.js")  # found two modules down
     assert "app.js" not in graph("app.js")
+    assert "privacy-strings.js" in imports_of("privacy.js")  # an import that takes no names, only what the file does when it is loaded
 
 
 @pytest.mark.parametrize("page,entry", PAGES)

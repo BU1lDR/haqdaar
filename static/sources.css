@@ -1,0 +1,6 @@
+/* The daily check of the sources (static/sources.js): a line under a source, and the closed list that ends the plans. Loaded only when the server has checks. */
+.stamp { display: block; margin-top: .125rem; color: var(--muted); font-size: 1rem; }
+.stamp[data-state="missing"] { padding: .25rem .5rem; background: var(--banner); color: var(--ink); border-left: 4px solid var(--focus); border-radius: 6px; }
+details.checks { margin: 2rem 0 1rem; border-top: 1px solid var(--line); }
+details.checks > summary { padding: .6rem 0; color: var(--navy); font-weight: 600; cursor: pointer; } /* 48 px tall: a finger needs 44 */
+details.checks li { margin: .25rem 0; }

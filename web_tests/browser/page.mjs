@@ -18,14 +18,16 @@ import { answer, screens } from '../../static/flow.js';
 import { answerFrom } from '../flow-walk.mjs';
 import { LISTEN } from '../../static/listen.js';
 import { HINDI_REVIEWED, t } from '../../static/strings.js';
+import '../../static/privacy-strings.js'; // the privacy page's own sentences join the table when this is imported
 import { ERROR as COPILOT_ERROR, TEXT as COPILOT_TEXT } from '../../static/extras/copilot/strings.js';
 import { fmtDate, resultView } from '../../static/view.js';
 import { gatherList } from '../../static/extras/gather/gather.js';
 import { TEXT as GATHER_TEXT } from '../../static/extras/gather/strings.js';
 import { drawingFor } from '../../static/icons.js';
 import { MAX_LETTER } from '../../static/letter.js';
+import { say as sayCheck } from '../../static/sources.js';
 
-const { PAGE_URL, BARE_URL, FRESH_URL, EXTRAS_URL, NO_MODEL_URL, MINUTE_CAP_URL, DAY_CAP_URL, CHAT_MINUTE_CAP_URL, CHAT_DAY_CAP_URL, LETTER_MINUTE_CAP_URL, LETTER_DAY_CAP_URL, UPDATE_URL, UPDATE_DIR, COPILOT_SENTENCE, BROWSER, NAVIGATOR_SHOTS, READ_TEXTS, ASK_TEXTS, ASK_ANSWERS, LETTER_TEXTS, LETTER_ANSWERS } = process.env;
+const { PAGE_URL, BARE_URL, FRESH_URL, CHECKED_URL, EXTRAS_URL, NO_MODEL_URL, MINUTE_CAP_URL, DAY_CAP_URL, CHAT_MINUTE_CAP_URL, CHAT_DAY_CAP_URL, LETTER_MINUTE_CAP_URL, LETTER_DAY_CAP_URL, UPDATE_URL, UPDATE_DIR, COPILOT_SENTENCE, BROWSER, NAVIGATOR_SHOTS, READ_TEXTS, ASK_TEXTS, ASK_ANSWERS, LETTER_TEXTS, LETTER_ANSWERS } = process.env;
 const TEXTS = JSON.parse(READ_TEXTS);
 const ASK = JSON.parse(ASK_TEXTS);
 const ANSWERS = JSON.parse(ASK_ANSWERS);
@@ -1810,10 +1812,138 @@ scene('with no page watch on the server, the page does not ask for one and puts 
   for (const i of [0, 1]) assert.deepEqual((await afterTitle(page, i)).slice(0, 2), ['DIV', 'limit'], `plan ${i + 1} goes straight from its title to its limit`);
 });
 
+// ---- the daily check of the sources (app/readcheck.py): under each source of a plan, a line says when its file was last read again by Olostep (SBI, HDFC) or checked by hand (ICICI, RBI), and a closed
+// list at the end of the plans says it once for each file. FakeChecks (app/test_browser.py) says: SBI's file was read again on 3 Dec and every passage was found; HDFC's Annex I-B file was read again
+// on 2 Dec, one of its passages was not found and one could not be judged; the RBI page was checked by hand on 3 Dec; no other file has a check. The example's plans are SBI's and HDFC's, in that order.
+const CHECKED = { url: CHECKED_URL };
+const askedChecks = (page) => page.requests().filter((r) => new URL(r.url).pathname === '/api/checks');
+const fetchedStatic = (page, name) => page.requests().filter((r) => new URL(r.url).pathname === `/static/${name}`);
+const stamped = async (page) => {
+  await planFor(page);
+  await page.until('the stamps', () => document.querySelector('.stamp') !== null);
+};
+// What each line of plan i's list of sources says about its file's check, in the order of the list ('' for a line that says nothing).
+const stampsIn = (page, i) => page.eval((n) => [...document.querySelectorAll(`ol[aria-labelledby="plan-${n}-sources"] > li`)]
+  .map((li) => li.querySelector(':scope > .stamp')?.textContent.replace(/\s+/g, ' ').trim() ?? ''), i);
+// What they should say (read off the lists of the example's two plans: SBI's file and the RBI page, then HDFC's files and the RBI page).
+const stampsOf = (lang) => {
+  const day = (iso) => fmtDate(iso, lang);
+  const found = squash(sayCheck('stamp.found', lang, { date: day('2026-12-03') }));
+  const byHand = squash(sayCheck('stamp.hand.page', lang, { date: day('2026-12-03') }));
+  const missing = squash(sayCheck('stamp.missing', lang, { date: day('2026-12-02') }));
+  return [[found, byHand, byHand, byHand, found, found, found, found, found, found, byHand, found], ['', byHand, byHand, byHand, '', missing, '', '', '', '', byHand, '']];
+};
+// The files the example's plans rest on, each once, in the order the plans first list them, with how each is checked and when (the order of the closed list).
+const FILES = [['sbi-forms', 'checks.live', '2026-12-03'], ['rbi-170md-web-page', 'checks.hand', '2026-12-03'], ['hdfc-policy', 'checks.none'], ['hdfc-i-b', 'checks.live', '2026-12-02'],
+  ['hdfc-i-c', 'checks.none'], ['hdfc-i-e', 'checks.none'], ['hdfc-i-d', 'checks.none']];
+const titlesOnce = () => {
+  const titles = new Map();
+  for (const plan of resultView(FIXTURE, 'en', {}).plans) for (const s of plan.sources) if (!titles.has(s.source)) titles.set(s.source, s.source_title);
+  return titles;
+};
+const rowsOf = (lang) => FILES.map(([id, key, iso]) => squash(`${titlesOnce().get(id)}: ${sayCheck(key, lang, iso ? { date: fmtDate(iso, lang) } : {})}`));
+// The closed list at the end of the plans, as a reader meets it (null when there is none).
+const listIn = (page) => page.eval(() => {
+  const d = document.querySelector('#result > details.checks');
+  const said = (el) => el.textContent.replace(/\s+/g, ' ').trim();
+  return d && { open: d.open, last: d === document.getElementById('result').lastElementChild, summary: said(d.querySelector('summary')), tall: d.querySelector('summary').getBoundingClientRect().height,
+    rows: [...d.querySelectorAll('li')].map(said), paragraphs: [...d.querySelectorAll(':scope > p')].map(said), links: d.querySelectorAll('a').length, titles: [...d.querySelectorAll('li > span')].map((s) => s.lang) };
+});
+
+scene('with the checks on, each source of a plan says under it when its file was last checked: found again, not found, by hand, or nothing', async (page) => {
+  await stamped(page);
+  const [sbi, hdfc] = stampsOf('en');
+  assert.deepEqual(await stampsIn(page, 0), sbi, 'SBI: its file was read again and found; the RBI lines were checked by hand');
+  assert.deepEqual(await stampsIn(page, 1), hdfc, 'HDFC: one passage not found, one that could not be judged and the files with no check say nothing');
+  assert.equal(await page.eval(() => document.activeElement.id), 'result-h', 'the stamps do not take the focus from the plan heading');
+  assert.equal(await page.eval(() => document.querySelectorAll('.stamp a').length), 0, 'a stamp is words, not a link');
+  assert.equal(askedChecks(page).length, 1, 'asked once, not at each plan');
+  const origin = new URL(CHECKED_URL).origin;
+  assert.deepEqual(page.requests().filter((r) => new URL(r.url).origin !== origin), [], 'the page only ever talks to its own server');
+}, CHECKED);
+
+scene('a passage that was not found again says so in words, and says what to do', async (page) => {
+  await stamped(page);
+  const found = await page.eval(() => [...document.querySelectorAll('li > .stamp[data-state="missing"]')].map((s) => [s.parentElement.dataset.passage, s.parentElement.id, s.textContent.trim()]));
+  assert.deepEqual(found, [['hdfc.i-b.6', 'plan-1-src-6', sayCheck('stamp.missing', 'en', { date: '2 Dec 2026' })]]);
+}, CHECKED);
+
+scene('the plans end with a closed list that names each file once, with when it was checked, and no link', async (page) => {
+  await stamped(page);
+  assert.deepEqual([...titlesOnce().keys()], FILES.map((f) => f[0]), 'the example lists these seven files, in this order');
+  const list = await listIn(page);
+  assert.deepEqual(list.rows, rowsOf('en'));
+  assert.equal(list.open, false, 'closed until it is pressed');
+  assert.equal(list.last, true, 'at the end of the plans');
+  assert.equal(list.summary, sayCheck('checks.title', 'en'));
+  assert.ok(list.tall >= 44, `its heading is ${list.tall} px tall: a finger needs 44`);
+  assert.equal(list.links, 0, 'no link to a bank\'s or the RBI\'s address');
+  assert.deepEqual(list.titles, FILES.map(() => 'en'), 'a file\'s title is the document\'s own words, so it is marked as English');
+
+  await page.click('#result > details.checks > summary');
+  const opened = await listIn(page);
+  assert.equal(opened.open, true);
+  assert.deepEqual(opened.paragraphs, [squash(sayCheck('checks.intro', 'en')), squash(sayCheck('checks.limit', 'en'))], 'what a check is, then what it is not');
+}, CHECKED);
+
+scene('the stamps and the list follow the language, with their days written in it, and the server is not asked again', async (page) => {
+  await stamped(page);
+  await page.choose('#lang', 'hi');
+  await page.until('the Hindi stamps', () => document.querySelector('.stamp')?.textContent.includes('को'));
+  const [sbi, hdfc] = stampsOf('hi');
+  assert.deepEqual(await stampsIn(page, 0), sbi);
+  assert.deepEqual(await stampsIn(page, 1), hdfc);
+  const list = await listIn(page);
+  assert.equal(list.summary, sayCheck('checks.title', 'hi'));
+  assert.deepEqual(list.rows, rowsOf('hi'));
+  assert.deepEqual(list.titles, FILES.map(() => 'en'), 'the files\' titles stay the documents\' own English words');
+  assert.equal(await page.eval(() => document.querySelectorAll('details.checks').length), 1, 'one list, not one for each time the plan is drawn');
+  await page.choose('#lang', 'en');
+  await page.until('the English stamps', () => document.querySelector('.stamp')?.textContent.startsWith('Checked'));
+  assert.deepEqual(await stampsIn(page, 1), stampsOf('en')[1]);
+  assert.equal(await page.eval(() => document.querySelectorAll('details.checks').length), 1);
+  assert.equal(askedChecks(page).length, 1, 'asked once, however often the plan is drawn');
+}, CHECKED);
+
+scene('the stamps\' code and style sheet come only when a plan is drawn on a server that has checks', async (page) => {
+  assert.deepEqual([fetchedStatic(page, 'sources.js').length, fetchedStatic(page, 'sources.css').length], [0, 0], 'not on the first visit');
+  await stamped(page);
+  assert.deepEqual([fetchedStatic(page, 'sources.js').length, fetchedStatic(page, 'sources.css').length], [1, 1]);
+}, CHECKED);
+
+scene('with no checks on the server, the page does not ask for any, loads nothing for them, and leaves the source lines and the end of the plans as they were', async (page) => {
+  await planFor(page);
+  assert.deepEqual(askedChecks(page), []);
+  assert.deepEqual([fetchedStatic(page, 'sources.js').length, fetchedStatic(page, 'sources.css').length], [0, 0]);
+  assert.equal(await page.eval(() => document.querySelectorAll('.stamp').length), 0, 'no line under any source');
+  assert.equal(await listIn(page), null, 'and no list');
+});
+
+// A server whose checks cannot be had (the network drops them): the stand-in below refuses the one request, so the plan has to stand on its own.
+const cutOff = () => {
+  const real = window.fetch;
+  window.cut = { asked: 0, settled: 0 };
+  window.fetch = (url, ...rest) => {
+    if (!String(url).includes('/api/checks')) return real(url, ...rest);
+    window.cut.asked += 1;
+    return Promise.reject(new TypeError('the network dropped')).finally(() => { window.cut.settled += 1; });
+  };
+};
+
+scene('when the checks cannot be had the plan stands without them, and drawing it again asks again', async (page) => {
+  await planFor(page);
+  await page.until('the ask to have failed', () => window.cut.settled === 1);
+  await page.choose('#lang', 'hi');
+  await page.until('the second ask to have failed', () => window.cut.settled === 2);
+  assert.equal(await page.eval(() => document.getElementById('result') !== null), true, 'the plan is there');
+  assert.equal(await page.eval(() => document.querySelectorAll('.stamp').length), 0, 'with no stamp');
+  assert.equal(await listIn(page), null, 'and no list');
+}, { ...CHECKED, before: cutOff });
+
 // What the privacy page says, in order. app.notice.* are the main page's own words, said again where they matter.
 const PRIVACY_PARTS = ['what', 'send', 'keeps', 'terms', 'contact'];
 const PRIVACY_SAYS = ['privacy.what.heading', 'privacy.what.body', 'privacy.what.operator', 'privacy.what.age', 'privacy.send.heading', 'privacy.send.body', 'app.notice.privacy', 'privacy.send.screen', 'privacy.send.letter',
-  'privacy.send.theirs', 'privacy.send.voice', 'privacy.send.listen', 'privacy.send.watch', 'privacy.keeps.heading', 'privacy.keeps.nothing', 'privacy.keeps.copy', 'privacy.keeps.logs', 'privacy.keeps.counts', 'privacy.keeps.host', 'privacy.terms.heading', 'privacy.terms.sources',
+  'privacy.send.theirs', 'privacy.send.voice', 'privacy.send.listen', 'privacy.send.watch', 'privacy.send.checks', 'privacy.keeps.heading', 'privacy.keeps.nothing', 'privacy.keeps.copy', 'privacy.keeps.logs', 'privacy.keeps.counts', 'privacy.keeps.host', 'privacy.terms.heading', 'privacy.terms.sources',
   'privacy.terms.extracts', 'app.notice.guide', 'privacy.terms.access', 'privacy.contact.heading', 'privacy.contact', 'privacy.home', 'app.notice.affiliation'];
 
 async function privacyIn(page, lang) {
@@ -2247,6 +2377,17 @@ for (const [what, url, budget] of WEIGHED) {
     assert.ok(api < 4000, `what the page asks its server anew (what it must not store) weighs ${api} bytes`);
   }, { url });
 }
+
+// The privacy page's own sentences weigh about 6 KB on the wire and only that page says them, so they are a file of their own (static/privacy-strings.js): a first visit to the page does not
+// fetch it, and the privacy page fetches it once. (A first visit's ceiling is above; this is what keeps a page nobody has opened out of it.)
+scene('a first visit does not fetch the privacy page\'s own sentences; the privacy page fetches them once', async (page) => {
+  await arrived(page);
+  const asked = () => page.requests().filter((r) => new URL(r.url).pathname === '/static/privacy-strings.js').length;
+  assert.equal(asked(), 0, 'the page fetches the privacy page\'s sentences');
+  await page.goto(new URL('/privacy', PAGE_URL).href);
+  await page.until('the privacy page to be drawn', () => document.querySelector('#main h2') !== null);
+  assert.equal(asked(), 1, 'the privacy page fetches its sentences once');
+}, { url: PAGE_URL });
 
 // ---- the bar: "Start again", "Help", "Chat" and "Letter" (the last two where the server answers questions and reads letters), in reach from every part of the page (row 10 of the brief for readers who read little).
 // It is a strip under the heading, a button for each, each a drawing and its words. In a window tall enough to spare the room it stays at the top as the page is scrolled,

@@ -60,7 +60,7 @@ def features(**kw):
     return api(**kw).get("/api/features").json()
 
 
-NO_MODEL = {"intake": False, "ask": False, "decode": False, "freshness": False}  # nothing set up: no model, no page watch
+NO_MODEL = {"intake": False, "ask": False, "decode": False, "freshness": False, "checks": False}  # nothing set up: no model, no page watch, no source checks
 
 
 def test_features_say_whether_text_intake_questions_and_letter_reading_are_on():
@@ -126,6 +126,49 @@ def test_the_freshness_route_answers_get_only_and_asks_for_no_body():
 
 def test_a_watch_with_nothing_to_say_gives_an_empty_answer_not_an_error():
     assert api(watch=FakeWatch({}), environ={}).get("/api/freshness").json() == {"banks": {}}
+
+
+# --- /api/checks: when each source's words were last found again or looked at by hand (app/readcheck.py) ----------------------
+
+class FakeChecks:
+    def __init__(self, answer):
+        self.answer, self.asked = answer, 0
+
+    def status(self):
+        self.asked += 1
+        return self.answer
+
+
+CHECKED = {"live": {"sbi-forms": {"date": "2026-12-03", "bad": ["sbi.i-a.1"], "unread": ["sbi.i-b.2"]}},
+           "hand": {"icici-policy": {"date": "2026-12-03", "how": "copy"}}}
+
+
+def test_without_checks_the_checks_route_does_not_exist():
+    plain(api(environ={}).get("/api/checks"), 404, "not_found")
+
+
+def test_with_checks_the_route_gives_what_they_say_and_asks_them_each_time():
+    checks = FakeChecks(CHECKED)
+    c = api(checks=checks, environ={})
+    r = c.get("/api/checks")
+    assert (r.status_code, r.json()) == (200, CHECKED)
+    c.get("/api/checks")
+    assert checks.asked == 2  # the route holds no copy: the answer comes from the checks' own memory, which is what keeps readings fresh
+
+
+def test_the_checks_route_answers_get_only_and_asks_for_no_body():
+    c = api(checks=FakeChecks(CHECKED), environ={})
+    plain(c.post("/api/checks", json={}), 405, "method_not_allowed")
+    assert c.get("/api/checks", params={"x": "1"}).json() == CHECKED  # a query changes nothing
+
+
+def test_checks_with_nothing_to_say_give_an_empty_answer_not_an_error():
+    assert api(checks=FakeChecks({"live": {}, "hand": {}}), environ={}).get("/api/checks").json() == {"live": {}, "hand": {}}
+
+
+def test_the_features_say_whether_the_checks_route_exists():  # the page asks only when it does: a 404 is a console error, which the browser scenes fail on
+    assert features(checks=FakeChecks(CHECKED), environ={}) == {**OFF, **NO_MODEL, "checks": True}
+    assert features(environ={})["checks"] is False
 
 
 # --- /api/doc-info -----------------------------------------------------------------------------------------------------

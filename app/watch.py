@@ -55,46 +55,53 @@ class WatchError(Exception):
         self.kind, self.status = kind, status
 
 
+def call(key, method, path, body=None, *, host=HOST, port=443, tls=True, timeout=TIMEOUT, max_reply=MAX_REPLY):
+    """One bounded request to Olostep, its reply decoded from JSON. The key goes as a bearer; a JSON `body` makes it a POST's
+    payload; a redirect is not followed (it is an error); the reply is read up to `max_reply` bytes and within `timeout` seconds in
+    all. Every failure is a WatchError (a kind and a status, nothing else), so it can reach a log line."""
+    headers = {"Authorization": "Bearer " + key, "Accept": "application/json", "User-Agent": AGENT}
+    payload = None if body is None else json.dumps(body).encode()
+    if payload is not None:
+        headers["Content-Type"] = "application/json"
+    deadline, got, conn, resp = time.monotonic() + timeout, bytearray(), None, None
+    try:
+        conn = (http.client.HTTPSConnection(host, port, timeout=timeout, context=ssl.create_default_context()) if tls
+                else http.client.HTTPConnection(host, port, timeout=timeout))
+        conn.request(method, path, body=payload, headers=headers)
+        resp = conn.getresponse()
+        if resp.status != 200:
+            raise WatchError("status", resp.status)
+        while len(got) <= max_reply:
+            chunk = resp.read(CHUNK)
+            if not chunk:
+                break
+            got += chunk
+            if time.monotonic() > deadline:
+                raise TimeoutError
+    except TimeoutError:  # first: it is an OSError too
+        raise WatchError("timeout") from None
+    except (OSError, http.client.HTTPException):
+        raise WatchError("network") from None
+    finally:
+        if resp is not None:
+            resp.close()
+        if conn is not None:
+            conn.close()
+    if len(got) > max_reply:
+        raise WatchError("bad_reply")
+    try:
+        return json.loads(bytes(got))
+    except (ValueError, RecursionError):
+        raise WatchError("bad_reply") from None
+
+
 def olostep_fetch(key, *, host=HOST, port=443, tls=True, timeout=TIMEOUT):
-    """The transport: fetch(monitor_id) is the decoded JSON of that monitor's newest 100 events, newest first. One GET with the
-    key as a bearer; a redirect is not followed (it is an error); the reply is read up to MAX_REPLY and within `timeout` seconds
-    in all."""
-    ctx = ssl.create_default_context() if tls else None
+    """The transport: fetch(monitor_id) is the decoded JSON of that monitor's newest 100 events, newest first (one GET)."""
 
     def fetch(monitor):
         if not ID.fullmatch(monitor):
             raise ValueError("not a monitor id")  # before any request: the id goes into the path
-        headers = {"Authorization": "Bearer " + key, "Accept": "application/json", "User-Agent": AGENT}
-        deadline, body, conn, resp = time.monotonic() + timeout, bytearray(), None, None
-        try:
-            conn = (http.client.HTTPSConnection(host, port, timeout=timeout, context=ctx) if tls
-                    else http.client.HTTPConnection(host, port, timeout=timeout))
-            conn.request("GET", f"/v1/monitors/{monitor}/events?limit=100", headers=headers)
-            resp = conn.getresponse()
-            if resp.status != 200:
-                raise WatchError("status", resp.status)
-            while len(body) <= MAX_REPLY:
-                chunk = resp.read(CHUNK)
-                if not chunk:
-                    break
-                body += chunk
-                if time.monotonic() > deadline:
-                    raise TimeoutError
-        except TimeoutError:  # first: it is an OSError too
-            raise WatchError("timeout") from None
-        except (OSError, http.client.HTTPException):
-            raise WatchError("network") from None
-        finally:
-            if resp is not None:
-                resp.close()
-            if conn is not None:
-                conn.close()
-        if len(body) > MAX_REPLY:
-            raise WatchError("bad_reply")
-        try:
-            return json.loads(bytes(body))
-        except (ValueError, RecursionError):
-            raise WatchError("bad_reply") from None
+        return call(key, "GET", f"/v1/monitors/{monitor}/events?limit=100", host=host, port=port, tls=tls, timeout=timeout)
 
     return fetch
 

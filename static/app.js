@@ -195,8 +195,20 @@ async function sendLetter() {
 function drawOutcome() {
   const shown = state.problem ? renderProblem(state.problem, state.lang) : state.result ? renderResult(state.result, state.lang, state.docInfo, state.ticked, state.fresh) : null;
   document.getElementById('outcome')?.replaceChildren(...(shown ? [shown] : []));
+  if (state.result) markSources(shown);
   drawSteps();
   syncExtras();
+}
+
+// The daily check of the sources (app/readcheck.py): when the server has it, each source line of the plan says when its file was last checked. The code (static/sources.js) comes only then, and
+// the plan stands without stamps while it comes, or if it never does.
+let sources = null;
+async function markSources(plan) {
+  if (!state.features.checks) return;
+  try {
+    sources ??= await import('./sources.js');
+    await sources.mark(plan, state.lang);
+  } catch { /* no stamps */ }
 }
 
 // Where the reader is, as the four drawings of the steps in the bar: the steps behind them are done, theirs is marked (to a screen reader as well), the rest are ahead. The words

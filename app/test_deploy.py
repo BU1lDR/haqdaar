@@ -37,7 +37,8 @@ def test_the_image_copies_named_folders_and_never_the_whole_context():
 
 
 def test_the_image_holds_everything_the_app_reads_at_run_time():
-    wanted = {"app", "contract", "decode", "engine", "extras", "intake", "qa", "static", "requirements.txt", "corpus/passages.json"}
+    wanted = {"app", "contract", "decode", "engine", "extras", "intake", "qa", "static", "requirements.txt", "corpus/passages.json",
+              "corpus/checked-by-hand.json"}  # the second is the by-hand dates of the sources' stamps (app/readcheck.py)
     assert wanted <= set(copied()), wanted - set(copied())
     assert "corpus/raw" not in copied() and "corpus" not in copied()  # untrusted downloads, 37 MB, not needed
 

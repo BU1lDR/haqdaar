@@ -175,6 +175,17 @@ class FakeWatch:
         return {"sbi": {"state": "ok", "date": "2026-12-02", "since": "2026-12-01"}, "hdfc": {"state": "changed", "date": "2026-12-05"}}
 
 
+class FakeChecks:
+    """The daily read of the sources for the scenes (app/readcheck.py is the real one and asks Olostep; this one asks nobody): SBI's file was read again on 3 Dec and every passage was found;
+    HDFC's file with the forms of one kind (hdfc-i-b) was read again on 2 Dec, and one of its passages was not found and one could not be judged; the RBI page was checked by hand on 3 Dec;
+    no other file has a check (the example's plans are SBI's and HDFC's, in that order)."""
+
+    def status(self):
+        return {"live": {"sbi-forms": {"date": "2026-12-03", "bad": [], "unread": []},
+                         "hdfc-i-b": {"date": "2026-12-02", "bad": ["hdfc.i-b.6"], "unread": ["hdfc.i-b.title"]}},
+                "hand": {"rbi-170md-web-page": {"date": "2026-12-03", "how": "page"}}}
+
+
 def every_extra(tmp_path, name):
     """Settings with every extra switched on and no limit that a scene could meet, and a voice ledger of its own."""
     on = {key: "1" for key in ("FEATURE_VOICE", "FEATURE_COUNTER_SHEET", "FEATURE_WHATIF", "FEATURE_GATHER", "FEATURE_COPILOT")}
@@ -194,6 +205,7 @@ def test_the_page_in_a_real_browser(tmp_path):
             "PAGE_URL": create_app(client=intake_client, qa_client=qa_client, decode_client=decode_client, environ=loose),
             "BARE_URL": create_app(environ={}),
             "FRESH_URL": create_app(client=intake_client, qa_client=qa_client, decode_client=decode_client, environ=loose, watch=FakeWatch()),
+            "CHECKED_URL": create_app(client=intake_client, qa_client=qa_client, decode_client=decode_client, environ=loose, checks=FakeChecks()),
             "EXTRAS_URL": create_app(client=intake_client, qa_client=qa_client, decode_client=decode_client, environ={**loose, **every_extra(tmp_path, "a")}, transcriber=FakeTranscriber(), copilot_model=Asks()),
             "NO_MODEL_URL": create_app(environ={**loose, **every_extra(tmp_path, "b")}, transcriber=FakeTranscriber()),
             # An allowance of one call to the model, for a minute and for a day: the second call from the scene is turned away with a 429 of each kind.

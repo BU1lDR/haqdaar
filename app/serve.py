@@ -9,7 +9,7 @@ on its rules alone.
 import os
 from pathlib import Path
 
-from app import llm, watch
+from app import llm, readcheck, watch
 from app.env import load_env
 from app.main import create_app
 
@@ -18,4 +18,4 @@ ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 def build():
     load_env(ENV_FILE)
-    return create_app(**llm.from_env(os.environ), watch=watch.from_env(os.environ))
+    return create_app(**llm.from_env(os.environ), watch=watch.from_env(os.environ), checks=readcheck.from_env(os.environ))

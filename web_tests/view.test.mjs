@@ -345,6 +345,19 @@ test('a source shows its title, where in it, and its own date, or the retrieval 
   assert.ok(undated.every((s) => s.date === '21 Nov 2026' && s.dated === 'retrieved'));
 });
 
+test('a source carries the id of the file it comes from, so the page can say when that file was last checked', () => {
+  const v = view('two_banks_no_nominee');
+  const of = (plan, id) => plan.sources.find((s) => s.passage_id === id).source;
+  assert.equal(of(v.plans[0], 'rbi.290'), 'rbi-170md-web-page');
+  assert.equal(of(v.plans[0], 'sbi.i-b.6'), 'sbi-forms');
+  assert.equal(of(v.plans[1], 'hdfc.i-b.6'), 'hdfc-i-b');
+  assert.ok(v.plans.every((p) => p.sources.every((s) => typeof s.source === 'string' && s.source !== '')), 'every source has one');
+  const notice = view('two_banks_no_nominee', 'en', (r) => {
+    r.notes.push({ kind: 'out_of_scope', text: { en: 'Lockers are not covered.', hi: null }, citations: [cite('x.1')] });
+  });
+  assert.deepEqual(notice.noticeSources.map((s) => s.source), ['test'], 'a notice at the top of the page too');
+});
+
 // --- Hindi -----------------------------------------------------------------------------------------------------------------
 
 test('in Hindi every text that has Hindi is shown in it, and the page is told how many fell back to English', () => {

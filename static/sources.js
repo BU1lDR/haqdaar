@@ -1,0 +1,91 @@
+// The daily check of the sources, on the page. GET /api/checks (app/readcheck.py) says when each source file was last read again by Olostep (the SBI and HDFC files) or checked by hand
+// (the ICICI files and the RBI page). Each source line of a plan then carries a stamp ("Checked 3 Dec 2026: still in the bank's file"), and a closed list at the end of the plan names each
+// source with the day of its last check. Nothing here decides what a plan says: a stamp says only whether the words the plan quotes were found again, a check that found nothing says
+// nothing, and a reply the page cannot read is no stamp. The page loads this file, with its style sheet, only when the server says it has checks (app.js), so a first visit is no heavier for it.
+import { get } from './api.js';
+import { h } from './dom.js';
+import { fmtDate } from './view.js';
+
+// The Hindi of these lines waits for the project owner's review, like the page's own lines in strings.js (web_tests/strings.test.mjs keeps the page's notice that Hindi is unreviewed up until
+// this list and the others are empty).
+export const UNREVIEWED = ['checks.title', 'checks.intro', 'checks.live', 'checks.hand', 'checks.none', 'checks.limit', 'stamp.found', 'stamp.missing', 'stamp.hand.copy', 'stamp.hand.page'];
+
+export const LINES = {
+  'checks.title': { en: 'How these sources are checked', hi: 'इन स्रोतों की जाँच कैसे होती है' },
+  'checks.intro': {
+    en: 'Olostep, a service that reads web files, reads the SBI and HDFC files again. It looks for the words quoted here. The ICICI files and the RBI page are checked by hand.',
+    hi: 'Olostep वेब की फ़ाइलें पढ़ने वाली एक सेवा है। वह SBI और HDFC की फ़ाइलें फिर से पढ़ती है। वह यहाँ दिए गए शब्द ढूँढती है। ICICI की फ़ाइलें और RBI का पेज हाथ से जाँचे जाते हैं।',
+  },
+  'checks.live': { en: 'Read again by Olostep on {date}.', hi: '{date} को Olostep ने फिर से पढ़ा।' },
+  'checks.hand': { en: 'Checked by hand on {date}.', hi: '{date} को हाथ से जाँचा गया।' },
+  'checks.none': { en: 'No recent check on record.', hi: 'हाल की कोई जाँच दर्ज नहीं है।' },
+  'checks.limit': {
+    en: 'A check shows the quoted words were in the file that day. It does not show that nothing else changed.',
+    hi: 'जाँच बस इतना दिखाती है कि उस दिन ये शब्द फ़ाइल में थे। इससे यह नहीं पता चलता कि और कुछ नहीं बदला।',
+  },
+  'stamp.found': { en: "Checked {date}: still in the bank's file.", hi: '{date} को जाँचा गया: ये शब्द अब भी बैंक की फ़ाइल में हैं।' },
+  'stamp.missing': {
+    en: "Checked {date}: not found in the bank's file. It may have changed. Ask the branch what applies now.",
+    hi: '{date} को जाँचा गया: ये शब्द बैंक की फ़ाइल में नहीं मिले। फ़ाइल बदल गई हो सकती है। शाखा से पूछें कि अब क्या लागू है।',
+  },
+  'stamp.hand.copy': { en: "Checked by hand {date}: same words as the bank's file.", hi: '{date} को हाथ से जाँचा गया: शब्द बैंक की फ़ाइल जैसे ही हैं।' },
+  'stamp.hand.page': { en: 'Checked by hand {date}: the page shows the same date and version.', hi: '{date} को हाथ से जाँचा गया: पेज पर वही तारीख़ और वर्शन है।' },
+};
+
+// A line in the language asked for (any language but "hi" reads as English); {date} is filled in one pass, so a day that looks like a slot is left as it is, and a day not given stays visible.
+export function say(key, lang, vars = {}) {
+  if (!Object.hasOwn(LINES, key)) throw new Error(`no line "${key}"`);
+  return LINES[key][lang === 'hi' ? 'hi' : 'en'].replace(/\{(\w+)\}/g, (m, k) => (Object.hasOwn(vars, k) ? String(vars[k]) : m));
+}
+
+// What the server sends is read as data and trusted for nothing: a day is a real calendar day (fmtDate gives back what it cannot read), a list is a list of text, a name is the object's own.
+const dayOf = (iso) => (typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(iso) && fmtDate(iso, 'en') !== iso ? iso : null);
+const own = (o, k) => (o !== null && typeof o === 'object' && Object.hasOwn(o, k) ? o[k] : undefined);
+const texts = (x) => Array.isArray(x) && x.every((s) => typeof s === 'string');
+const readAgain = (checks, source) => { const e = own(own(checks, 'live'), source); return e && typeof e === 'object' && dayOf(e.date) && texts(e.bad) && texts(e.unread) ? e : null; };
+const byHand = (checks, source) => { const e = own(own(checks, 'hand'), source); return e && typeof e === 'object' && dayOf(e.date) && (e.how === 'copy' || e.how === 'page') ? e : null; };
+
+// The stamp for one source line, as {key, date} for say(), or null: a file read again says whether this passage was found (one the reader could not judge says nothing), a file checked by hand says how.
+export function stampFor(checks, source, passage) {
+  const read = readAgain(checks, source);
+  if (read) return read.unread.includes(passage) ? null : { key: read.bad.includes(passage) ? 'stamp.missing' : 'stamp.found', date: read.date };
+  const hand = byHand(checks, source);
+  return hand ? { key: `stamp.hand.${hand.how}`, date: hand.date } : null;
+}
+
+// The line for one source in the closed list: read again (with the day), checked by hand (with the day), or no check on record.
+export function rowFor(checks, source) {
+  const read = readAgain(checks, source);
+  if (read) return { key: 'checks.live', date: read.date };
+  const hand = byHand(checks, source);
+  return hand ? { key: 'checks.hand', date: hand.date } : { key: 'checks.none', date: null };
+}
+
+// The one ask of the server and the one style sheet, however often a plan is drawn. A failed ask is forgotten, so the next drawing asks again; the page's plan stands without stamps meanwhile.
+let asked = null, styled = null;
+const ask = () => (asked ??= get(fetch, '/api/checks', 8000).then((res) => { if (!res.ok) asked = null; return res.ok ? res.data : null; }));
+const sheet = () => (styled ??= new Promise((done) => document.head.append(h('link', { rel: 'stylesheet', href: '/static/sources.css', onload: done, onerror: done }))));
+
+// Puts a stamp under each source line (render.js gives the line the file and the passage it is for) of the plan `root`, and ends the plan with the closed list of sources. Nothing is put in
+// until the style sheet is in, so a stamp is never seen bare; everything is set as text, never as markup. A plan drawn again, for a new language, is a new element and is marked afresh.
+export async function mark(root, lang) {
+  const [checks] = await Promise.all([ask(), sheet()]);
+  if (!checks) return;
+  const day = (iso) => fmtDate(iso, lang);
+  const titles = new Map(); // each source once, in the order the plan lists them, with the title its first line shows
+  for (const li of root.querySelectorAll('li[data-passage]')) {
+    const { source, passage } = li.dataset;
+    const stamp = stampFor(checks, source, passage);
+    if (stamp) li.append(h('span', { class: 'stamp', 'data-state': stamp.key.split('.')[1] }, say(stamp.key, lang, { date: day(stamp.date) })));
+    if (!titles.has(source)) titles.set(source, li.querySelector('.src-title')?.textContent ?? source);
+  }
+  if (titles.size === 0) return;
+  root.append(h('details', { class: 'checks' },
+    h('summary', null, say('checks.title', lang)),
+    h('p', null, say('checks.intro', lang)),
+    h('ul', null, [...titles].map(([source, title]) => {
+      const row = rowFor(checks, source);
+      return h('li', null, h('span', { lang: 'en' }, title), ': ', say(row.key, lang, row.date ? { date: day(row.date) } : {}));
+    })),
+    h('p', null, say('checks.limit', lang))));
+}

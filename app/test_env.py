@@ -124,6 +124,11 @@ def test_the_example_file_lists_the_key_name_of_the_source_drift_check():
     assert "OLOSTEP_API_KEY=" in (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
 
 
+def test_the_example_file_lists_the_switch_of_the_daily_read_and_leaves_it_empty():
+    lines = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
+    assert "OLOSTEP_DAILY_READ=" in lines  # empty: a key alone must never start spending credits
+
+
 def test_the_example_file_lists_the_per_address_limit_names():
     lines = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
     for name in ("MODEL_PER_IP_PER_MIN", "MODEL_PER_IP_PER_DAY", "MODEL_PER_DAY", "MODEL_TRUSTED_PROXY_HOPS", "VOICE_PER_IP_PER_DAY", "VOICE_PER_DAY"):
@@ -135,6 +140,8 @@ def test_the_entry_reads_env_before_it_builds_the_app(monkeypatch):
     monkeypatch.setattr(serve, "load_env", lambda path: calls.append(("load", path)))
     monkeypatch.setattr(serve.llm, "from_env", lambda environ: calls.append(("clients",)) or {"client": "the client"})
     monkeypatch.setattr(serve.watch, "from_env", lambda environ: calls.append(("watch",)) or "the watch")
+    monkeypatch.setattr(serve.readcheck, "from_env", lambda environ: calls.append(("checks",)) or "the checks")
     monkeypatch.setattr(serve, "create_app", lambda **kw: calls.append(("build", kw)) or "the app")
     assert serve.build() == "the app"
-    assert calls == [("load", ROOT / ".env"), ("clients",), ("watch",), ("build", {"client": "the client", "watch": "the watch"})]
+    assert calls == [("load", ROOT / ".env"), ("clients",), ("watch",), ("checks",),
+                     ("build", {"client": "the client", "watch": "the watch", "checks": "the checks"})]

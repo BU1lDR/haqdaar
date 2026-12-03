@@ -21,6 +21,7 @@ COPY intake intake
 COPY qa qa
 COPY static static
 COPY corpus/passages.json corpus/passages.json
+COPY corpus/checked-by-hand.json corpus/checked-by-hand.json
 
 USER app
 

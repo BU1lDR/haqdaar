@@ -227,7 +227,7 @@ def test_no_path_reaches_a_file_the_table_does_not_list(site, path):
 
 @pytest.mark.parametrize("path", [
     "/.env", "/.env.example", "/.git/config", "/.git/HEAD", "/.gitignore",  # settings and history: these are on disk, in the folder the tests run from
-    "/requirements.txt", "/README.md", "/pytest.ini", "/app/main.py", "/engine/texts.json", "/corpus/passages.json",  # source and data, by the folder's own path
+    "/requirements.txt", "/README.md", "/pytest.ini", "/app/main.py", "/engine/texts.json", "/corpus/passages.json", "/corpus/checked-by-hand.json",  # source and data, by the folder's own path
     "/static/main.py", "/static/.env", "/static/app/main.py", "/static/app.js.map", "/static/style.css.map",  # the same, asked for under the page's folder; a source map is the page's own code laid out again
     "/admin", "/debug", "/metrics", "/health", "/server-status", "/api/admin", "/api/debug", "/api/health",  # what a probe tries first
     "/phpinfo.php", "/wp-login.php", "/actuator/env", "/backup.zip", "/dump.sql"])  # what other stacks leave lying about

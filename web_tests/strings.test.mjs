@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { HINDI_REVIEWED, LANGS, LANG_NAMES, STRINGS, UNREVIEWED, has, startLang, t } from '../static/strings.js';
+import '../static/privacy-strings.js'; // the privacy page's own sentences join the table when this is imported: every check below holds them to the same rules
 import { UNREVIEWED as GATHER_UNREVIEWED } from '../static/extras/gather/strings.js';
+import { UNREVIEWED as SOURCES_UNREVIEWED } from '../static/sources.js';
 import { ACCOUNT_FIELDS, CASE_FIELDS, blankValues, buildDraft } from '../static/card.js';
 import { NOTE_GROUPS } from '../static/view.js';
 
@@ -38,13 +40,21 @@ test('every text has an English and a Hindi form, and nothing else', () => {
 });
 
 test('no text is written twice: a repeated key in the table silently replaces the first one', () => {
-  const source = readFileSync(new URL('../static/strings.js', import.meta.url), 'utf8');
+  // The table is written in two files: the page's own (strings.js) and the privacy page's (privacy-strings.js).
+  const source = ['strings.js', 'privacy-strings.js'].map((file) => readFileSync(new URL(`../static/${file}`, import.meta.url), 'utf8')).join('\n');
   const written = [...source.matchAll(/^ {2}"([^"]+)": \{/gm)].map((m) => m[1]); // app/test_page_strings.py reads the table the same way
   assert.deepEqual(written.filter((k, i) => written.indexOf(k) !== i), [], 'these keys are written more than once');
   assert.equal(written.length, entries.length, 'an entry is not written as   "key": {   or the table builds an entry another way');
   // a key in any other spelling (single quotes, backticks, bare) is still a key, so a repeat written that way shows as one line too many
   const anySpelling = [...source.matchAll(/^\s*["'`]?[\w.]+["'`]?\s*:\s*\{/gm)];
   assert.equal(anySpelling.length, entries.length, 'a key is repeated in a spelling the check above does not read');
+});
+
+test('the privacy page keeps its sentences in a file of its own, so a first visit does not carry them', () => {
+  const eager = readFileSync(new URL('../static/strings.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(eager, /^ {2}"privacy\.[^"]+": \{/m, 'a privacy.* sentence is in strings.js, which every visit loads: it belongs in privacy-strings.js');
+  const lazy = readFileSync(new URL('../static/privacy-strings.js', import.meta.url), 'utf8');
+  assert.match(lazy, /^ {2}"privacy\.title": \{/m, 'privacy-strings.js has no privacy.* sentences');
 });
 
 test('a text is plain: one line, no angle brackets, no control or invisible characters, ASCII digits only', () => {
@@ -178,6 +188,8 @@ const MEANING = [
     [/“सुनें” बटन/, /तय पाठ/, /कभी नहीं पढ़ा जाता/, /ऑनलाइन आवाज़/, /भेजा जाता है/, /न देख सकती है और न नियंत्रित/, /तभी दिखता है/]],
   ['privacy.send.watch', [/Olostep/, /once a day/, /records whether each page changed/, /may ask Olostep/, /only dates and whether a page changed/, /Nothing you write or choose is sent to Olostep/, /does not see your browser/, /only the listing page/, /may not show up as a change/, /own terms/],
     [/Olostep/, /दिन में एक बार/, /दर्ज करती है कि हर पेज बदला या नहीं/, /Olostep से वह दर्ज किया हुआ ब्योरा माँग सकता है/, /केवल तारीख़ें दिखती हैं/, /कुछ भी Olostep को नहीं भेजा जाता/, /ब्राउज़र नहीं देखती/, /केवल सूची वाले पेज/, /बदलाव के रूप में न दिखे/, /अपनी शर्तें/]],
+  ['privacy.send.checks', [/Olostep/, /once a day/, /only the public address of each file/, /Nothing you write or choose is sent to Olostep/, /does not see your browser/, /does not show that nothing else changed/, /not read by Olostep/, /checked by hand/, /own terms apply/],
+    [/Olostep/, /दिन में एक बार/, /केवल हर फ़ाइल का सार्वजनिक पता/, /कुछ भी Olostep को नहीं भेजा जाता/, /ब्राउज़र नहीं देखती/, /और कुछ नहीं बदला/, /Olostep नहीं पढ़ती/, /हाथ से जाँचे/, /अपनी शर्तें/]],
   ['privacy.keeps.nothing', [/does not keep what you type/, /not written to a file or a database/, /sets no cookies/, /keeps nothing you type or choose in your browser's storage/, /nothing from any other website/],
     [/आपका लिखा हुआ नहीं रखती/, /फ़ाइल या डेटाबेस में नहीं लिखा/, /कोई कुकी नहीं/, /आपका टाइप किया या चुना हुआ कुछ भी/, /दूसरी वेबसाइट से कुछ नहीं/]],
   ['privacy.keeps.copy', [/saves a copy of the page's own files/, /holds nothing about your case/, /clearing this site's data/, /all need this site's server/, /only once you are back online/],
@@ -308,14 +320,15 @@ test('every route, document need, condition status, limit basis, note group and 
 // The author, who reads Hindi, went through every line on 28 Nov 2026 and the lines added since for the low-literacy polish on 30 Nov 2026 (not an independent review),
 // so the page shows no "not reviewed" notice and "Listen" may read its Hindi. A Hindi line added or changed without that review goes on the UNREVIEWED list, which
 // keeps the flag false (the page then says so, and "Listen" stays silent in Hindi) until the author has seen the line and the list is emptied.
-// The gathering list keeps its own table and its own list of lines that wait; the flag is the page's, so it waits for both.
+// The gathering list and the stamps on the sources (static/sources.js) keep their own tables and their own lists of lines that wait; the flag is the page's, so it waits for all three.
 test('the Hindi is marked as reviewed exactly when no line waits for the author, and every line that waits is in the table', () => {
   assert.ok(Array.isArray(UNREVIEWED), 'strings.js has no UNREVIEWED list');
   need(UNREVIEWED, 'lines waiting for review');
   assert.equal(new Set(UNREVIEWED).size, UNREVIEWED.length, 'a line is listed twice');
   assert.ok(Array.isArray(GATHER_UNREVIEWED), 'the gathering list has no UNREVIEWED list');
-  const waiting = UNREVIEWED.length + GATHER_UNREVIEWED.length;
-  assert.equal(HINDI_REVIEWED, waiting === 0, 'HINDI_REVIEWED must be false while a line waits for review (here or in the gathering list), and true when none does');
+  assert.ok(Array.isArray(SOURCES_UNREVIEWED), 'the stamps on the sources have no UNREVIEWED list');
+  const waiting = UNREVIEWED.length + GATHER_UNREVIEWED.length + SOURCES_UNREVIEWED.length;
+  assert.equal(HINDI_REVIEWED, waiting === 0, 'HINDI_REVIEWED must be false while a line waits for review (here, in the gathering list or in the stamps on the sources), and true when none does');
 });
 
 // The lines written on 1 and 2 Dec 2026, which the author has not seen yet. When the author has seen them, this list becomes [] together with UNREVIEWED and the flag.
@@ -327,7 +340,7 @@ test('the lines written on 1 and 2 Dec 2026 are marked as not yet reviewed, and 
     'letter.doc', 'letter.empty', 'letter.heading', 'letter.hidden',
     'letter.hides', 'letter.hint', 'letter.label', 'letter.nopassage',
     'letter.reply', 'letter.reply.hint', 'letter.says', 'letter.send',
-    'letter.working', 'privacy.send.letter', 'privacy.send.watch', 'reject.no_bank',
+    'letter.working', 'privacy.send.checks', 'privacy.send.letter', 'privacy.send.watch', 'reject.no_bank',
   ]);
   for (const key of UNREVIEWED) assert.ok(has(key), key);
 });

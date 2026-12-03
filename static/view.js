@@ -73,7 +73,7 @@ export function resultView(result, lang, docInfo) {
     const refs = (citations) => [...new Set(citations.map((c) => {
       if (!numbers.has(c.passage_id)) {
         numbers.set(c.passage_id, sources.length + 1);
-        sources.push({n: sources.length + 1, passage_id: c.passage_id, source_title: c.source_title, locator: c.locator,
+        sources.push({n: sources.length + 1, passage_id: c.passage_id, source: c.source, source_title: c.source_title, locator: c.locator,
           date: fmtDate(c.as_of ?? result.corpus_retrieved, lang), dated: c.as_of ? "as_of" : "retrieved"});
       }
       return numbers.get(c.passage_id);

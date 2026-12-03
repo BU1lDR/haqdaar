@@ -27,7 +27,7 @@ export function renderResult(result, lang, docInfo, ticked = new Set(), fresh = 
   // The sources a block rests on, once each. The list numbers itself, and that number is the one in the marks. The title and the place in it are
   // the document's own words, so they stay English on a Hindi page and are marked as English.
   const sourceList = (scope, sources, heading) => [h(heading, { id: `${scope}-sources` }, say('sources.heading')),
-    h('ol', { 'aria-labelledby': `${scope}-sources` }, sources.map((s) => h('li', { id: `${scope}-src-${s.n}` },
+    h('ol', { 'aria-labelledby': `${scope}-sources` }, sources.map((s) => h('li', { id: `${scope}-src-${s.n}`, 'data-source': s.source, 'data-passage': s.passage_id },
       h('span', { class: 'src-title', lang: 'en' }, s.source_title), ', ', h('span', { class: 'src-locator', lang: 'en' }, s.locator),
       ` (${say(`dated.${s.dated}`, { date: s.date })})`)))];
 

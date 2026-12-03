@@ -2,6 +2,7 @@
 // It asks the server for nothing, and keeps nothing in the browser (the service worker's copy of the page's own files is floor.js's and the worker's business).
 import { fill, h } from './dom.js';
 import { HINDI_REVIEWED, LANGS, LANG_NAMES, startLang, t } from './strings.js';
+import './privacy-strings.js'; // this page's own sentences (privacy.*): importing the file adds them to the table t() reads
 
 // The operator's first name and the contact address, as the page shows them (web_tests/browser/page.mjs says the same).
 const OPERATOR = 'Aryan';
@@ -10,7 +11,7 @@ const CONTACT = 'aryan.verma.contacts@gmail.com';
 // Each part is a heading (privacy.<part>.heading) and its paragraphs. app.notice.* are the main page's own words, said again where they matter.
 const PARTS = [
   ['what', ['privacy.what.body', 'privacy.what.operator', 'privacy.what.age']],
-  ['send', ['privacy.send.body', 'app.notice.privacy', 'privacy.send.screen', 'privacy.send.letter', 'privacy.send.theirs', 'privacy.send.voice', 'privacy.send.listen', 'privacy.send.watch']],
+  ['send', ['privacy.send.body', 'app.notice.privacy', 'privacy.send.screen', 'privacy.send.letter', 'privacy.send.theirs', 'privacy.send.voice', 'privacy.send.listen', 'privacy.send.watch', 'privacy.send.checks']],
   ['keeps', ['privacy.keeps.nothing', 'privacy.keeps.copy', 'privacy.keeps.logs', 'privacy.keeps.counts', 'privacy.keeps.host']],
   ['terms', ['privacy.terms.sources', 'privacy.terms.extracts', 'app.notice.guide', 'privacy.terms.access']],
 ];

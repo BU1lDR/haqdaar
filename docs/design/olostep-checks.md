@@ -1,0 +1,148 @@
+# Olostep inside the product: the bank's own files, read again every day
+
+Design note, 3 Dec 2026. Written before the code; the "My calls" part lists what the author did not decide and the builder did. After the
+build the parts that came out differently were corrected in place, and "What building showed" at the end records what was measured.
+
+## Intent
+
+The product has one promise: every sentence in a plan is copied from a bank's or RBI's own document. Today a plan says when each
+document was published or retrieved, and (page watch) whether the page where the bank lists its documents has changed. It cannot
+say whether the file a plan quotes still says what the plan quotes. Olostep, a web-reading service, can read the live file each
+day. The page then shows, beside each source, **when its words were last found again in the bank's own file**, and one place
+lists every source with how and when it was checked. Olostep is in the product the reader sees, not only in a laptop tool.
+
+## What the reader sees
+
+```
+Sources
+1. <an SBI or HDFC document>, <place in it> (as of <date>)
+   Checked <date>: still in the bank's file.
+2. <an ICICI document or RBI's page>, <place in it> (as of <date>)
+   Checked by hand <date>: same words as the bank's file.        (RBI's page: "... the page shows the same date and version.")
+
+[v] How these sources are checked                                <- a native <details>, closed, at the end of the plan
+    One paragraph on what Olostep does and what is checked by hand
+    <each source of the plan> : Read again by Olostep on <date>.  /  Checked by hand on <date>.  /  No recent check on record.
+    A check shows the quoted words were in the file that day. It does not show that nothing else changed.
+```
+
+A source with no recent real check shows nothing on its lines (no "unknown" badge, no guess) and "No recent check on record." in the
+list. A passage that none of up to three readings found in the bank's file shows "Checked <date>: not found in the bank's file. It may
+have changed. Ask the branch what applies now." That wording is deliberately weaker than "reads differently": the reader can fail
+where the file did not change. A passage the reader cannot read (a table flattened into the wrong order, or one of the passages where
+the reader is known to run words together) shows nothing from the live read, and no stamp at all unless the source is checked by hand.
+
+## Goals
+
+1. A stamp per source line in a plan: found again (live), looked at by hand, or reads differently. Nothing otherwise.
+2. A daily server job: for each source on an SBI or HDFC file address, ask Olostep for the file as text and look for every saved
+   passage in it (the drift tool's second-reader rule, up to three readings because the conversion varies from call to call).
+3. A "where these words come from" list of all 15 sources: state, date, and what the check does and does not show. Plain words.
+4. The by-hand dates for ICICI and RBI come from a small record in the repo, written only when the author really looked.
+5. No weight on a first visit beyond a few bytes: everything new loads when the first plan is drawn.
+6. The page works with Olostep off (hand stamps only) and with the model off.
+
+## Non-goals
+
+- No change to what a plan says or to the corpus. A "reads differently" result never edits anything: a person reads the file first.
+- No link to a bank's or RBI's site, no download button for their forms (the author's rule, 3 Dec 2026).
+- Nothing about a visitor goes to Olostep. Only the address of a public SBI or HDFC file goes, taken from the corpus, never from a request.
+- No ICICI file and no RBI address ever goes to Olostep (ICICI's robots file disallows its PDFs; RBI's host blocks scripts).
+- No storage: the free host's disk is ephemeral, so readings live in memory and the job runs again soon after a start.
+- Not legal verification, and not a promise that a file is unchanged apart from the sentences quoted.
+
+## Anti-goals (a failure even if it works)
+
+- A tick that claims more than was checked. The words say exactly "these words were found again in the file on this date".
+- A stamp that outlives its check. A reading older than three days claims nothing.
+- Spending credits without a bound, or at a visitor's request.
+
+## Constraints
+
+- First-visit weight, measured 3 Dec 2026 at `b54ec50`: the page 68,548 of 69,000 bytes, the page with every extra on 115,932 of 117,000.
+  So new text, code and style load lazily; raising a ceiling is the author's decision. The stamps' code, text and style are lazy
+  (`static/sources.js`, `static/sources.css`, fetched only when the server says it has checks). The one paragraph for the privacy page
+  did not fit, so the privacy page's 26 sentences moved to a file only that page loads (`static/privacy-strings.js`); no ceiling was
+  raised, and the weights after that are 63,183 and 110,567 bytes.
+- Every new line has a Hindi line (unreviewed, so `HINDI_REVIEWED` stays false and the lines join the review sheet).
+- The key is a host setting (`OLOSTEP_API_KEY`), never logged or shown. Credits: about 5,000 left, most expiring 30 Dec 2026.
+- The corpus's own rules hold: a stamp is built only from the saved passages and the reply's text; the reply's free text is never shown.
+
+## Approaches considered
+
+| | What | Why not / why |
+|---|---|---|
+| A | Plain download of each file and compare its bytes with the saved copy | Strongest and free, but a bank may refuse a cloud host's address, and Olostep would stay off the page. Kept as the laptop tool's control |
+| **B** | **Daily Olostep read of the SBI and HDFC files, stamps on source lines, one list of sources (chosen)** | Visible in the product, spend bounded, honest wording |
+| C | Olostep read when a plan is drawn | Fresh, but a wait of seconds and credits spent at a stranger's request |
+| D | Olostep search or answers to widen what the app can answer | Breaks "no source, no answer" |
+
+## Design
+
+**Server, `app/readcheck.py` (standard library only).** The reader logic of `corpus/tools/drift.py` (`reader_of`, the up-to-three
+readings loop, the two known reader artefacts) is copied here, because the tool needs PyMuPDF and the app must not; a test holds the
+two copies together. One class, `Checks(data, hand, scrape, credits, ...)`: `run_once()` asks `credits()` first (a free call); under
+the floor of 1,000 credits, or if the call fails, the run is skipped. Then for each source whose file address is on `sbi.bank.in`
+or `www.hdfc.bank.in` it reads up to three times, stops the whole run if its credits for the run pass the cap of 40, and keeps per
+source `{at, bad: [passage ids], unread: [passage ids]}` in memory (a failed read keeps the previous reading). `status()` returns only
+readings no older than three days. A daemon thread runs it 90 s after a start and then every 24 h.
+
+**The spend switch.** The key alone spends nothing (the page watch uses the same key and costs no credits). The daily read starts only
+with `OLOSTEP_DAILY_READ=1` and a key; without it `/api/checks` still answers with the by-hand stamps.
+
+**Route.** `GET /api/checks` answers from memory, never calls Olostep, and gives
+`{"live": {source id: {date, bad, unread}}, "hand": {source id: {date, how}}}`, where `how` is `copy` (the saved copy of the file was
+compared word for word) or `page` (only a page's date and version were compared). Dates and passage ids only; nothing from Olostep's
+reply. `/api/features` says `"checks": true` when the route exists, so the page never asks a server that has none.
+
+**Hand record.** `corpus/checked-by-hand.json`: source id to `{date, how}`, ICICI and RBI sources only (a source on a live host is
+refused when the file is loaded, and so is a date in the future). Changed only when the author has really looked.
+
+**Page.** `render.js` gives each source line `data-source` and `data-passage`. After a plan is drawn `app.js` imports `sources.js`
+once, and only when `/api/features` says `checks` (its own file, its own style sheet, its own two-language table); it fetches
+`/api/checks` once, puts a `span.stamp` under each source line in place (no redraw, so the reader's focus stays), and appends the
+closed `<details class="checks">` to the plan. Everything is set as text, never as markup. A language switch draws a new plan and
+marks it afresh.
+
+**Docs.** README (what Olostep does here, what it costs), READINESS (what a stamp claims, the residual risks), DEPLOY (the switch,
+the floor, delete the key or the switch to stop it), the privacy page (what leaves: a public file's address, once a day).
+
+## Tests
+
+Reader logic against the tool's own cases; verdicts (ok, differs, unread, error keeps the old reading); the allow-list (ICICI and RBI
+never scraped); the credits floor and the per-run cap; stale readings dropped; the route's shape and `GET`-only; the hand record's
+ids and dates; no key or address in a log line; the page strings in both languages with the Latin-word rule; browser scenes for the
+stamps, the language switch, the closed `<details>` (touch target of 44 px, no link in it) and the first-visit weight.
+
+## My calls (the author can overrule any)
+
+- Only the SBI and HDFC files are read live (7 files). Per-run cap 40 credits, floor 1,000 credits, three readings at most, stale after 3 days.
+- First run 90 s after a start, then every 24 h. A restart forgets memory and runs again, so the only bound on repeated restarts is the
+  floor and the per-run cap (an earlier idea, at most 3 runs in 24 h per process, was not built: the process cannot remember it either).
+- The stamp is per passage, not per file, so one changed clause does not cast doubt on unrelated lines.
+- A `checks` flag in `/api/features` (changed from the first draft, which had none): the browser tests fail a page that asks for a
+  route the server lacks, and a page should not ask for one anyway.
+- The details element sits under the plan, not in the footer, so the first visit pays nothing for its entry point.
+- A reply that Olostep says came from its cache counts as a failed read, because it may be older than today.
+- A passage counts as missing only when none of the (up to three) readings had it; a file where nothing at all was found is a block
+  page or an empty reply, so it gives no verdict instead of marking every line missing.
+
+## Not decided, left open
+
+- Whether a "reads differently" result should also notify the author (for now: one warning log line with source ids, no text).
+- Whether to add the plain-download control to the job later (approach A), if a cloud host turns out not to be blocked.
+
+## What building showed
+
+- One live run on 3 Dec 2026 (the laptop's key, the real `Checks.run_once`): 7 files (1 SBI, 6 HDFC), 7 credits (1 each, whole numbers),
+  50 seconds, no saved passage missing. The balance went from 5,195 to 5,188. Passages the reader does not judge: `sbi.i-b.2` and
+  `hdfc.i-b.2` (tables it flattens), `sbi.i-e.1` and `hdfc.policy.3.i.b` (two it misreads although the text is unchanged).
+  So a day costs about 7 credits when every first reading is good, and at most 21 in a run of three readings per file (the cap of 40
+  stops a run before that matters).
+- Limits that stay, and are in READINESS: a restart forgets the readings; the reader's conversion of a PDF varies from call to call;
+  an "ok" shows only that the quoted sentences are still in the file; a source with one saved passage whose passage vanished gives no
+  verdict (nothing at all found), not "not found"; Olostep may misread a file or be blocked by a bank; if Olostep started to answer
+  from its cache, live stamps would disappear rather than say something untrue; the RBI amendment list's new titles are not read,
+  so the "page" stamp claims only that the date and version matched.
+- "Not found" is deliberately weaker than "reads differently now": it says the words were not found, that the file may have changed,
+  and sends the reader to the branch. It never edits the corpus; a person reads the file first.

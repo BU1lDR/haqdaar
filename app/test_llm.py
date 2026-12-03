@@ -5,6 +5,7 @@ import json
 import logging
 import subprocess
 import sys
+import threading
 import unicodedata
 from pathlib import Path
 from typing import get_args
@@ -565,7 +566,7 @@ def test_the_copilot_runs_its_tool_loop_through_the_real_gateway_client(make_stu
 
 def entry(monkeypatch, tmp_path):
     for name in ("FEATURE_VOICE", "FEATURE_COUNTER_SHEET", "FEATURE_WHATIF", "FEATURE_GATHER", "FEATURE_COPILOT",
-                 "LLM_API_URL", "LLM_API_KEY", "LLM_MODEL", "OLOSTEP_API_KEY"):
+                 "LLM_API_URL", "LLM_API_KEY", "LLM_MODEL", "OLOSTEP_API_KEY", "OLOSTEP_DAILY_READ"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(serve, "ENV_FILE", tmp_path / "no.env")  # the real .env is never read by a test
 
@@ -589,3 +590,25 @@ def test_the_entry_builds_the_page_watch_only_when_the_olostep_key_is_set(monkey
     assert TestClient(serve.build()).get("/api/features").json()["freshness"] is False
     monkeypatch.setenv("OLOSTEP_API_KEY", KEY)  # building it reads nothing from the network: only a plan page asks, and a test does not
     assert TestClient(serve.build()).get("/api/features").json()["freshness"] is True
+
+
+def daily_reads():
+    return {t for t in threading.enumerate() if t.name == "daily-read"}
+
+
+def test_the_entry_serves_the_by_hand_stamps_with_olostep_off_and_reads_nothing_live(monkeypatch, tmp_path):
+    entry(monkeypatch, tmp_path)
+    before = daily_reads()
+    app = TestClient(serve.build())
+    assert app.get("/api/features").json()["checks"] is True  # the entry always has them, so the page asks
+    got = app.get("/api/checks").json()
+    assert got["live"] == {} and got["hand"] == json.loads((ROOT / "corpus" / "checked-by-hand.json").read_text(encoding="utf-8"))
+    assert daily_reads() == before
+
+
+def test_the_entry_does_not_start_the_daily_read_for_a_key_alone(monkeypatch, tmp_path):
+    entry(monkeypatch, tmp_path)
+    monkeypatch.setenv("OLOSTEP_API_KEY", KEY)  # the page watch uses this key and costs no credits; the daily read costs some, so it has its own switch
+    before = daily_reads()
+    TestClient(serve.build()).get("/api/checks")
+    assert daily_reads() == before
