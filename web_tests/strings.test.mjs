@@ -353,9 +353,10 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
 });
 
 // The author reviewed the 46 lines written from 1 to 3 Dec 2026 on 3 Dec 2026 (33 here, 3 in the gathering list, 10 in the stamps on the sources) and changed four. The six lines that say the bank's
-// limit inside a route (written on 3 Dec 2026, after that review) wait for the author. A Hindi line added or changed later goes on its list and into this test, and the flag stays false until the author has seen it.
-test("the six lines of the limit sentence, written after the author's review of 3 Dec 2026, are the only lines of the page that wait for it", () => {
-  assert.deepEqual([...UNREVIEWED].sort(), ['limit.above.met', 'limit.above.open', 'limit.of.bank_stated', 'limit.of.rbi_floor', 'limit.up.met', 'limit.up.open']);
+// limit inside a route (written on 3 Dec 2026, after that review) wait for the author, and so do the three of the first screen (the button "Answer the questions", "Tell us in your own words" and the
+// fold "What this covers and how it works"). A Hindi line added or changed later goes on its list and into this test, and the flag stays false until the author has seen it.
+test("the lines written after the author's review of 3 Dec 2026 (the limit sentence, the first screen) are the only lines of the page that wait for it", () => {
+  assert.deepEqual([...UNREVIEWED].sort(), ['flow.start', 'limit.above.met', 'limit.above.open', 'limit.of.bank_stated', 'limit.of.rbi_floor', 'limit.up.met', 'limit.up.open', 'start.more', 'start.words']);
 });
 
 // The tick-box before the page sends what a reader wrote to the AI service (static/consent.js): its words agree with the notices above it, and what it says when it is not ticked

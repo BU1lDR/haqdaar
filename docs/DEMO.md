@@ -92,7 +92,7 @@ The two follow-up questions, typed in Hinglish:
 ## Repeat it yourself
 
 1. Open the page (the live link in the README, or start it locally as the README says).
-2. Paste the case text above into the box, tick the box under the notice that the words go to a third-party AI service, and press **Fill in the details from my text**. A card shows each detail it found, with the words you wrote beside it.
+2. Press **Tell us in your own words**, paste the case text above into the box, tick the box under the notice that the words go to a third-party AI service, and press **Fill in the details from my text**. A card shows each detail it found, with the words you wrote beside it.
 3. Answer the two questions the text does not settle: who is claiming (**A legal heir**) and whether a court order stops the bank from paying (**No**).
 4. Press **Show my claim plan**. There is one plan for each bank: SBI, HDFC and ICICI. SBI states a limit of ₹15 lakh and ICICI one of ₹2 crore; HDFC states none, so the page says the limit is not stated by the bank, gives the RBI's ₹15 lakh as the lowest it can be, and tells you to check with the bank.
 5. Under **Ask about the documents**, type the first question and press **Find the passage**. The answer is the document's own words with its source: the RBI, paragraph 319, fifteen calendar days.

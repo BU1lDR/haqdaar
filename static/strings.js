@@ -11,8 +11,9 @@ export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its
 // The gathering list and the stamps on the sources keep their own UNREVIEWED (static/extras/gather/strings.js, static/sources.js), and 13 lines of the
 // rule engine's Hindi (engine/texts.json) written on 2 Dec 2026 are named in web_tests/strings.test.mjs (ENGINE_WAITING): the flag is true only when all of
 // them are empty, and that test ties the flag to them. On 3 Dec 2026 this list holds the six lines that say the bank's limit inside a route (the author has
-// not seen them), and the flag waits for them and for the 13 engine lines.
-export const UNREVIEWED = ["limit.up.met", "limit.up.open", "limit.above.met", "limit.above.open", "limit.of.bank_stated", "limit.of.rbi_floor"];
+// not seen them), and the flag waits for them and for the 13 engine lines. The three lines of the first screen (3 Dec 2026) wait as well: the button's new words and the two lines
+// that fold the rest away.
+export const UNREVIEWED = ["limit.up.met", "limit.up.open", "limit.above.met", "limit.above.open", "limit.of.bank_stated", "limit.of.rbi_floor", "start.words", "start.more", "flow.start"];
 export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
@@ -79,6 +80,15 @@ export const STRINGS = {
   },
   "text.counter": {en: "{n} of {max} characters", hi: "{max} में से {n} अक्षर"},
 
+  // --- the first screen ---
+  // start.line is the first sentence of app.purpose, word for word in both languages, so it needs no new review; the second sentence is said in Help.
+  "start.line": {
+    en: "Find out how to make a claim on a savings account or deposit after the holder has died.",
+    hi: "बचत खाते या जमा के धारक की मृत्यु के बाद दावा कैसे करें, यह जानिए।",
+  },
+  "start.words": {en: "Tell us in your own words", hi: "अपने शब्दों में बताइए"},
+  "start.more": {en: "What this covers and how it works", hi: "इसमें क्या शामिल है और यह कैसे काम करता है"},
+
   // --- describing the situation ---
   "intake.heading": {en: "Describe your situation", hi: "अपनी स्थिति बताइए"},
   "intake.label": {en: "Write what happened in your own words", hi: "जो हुआ, उसे अपने शब्दों में लिखें"},
@@ -88,8 +98,7 @@ export const STRINGS = {
   },
   "intake.read": {en: "Fill in the details from my text", hi: "मेरे लिखे से विवरण भरें"},
   "intake.sample": {en: "Try an example", hi: "एक उदाहरण आज़माएँ"},
-  "intake.manual": {en: "Fill in the answers myself", hi: "जवाब खुद भरें"},
-  "flow.start": {en: "Answer with pictures", hi: "तस्वीरों से जवाब दें"},
+  "flow.start": {en: "Answer the questions", hi: "सवालों के जवाब दें"},
   "flow.progress": {en: "Question {n} of {total}", hi: "{total} में से सवाल {n}"},
   "flow.another": {en: "Is there another account?", hi: "क्या कोई और खाता है?"},
   "flow.back": {en: "Back", hi: "वापस"},
@@ -106,10 +115,6 @@ export const STRINGS = {
   "consent.needed": {
     en: "Tick the box first. Until you do, nothing is sent.",
     hi: "पहले बॉक्स में टिक करें। जब तक आप टिक नहीं करते, कुछ नहीं भेजा जाता।",
-  },
-  "intake.off": {
-    en: "Reading text is switched off on this site. Fill in the answers yourself.",
-    hi: "इस साइट पर लिखा पाठ पढ़ना बंद है। जवाब खुद भरें।",
   },
   "intake.working": {en: "Reading your text", hi: "आपका पाठ पढ़ा जा रहा है"},
   "sample.note": {
@@ -157,10 +162,8 @@ export const STRINGS = {
   "card.submit": {en: "Show my claim plan", hi: "मेरी दावा योजना दिखाएँ"},
   "card.working": {en: "Working out your plan", hi: "योजना बनाई जा रही है"},
   "card.reset": {en: "Clear everything and start again", hi: "सब कुछ मिटाकर फिर से शुरू करें"},
-  // Asked before a button fills the card in again over answers the reader changed, or clears the page: a statement, then what each button does.
-  "confirm.replace": {en: "The answers you changed will be replaced.", hi: "आपके बदले हुए जवाब हटा दिए जाएँगे।"},
+  // Asked before the page is cleared: a statement, then what each button does.
   "confirm.keep": {en: "Keep my answers", hi: "मेरे जवाब रहने दें"},
-  "confirm.yes": {en: "Replace my answers", hi: "मेरे जवाब बदल दें"},
   "confirm.clear": {en: "Everything you wrote or chose will be cleared.", hi: "आपका लिखा या चुना हुआ सब कुछ मिटा दिया जाएगा।"},
   "choose.bank": {en: "Choose a bank", hi: "बैंक चुनें"},
   "choose.kind": {en: "Choose the type of account", hi: "खाते का प्रकार चुनें"},

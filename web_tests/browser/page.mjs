@@ -17,7 +17,7 @@ import { MAX_TEXT, SAMPLE, blankValues, buildDraft, draftToValues, valuesFromFor
 import { answer, screens } from '../../static/flow.js';
 import { answerFrom } from '../flow-walk.mjs';
 import { LISTEN } from '../../static/listen.js';
-import { HINDI_REVIEWED, t } from '../../static/strings.js';
+import { HINDI_REVIEWED, LANGS, LANG_NAMES, t } from '../../static/strings.js';
 import '../../static/privacy-strings.js'; // the privacy page's own sentences join the table when this is imported
 import { ERROR as COPILOT_ERROR, TEXT as COPILOT_TEXT } from '../../static/extras/copilot/strings.js';
 import { fmtDate, resultView } from '../../static/view.js';
@@ -335,7 +335,7 @@ function scene(name, fn, { url = PAGE_URL, allow = [], speech = [], worker = fal
 const squash = (s) => s.replace(/\s+/g, ' ').trim();
 const en = (key, vars) => t(key, 'en', vars);
 
-scene('the page opens with its purpose, its notices and the four ways to start', async (page) => {
+scene('the page opens with its language choice, its purpose, its legal notice and two ways to start', async (page) => {
   assert.equal(await page.eval(() => document.title), en('app.title'));
   assert.equal(await page.eval(() => document.documentElement.lang), 'en');
 
@@ -344,13 +344,16 @@ scene('the page opens with its purpose, its notices and the four ways to start',
   assert.deepEqual(tree.filter((n) => n.role === 'heading' && n.props.level === 1).map((n) => n.name), [en('app.title')], 'one top heading');
 
   const said = squash(await page.eval(() => document.body.innerText));
-  for (const key of ['app.purpose', 'app.scope', 'app.how', 'app.nosave', 'app.notice.guide', 'app.notice.affiliation', 'app.notice.privacy']) {
-    assert.ok(said.includes(squash(en(key))), `the page does not say ${key}`);
-  }
+  for (const key of ['start.line', 'app.notice.guide', 'app.notice.affiliation']) assert.ok(said.includes(squash(en(key))), `the page does not say ${key}`);
+  // What the first screen leaves out is one tap away: the scope and how it works are folded, and what not to type is said where the words are typed.
+  for (const key of ['app.scope', 'app.how', 'app.nosave', 'app.notice.privacy']) assert.equal(said.includes(squash(en(key))), false, `${key} is not on the first screen`);
 
-  assert.ok(named('textbox', en('intake.label')), 'the box for the situation, named by its label');
-  for (const key of ['flow.start', 'intake.read', 'intake.sample', 'intake.manual']) assert.ok(named('button', en(key)), `the button ${key}`);
-  assert.ok(named('combobox', en('lang.label')), 'the language choice');
+  for (const key of ['flow.start', 'start.words']) assert.ok(named('button', en(key)), `the button ${key}`);
+  for (const code of LANGS) assert.ok(named('button', LANG_NAMES[code]), `the tile for ${code}`);
+  assert.equal(named('textbox', en('intake.label')), false, 'the box for the words is on a screen of its own');
+  assert.equal(await page.eval(() => document.getElementById('more').open), false, 'what this covers and how it works is folded');
+  assert.equal(await page.eval(() => document.querySelector('#more > summary').textContent), en('start.more'));
+  assert.ok(named('combobox', en('lang.label')), 'the small language choice in the band');
   assert.ok(named('link', en('nav.skip')), 'the skip link');
 
   const origin = new URL(PAGE_URL).origin;
@@ -359,16 +362,97 @@ scene('the page opens with its purpose, its notices and the four ways to start',
   assert.equal(await page.eval(() => localStorage.length + sessionStorage.length), 0, 'nothing kept in the browser');
 });
 
+// The first screen holds two doors in (the questions, the words) and a folded "What this covers and how it works", which holds the example; the box for the words is a screen of its
+// own. These open what a scene needs.
+const openMore = (page) => page.eval(() => { document.getElementById('more').open = true; });
+async function example(page) {
+  await openMore(page);
+  await page.click('button#sample');
+}
+const typingOpen = (page) => page.eval(() => document.getElementById('situation') !== null);
+async function typing(page) {
+  if (!(await typingOpen(page))) await page.click('#words');
+}
+async function words(page, text) {
+  await typing(page);
+  await page.fill('#situation', text);
+}
+
+scene('the two language tiles say which language the page is in, switch it, and keep the address in step', async (page) => {
+  const tiles = () => page.eval(() => [...document.querySelectorAll('#tiles button')].map((b) => [b.textContent, b.lang, b.getAttribute('aria-pressed')]));
+  assert.deepEqual(await tiles(), [['English', 'en', 'true'], ['हिंदी', 'hi', 'false']], 'each tile in its own language and script, the page\'s own one pressed');
+  assert.equal(await page.eval(() => document.getElementById('tiles').getAttribute('aria-label')), en('lang.label'), 'the pair has a name');
+
+  await page.click('#lang-hi');
+  assert.equal(await page.eval(() => document.documentElement.lang), 'hi');
+  assert.equal(await page.eval(() => location.search), '?lang=hi', 'the address says the language');
+  assert.deepEqual(await tiles(), [['English', 'en', 'false'], ['हिंदी', 'hi', 'true']]);
+  assert.equal(await page.eval(() => document.getElementById('lang').value), 'hi', 'the choice in the band follows');
+  assert.equal(await focused(page), 'lang-hi', 'the reader stays on the tile they pressed');
+  assert.ok(squash(await page.eval(() => document.body.innerText)).includes(squash(hi('start.line'))), 'and the page is in Hindi');
+
+  await page.choose('#lang', 'en');
+  assert.equal(await page.eval(() => location.search), '?lang=en', 'the choice in the band changes the address too');
+  assert.deepEqual((await tiles()).map((tile) => tile[2]), ['true', 'false']);
+});
+
+// The first thing a reader needs, the button that starts the questions, is on the first screen of a cheap phone without scrolling, in either language
+// (Hindi has its notice that the Hindi is not reviewed above it).
+for (const [what, url] of [['English', PAGE_URL], ['Hindi', new URL('/?lang=hi', PAGE_URL).href]]) {
+  scene(`on a 360 by 740 phone, in ${what}, the button that starts the questions is on the first screen`, async (page) => {
+    await page.setViewport(360, 740, true);
+    const at = await page.eval(() => { const r = document.getElementById('pictures').getBoundingClientRect(); return { scrolled: scrollY, bottom: Math.ceil(r.bottom), height: innerHeight }; });
+    assert.equal(at.scrolled, 0, 'nothing has been scrolled');
+    assert.ok(at.bottom <= at.height, `the button ends ${at.bottom} px down a screen ${at.height} px high`);
+  }, { url });
+}
+
+scene('"What this covers and how it works" holds the scope, how the plan is made and the example, and opens with a tap', async (page) => {
+  const seen = (selector) => page.eval((s) => document.querySelector(s).checkVisibility(), selector);
+  assert.equal(await seen('#sample'), false, 'the example is out of sight while it is folded');
+  await page.click('#more > summary');
+  assert.equal(await page.eval(() => document.getElementById('more').open), true);
+  const said = squash(await page.eval(() => document.getElementById('more').innerText));
+  for (const key of ['app.scope', 'app.how']) assert.ok(said.includes(squash(en(key))), `${key} is inside`);
+  assert.equal(await seen('#sample'), true, 'and so is the example');
+});
+
+scene('"Tell us in your own words" opens the box on a screen of its own, with what not to type, and Back returns to the start with the words kept', async (page) => {
+  assert.equal(await page.eval(() => document.getElementById('situation')), null, 'no box on the first screen');
+  await page.click('#words');
+  assert.equal(await focused(page), 'intake-h', 'the reader is at the heading of the new screen');
+  const said = squash(await page.eval(() => document.body.innerText));
+  for (const key of ['app.notice.privacy', 'app.nosave', 'intake.ai']) assert.ok(said.includes(squash(en(key))), `${key} is said where the words are typed`);
+  const tree = await page.ax();
+  assert.ok(has(tree, 'textbox', en('intake.label')), 'the box, named by its label');
+  for (const key of ['intake.read', 'flow.back']) assert.ok(has(tree, 'button', en(key)), `the button ${key}`);
+  for (const id of ['pictures', 'words', 'more']) assert.equal(await page.eval((i) => document.getElementById(i), id), null, `${id} is not on this screen`);
+
+  await page.fill('#situation', 'my father died');
+  await page.click('#typing-back');
+  assert.equal(await focused(page), 'words', 'the reader is back on the button that opened the box');
+  assert.equal(await page.eval(() => document.getElementById('situation')), null, 'the first screen again');
+  await page.click('#words');
+  assert.equal(await page.eval(() => document.getElementById('situation').value), 'my father died', 'what was written is still there');
+});
+
+scene('with no model on the server the first screen has the questions and no way in by words', async (page) => {
+  const tree = await page.ax();
+  assert.ok(has(tree, 'button', en('flow.start')), 'the questions');
+  assert.equal(has(tree, 'button', en('start.words')), false, 'nothing reads words, so there is no button for them');
+  assert.equal(await page.eval(() => document.getElementById('words')), null);
+}, { url: BARE_URL });
+
 const has = (tree, role, name) => tree.some((n) => n.role === role && n.name === name);
 // The bar's own buttons in the order they are read, where the server answers questions and reads letters (Listen, when the browser has a voice, comes after them).
 const BAR = ['bar-home', 'bar-help', 'bar-chat', 'bar-letter'];
 
 scene('an example fills in the details card, says it is invented, and moves you to it', async (page) => {
   assert.equal(await page.eval(() => document.querySelector('form#card')), null, 'no details card before one of the three ways is used');
-  await page.click('#sample');
+  await example(page);
   await page.until('the details card', () => document.querySelector('form#card') !== null);
 
-  assert.equal(await page.eval(() => document.querySelector('#situation').value), SAMPLE.text, 'the example text is in the box');
+  for (const id of ['pictures', 'words', 'more', 'situation']) assert.equal(await page.eval((i) => document.getElementById(i), id), null, `with a card on the page, ${id} is not`);
   const said = squash(await page.eval(() => document.body.innerText));
   assert.ok(said.includes(squash(en('sample.note'))), 'says the example is invented');
   assert.ok(said.includes(squash(en('card.hint'))), 'says how to correct the answers');
@@ -389,7 +473,7 @@ scene('an example fills in the details card, says it is invented, and moves you 
 const byId = (id) => `[id="${id}"]`;
 
 scene('a question that only matters after an earlier answer shows up when that answer is given', async (page) => {
-  await page.click('#sample');
+  await example(page);
   await page.until('the details card', () => document.querySelector('form#card') !== null);
   const shown = (id) => page.eval((i) => document.getElementById(i).checkVisibility(), id);
 
@@ -407,7 +491,7 @@ scene('a question that only matters after an earlier answer shows up when that a
 });
 
 scene('an answer you change loses the words you wrote behind it, and the others keep theirs', async (page) => {
-  await page.click('#sample');
+  await example(page);
   await page.until('the details card', () => document.querySelector('form#card') !== null);
   const quoted = (pointer) => page.eval((p) => document.querySelector(`[data-pointer="${p}"]`).checkVisibility(), pointer);
   const pointers = Object.keys(SAMPLE.draft.evidence);
@@ -430,7 +514,7 @@ const titleOf = (plan, i) => en('plan.title', { n: i + 1, bank: en(`opt.${plan.b
 
 /** The example, filled in and submitted: the card goes to the engine and the plan comes back below it. */
 async function planFor(page) {
-  await page.click('#sample');
+  await example(page);
   await page.until('the details card', () => document.querySelector('form#card') !== null);
   await page.click('#submit');
   await page.until('the plan', () => document.querySelector('#result') !== null);
@@ -459,12 +543,6 @@ scene('a plan goes away as soon as an answer it was worked out from is changed',
   await planFor(page);
   await page.click(byId('/will/yes'));
   assert.equal(await planShown(page), false, 'a plan for the old answers is not left standing under the new ones');
-});
-
-scene('starting again with the example takes the old plan away', async (page) => {
-  await planFor(page);
-  await page.click('#sample');
-  assert.equal(await planShown(page), false);
 });
 
 // What one block of the plan says, as a reader would read it: the block whose heading is #<id> (plan-<i>, or plan-<i>-b<j> for a route).
@@ -638,7 +716,7 @@ scene('a plan with one route and no limit shows that route alone: what is still 
   assert.ok(result.plans?.length === 2 && result.plans.every((p) => p.threshold === null && p.branches.length === 1), 'the engine gives each account one route and no limit for this case');
   assert.ok(result.plans.every((p) => p.branches[0].conditions.some((c) => c.status === 'unknown') && p.branches[0].notes.length > 0), 'and something is still open and something is worth knowing');
 
-  await page.click('#sample');
+  await example(page);
   await page.until('the details card', () => document.querySelector('form#card') !== null);
   for (const n of [0, 1]) {
     await page.choose(byId(`/accounts/${n}/bank`), 'icici');
@@ -682,7 +760,7 @@ scene('one account with two routes beside one with none: the page says there is 
   assert.deepEqual(result.plans?.map((p) => p.branches.length), [2, 0], 'the engine gives the first account two routes and the second none');
   assert.deepEqual(result.plans[1].notes.map((n) => n.kind), ['not_stated'], 'and says of the second only that the sources give nothing for it');
 
-  await page.click('#sample');
+  await example(page);
   await page.until('the details card', () => document.querySelector('form#card') !== null);
   await page.choose(byId('/accounts/1/bank'), 'icici');
   await page.click(byId('/accounts/1/nominee/yes'));
@@ -710,7 +788,7 @@ scene('a product the person also had, which this page does not cover, is named i
   const note = (await engineSays(withLocker)).notes.find((n) => n.kind === 'out_of_scope');
   assert.ok(note, 'the engine says what the guidance does not cover');
 
-  await page.click('#sample');
+  await example(page);
   await page.until('the details card', () => document.querySelector('form#card') !== null);
   await page.click(byId('/out_of_scope/locker'));
   await page.click('#submit');
@@ -906,7 +984,7 @@ const posted = (page) => page.requests().filter((r) => r.method === 'POST').map(
 // The example filled in and its details card in front of the reader; then the same with an answer the engine does not cover, submitted:
 // the claimant said to be the nominee of accounts the example says have none (a will used to be this answer; wills are routed now).
 async function exampleCard(page) {
-  await page.click('#sample');
+  await example(page);
   await page.until('the details card', () => document.querySelector('form#card') !== null);
 }
 async function submitUncovered(page) {
@@ -979,15 +1057,6 @@ scene('changing an answer takes the message away', async (page) => {
   await submitUncovered(page);
   await page.click(byId('/claimant_role/legal_heir'));
   assert.equal(await problemShown(page), false, 'the message was about the old answers');
-}, REFUSED);
-
-scene('starting again with the example takes the message away', async (page) => {
-  await submitUncovered(page);
-  await page.click('#sample');
-  assert.equal(await problemShown(page), true, 'the card was changed, so the example asks first, and until the reader says so the message stays');
-  await page.click('#confirm-yes');
-  await answered(page);
-  assert.equal(await problemShown(page), false, 'the example is a new start');
 }, REFUSED);
 
 scene('when the site cannot be reached the page says so and keeps the card; the next try that works shows the plan in its place', async (page) => {
@@ -1130,22 +1199,21 @@ scene('choosing Hindi puts the page in Hindi, with the notice about its review o
   const said = await page_says(page);
   const at = (s) => said.indexOf(squash(s));
   assert.equal(at(hi('hindi.unreviewed')) >= 0, !HINDI_REVIEWED, 'the notice that the Hindi has not been reviewed shows exactly while it has not been');
-  assert.ok(at(hi('app.purpose')) >= 0, 'the Hindi words of the page are there');
-  assert.equal(at(en('app.purpose')), -1, 'no English is left in the words of the page');
+  assert.ok(at(hi('start.line')) >= 0, 'the Hindi words of the page are there');
+  assert.equal(at(en('start.line')), -1, 'no English is left in the words of the page');
   assert.equal(await focused(page), 'lang', 'the reader is left on the control they used');
 
   await page.choose('#lang', 'en');
   assert.deepEqual(await page.eval(() => ({ html: document.documentElement.lang, title: document.title, chosen: document.getElementById('lang').value })),
     { html: 'en', title: en('app.title'), chosen: 'en' }, 'and back to English');
   const back = await page_says(page);
-  assert.ok(back.includes(squash(en('app.purpose'))), 'the English words are back');
+  assert.ok(back.includes(squash(en('start.line'))), 'the English words are back');
   assert.equal(back.includes(squash(hi('hindi.unreviewed'))) || back.includes(squash(en('hindi.unreviewed'))), false, 'still with no notice about the Hindi');
   assert.equal(await focused(page), 'lang', 'the reader is still on the control they used');
 });
 
-scene('switching the language keeps what was typed and every answer on the card, and the words behind the answers that were not changed', async (page) => {
+scene('switching the language keeps every answer on the card, and the words behind the answers that were not changed', async (page) => {
   await exampleCard(page);
-  await page.fill('#situation', 'my own words');
   await page.choose(byId('/accounts/0/bank'), 'icici');
   const answers = () => page.eval(() => [...new FormData(document.querySelector('form#card'))]);
   const quoted = (pointer) => page.eval((p) => document.querySelector(`[data-pointer="${p}"]`)?.checkVisibility() ?? false, pointer);
@@ -1156,10 +1224,19 @@ scene('switching the language keeps what was typed and every answer on the card,
   for (const lang of ['hi', 'en']) {
     await page.choose('#lang', lang);
     assert.equal(await page.eval(() => document.getElementById('card-h').textContent), t('card.heading', lang), `${lang}: the card is in the language chosen`);
-    assert.equal(await page.eval(() => document.getElementById('situation').value), 'my own words', `${lang}: what was typed is kept`);
     assert.deepEqual(await answers(), before, `${lang}: every answer on the card is as it was, the changed one too`);
     assert.equal(await quoted('/accounts/0/bank'), false, `${lang}: the changed answer does not get the words behind the old one back`);
     for (const p of others) assert.equal(await quoted(p), true, `${lang}: ${p} keeps the words written behind it`);
+    assert.equal(await focused(page), 'lang', `${lang}: the reader is left on the control they used`);
+  }
+});
+
+scene('switching the language on the screen for the words keeps the words, and the screen', async (page) => {
+  await words(page, 'my own words');
+  for (const lang of ['hi', 'en']) {
+    await page.choose('#lang', lang);
+    assert.equal(await page.eval(() => document.getElementById('intake-h').textContent), t('intake.heading', lang), `${lang}: the screen is in the language chosen`);
+    assert.equal(await page.eval(() => document.getElementById('situation').value), 'my own words', `${lang}: what was typed is kept`);
     assert.equal(await focused(page), 'lang', `${lang}: the reader is left on the control they used`);
   }
 });
@@ -1277,46 +1354,9 @@ scene('on a Hindi page the bank\'s own name for a document and its form are mark
   assert.deepEqual(await marks(), [], 'on the English page nothing needs marking');
 });
 
-// "Fill in the answers myself": the card with nothing answered on it, for a person who would rather not describe the case in words, and the only way on
-// when no model reads the words. A card already on the page is the reader's own to change, so it is left as it is.
+// The answers on the card as the form would send them, and the values they make.
 const answersOn = (page) => page.eval(() => [...new FormData(document.querySelector('form#card'))]);
 const valuesOf = (entries) => { const fd = new FormData(); for (const [name, value] of entries) fd.append(name, value); return valuesFromFormData(fd); };
-
-scene('with no model on the server, the answers can be filled in by hand, from a card with nothing answered on it, and a plan comes back', async (page) => {
-  assert.equal(has(await page.ax(), 'button', en('intake.read')), false, 'there is no button that asks a model to read the words');
-  assert.equal(await page.eval(() => document.querySelector('form#card')), null, 'no details card to start with');
-  await page.click('#manual');
-  await page.until('the details card', () => document.querySelector('form#card') !== null);
-
-  assert.equal(await focused(page), 'card-h', 'the reader is taken to the card');
-  assert.deepEqual(valuesOf(await answersOn(page)), blankValues(), 'nothing is answered for them');
-  assert.equal(await page.eval(() => document.querySelectorAll('form#card .quote').length), 0, 'no words are shown behind an answer');
-  assert.equal(squash(await page.eval(() => document.body.innerText)).includes(squash(en('sample.note'))), false, 'and it does not say the case is an example');
-
-  await page.choose(byId('/accounts/0/bank'), 'sbi');
-  await page.choose(byId('/accounts/0/kind'), 'savings');
-  for (const id of ['/accounts/0/holders/single', '/accounts/0/nominee/no', '/claimant_role/legal_heir', '/will/no', '/dispute/no', '/restraining_order/no']) await page.click(byId(id));
-  await page.click('#submit');
-  await page.until('the plan', () => document.querySelector('#result') !== null);
-  assert.ok(has(await page.ax(), 'heading', titleOf({ bank: 'sbi', kind: 'savings' }, 0)), 'a plan for the account that was filled in');
-  assert.deepEqual(posted(page), ['/api/case', '/api/route'], 'the server was asked for the case and then the route, and nothing else');
-}, { url: BARE_URL });
-
-scene('asking to fill the answers in by hand while a card is on the page leaves the card as it is, and takes you to it', async (page) => {
-  await exampleCard(page);
-  await page.choose(byId('/accounts/0/bank'), 'icici');
-  await page.click(byId('/will/yes'));
-  const quotes = () => page.eval(() => [...document.querySelectorAll('form#card .quote')].map((q) => [q.dataset.pointer, q.checkVisibility()]));
-  const [answers, quoted] = [await answersOn(page), await quotes()];
-  await page.eval(() => document.getElementById('situation').focus()); // anywhere but the card
-
-  await page.click('#manual');
-  assert.equal(await focused(page), 'card-h', 'the reader is taken to the card');
-  assert.deepEqual(await answersOn(page), answers, 'every answer is as it was, the ones changed included');
-  assert.deepEqual(await quotes(), quoted, 'and so are the words shown behind the answers');
-  assert.ok(squash(await page.eval(() => document.body.innerText)).includes(squash(en('sample.note'))), 'it is still the example, and says so');
-  assert.deepEqual(posted(page), [], 'nothing was asked of the server');
-});
 
 // "Read my situation": the words in the box go to the server's reader, and what comes back fills the details card, with the person's own words
 // behind each answer and a note for whatever could not be read. Nothing is sent until the button is pressed, and the person sees the card before any plan.
@@ -1340,6 +1380,7 @@ async function agreeCopilot(page) {
   if (!(await page.eval((b) => document.querySelector(b).checked, box))) await page.click(box);
 }
 async function readThe(page, text) {
+  await typing(page);
   await agree(page, 'situation');
   await page.fill('#situation', text);
   await page.click('#read');
@@ -1358,11 +1399,10 @@ scene('reading the words fills the card with what was said, shows the words behi
     '/accounts/0/bank': 'SBI', '/accounts/0/kind': 'savings account', '/accounts/0/nominee': 'nominee nahi hai', '/claimant_role': 'Main unka beta hoon',
   }, 'the words behind each answer are shown');
   assert.equal(await focused(page), 'card-h', 'the reader is taken to the card');
-  assert.equal(await page.eval(() => document.getElementById('situation').value), TEXTS.found, 'their words are still in the box');
+  assert.equal(await page.eval(() => document.getElementById('situation')), null, 'the screen for the words gave way to the card');
   assert.equal((await page_says(page)).includes(squash(en('sample.note'))), false, 'it is not said to be the example');
   assert.equal(await notices(page), null, 'nothing was left unread, so there is nothing to check');
-  assert.equal(await reading(page), '', 'it no longer says it is reading');
-  assert.equal(await readBusy(page), false, 'and the button is available again');
+  assert.equal(await reading(page), null, 'and what the screen said while it read went with it');
   assert.deepEqual(posted(page), ['/api/intake'], 'the server was asked to read the words, and nothing else');
 });
 
@@ -1382,7 +1422,7 @@ scene('a bank the page does not cover is left out, and the reader is told so', a
   assert.deepEqual(await notices(page), [en('notice.bank_not_covered')]);
 });
 
-scene('when the words cannot be read the reader is told so, keeps what they wrote, and can fill the card in by hand', async (page) => {
+scene('when the words cannot be read the reader is told so, keeps what they wrote, and the questions are still the way on; going back takes the message away', async (page) => {
   await readThe(page, TEXTS.unusable);
   await theMessage(page);
   assert.equal(await problemSays(page), squash(en('error.intake_failed')));
@@ -1392,9 +1432,10 @@ scene('when the words cannot be read the reader is told so, keeps what they wrot
   assert.equal(await reading(page), '', 'it no longer says it is reading');
   assert.equal(await readBusy(page), false, 'and the button is available again');
   assert.deepEqual(posted(page), ['/api/intake']);
-  await page.click('#manual');
-  await theCard(page);
-  assert.deepEqual(valuesOf(await answersOn(page)), blankValues(), 'the card can still be filled in by hand');
+  await page.click('#typing-back');
+  assert.equal(await problemShown(page), false, 'going back to the first screen takes the message about the words away');
+  await startPictures(page);
+  assert.equal(await flowAt(page), '/accounts/0/bank', 'the questions are still the way on');
 }, { allow: ['status of 502 (Bad Gateway)'] });
 
 for (const [what, text, key, vars] of [
@@ -1414,6 +1455,7 @@ for (const [what, text, key, vars] of [
 }
 
 scene('while the words are being read the page says so and keeps the button where it is, and pressing it again sends nothing more', async (page) => {
+  await typing(page);
   assert.equal(await reading(page), '', 'the place for the message is on the page before it is needed, so a screen reader will say what is put in it');
   await holdRequests(page);
   await readThe(page, TEXTS.found);
@@ -1428,27 +1470,27 @@ scene('while the words are being read the page says so and keeps the button wher
 
   await letGo(page);
   await theCard(page);
-  assert.equal(await reading(page), '', 'the message goes when the card comes');
-  assert.equal(await readBusy(page), false, 'and the button is available again');
+  assert.equal(await reading(page), null, 'the screen for the words goes when the card comes, and the message with it');
 });
 
-scene('a reading that comes back after the reader has moved on to the example is not shown', async (page) => {
+scene('a reading that comes back after the reader has gone back from the words and on to the example is not shown', async (page) => {
   await holdRequests(page);
   await readThe(page, TEXTS.found);
   await page.until('the words to be sent', () => window.held.length === 1);
-  await page.click('#sample');
+  await page.click('#typing-back');
+  await example(page);
   await theCard(page);
-  assert.equal(await reading(page), '', 'the example ends the reading');
+  assert.equal(await reading(page), null, 'the screen for the words is gone');
   const before = await answersOn(page);
   await letGo(page);
   await settle();
   assert.deepEqual(await answersOn(page), before, 'the late reading changes nothing');
   assert.equal(await notices(page), null);
-  assert.equal(await reading(page), '');
+  assert.equal(await reading(page), null);
 });
 
-// A card the reader has changed is theirs: a button that would fill it in over again, or clear it, asks first, in a dialog (the browser holds the page still behind it,
-// keeps Tab inside it and lets Escape close it). Until the reader answers nothing is sent and nothing is replaced. The answer that loses nothing comes first, has the
+// What the reader wrote or answered is theirs: the button that would clear it ("Start again") asks first, in a dialog (the browser holds the page still behind it,
+// keeps Tab inside it and lets Escape close it). Until the reader answers nothing is cleared. The answer that loses nothing comes first, has the
 // focus and is what Escape means; either answer puts the reader back on the button they pressed. The browser closes a dialog a moment after the answer, so a scene waits
 // for the question to go before it looks at what the answer did.
 const asked = (page) => page.eval(() => {
@@ -1460,77 +1502,23 @@ const asked = (page) => page.eval(() => {
     named: document.getElementById(box.getAttribute('aria-labelledby'))?.textContent === box.querySelector('p').textContent,
   };
 });
-const askedIn = (say, question = 'confirm.replace', yes = 'confirm.yes') => ({ said: squash(`${say(question)} ${say('confirm.keep')} ${say(yes)}`), buttons: ['confirm-keep', 'confirm-yes'], modal: true, named: true });
+const askedIn = (say, question, yes) => ({ said: squash(`${say(question)} ${say('confirm.keep')} ${say(yes)}`), buttons: ['confirm-keep', 'confirm-yes'], modal: true, named: true });
 const answered = (page) => page.until('the question to be answered', () => document.getElementById('confirm') === null);
-
-scene('reading the words again after an answer was changed asks first: keeping leaves the card as it is and sends nothing, replacing reads the words again', async (page) => {
-  await readThe(page, TEXTS.found);
-  await theCard(page);
-  await page.choose(byId('/accounts/0/bank'), 'icici'); // the reader's own answer, over the one that was read
-  const mine = await answersOn(page);
-
-  await page.click('#read');
-  assert.deepEqual(await asked(page), askedIn(en), 'it asks first, in a dialog, with the answer that loses nothing first');
-  assert.equal(await focused(page), 'confirm-keep', 'and the reader is put on that answer');
-  assert.deepEqual(posted(page), ['/api/intake'], 'nothing more was sent');
-  assert.deepEqual(await answersOn(page), mine, 'and nothing was replaced');
-
-  await page.click('#confirm-keep');
-  await answered(page);
-  assert.equal(await focused(page), 'read', 'the reader is back on the button they pressed');
-  assert.deepEqual(await answersOn(page), mine, 'their answers are as they were');
-  assert.deepEqual(posted(page), ['/api/intake'], 'and nothing was sent');
-
-  await page.click('#read');
-  await page.click('#confirm-yes');
-  await answered(page);
-  await page.until('their words to be read again', () => document.getElementById('/accounts/0/bank').value === 'sbi');
-  assert.deepEqual(posted(page), ['/api/intake', '/api/intake'], 'the words were read again');
-  assert.equal(await focused(page), 'card-h', 'and the reader is taken to the card');
-});
-
-scene('the example after an answer was changed asks first; a card nobody changed is replaced without a question', async (page) => {
-  await exampleCard(page);
-  await page.click('#sample');
-  assert.equal(await asked(page), null, 'a card nobody changed is replaced without a question');
-
-  await page.click(byId('/will/yes'));
-  const mine = await answersOn(page);
-  await page.click('#sample');
-  assert.deepEqual(await asked(page), askedIn(en), 'a changed card is asked about first');
-  assert.equal(await focused(page), 'confirm-keep', 'with the reader on the answer that loses nothing');
-  assert.deepEqual(await answersOn(page), mine, 'and the answers as they were');
-
-  await page.click('#confirm-keep');
-  await answered(page);
-  assert.equal(await focused(page), 'sample', 'the reader is back on the button they pressed');
-  assert.deepEqual(await answersOn(page), mine, 'their answers are as they were');
-
-  await page.click('#sample');
-  await page.click('#confirm-yes');
-  await answered(page);
-  assert.deepEqual(valuesOf(await answersOn(page)), draftToValues(SAMPLE.draft), 'the example is back as it was');
-  assert.equal(await focused(page), 'card-h', 'and the reader is taken to the card');
-
-  await page.click('#sample');
-  assert.equal(await asked(page), null, 'the card is nobody\'s own again, so it is replaced without a question');
-  assert.deepEqual(posted(page), [], 'nothing was asked of the server');
-});
 
 scene('the question is asked in the page\'s language, Tab goes to the other answer, and Escape is the answer that loses nothing', async (page) => {
   await page.choose('#lang', 'hi');
   await exampleCard(page);
   await page.click(byId('/will/yes'));
   const mine = await answersOn(page);
-  await page.click('#sample');
-  assert.deepEqual(await asked(page), askedIn(hi), 'asked in Hindi');
+  await page.click('#clear');
+  assert.deepEqual(await asked(page), askedIn(hi, 'confirm.clear', 'card.reset'), 'asked in Hindi');
   assert.deepEqual(await faults(page), [], 'a reader with no mouse, no sight or poor sight is not let down by the question');
   await page.key('Tab');
   assert.equal(await focused(page), 'confirm-yes', 'Tab goes to the other answer');
   await page.key('Escape');
   await answered(page);
-  assert.equal(await focused(page), 'sample', 'the reader is back on the button they pressed');
-  assert.deepEqual(await answersOn(page), mine, 'and nothing was replaced');
+  assert.equal(await focused(page), 'clear', 'the reader is back on the button they pressed');
+  assert.deepEqual(await answersOn(page), mine, 'and nothing was cleared');
 });
 
 scene('a browser without dialogs asks with its own question box, and the answer means the same', async (page) => {
@@ -1538,13 +1526,13 @@ scene('a browser without dialogs asks with its own question box, and the answer 
   await exampleCard(page);
   await page.click(byId('/will/yes'));
   const mine = await answersOn(page);
-  await page.click('#sample');
-  assert.equal(await page.eval(() => window.said), en('confirm.replace'), 'it asks, in the page\'s language');
+  await page.click('#clear');
+  assert.equal(await page.eval(() => window.said), en('confirm.clear'), 'it asks, in the page\'s language');
   assert.equal(await asked(page), null, 'but not in a dialog of the page\'s own');
-  assert.deepEqual(await answersOn(page), mine, 'and "no" replaces nothing');
+  assert.deepEqual(await answersOn(page), mine, 'and "no" clears nothing');
   await page.eval(() => { window.agree = true; });
-  await page.click('#sample');
-  assert.deepEqual(valuesOf(await answersOn(page)), draftToValues(SAMPLE.draft), '"yes" puts the example in');
+  await page.click('#clear');
+  await page.until('the page to start again', () => document.getElementById('pictures') !== null && document.querySelector('form#card') === null && !document.querySelector('main').hasAttribute('aria-busy'));
 });
 
 scene('"Clear everything and start again" asks first; keeping changes nothing, and clearing gives the page as new, in the language it was in', async (page) => {
@@ -1563,7 +1551,8 @@ scene('"Clear everything and start again" asks first; keeping changes nothing, a
 
   await page.click('#clear');
   await page.click('#confirm-yes');
-  await page.until('the page to start again', () => document.getElementById('situation') !== null && document.querySelector('form#card') === null && !document.querySelector('main').hasAttribute('aria-busy'));
+  await page.until('the page to start again', () => document.getElementById('pictures') !== null && document.querySelector('form#card') === null && !document.querySelector('main').hasAttribute('aria-busy'));
+  await typing(page);
   assert.equal(await page.eval(() => document.getElementById('situation').value), '', 'what was written is gone');
   assert.equal(await page.eval(() => document.documentElement.lang), 'hi', 'the page is in the language it was in');
   assert.equal(await page.eval(() => location.search), '?lang=hi', 'and its address says so, as the privacy link does');
@@ -1579,7 +1568,7 @@ scene('what a reader taps is big: each button, list, box and choice is at least 
   const small = await under(52, 'button:not(#steps button), select, input[type=text], label.opt');
   assert.deepEqual(small, [], 'too small to tap with a thumb');
   assert.deepEqual(await under(44, '#steps button'), [], 'the step circles are at least 44 px');
-  assert.ok(await page.eval(() => document.querySelectorAll('#steps button').length) >= 3, 'and there are step circles to measure');
+  assert.ok(await page.eval(() => document.querySelectorAll('#steps button').length) >= 2, 'and there are step circles to measure (the card and the question box: a step whose heading is not on the page is not a button)');
   const look = (answer) => page.eval((a) => { const s = getComputedStyle(document.getElementById(`/will/${a}`).closest('label')); return [s.borderTopWidth, s.backgroundColor]; }, answer);
   const [chosen, other] = [await look('yes'), await look('no')];
   assert.deepEqual([chosen[0], other[0]], ['2px', '2px'], 'every choice has a border all round, as a button has');
@@ -1595,7 +1584,7 @@ scene('changing the language while the words are being read keeps the message an
   assert.equal(await readBusy(page), true);
   await letGo(page);
   await theCard(page);
-  assert.equal(await reading(page), '');
+  assert.equal(await reading(page), null);
   assert.equal(await focused(page), 'card-h');
 });
 
@@ -1783,7 +1772,7 @@ for (const [what, url, key] of [['a minute', MINUTE_CAP_URL, 'error.rate_limited
     await page.until('the second ask', () => performance.getEntriesByType('resource').filter((r) => r.name.endsWith('/api/ask')).length === 2);
   }, { url, ...TOO_MANY });
 
-  scene(`words read over the allowance for ${what} are turned back with the reason, in either language; their words are kept and the card can still be filled in by hand`, async (page) => {
+  scene(`words read over the allowance for ${what} are turned back with the reason, in either language; their words are kept and the questions are still the way on`, async (page) => {
     await askThe(page, ASK.found);
     await theAnswer(page);
     await readThe(page, TEXTS.found);
@@ -1800,9 +1789,9 @@ for (const [what, url, key] of [['a minute', MINUTE_CAP_URL, 'error.rate_limited
     assert.equal(await problemSays(page), squash(hi(key)), 'a switch says it in Hindi');
     await page.choose('#lang', 'en');
 
-    await page.click('#manual');
-    await theCard(page);
-    assert.deepEqual(valuesOf(await answersOn(page)), blankValues(), 'the card can still be filled in by hand');
+    await page.click('#typing-back');
+    await startPictures(page);
+    assert.equal(await flowAt(page), '/accounts/0/bank', 'the questions are still the way on');
   }, { url, ...TOO_MANY });
 }
 
@@ -1842,7 +1831,7 @@ scene('the foot of the page links to the privacy and terms page, in a new tab, a
 for (const [asked, lang] of [['hi', 'hi'], ['fr', 'en'], ['HI', 'en']]) {
   scene(`the page opens in ${lang === 'hi' ? 'Hindi' : 'English'} when its address asks for ?lang=${asked}`, async (page) => {
     assert.deepEqual(await pageIs(page), { html: lang, title: t('app.title', lang), chosen: lang });
-    assert.ok((await page_says(page)).includes(squash(t('app.purpose', lang))), 'and says what it is for in that language');
+    assert.ok((await page_says(page)).includes(squash(t('start.line', lang))), 'and says what it is for in that language');
   }, where(`/?lang=${asked}`));
 }
 
@@ -2140,7 +2129,7 @@ scene('in Hindi, the gathering list\'s bar speaks Hindi and the drawings stay', 
   assert.ok((await gatherLook(page)).words > 0, 'the full text has the words of the banks');
 }, EXTRAS);
 
-scene('changing an answer, or starting again, takes the plan away from the counter sheet link, the gathering list and the copilot, and they hide', async (page) => {
+scene('changing an answer takes the plan away from the counter sheet link, the gathering list and the copilot, and they hide; the next plan brings them back', async (page) => {
   const held = () => page.eval(() => [document.querySelector('counter-sheet-link').case, document.querySelector('counter-sheet-link').result,
     document.querySelector('gather-list').result, document.querySelector('case-copilot').case]);
   await planFor(page);
@@ -2148,15 +2137,10 @@ scene('changing an answer, or starting again, takes the plan away from the count
   assert.deepEqual(await hiddenAll(page), [true, true, true]);
   assert.deepEqual(await held(), [null, null, null, null], 'none of them keeps the old case or plan');
 
-  await page.click('#sample');
-  await page.click('#confirm-yes'); // the reader changed an answer, so the example asks before it starts again
-  await answered(page);
+  await page.click(byId('/will/no')); // the answer put back, and the plan asked for again
   await page.click('#submit');
   await page.until('the plan', () => document.querySelector('#result') !== null);
   assert.deepEqual(await hiddenAll(page), [false, false, false], 'the next plan brings them back');
-  await page.click('#sample'); // nothing was changed since the example, so there is no question
-  assert.deepEqual(await hiddenAll(page), [true, true, true]);
-  assert.deepEqual(await held(), [null, null, null, null]);
 }, EXTRAS);
 
 scene('a case the engine does not cover leaves no sheet link, list or copilot under its message', async (page) => {
@@ -2178,23 +2162,34 @@ scene('the copilot on the page asks the rules about the person\'s own case, and 
 }, EXTRAS);
 
 scene('choosing Hindi gives every extra the page\'s language and takes nothing from them; the copilot is not started over', async (page) => {
-  const langs = () => page.eval((tags) => tags.map((n) => document.querySelector(n).lang), [...FROM_THE_PLAN, 'voice-input']);
+  const langs = () => page.eval((tags) => tags.map((n) => document.querySelector(n).lang), FROM_THE_PLAN);
   await planFor(page);
   await page.fill('case-copilot textarea', 'What if someone disputes the claim?');
-  assert.deepEqual(await langs(), ['en', 'en', 'en', 'en']);
+  assert.deepEqual(await langs(), ['en', 'en', 'en']);
 
   await page.choose('#lang', 'hi');
-  assert.deepEqual(await langs(), ['hi', 'hi', 'hi', 'hi']);
+  assert.deepEqual(await langs(), ['hi', 'hi', 'hi']);
   assert.equal(await copilotNotice(page), COPILOT_TEXT.ai.hi, 'and the copilot\'s notice about the AI service is in Hindi too');
   assert.deepEqual(await hiddenAll(page), [false, false, false], 'the plan is still there, so are they');
   assert.equal(await page.eval(() => document.querySelector('counter-sheet-link').case !== null), true, 'with the case');
   assert.equal(await page.eval(() => document.querySelector('case-copilot textarea').value), 'What if someone disputes the claim?', 'and what was being written to the copilot');
 
   await page.choose('#lang', 'en');
-  assert.deepEqual(await langs(), ['en', 'en', 'en', 'en']);
+  assert.deepEqual(await langs(), ['en', 'en', 'en']);
+}, EXTRAS);
+
+scene('choosing Hindi gives the voice control the page\'s language, and English gives it back', async (page) => {
+  const lang = () => page.eval(() => document.querySelector('voice-input').lang);
+  await typing(page);
+  assert.equal(await lang(), 'en');
+  await page.choose('#lang', 'hi');
+  assert.equal(await lang(), 'hi');
+  await page.choose('#lang', 'en');
+  assert.equal(await lang(), 'en');
 }, EXTRAS);
 
 scene('words the voice control hears go into the box after what is there, are kept across a language switch, and are read only when Read is pressed', async (page) => {
+  await typing(page);
   assert.equal(await page.eval(() => document.getElementById('intake-h').parentElement.contains(document.querySelector('voice-input'))), true, 'the voice control is in the section where the words are written');
   await hear(page, TEXTS.found);
   assert.equal(await boxHolds(page), TEXTS.found);
@@ -2363,18 +2358,28 @@ scene('each kind of line in a plan has a drawing, its words and a colour of its 
 
 for (const lang of ['en', 'hi']) {
   scene(`the four steps of the page each have a drawing beside their heading (${lang})`, async (page) => {
-    await planFor(page);
     const say = (key) => t(key, lang);
-    const heads = await page.eval(() => ['intake-h', 'card-h', 'result-h', 'ask-h'].map((id) => {
+    // The headings as the reader meets them: the screen for the words has the first step's and the last, the card and the plan (after the example) the two between.
+    const look = (ids) => page.eval((list) => list.map((id) => {
       const el = document.getElementById(id);
       const svg = el.querySelector(':scope > svg.ico');
       return { icon: svg?.dataset.icon, first: el.firstElementChild === svg, hidden: svg?.getAttribute('aria-hidden'), said: el.textContent.trim() };
-    }));
+    }), ids);
+    const named = async (keys) => {
+      const tree = await page.ax();
+      for (const key of keys) assert.ok(tree.some((n) => n.role === 'heading' && n.name === say(key)), `a screen reader still reads "${say(key)}" as the heading, and only that`);
+    };
+    await typing(page);
+    const [intake, ask] = await look(['intake-h', 'ask-h']);
+    await named(['intake.heading', 'ask.heading']);
+    await page.click('#typing-back');
+    await planFor(page);
+    const [card, plan] = await look(['card-h', 'result-h']);
+    await named(['card.heading', 'result.heading']);
+    const heads = [intake, card, plan, ask];
     assert.deepEqual(heads.map((x) => x.icon), ['step.describe', 'step.details', 'step.plan', 'step.ask'], 'the steps, in order, each with its drawing');
     assert.deepEqual(heads.map((x) => x.said), ['intake.heading', 'card.heading', 'result.heading', 'ask.heading'].map(say), 'the words of each heading are what they were');
     assert.ok(heads.every((x) => x.first && x.hidden === 'true'), 'the drawing comes first and a screen reader leaves it out');
-    const tree = await page.ax();
-    for (const key of ['intake.heading', 'card.heading', 'result.heading', 'ask.heading']) assert.ok(tree.some((n) => n.role === 'heading' && n.name === say(key)), `a screen reader still reads "${say(key)}" as the heading, and only that`);
   }, where(`/?lang=${lang}`));
 }
 
@@ -2485,18 +2490,18 @@ for (const lang of ['en', 'hi']) {
 }
 
 // Where what the page moves to starts, against the bottom of the bar (a number under 0 is under the bar): a button the reader tabs back up the page to (it is in the window,
-// 20 px from its top, under the bar: the page moves it clear), and the part a link goes to (the one in a message about an answer, the one that skips to the page).
+// 20 px from its top, under the bar: the page moves it clear), and the part a link goes to (the one in a message about an answer, the one that skips to the page). With a card on the page.
 async function clearOfBar(page) {
   await page.eval(() => {
-    document.getElementById('manual').focus({ preventScroll: true });
-    scrollTo(0, document.getElementById('sample').getBoundingClientRect().top + scrollY - 20);
+    document.getElementById('clear').focus({ preventScroll: true });
+    scrollTo(0, document.getElementById('submit').getBoundingClientRect().top + scrollY - 20);
   });
   await page.key('Tab', { shift: true });
   const tabbed = await page.eval(() => ({ on: document.activeElement.id, gap: document.activeElement.getBoundingClientRect().top - document.getElementById('bar').getBoundingClientRect().bottom }));
   const linked = await page.eval(() => {
     scrollTo(0, document.documentElement.scrollHeight);
-    location.hash = '#situation';
-    return document.getElementById('situation').getBoundingClientRect().top - document.getElementById('bar').getBoundingClientRect().bottom;
+    location.hash = '#card-h';
+    return document.getElementById('card-h').getBoundingClientRect().top - document.getElementById('bar').getBoundingClientRect().bottom;
   });
   return { on: tabbed.on, tabbed: tabbed.gap, linked };
 }
@@ -2513,7 +2518,7 @@ scene('the bar stays at the top of the window as the page is scrolled, and what 
   assert.ok(seen.scrolled > 1000, 'the plan makes a long page');
   assert.deepEqual([seen.position, seen.top, seen.reachable], ['sticky', 0, true], 'the bar is at the top of the window, and Help can be pressed there');
   const gaps = await clearOfBar(page);
-  assert.equal(gaps.on, 'sample');
+  assert.equal(gaps.on, 'submit');
   assert.ok(gaps.tabbed >= 0, `the button the reader tabs to starts ${-gaps.tabbed} px under the bar`);
   assert.ok(gaps.linked >= 0, `the part a link goes to starts ${-gaps.linked} px under the bar`);
 });
@@ -2527,7 +2532,7 @@ scene('in a window too short to spare the room the bar scrolls away with the pag
 for (const lang of ['en', 'hi']) {
   scene(`"Help" opens a box that explains the page and sends the reader nowhere; closing it puts them back where they were (${lang})`, async (page) => {
     const say = (key, vars) => t(key, lang, vars);
-    await page.fill('#situation', 'my father died');
+    await words(page, 'my father died');
     await page.click('#bar-help');
     const box = await page.eval(() => {
       const el = document.getElementById('help');
@@ -2578,21 +2583,21 @@ scene('a browser without dialogs is told the same in its own box, and nothing is
   assert.equal(await page.eval(() => document.getElementById('help')), null, 'no box of the page\'s own');
 });
 
-for (const [what, put] of [['words written', (page) => page.fill('#situation', 'my father died')], ['a question written', (page) => page.fill('#question', 'what is a nominee?')], ['the example', exampleCard]]) {
+for (const [what, put] of [['words written', (page) => words(page, 'my father died')], ['a question written', (page) => page.fill('#question', 'what is a nominee?')], ['the example', exampleCard]]) {
   scene(`"Start again" in the bar asks first when there is something on the page (${what}): keeping changes nothing, clearing gives the page as new`, async (page) => {
     await put(page);
-    const mine = await page.eval(() => [document.getElementById('situation').value, document.getElementById('question').value]);
+    const mine = await page.eval(() => [document.getElementById('situation')?.value ?? null, document.getElementById('question').value]);
     await page.click('#bar-home');
     assert.deepEqual(await asked(page), askedIn(en, 'confirm.clear', 'card.reset'), 'it asks, as "Clear everything and start again" does; the answer that clears says what it does');
     assert.equal(await focused(page), 'confirm-keep', 'with the reader on the answer that loses nothing');
     await page.click('#confirm-keep');
     await answered(page);
     assert.equal(await focused(page), 'bar-home', 'the reader is back on the button they pressed');
-    assert.deepEqual(await page.eval(() => [document.getElementById('situation').value, document.getElementById('question').value]), mine, 'nothing was cleared');
+    assert.deepEqual(await page.eval(() => [document.getElementById('situation')?.value ?? null, document.getElementById('question').value]), mine, 'nothing was cleared');
 
     await page.click('#bar-home');
     await page.click('#confirm-yes');
-    await page.until('the page to start again', () => document.getElementById('situation') !== null && document.getElementById('situation').value === '' && document.getElementById('question').value === '' && document.querySelector('form#card') === null && !document.querySelector('main').hasAttribute('aria-busy'));
+    await page.until('the page to start again', () => document.getElementById('pictures') !== null && document.getElementById('question').value === '' && document.querySelector('form#card') === null && !document.querySelector('main').hasAttribute('aria-busy'));
     assert.equal(await page.eval(() => location.search), '?lang=en', 'in the language it was in');
   });
 }
@@ -2607,7 +2612,7 @@ scene('"Start again" in the bar, with nothing on the page, only takes the reader
 });
 
 scene('the bar is rebuilt in the new language when the language changes, and the reader keeps what they wrote', async (page) => {
-  await page.fill('#situation', 'my father died');
+  await words(page, 'my father died');
   await page.choose('#lang', 'hi');
   await page.until('the page in Hindi', () => document.documentElement.lang === 'hi');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#bar > button')].map((b) => b.textContent.trim())), [hi('bar.home'), hi('bar.help'), hi('bar.chat'), hi('bar.letter')]);
@@ -2637,29 +2642,29 @@ for (const lang of ['en', 'hi']) {
         })),
       };
     });
-    const kinds = ['BUTTON', 'SPAN', 'SPAN', 'BUTTON']; // the words box and the questions are on a new page; the card and the plan are not
+    const kinds = ['SPAN', 'SPAN', 'SPAN', 'BUTTON']; // only the box for a question is on the first screen: the words, the card and the plan are not
     assert.deepEqual(box, {
       tag: 'OL', role: 'list', inBar: 'bar', label: say('steps.label'),
       dots: STEP_ICONS.map((icon, i) => ({ tag: 'LI', part: kinds[i], icon, hidden: 'true', name: say(STEP_WORDS[i]), words: '' })),
     }, 'a list of four in the bar, each a drawing the reader\'s screen reader leaves out, named as the step\'s heading is');
     assert.deepEqual(await dots(page), ['now*', 'next', 'next', 'next'], 'the first step is the reader\'s, and the page says so to a screen reader as well');
     const tree = await page.ax();
-    const roles = ['button', 'image', 'image', 'button']; // the browser's name for role="img" is "image"
+    const roles = ['image', 'image', 'image', 'button']; // the browser's name for role="img" is "image"
     STEP_WORDS.forEach((key, i) => assert.ok(has(tree, roles[i], say(key)), `a screen reader finds the step "${say(key)}" as a ${roles[i]} of that name`));
     assert.equal(tree.filter((n) => ['button', 'image'].includes(n.role) && STEP_WORDS.some((key) => n.name === say(key))).length, 4, 'and each once: the drawing inside is left out');
   }, where(`/?lang=${lang}`));
 }
 
 scene('a step that is on the page is a button that takes the reader to its heading, below the bar, and changes nothing else', async (page) => {
-  assert.deepEqual(await dotKinds(page), ['BUTTON', 'SPAN', 'SPAN', 'BUTTON'], 'the words box and the questions are there from the start; the card and the plan are not');
+  assert.deepEqual(await dotKinds(page), ['SPAN', 'SPAN', 'SPAN', 'BUTTON'], 'the box for a question is there from the start; the words, the card and the plan are not');
   await planFor(page);
-  assert.deepEqual(await dotKinds(page), ['BUTTON', 'BUTTON', 'BUTTON', 'BUTTON'], 'with a plan, all four steps are on the page');
-  await page.fill('#situation', 'my father died');
+  assert.deepEqual(await dotKinds(page), ['SPAN', 'BUTTON', 'BUTTON', 'BUTTON'], 'with a plan, the card, the plan and the question box are on the page; the screen for the words is not');
+  await page.fill('#question', 'my father died');
   const before = await dots(page);
   const sent = page.requests().length;
   const small = await page.eval(() => [...document.querySelectorAll('#steps button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length);
   assert.equal(small, 0, 'each is a target of 44 px or more');
-  for (const i of [3, 0, 2, 1]) { // down to the questions, up to the words, down to the plan, up to the card
+  for (const i of [3, 2, 1]) { // down to the question box, up to the plan, up to the card
     await page.click(`#steps > li:nth-child(${i + 1}) > button`);
     assert.equal(await focused(page), STEP_HEADS[i], 'the reader is on the heading of the step');
     const where = await page.eval((id) => { const r = document.getElementById(id).getBoundingClientRect(); return { gap: r.top - document.getElementById('bar').getBoundingClientRect().bottom, seen: r.bottom <= innerHeight }; }, STEP_HEADS[i]);
@@ -2667,10 +2672,11 @@ scene('a step that is on the page is a button that takes the reader to its headi
   }
   assert.deepEqual(await dots(page), before, 'where the reader has got to is what they have done, not where they are looking');
   assert.equal(page.requests().length, sent, 'nothing was asked of the server');
-  assert.equal(await page.eval(() => document.getElementById('situation').value), 'my father died', 'and what was written is there');
+  assert.equal(await page.eval(() => document.getElementById('question').value), 'my father died', 'and what was written is there');
 });
 
 scene('the step buttons work from the keyboard, in the order of the steps, after the buttons of the bar', async (page) => {
+  await typing(page); // the screen for the words has the first step's heading and the last, the two that are buttons
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#bar button')].map((b) => b.id || b.getAttribute('aria-label'))), [...BAR, en('intake.heading'), en('ask.heading')], 'the bar in reading order');
   await page.focus('#steps > li:nth-child(4) > button');
   await page.key('Enter');
@@ -2717,7 +2723,7 @@ for (const lang of ['en', 'hi']) {
     assert.ok(bar > 90, `the steps wrap under the buttons (the bar is ${bar} px high)`);
     assert.equal(await page.eval(() => getComputedStyle(document.getElementById('bar')).position), 'sticky');
     const gaps = await clearOfBar(page);
-    assert.equal(gaps.on, 'sample');
+    assert.equal(gaps.on, 'submit');
     assert.ok(gaps.tabbed >= 0, `the button the reader tabs to starts ${-gaps.tabbed} px under the bar (${bar} px)`);
     assert.ok(gaps.linked >= 0, `the part a link goes to starts ${-gaps.linked} px under the bar (${bar} px)`);
   }, where(`/?lang=${lang}`));
@@ -2802,7 +2808,7 @@ scene('a tick needs no mouse: Space ticks the box the reader tabbed to, and a sc
   assert.ok((await page.ax()).some((n) => n.role === 'checkbox' && n.props.checked === 'true'), 'the box says it is ticked');
 });
 
-scene('what is ticked stays through a new language, and through an answer changed and the plan asked for again; the example put in again starts with none', async (page) => {
+scene('what is ticked stays through a new language, and through an answer changed and the plan asked for again', async (page) => {
   await planFor(page);
   await page.click('#result section[aria-labelledby="plan-0"] input[data-doc="claim_form"]');
   const ticked = await tickedKeys(page);
@@ -2819,25 +2825,6 @@ scene('what is ticked stays through a new language, and through an answer change
   await page.click('#submit');
   await page.until('the plan', () => document.querySelector('#result') !== null);
   assert.deepEqual(await tickedKeys(page), ticked, 'an answer changed and put back gives the same plan, with the same ticks');
-
-  await page.click('#sample'); // the reader changed an answer, so they are asked first
-  await page.click('#confirm-yes');
-  await answered(page);
-  await page.click('#submit');
-  await page.until('the plan', () => document.querySelector('#result') !== null);
-  assert.deepEqual(await tickedKeys(page), [[], []], 'the example put in anew is a new case: nothing is ticked');
-});
-
-scene('words read into the card start a new case: nothing is ticked', async (page) => {
-  await planFor(page);
-  await page.click('#result section[aria-labelledby="plan-0"] input[data-doc="claim_form"]');
-  assert.deepEqual(await tickedKeys(page), [['claim_form'], []]);
-  await readThe(page, TEXTS.found);
-  await page.until('the words to be read', () => document.getElementById('result') === null && document.activeElement?.id === 'card-h');
-  for (const id of ['/will/no', '/dispute/no', '/restraining_order/no', '/accounts/0/holders/single']) await page.click(byId(id)); // what the words left open
-  await page.click('#submit');
-  await page.until('the plan', () => document.querySelector('#result') !== null);
-  assert.deepEqual(await tickedKeys(page), [[]], 'the plan for the same bank and kind of account, from other words, has nothing ticked');
 });
 
 scene('ticks are kept in the page\'s memory only: no cookie, no storage, nothing sent', async (page) => {
@@ -2964,17 +2951,18 @@ test('until the page code has come the page shows a turning ring and no words, a
   }
 });
 
-scene('the button that reads the words shows the ring while it waits, and not after', async (page) => {
+scene('the button that reads the words shows the ring while it waits, and not after (the words that cannot be read leave the button where it was)', async (page) => {
+  await typing(page);
   await agree(page, 'situation');
-  await page.fill('#situation', TEXTS.found);
+  await page.fill('#situation', TEXTS.unusable);
   await holdRequests(page);
   await page.click('#read');
   await page.until('the words to be sent', () => window.held.length === 1);
   assert.equal((await ringOf(page, '#read')).turns, true, 'the button that reads the words shows it');
   await letGo(page);
-  await theCard(page);
+  await theMessage(page);
   assert.deepEqual(await ringOf(page, '#read'), NO_RING, 'and not after');
-});
+}, { allow: ['status of 502 (Bad Gateway)'] });
 
 scene('the button that looks up the question shows the ring while it waits, and only it: a button that is not available for another reason shows none', async (page) => {
   await holdRequests(page);
@@ -3108,11 +3096,15 @@ scene('a phone buzzes when a case the engine does not cover is said so, and not 
   assert.deepEqual(await buzzes(page), [], 'drawing the same message in Hindi buzzes nothing');
 }, REFUSED);
 
-scene('a phone buzzes once when the words have been read into a card, and three times when they could not be read', async (page) => {
+scene('a phone buzzes once when the words have been read into a card', async (page) => {
   await listenForBuzz(page);
   await readThe(page, TEXTS.found);
   await theCard(page);
   buzzedOnce(await buzzes(page), 'the card read from the words');
+});
+
+scene('a phone buzzes three times when the words could not be read', async (page) => {
+  await listenForBuzz(page);
   await readThe(page, TEXTS.unusable);
   await theMessage(page);
   buzzedThrice(await buzzes(page), 'words that could not be read');
@@ -3219,7 +3211,7 @@ scene('a voice that fails ends the reading: Listen again, what was left waiting 
 
 scene('voices that come after the page is drawn add the button in place, touching nothing else; voices that go take it away and stop the reading', async (page) => {
   assert.deepEqual(await barButtons(page), BAR, 'no voice yet, no button');
-  await page.fill('#situation', 'my father died');
+  await words(page, 'my father died');
   await page.eval((ids) => { window.mine = ids.map((id) => document.getElementById(id)); }, BAR);
   await page.eval((voices) => window.speech.arrive(voices), [EN_VOICE]);
   assert.deepEqual(await barButtons(page), [...BAR, 'bar-listen']);
@@ -3243,13 +3235,14 @@ scene('voices that went without the page being told take the button away when it
 
 scene('drawing the page again (an example put in) ends the reading', async (page) => {
   await page.click('#bar-listen');
-  await page.click('#sample');
+  await example(page);
   await page.until('the card', () => document.getElementById('card-h') !== null);
   assert.deepEqual(await listenFace(page), FACE(en, 'listen', false));
   assert.deepEqual(await speechState(page), [1, 0]);
 }, { speech: [EN_VOICE] });
 
 scene('a press on the voice control ends the reading, so that the microphone is not left to hear the page; a press anywhere else does not', async (page) => {
+  await typing(page);
   await page.click('#bar-listen');
   await page.click('#situation');
   assert.deepEqual(await listenFace(page), FACE(en, 'stop', false), 'the reader went to the box where they write, and the reading goes on');
@@ -3284,7 +3277,7 @@ scene('what is read is the same whatever is on the page: not what was written, n
   await planFor(page);
   await askThe(page, ASK.found);
   await theAnswer(page);
-  await page.fill('#situation', 'SECRET-WORDS my father died');
+  await page.fill('#question', 'SECRET-WORDS my father died');
   await page.click('#bar-listen');
   assert.deepEqual(await readOut(page), WORDS('en', EN_VOICE));
 }, { speech: [EN_VOICE] });
@@ -3319,7 +3312,7 @@ for (const width of [320, 360, 430]) {
         const first = Math.min(...laid.map((box) => box[3]));
         assert.deepEqual(laid.filter((box) => box[3] === first).map((box) => box[0]).slice(0, BAR.length), BAR, `the four buttons share the first row: ${JSON.stringify(laid)}`);
         assert.equal(new Set(laid.map((box) => box[3])).size, 2, `and the steps (with Listen, when it does not fit the first row) are the second: ${JSON.stringify(laid)}`);
-        for (const i of [3, 0, 2, 1]) {
+        for (const i of [3, 2, 1]) {
           await page.click(`#steps > li:nth-child(${i + 1}) > button`);
           const gap = await page.eval((id) => Math.round(document.getElementById(id).getBoundingClientRect().top - document.getElementById('bar').getBoundingClientRect().bottom), STEP_HEADS[i]);
           assert.ok(gap >= 0, `the heading "${STEP_HEADS[i]}" starts ${-gap} px under the bar`);
@@ -3388,15 +3381,15 @@ const smallCase = () => {
 };
 
 for (const [what, url] of [['a model reads the words', PAGE_URL], ['no model on the server', BARE_URL]]) {
-  scene(`"Answer with pictures" is the first thing to press on the page, a large button above the box for writing; it opens the first question and sends nothing (${what})`, async (page) => {
+  scene(`"Answer the questions" is the big button of the first screen, the first button after the two language tiles; it opens the first question and sends nothing (${what})`, async (page) => {
     assert.ok(has(await page.ax(), 'button', en('flow.start')), 'a button, with its words');
-    assert.equal(await page.eval(() => document.querySelector('main button, main textarea').id), 'pictures', 'before the box for writing and the other buttons');
+    assert.equal(await page.eval(() => document.querySelector('main button:not(#tiles button)').id), 'pictures', 'before the other buttons');
     assert.equal(await flowAt(page), null, 'no question until it is pressed');
 
     await startPictures(page);
     assert.equal(await flowAt(page), '/accounts/0/bank', 'the bank is asked first');
     assert.equal(await focused(page), 'flow-h', 'the reader is on the question');
-    assert.equal(await page.eval(() => ['situation', 'read', 'sample', 'manual', 'pictures', 'question', 'ask-send'].filter((id) => document.getElementById(id) !== null).join()), '', 'the page is the question, and nothing else of the page');
+    assert.equal(await page.eval(() => ['tiles', 'words', 'more', 'situation', 'read', 'sample', 'pictures', 'question', 'ask-send'].filter((id) => document.getElementById(id) !== null).join()), '', 'the page is the question, and nothing else of the page');
     assert.equal(await page.eval(() => document.querySelector('form#card')), null, 'no card yet');
     assert.deepEqual(posted(page), [], 'nothing was sent');
   }, { url });
@@ -3523,7 +3516,7 @@ scene('after each account the reader is asked whether there is another: yes brin
   assert.equal(await page.eval(() => document.getElementById('flow-account')), null, 'a question about the claim is not about an account');
 });
 
-scene('answering with the example\'s answers gives the example\'s card, for the reader to check; the plan from it is the example\'s plan, and the card is the reader\'s own', async (page) => {
+scene('answering with the example\'s answers gives the example\'s card, for the reader to check; the plan from it is the example\'s plan', async (page) => {
   await startPictures(page);
   await walkThrough(page, draftToValues(SAMPLE.draft));
   await page.until('the card', () => document.querySelector('form#card') !== null);
@@ -3531,7 +3524,6 @@ scene('answering with the example\'s answers gives the example\'s card, for the 
   assert.deepEqual(valuesOf(await answersOn(page)), draftToValues(SAMPLE.draft), 'every answer on the card is the one given');
   assert.equal(await page.eval(() => document.querySelectorAll('form#card .quote').length), 0, 'no words are shown behind an answer: none were written');
   assert.equal(squash(await page.eval(() => document.body.innerText)).includes(squash(en('sample.note'))), false, 'and the card does not say it is an example');
-  assert.equal(await page.eval(() => document.getElementById('situation').value), '', 'the box for writing is as it was');
   assert.deepEqual(posted(page), [], 'nothing was sent');
 
   await page.click('#submit');
@@ -3539,58 +3531,28 @@ scene('answering with the example\'s answers gives the example\'s card, for the 
   const tree = await page.ax();
   FIXTURE.plans.forEach((plan, i) => assert.ok(has(tree, 'region', titleOf(plan, i)), `a plan titled "${titleOf(plan, i)}"`));
   assert.deepEqual(posted(page), ['/api/case', '/api/route']);
-
-  await page.click('#sample');
-  assert.deepEqual(await asked(page), askedIn(en), 'the card is the reader\'s own now: the example asks before it replaces it');
-  await page.click('#confirm-keep');
-  await answered(page);
 });
 
 scene('with no model on the server the questions work as ever: a walk through them, the card, and a plan', async (page) => {
   await startPictures(page);
   await walkThrough(page, smallCase());
   await page.until('the card', () => document.querySelector('form#card') !== null);
+  assert.equal(await focused(page), 'card-h', 'the reader is taken to the card');
   assert.deepEqual(valuesOf(await answersOn(page)), smallCase());
+  assert.equal(await page.eval(() => document.querySelectorAll('form#card .quote').length), 0, 'no words are shown behind an answer');
+  assert.equal(squash(await page.eval(() => document.body.innerText)).includes(squash(en('sample.note'))), false, 'and it does not say the case is an example');
   await page.click('#submit');
   await page.until('the plan', () => document.querySelector('#result') !== null);
   assert.ok(has(await page.ax(), 'heading', titleOf({ bank: 'sbi', kind: 'savings' }, 0)), 'a plan for the account that was answered');
   assert.deepEqual(posted(page), ['/api/case', '/api/route'], 'the server was asked for the case and then the route, and nothing else');
 }, { url: BARE_URL });
 
-scene('a card nobody changed is replaced by the picture questions without a question', async (page) => {
-  await exampleCard(page);
-  await page.click('#pictures');
-  assert.equal(await asked(page), null);
-  await page.until('the first question', () => document.getElementById('flow') !== null);
-  assert.equal(await page.eval(() => document.querySelector('form#card')), null, 'the card is gone');
-});
-
-scene('a card the reader has changed is asked about before the picture questions replace it: keeping leaves it as it is, replacing opens the first question', async (page) => {
-  await exampleCard(page);
-  await page.click(byId('/will/yes'));
-  const mine = await answersOn(page);
-  await page.click('#pictures');
-  assert.deepEqual(await asked(page), askedIn(en), 'it asks first, with the answer that loses nothing first');
-  assert.equal(await focused(page), 'confirm-keep');
-  await page.click('#confirm-keep');
-  await answered(page);
-  assert.equal(await focused(page), 'pictures', 'the reader is back on the button they pressed');
-  assert.deepEqual(await answersOn(page), mine, 'and their answers are as they were');
-  assert.equal(await flowAt(page), null);
-
-  await page.click('#pictures');
-  await page.click('#confirm-yes');
-  await answered(page);
-  await page.until('the first question', () => document.getElementById('flow') !== null);
-  assert.equal(await progressOf(page), en('flow.progress', { n: 1, total: 11 }), 'a new set of questions, not the old card');
-});
-
 scene('"Start again" in the bar on the first question, with nothing answered, takes the reader back to the page they began on, and asks nothing', async (page) => {
   await startPictures(page);
   await page.click('#bar-home');
   assert.equal(await asked(page), null);
   assert.equal(await flowAt(page), null, 'the questions are gone');
-  assert.equal(await page.eval(() => ['pictures', 'situation', 'read', 'sample', 'manual'].every((id) => document.getElementById(id) !== null)), true, 'the page is as it was at the start');
+  assert.equal(await page.eval(() => ['tiles', 'pictures', 'words', 'more', 'sample'].every((id) => document.getElementById(id) !== null)), true, 'the page is as it was at the start');
   assert.deepEqual([await page.eval(() => scrollY), await focused(page)], [0, 'main'], 'at the top, on the page\'s main part');
   assert.deepEqual(posted(page), []);
 });
@@ -3608,7 +3570,7 @@ scene('"Start again" in the bar after an answer asks first: keeping stays on the
 
   await page.click('#bar-home');
   await page.click('#confirm-yes');
-  await page.until('the page to start again', () => document.getElementById('situation') !== null && document.getElementById('flow') === null && !document.querySelector('main').hasAttribute('aria-busy'));
+  await page.until('the page to start again', () => document.getElementById('pictures') !== null && document.getElementById('flow') === null && !document.querySelector('main').hasAttribute('aria-busy'));
   assert.equal(await page.eval(() => location.search), '?lang=en', 'in the language it was in');
 });
 
@@ -3968,7 +3930,7 @@ scene('switching language with the chat open draws it again in the new language 
 });
 
 scene('"Back" closes the chat and gives the page back as it was: what was written, where the reader was and the button they pressed; the chat, opened again, still has its questions and what was half written', async (page) => {
-  await page.fill('#situation', 'my father died');
+  await words(page, 'my father died');
   await page.eval(() => scrollTo(0, 120));
   const was = await page.eval(() => scrollY);
   assert.ok(was > 0, 'the page can be scrolled');
@@ -4003,7 +3965,7 @@ scene('"Start again" in a chat with questions in it asks first, as on the page: 
 
   await page.click('#bar-home');
   await page.click('#confirm-yes');
-  await page.until('the page to start again', () => document.getElementById('situation') !== null && document.getElementById('chat') === null && !document.querySelector('main').hasAttribute('aria-busy'));
+  await page.until('the page to start again', () => document.getElementById('pictures') !== null && document.getElementById('chat') === null && !document.querySelector('main').hasAttribute('aria-busy'));
   assert.equal(await page.eval(() => location.search), '?lang=en', 'in the language it was in');
   await openChat(page);
   assert.deepEqual(await chatTurns(page), [], 'the questions went with the rest');
@@ -4118,7 +4080,7 @@ test('when the chat\'s code does not come the reader is told the site could not 
     await page.goto(PAGE_URL);
     await pageReady(page);
     await page.cdp('Network.setBlockedURLs', { urls: ['*/static/chat-view.js'] });
-    await page.fill('#situation', 'my father died');
+    await words(page, 'my father died');
     await page.click('#bar-chat');
     await page.until('the message', () => document.getElementById('problem') !== null);
     assert.equal(await problemSays(page), en('error.network'), 'it says the site could not be reached, and nothing more');
@@ -4458,7 +4420,7 @@ scene('switching language with the letter page open draws it again in the new la
 });
 
 scene('"Back" closes the letter page and gives the page back as it was: what was written, where the reader was and the button they pressed; the letter page, opened again, still has the bank, the words and the reading', async (page) => {
-  await page.fill('#situation', 'my father died');
+  await words(page, 'my father died');
   await page.eval(() => scrollTo(0, 120));
   const was = await page.eval(() => scrollY);
   assert.ok(was > 0, 'the page can be scrolled');
@@ -4496,7 +4458,7 @@ scene('the chat and the letter page are never shown together: opening one closes
   await page.until('the letter page', () => document.getElementById('letter') !== null);
   assert.equal(await letterBox(page), 'a letter half written');
   await page.click('#letter-back');
-  await page.until('the page', () => document.getElementById('letter') === null && document.getElementById('chat') === null && document.getElementById('situation') !== null);
+  await page.until('the page', () => document.getElementById('letter') === null && document.getElementById('chat') === null && document.getElementById('pictures') !== null);
   assert.equal(await focused(page), 'bar-letter');
 });
 
@@ -4513,7 +4475,7 @@ scene('"Start again" over a letter page with words in it asks first, as on the p
 
   await page.click('#bar-home');
   await page.click('#confirm-yes');
-  await page.until('the page to start again', () => document.getElementById('situation') !== null && document.getElementById('letter') === null && !document.querySelector('main').hasAttribute('aria-busy'));
+  await page.until('the page to start again', () => document.getElementById('pictures') !== null && document.getElementById('letter') === null && !document.querySelector('main').hasAttribute('aria-busy'));
   assert.equal(await page.eval(() => location.search), '?lang=en', 'in the language it was in');
   await openLetter(page);
   assert.deepEqual([await letterBox(page), await letterBank(page), await page.eval(() => document.getElementById('letter-result'))], ['', null, null], 'the letter went with the rest');
@@ -4557,7 +4519,7 @@ scene('a reading that comes back after the reader went back to the page is on th
   await readLetter(page, LETTER.found);
   await page.until('the letter to be sent', () => window.held.length === 1);
   await page.click('#letter-back');
-  await page.until('the page', () => document.getElementById('letter') === null && document.getElementById('situation') !== null);
+  await page.until('the page', () => document.getElementById('letter') === null && document.getElementById('pictures') !== null);
   await letGo(page);
   await settle();
   assert.deepEqual(await page.eval(() => [document.getElementById('letter'), document.getElementById('letter-result'), document.activeElement.id]), [null, null, 'bar-letter'], 'the page is as the reader left it, and they are where they were');
@@ -4594,7 +4556,7 @@ test('when the letter page\'s code does not come the reader is told the site cou
     await page.goto(PAGE_URL);
     await pageReady(page);
     await page.cdp('Network.setBlockedURLs', { urls: ['*/static/letter-view.js'] });
-    await page.fill('#situation', 'my father died');
+    await words(page, 'my father died');
     await page.click('#bar-letter');
     await page.until('the message', () => document.getElementById('problem') !== null);
     assert.equal(await problemSays(page), en('error.network'), 'it says the site could not be reached, and nothing more');
@@ -4620,7 +4582,7 @@ const consentIn = (page, where) => page.eval((w) => {
 const tickOf = (where) => `#consent-${where}-box`;
 const FORMS = [
   { where: 'situation', notice: 'situation-ai', follows: 'situation-ai', what: 'the words to be read', words: TEXTS.found, send: '#read', posts: ['/api/intake'],
-    open: async () => {}, write: (page, words) => page.fill('#situation', words), kept: (page) => page.eval(() => document.getElementById('situation').value), arrived: theCard },
+    open: typing, write: (page, words) => page.fill('#situation', words), kept: (page) => page.eval(() => document.getElementById('situation').value), arrived: theCard },
   { where: 'question', notice: 'question-ai', follows: 'question-ai', what: 'a question', words: ASK.found, send: '#ask-send', posts: ['/api/ask'],
     open: async () => {}, write: (page, words) => page.fill('#question', words), kept: questionIn, arrived: theAnswer },
   { where: 'chat', notice: 'chat-ai', follows: 'chat-ai', what: 'a question in the Chat', words: ASK.found, send: '#chat-send', posts: ['/api/ask'],
@@ -4656,6 +4618,7 @@ for (const form of FORMS) {
 }
 
 scene('one tick covers the page: the tick under the words to be read is the tick under the question, taking it away takes it from both, and the Chat and the letter page open with it as it is', async (page) => {
+  await typing(page);
   assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [false, false], 'neither is ticked at the start');
   await page.click(tickOf('situation'));
   assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [true, true], 'one tick is on both');
@@ -4676,20 +4639,8 @@ scene('one tick covers the page: the tick under the words to be read is the tick
   assert.equal((await consentIn(page, 'situation')).status, en('consent.needed'), 'and says why there');
 });
 
-scene('a press without the tick comes before the question about replacing answers: nothing is asked, nothing is replaced, and nothing is sent', async (page) => {
-  await readThe(page, TEXTS.found);
-  await theCard(page);
-  await page.choose(byId('/accounts/0/bank'), 'icici'); // the reader's own answer, over the one that was read
-  const mine = await answersOn(page);
-  await page.click(tickOf('situation')); // taken away
-  await page.click('#read');
-  assert.equal(await asked(page), null, 'no question about replacing is asked');
-  assert.equal((await consentIn(page, 'situation')).status, en('consent.needed'), 'the page asks for the tick');
-  assert.deepEqual(await answersOn(page), mine, 'and the reader\'s answers are as they were');
-  assert.deepEqual(posted(page), ['/api/intake'], 'only the first reading was sent');
-});
-
 scene('the tick is in the language of the page, and a switch of language keeps it', async (page) => {
+  await typing(page);
   await page.click(tickOf('situation'));
   await page.choose('#lang', 'hi');
   const box = await consentIn(page, 'situation');
@@ -4704,10 +4655,12 @@ scene('the tick is in the language of the page, and a switch of language keeps i
 });
 
 scene('the tick is the page\'s memory only: nothing is kept in the browser, and a page loaded again is not ticked', async (page) => {
+  await typing(page);
   await page.click(tickOf('situation'));
   assert.deepEqual(await page.eval(() => ({ local: localStorage.length, session: sessionStorage.length, cookies: document.cookie })), { local: 0, session: 0, cookies: '' }, 'it is written nowhere');
   await page.goto(PAGE_URL);
   await pageReady(page);
+  await typing(page);
   assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [false, false], 'the page loaded again starts as it did the first time');
 });
 
@@ -4718,7 +4671,7 @@ const COPILOT_QUESTION = 'What if someone disputes the claim?';
 scene('the page\'s tick does not stand for the copilot\'s: ticked on the page, a question to the copilot sends nothing, says why beside its box, puts the reader on it and keeps the question; ticked there, it goes', async (page) => {
   await planFor(page);
   await page.fill('case-copilot textarea', COPILOT_QUESTION);
-  await page.click(tickOf('situation'));
+  await page.click(tickOf('question'));
   await page.click('case-copilot button');
   assert.deepEqual(posted(page).filter((p) => p === '/api/copilot'), [], 'nothing was sent');
   assert.ok((await copilotSays(page)).includes(squash(COPILOT_ERROR.consent.en)), 'the panel says why');
@@ -4732,14 +4685,14 @@ scene('the page\'s tick does not stand for the copilot\'s: ticked on the page, a
   assert.deepEqual(posted(page).filter((p) => p === '/api/copilot'), ['/api/copilot'], 'the press after its own tick sent it');
 }, EXTRAS);
 
-scene('the copilot\'s tick does not stand for the page\'s: ticked there, the boxes of the page are as they were, and the words to be read are not sent', async (page) => {
+scene('the copilot\'s tick does not stand for the page\'s: ticked there, the box of the page is as it was, and the question to be looked up is not sent', async (page) => {
   await planFor(page);
   await agreeCopilot(page);
-  assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [false, false], 'the page\'s boxes are not ticked by it');
-  await page.fill('#situation', TEXTS.found);
-  await page.click('#read');
-  assert.deepEqual(posted(page).filter((p) => p === '/api/intake'), [], 'a press under the words to be read sends nothing');
-  assert.equal((await consentIn(page, 'situation')).status, en('consent.needed'), 'and says why there');
+  assert.equal((await consentIn(page, 'question')).ticked, false, 'the page\'s box is not ticked by it');
+  await page.fill('#question', ASK.found);
+  await page.click('#ask-send');
+  assert.deepEqual(posted(page).filter((p) => p === '/api/ask'), [], 'a press under the question sends nothing');
+  assert.equal((await consentIn(page, 'question')).status, en('consent.needed'), 'and says why there');
 }, EXTRAS);
 
 // ---- the copy the browser keeps of the page's own files (static/floor.js asks for it once the page has loaded, app/sw.js is the worker that keeps it), so that the page opens when the
@@ -4814,9 +4767,10 @@ for (const lang of ['en', 'hi']) {
     await pageReady(page);
     assert.equal(await fromCopy(page), true, 'the page that opened is the copy\'s');
     const said = await page_says(page);
-    assert.equal(said.split(squash(say('error.network'))).length - 1, 2, 'it says the site could not be reached twice: where the words would be written and where the questions would be asked');
-    for (const key of ['intake.off', 'error.ask_unavailable']) assert.equal(said.includes(squash(say(key))), false, `and not "${key}", which says the site has switched them off`);
-    await page.click('#sample');
+    assert.equal(said.split(squash(say('error.network'))).length - 1, 1, 'it says the site could not be reached once, where the questions would be asked');
+    assert.equal(await page.eval(() => document.getElementById('words')), null, 'and has no way to the words, which need the site');
+    for (const key of ['error.ask_unavailable']) assert.equal(said.includes(squash(say(key))), false, `and not "${key}", which says the site has switched them off`);
+    await example(page);
     await page.until('the details card', () => document.querySelector('form#card') !== null);
     assert.equal(await page.eval(() => document.getElementById('card-h') === document.activeElement), true, 'the example still fills in the card');
   }, { url: home, worker: true, allow: NO_CONNECTION });

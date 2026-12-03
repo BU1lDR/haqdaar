@@ -197,9 +197,18 @@ label.tick input { width: 1.75rem; height: 1.75rem; }
 .doc-label { display: block; font-weight: 700; } /* the name we give a document stands out; the bank's own name and form follow in plainer type */
 .doc-name, .doc-form { color: var(--muted); font-size: 1rem; }
 
-/* "Answer with pictures" (flow-view.js): a button as large as a question's answer, above the box for writing. The look of the questions themselves is flow.css, fetched with them. */
+/* "Answer the questions" (flow-view.js): the one big button of the first screen. The look of the questions themselves is flow.css, fetched with them. */
 #pictures { display: flex; align-items: center; justify-content: center; gap: .75rem; width: 100%; min-height: 5rem; margin: 1rem 0; font-size: 1.3rem; font-weight: 700; }
 #pictures .ico { width: 2.25rem; height: 2.25rem; }
+
+/* The first screen (3 Dec 2026): two big language tiles, each in its own script, the page's own one filled; "Tell us in your own words" under the big button, as wide and quieter; and
+   the fold "What this covers and how it works", which keeps the scope, how the plan is made and the example one tap away. A summary keeps its marker (no display:flex on it). */
+#tiles { display: flex; gap: .75rem; margin: 1rem 0 0; }
+#tiles button { flex: 1; font-size: 1.3rem; font-weight: 700; }
+#tiles button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+#words { width: 100%; margin-bottom: 1rem; font-weight: 700; }
+#more { border: 2px solid var(--line); border-radius: 10px; padding: 0 1rem; margin: 1rem 0; }
+#more > summary { padding: .9rem 0; min-height: 3.5rem; color: var(--navy); font-weight: 600; cursor: pointer; }
 
 /* Clear feedback for a reader who reads little. A control that is pressed shows it for as long as it is held, by its colours (never by moving or growing). A button that is
    waiting for the server is not pressed by pressing it. */

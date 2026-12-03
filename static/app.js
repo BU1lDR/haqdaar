@@ -2,7 +2,7 @@
 // Nothing the person types or chooses is kept in the browser (what the browser holds is a copy of the page's own files, see floor.js and app/sw.js), and nothing a person types is ever put into the page as markup (see dom.js).
 import { renderAnswer } from './answer.js';
 import { get, post } from './api.js';
-import { SAMPLE, blankValues, buildDraft, draftToValues, valuesFromFormData } from './card.js';
+import { SAMPLE, buildDraft, draftToValues, valuesFromFormData } from './card.js';
 import { cardForm } from './card-form.js';
 import { agreed, consentBox, needed } from './consent.js';
 import { fill, h } from './dom.js';
@@ -13,12 +13,12 @@ import { renderProblem } from './problem.js';
 import { renderResult } from './render.js';
 import { HINDI_REVIEWED, LANGS, LANG_NAMES, startLang, t } from './strings.js';
 
-// values is null until one of the three ways to fill in the card is used. What the card last got back is a plan (result, as it came) or a problem
+// values is null until one of the ways to fill in the card is used (the questions, the words read, the example). What the card last got back is a plan (result, as it came) or a problem
 // (what is wrong, for problem.js), never both. working is true while a plan is being asked for, reading while the words are being read.
 // notices are what the reading left for the person to check; they stay until the card is replaced.
 // question is what is in the question box; answer is what /api/ask last gave back for it (as api.js gives it, passages or a refusal), asking is true while
 // it is being looked up. case is the case the server made from the card, for the plan in result: the extras work from both.
-// edited is true once the reader has changed an answer on the card, until the card is filled in anew.
+// typing is true while the box for the words is on the screen (opened by "Tell us in your own words"), in place of the first screen; the words are kept in text, so they are in the box when the reader comes back.
 // offline is true when the page got no answer at all to its first question to the server (what it can do): a browser that holds a copy of the page opens it with no connection,
 // and then the page says the site could not be reached, not that reading and questions are switched off.
 // ticked is the reader's own note of the documents they have ready ("account id/document key", see render.js). It is in the page's memory only: never sent, never stored,
@@ -27,7 +27,7 @@ import { HINDI_REVIEWED, LANGS, LANG_NAMES, startLang, t } from './strings.js';
 // chat: the Chat view's data (chat.js), null until it is first opened; while chat.open it is shown in place of the rest.
 // letter: the same for the Letter view (letter.js). The chat and the letter page are never both open: opening one closes the other.
 const state = { lang: startLang(location.search), features: {}, docInfo: {}, text: '', values: null, evidence: {}, notices: [], sample: false, result: null, case: null, problem: null, working: false, reading: false,
-  question: '', answer: null, asking: false, edited: false, offline: false, ticked: new Set(), flow: null, chat: null, letter: null,
+  question: '', answer: null, asking: false, typing: false, offline: false, ticked: new Set(), flow: null, chat: null, letter: null,
   fresh: null }; // fresh: what the server's page watch said about each bank (GET /api/freshness, asked once at boot), null while unanswered or when there is no watch
 
 // The extras on the page (see extras.js). The three that work from the plan are made once and moved with the page each time it is drawn, so what they hold (an open
@@ -43,25 +43,30 @@ let askRun = 0;
 
 function useSample() {
   run++;
-  Object.assign(state, { text: SAMPLE.text, values: draftToValues(SAMPLE.draft), evidence: SAMPLE.draft.evidence, notices: [], sample: true, edited: false, result: null, problem: null, working: false, reading: false });
+  Object.assign(state, { text: SAMPLE.text, values: draftToValues(SAMPLE.draft), evidence: SAMPLE.draft.evidence, notices: [], sample: true, result: null, problem: null, working: false, reading: false });
   state.ticked.clear();
   draw();
   document.getElementById('card-h').focus();
 }
 
-// A card with nothing answered on it, for a person who would rather not describe the case in words, and the only way on when no model reads the words.
-// A card already on the page is the reader's own to change, and state.values is out of date between language switches, so drawing again would lose
-// their answers: it is left as it is and the reader is taken to it. A blank card over answers is "Clear everything and start again" (startAgain, which asks first).
-function useManual() {
-  if (!state.values) {
-    state.values = blankValues();
-    draw();
-  }
-  document.getElementById('card-h').focus();
+// "Tell us in your own words": the box for the words is a screen of its own, with what not to type said where it is typed (the first screen has only the two ways in). The words are kept in
+// state.text, so they are in the box again when the reader comes back to it. With no model that reads words the first screen has no such button, and the questions are the way in.
+function openTyping() {
+  state.typing = true;
+  draw();
+  document.getElementById('intake-h').focus();
 }
 
-// "Answer with pictures": the card's questions one to a screen, each with a picture (flow-view.js). Fetched only now, so a reader who writes never pays for it. Nothing is sent from here;
-// a card on the page is the reader's own to keep, so press() asks first.
+// Back to the first screen. Words still being read are let go of: the reader said they do not want them read, so the card they would make must not appear later. A message about the
+// words (they could not be read, they were turned back) goes with the screen it was about.
+function closeTyping() {
+  run++;
+  Object.assign(state, { typing: false, reading: false, problem: null });
+  draw();
+  document.getElementById('words').focus();
+}
+
+// "Answer the questions": the card's questions one to a screen, each with a picture (flow-view.js). Fetched only now, so a reader who writes never pays for it. Nothing is sent from here.
 let flowView = null;
 async function startPictures() {
   if (!flowView) {
@@ -73,7 +78,7 @@ async function startPictures() {
     }
   }
   run++; // a reading or a plan still being asked for is for a card that is gone
-  Object.assign(state, { values: null, evidence: {}, notices: [], sample: false, edited: false, result: null, problem: null, working: false, reading: false, flow: flowView.start() });
+  Object.assign(state, { values: null, evidence: {}, notices: [], sample: false, result: null, problem: null, working: false, reading: false, flow: flowView.start() });
   state.ticked.clear();
   flowMoved();
 }
@@ -86,7 +91,7 @@ function flowMoved() {
 }
 
 function endPictures(values) {
-  Object.assign(state, { flow: null, values, evidence: {}, notices: [], sample: false, edited: true, result: null, problem: null });
+  Object.assign(state, { flow: null, values, evidence: {}, notices: [], sample: false, result: null, problem: null });
   draw();
   document.getElementById('card-h').focus();
 }
@@ -301,7 +306,7 @@ function drawReading() {
 // A plan is only for the answers it was worked out from, so changing one takes it away, and lets go of any plan or reading still being asked for.
 function forget() {
   run++;
-  Object.assign(state, { result: null, problem: null, working: false, reading: false, edited: true });
+  Object.assign(state, { result: null, problem: null, working: false, reading: false });
   drawWorking();
   drawReading();
   drawOutcome();
@@ -348,7 +353,7 @@ async function read() {
   drawReading();
   if (!res.ok) return show(res);
   const { draft } = res.data;
-  Object.assign(state, { values: draftToValues(draft), evidence: draft.evidence, notices: draft.notices, sample: false, edited: false, result: null, problem: null });
+  Object.assign(state, { values: draftToValues(draft), evidence: draft.evidence, notices: draft.notices, sample: false, result: null, problem: null });
   state.ticked.clear();
   if (covered()) return;
   draw();
@@ -415,8 +420,9 @@ function home(e) {
   const chatted = state.chat && (state.chat.log.length > 0 || state.chat.draft.trim());
   const lettered = state.letter && (state.letter.draft.trim() || state.letter.result); // the bank chosen alone is nothing to lose
   if (state.text.trim() || state.values || state.question.trim() || answered || chatted || lettered) return startAgain(e);
-  if (state.flow || covered()) { // nothing answered, nothing to lose
+  if (state.flow || state.typing || covered()) { // nothing answered, nothing to lose
     state.flow = null;
+    state.typing = false;
     if (state.chat) state.chat.open = false;
     if (state.letter) state.letter.open = false;
     draw();
@@ -500,12 +506,12 @@ document.addEventListener('click', (e) => {
   paintListen();
 }, true);
 
-// The two buttons that fill the card in over again. A card the reader has changed is theirs, so they are asked first; nothing is sent or replaced until they answer.
-const fillIn = { read, sample: useSample, pictures: startPictures };
-async function press(e, name) {
+// The buttons of the first screens. They are on the page only while there is no card (a card takes the first screen's place), so there is no answer of the reader's own to replace and nothing is asked first.
+// Words are sent only once the box under their notice is ticked: until then nothing is sent and nothing changes.
+const fillIn = { read, sample: useSample, pictures: startPictures, words: openTyping };
+function press(name) {
   if (name === 'read' && state.reading) return;
-  if (name === 'read' && !agreed()) return unagreed('situation'); // before the question about replacing answers: nothing is asked, nothing is replaced
-  if (state.edited && !(await sure(e.currentTarget, 'confirm.replace', 'confirm.yes'))) return;
+  if (name === 'read' && !agreed()) return unagreed('situation');
   fillIn[name]();
 }
 
@@ -581,12 +587,12 @@ async function submit(e) {
   }
 }
 
-// The reader picks the other language: the page is drawn again in it. What was typed, every answer on the card and a plan or message already shown
+// The reader picks the other language, by a tile on the first screen or by the small choice in the band: the page is drawn again in it, the address says it (?lang=), and the reader stays on
+// the control they used. What was typed, every answer on the card and a plan or message already shown
 // stay, and a plan still being asked for is not let go of (no answer has changed, so it arrives, in the new language). The words written behind an
 // answer that was changed are dropped for good: the card drawn again takes the answers on it as the ones written, and would bring those words back.
 // ponytail: an answer changed, then put back to the original after a switch, does not get its words back; it never shows a quote that is not true.
-function switchLanguage(e) {
-  const lang = e.target.value;
+function setLanguage(lang, focus) {
   if (!LANGS.includes(lang)) return;
   const form = document.getElementById('card');
   if (form) {
@@ -595,9 +601,11 @@ function switchLanguage(e) {
     state.evidence = Object.fromEntries(Object.entries(state.evidence).filter(([pointer]) => !changed.has(pointer))); // a new object: the old one is the example's
   }
   state.lang = lang;
+  history.replaceState(history.state, '', `${location.pathname}?lang=${lang}`);
   draw();
-  document.getElementById('lang').focus(); // the control was drawn again with the page
+  document.getElementById(focus).focus(); // the control was drawn again with the page
 }
+const switchLanguage = (e) => setLanguage(e.target.value, 'lang');
 
 function draw() {
   stopListening(); // a reading is of the page as it was: a new drawing (another language, an example put in) ends it
@@ -636,27 +644,7 @@ function draw() {
   else if (state.flow) fill(document.getElementById('main'), notice, flowView.view(state.flow, { lang, moved: flowMoved, finished: endPictures }));
   else fill(document.getElementById('main'),
     notice,
-    h('p', { class: 'lead' }, say('app.purpose')),
-    h('p', null, say('app.scope')),
-    h('p', null, say('app.how')),
-    h('p', { class: 'notice' }, say('app.notice.guide')),
-    h('section', { 'aria-labelledby': 'intake-h' },
-      h('h2', { id: 'intake-h', class: 'step', tabindex: -1 }, icon('step.describe'), say('intake.heading')),
-      h('p', null, say('app.notice.privacy'), ' ', say('app.nosave')),
-      h('button', { type: 'button', id: 'pictures', class: 'primary', onclick: (e) => press(e, 'pictures') }, icon('nav.pictures'), say('flow.start')),
-      features.intake
-        ? [h('label', { for: 'situation' }, say('intake.label')),
-          h('p', { id: 'situation-hint', class: 'hint' }, say('intake.hint')),
-          situation,
-          h('p', { id: 'situation-ai', class: 'hint' }, say('intake.ai')),
-          consentBox(lang, 'situation', 'situation-ai'),
-          features.voice && h('voice-input', { lang, 'onvoice-transcript': heard })]
-        : h('p', null, switchedOff('intake.off')),
-      h('div', { class: 'actions' },
-        features.intake && h('button', { type: 'button', id: 'read', class: 'primary', onclick: (e) => press(e, 'read') }, say('intake.read')),
-        h('button', { type: 'button', id: 'sample', onclick: (e) => press(e, 'sample') }, say('intake.sample')),
-        h('button', { type: 'button', id: 'manual', onclick: useManual }, say('intake.manual'))),
-      features.intake && h('p', { id: 'reading', role: 'status', class: 'working' })),
+    !state.values && (state.typing ? typingScreen(lang, features, situation) : firstScreen(lang, features)),
     state.values && h('section', { 'aria-labelledby': 'card-h' },
       h('h2', { id: 'card-h', class: 'step', tabindex: -1 }, icon('step.details'), say('card.heading')),
       h('p', { class: 'hint' }, say('card.hint')),
@@ -689,6 +677,43 @@ function draw() {
   document.getElementById('foot').replaceChildren(
     h('p', null, say('app.notice.affiliation')),
     h('p', null, h('a', { href: `/privacy?lang=${lang}`, target: '_blank', rel: 'noopener noreferrer' }, say('app.privacy_link'))));
+}
+
+// The first screen: the language in two big tiles, each in its own words (the pressed one is the page's), what the page is for in one line, the notice that this is a guide, and the two ways in: the
+// questions (the big button) and, when a model reads words, the words. The scope and how the plan is made are folded under "What this covers and how it works", with the example.
+function firstScreen(lang, features) {
+  const say = (key) => t(key, lang);
+  return [
+    h('div', { id: 'tiles', role: 'group', 'aria-label': say('lang.label') },
+      LANGS.map((code) => h('button', { type: 'button', id: `lang-${code}`, lang: code, 'aria-pressed': String(code === lang), onclick: () => setLanguage(code, `lang-${code}`) }, LANG_NAMES[code]))),
+    h('p', { class: 'lead' }, say('start.line')),
+    h('p', { class: 'notice' }, say('app.notice.guide')),
+    h('button', { type: 'button', id: 'pictures', class: 'primary', onclick: () => press('pictures') }, icon('nav.pictures'), say('flow.start')),
+    features.intake && h('button', { type: 'button', id: 'words', onclick: () => press('words') }, say('start.words')),
+    h('details', { id: 'more' },
+      h('summary', null, say('start.more')),
+      h('p', null, say('app.scope')),
+      h('p', null, say('app.how')),
+      h('button', { type: 'button', id: 'sample', onclick: () => press('sample') }, say('intake.sample')))];
+}
+
+// The box for the words, on a screen of its own: what not to type, the box, the notice that the words go to an AI service and the tick under it, the voice control when there is one, and the two
+// buttons. Only reached from a button that is drawn when a model reads words.
+function typingScreen(lang, features, situation) {
+  const say = (key) => t(key, lang);
+  return h('section', { 'aria-labelledby': 'intake-h' },
+    h('h2', { id: 'intake-h', class: 'step', tabindex: -1 }, icon('step.describe'), say('intake.heading')),
+    h('p', null, say('app.notice.privacy'), ' ', say('app.nosave')),
+    h('label', { for: 'situation' }, say('intake.label')),
+    h('p', { id: 'situation-hint', class: 'hint' }, say('intake.hint')),
+    situation,
+    h('p', { id: 'situation-ai', class: 'hint' }, say('intake.ai')),
+    consentBox(lang, 'situation', 'situation-ai'),
+    features.voice && h('voice-input', { lang, 'onvoice-transcript': heard }),
+    h('div', { class: 'actions' },
+      h('button', { type: 'button', id: 'read', class: 'primary', onclick: () => press('read') }, say('intake.read')),
+      h('button', { type: 'button', id: 'typing-back', onclick: closeTyping }, say('flow.back'))),
+    h('p', { id: 'reading', role: 'status', class: 'working' }));
 }
 
 async function boot() {
