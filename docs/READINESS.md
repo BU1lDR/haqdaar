@@ -72,7 +72,7 @@ bandit -r app engine intake qa contract eval corpus extras -s B101 -x "*/test_*.
 | 16 | Operator details | Pass | The privacy page names the operator (a first name, by choice) and gives a contact address. No company exists to register. |
 | 17 | Children | Partial | This site keeps nothing about anyone, so it holds no child's data. The privacy page says the site is written for adults, and the voice notice says voice input is for people aged 18 or over. There is no age gate (it would need data the site does not want), so nothing stops a child from recording, and the speech service may keep a recording: the 18-or-over line is a statement, not a check. |
 | 18 | Unsubscribe links | N/A | The app sends no email and has no mailing list. |
-| 19 | Font and image licences | Pass | System fonts only (`static/style.css`); no font files. The one image is `static/favicon.svg`, drawn for this project. No bank logos or other artwork; the footer says the site is not affiliated with any bank. |
+| 19 | Font and image licences | Pass | System fonts only (`static/style.css`); no font files. The two images are `static/favicon.svg` and `static/hero.svg` (the drawing low on the right of the page's band: a paper, coins and a tick), both drawn for this project, with no text, script or outside address in them (`app/test_look.py`). No bank logos or other artwork; the footer says the site is not affiliated with any bank. |
 | 20 | Deletion on request | N/A | Nothing about a person is stored, so there is nothing to delete or export. The only things held in memory are per-address request counts, lost on restart; the privacy page says so. |
 
 ## 2. Security (70 items)

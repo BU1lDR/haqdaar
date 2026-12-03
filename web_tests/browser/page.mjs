@@ -2314,10 +2314,11 @@ for (const lang of ['en', 'hi']) {
   }, where(`/?lang=${lang}`));
 }
 
-scene('the drawings are part of the page: nothing more is fetched for them', async (page) => {
+scene('the drawings are part of the page: nothing more is fetched for them, bar the tab\'s icon and the one drawing in the band, once', async (page) => {
   await planFor(page);
   const fetched = page.requests().map((r) => new URL(r.url).pathname).filter((p) => !p.startsWith('/api/'));
-  assert.deepEqual(fetched.filter((p) => /\.(png|jpe?g|gif|webp|svg|woff2?|ttf)$/i.test(p) && p !== '/static/favicon.svg'), [], 'no picture or font is asked for');
+  assert.deepEqual(fetched.filter((p) => /\.(png|jpe?g|gif|webp|svg|woff2?|ttf)$/i.test(p) && !['/static/favicon.svg', '/static/hero.svg'].includes(p)), [], 'no picture or font is asked for');
+  assert.ok(fetched.filter((p) => p === '/static/hero.svg').length <= 1, 'the drawing in the band is asked for once at most');
   assert.ok(await page.eval(() => document.querySelectorAll('#result svg.ico').length) > 10, 'and the plan is full of drawings all the same');
 });
 
@@ -2928,6 +2929,71 @@ scene('the button that looks up the question shows the ring while it waits, and 
     return getComputedStyle(button, '::after').content;
   });
   assert.equal(other, 'none', 'a button marked unavailable, but not waiting, has no ring');
+});
+
+// ---- the look, slice 2 (3 Dec 2026): the band holds one drawing (static/hero.svg), low on its right, where no word of the page ever is; it rises as the page opens, and a box that is ticked pops.
+// Both stand still for a reader who asked for less motion. The drawing is a pseudo-element of the band, placed against the band's edges, so its box is worked out from the band's.
+const heroOf = (page) => page.eval(() => {
+  const band = document.querySelector('body > header');
+  const style = getComputedStyle(band, '::after');
+  const edges = (el) => { const { left, right, top, bottom } = el.getBoundingClientRect(); return { left, right, top, bottom }; };
+  const b = edges(band);
+  const right = b.right - Number.parseFloat(style.right);
+  const bottom = b.bottom - Number.parseFloat(style.bottom);
+  return {
+    shown: style.content !== 'none' && style.content !== 'normal' && style.backgroundImage.includes('hero.svg'),
+    rises: style.animationName === 'rise',
+    box: { left: right - Number.parseFloat(style.width), right, top: bottom - Number.parseFloat(style.height), bottom },
+    band: b,
+    words: [...band.querySelectorAll('h1, .lang')].map(edges),
+    bar: edges(document.getElementById('bar')),
+    wider: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  };
+});
+const meet = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+for (const lang of ['en', 'hi']) {
+  scene(`the drawing in the band stands low on its right, clear of the title, the language choice and the bar, on every width it is shown at, and under 22 rem it is not shown (${lang})`, async (page) => {
+    for (const [width, height, mobile] of [[320, 640, true], [360, 740, true], [430, 900, true], [800, 600, false], [1280, 800, false]]) {
+      await page.setViewport(width, height, mobile);
+      const hero = await heroOf(page);
+      const at = `at ${width} px`;
+      assert.equal(hero.wider, false, `${at}: the page does not go sideways`);
+      assert.equal(hero.shown, width >= 352, `${at}: the drawing is shown from 22 rem (352 px) up, and under that the band is left to its words`);
+      if (!hero.shown) continue;
+      assert.equal(hero.rises, true, `${at}: it rises as the page opens`);
+      const { box, band, bar } = hero;
+      assert.ok(box.left >= band.left && box.right <= band.right && box.top >= band.top && box.bottom <= band.bottom, `${at}: it is inside the band (${JSON.stringify(box)} in ${JSON.stringify(band)})`);
+      assert.ok(box.bottom <= bar.top, `${at}: it ends where the bar begins, not under it (${box.bottom} to ${bar.top})`);
+      assert.deepEqual(hero.words.filter((w) => meet(box, w)), [], `${at}: it does not cover the title or the language choice`);
+      assert.ok(box.right - box.left >= 96, `${at}: it is big enough to be seen as a drawing`);
+    }
+  }, where(`/?lang=${lang}`));
+}
+
+scene('the drawing in the band stands still for a reader who asked for less motion, and the band is as tall before the page is drawn as after', async (page) => {
+  assert.equal((await heroOf(page)).rises, true, 'it rises as the page opens');
+  await page.media({ 'prefers-reduced-motion': 'reduce' });
+  const still = await heroOf(page);
+  assert.deepEqual([still.shown, still.rises], [true, false], 'for a reader who asked for less motion it stays, standing still');
+  await page.media({ 'prefers-reduced-motion': 'no-preference' });
+  const drawn = await page.eval(() => document.querySelector('body > header').getBoundingClientRect().height);
+  const empty = await page.eval(() => { const band = document.querySelector('body > header'); const kept = [...band.childNodes]; band.replaceChildren(); const h = band.getBoundingClientRect().height; band.replaceChildren(...kept); return h; });
+  assert.ok(drawn - empty < 8, `the band is ${empty} px high with nothing in it and ${drawn} px with its words, so the page does not jump when it is drawn`);
+});
+
+scene('a box that is ticked pops, and stays still for a reader who asked for less motion', async (page) => {
+  await planFor(page);
+  const pops = () => page.eval(() => getComputedStyle(document.querySelector('#result label.tick input')).animationName);
+  assert.equal(await pops(), 'none', 'a box that is not ticked does not move');
+  await page.click('#result label.tick');
+  assert.equal(await pops(), 'pop', 'a box that has just been ticked pops');
+  await page.click('#result label.tick');
+  assert.equal(await pops(), 'none', 'and one that is cleared again does not');
+  await page.media({ 'prefers-reduced-motion': 'reduce' });
+  await page.click('#result label.tick');
+  assert.equal(await pops(), 'none', 'for a reader who asked for less motion a ticked box does not move');
+  await page.media({ 'prefers-reduced-motion': 'no-preference' });
 });
 
 // A phone's buzz is asked for through navigator.vibrate. The scene puts its own there, to see what is asked and when; a pattern is a list of lengths in milliseconds:
