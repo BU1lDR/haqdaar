@@ -371,12 +371,12 @@ def render(results, today):
                 sec += f"; **not found (unexplained)**: {', '.join(f'`{k}`' for k in odd)}"
             if known:
                 sec += "; not found, known reader difference: " + ", ".join(f"`{k}` ({READER_ARTEFACTS[k]})" for k in known)
-        lines.append(f"| `{s['sid']}` | {s['host']} | {dl} | {sec} |")
+        lines.append(f"| `{s['sid']}` | `{s['host']}` | {dl} | {sec} |")
     if details:
         lines += ["", "### What differs", ""] + details
     lines += ["", "## Listing pages", ""]
     for item in results["listings"]:
-        lines.append(f"**{item['name']}**: {item['url']}")
+        lines.append(f"**{item['name']}**: `{item['url']}`")
         links = item["links"]
         if links is None:
             lines += [f"- not read: {item['why']}", ""]
@@ -388,7 +388,7 @@ def render(results, today):
         lines += ["## Documents not in the corpus", "",
                   "Found on 2026-12-01 by a search of each bank's own site, not by the checks above. The app does not answer from them; "
                   "adding one is a decision for the author, after the document has been read.", ""]
-        lines += [f"- **{title}**, <{url}>: {note}" for title, url, note in NOT_IN_CORPUS] + [""]
+        lines += [f"- **{title}**, `{url}`: {note}" for title, url, note in NOT_IN_CORPUS] + [""]
     lines += ["## What this cannot show", "",
               "- A document published at a new address on a page that is not in the table of listing pages.",
               "- Anything on RBI's pages: never fetched; check them by hand.",

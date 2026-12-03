@@ -1,4 +1,5 @@
-"""What the repo says about how it was made: one line, in the README, and nowhere else. ASCII only."""
+"""What the repo says in public. How it was made: one line, in the README, and nowhere else. Addresses on a bank's or RBI's site: never
+a clickable one. ASCII only."""
 import os
 import re
 from pathlib import Path
@@ -9,6 +10,11 @@ SUFFIXES = {".md", ".py", ".js", ".mjs", ".html", ".json", ".txt", ".toml", ".ym
 # The model the app itself runs on is listed by name (the hackathon wants every model listed). That says what the app uses, not how it was made.
 RUNTIME_MODEL = re.compile(r"Claude Haiku 4\.5|claude-haiku-4-5[-\w.:%]*", re.I)
 MADE_WITH = re.compile(r"claude|AI coding|coding assistant|AI assistant|AI-assisted", re.I)
+# GitHub turns a plain address in a page into a link. The author has not cleared linking to these sites (their terms on copying were
+# read, their terms on linking were not), so an address on one of them stays inside a code span, which is not a link.
+OFFICIAL_SITE = re.compile(
+    r"(?:https?://|www\.)(?:[\w-]+\.)*(?:sbi\.bank\.in|sbi\.co\.in|hdfc\.bank\.in|hdfcbank\.com|icici\.bank\.in|icicibank\.com|rbi\.org\.in)", re.I)
+CODE_SPAN = re.compile(r"`[^`\n]*`")
 
 
 def repo_lines():
@@ -25,3 +31,17 @@ def test_the_project_says_once_that_it_was_made_with_an_ai_coding_tool():
     hits = [(path, number, line) for path, number, line in repo_lines() if MADE_WITH.search(RUNTIME_MODEL.sub("", line))]
     assert [(path, line.startswith("**AI coding tool:**")) for path, _, line in hits] == [("README.md", True)], (
         f"the README's AI coding tool line is the one place; found {[(path, number) for path, number, _ in hits]}")
+
+
+def test_no_page_makes_an_address_on_a_bank_or_rbi_site_clickable():
+    hits, fenced, last = [], False, None
+    for path, number, line in repo_lines():
+        if not path.endswith(".md"):
+            continue
+        if path != last:
+            fenced, last = False, path
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        elif not fenced and OFFICIAL_SITE.search(CODE_SPAN.sub("", line)):
+            hits.append((path, number))
+    assert hits == [], f"a clickable address on a bank's or RBI's site: {hits}"

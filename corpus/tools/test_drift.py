@@ -278,6 +278,14 @@ def test_the_report_names_every_source_and_says_what_it_cannot_show():
     assert "up to three readings" in report
 
 
+def test_the_report_makes_no_address_clickable():
+    # GitHub links a plain address; linking to the banks' and RBI's sites is not cleared, so every address sits in a code span
+    f = Fakes()
+    report = dr.render(dr.run(data(), f.get, f.scrape, listings=LISTINGS), "2026-12-01")
+    assert re.search(r"https?://|www\.", report)
+    assert not re.search(r"https?://|www\.", re.sub(r"`[^`\n]*`", "", report))
+
+
 # ---- the two network helpers -----------------------------------------------------------------------------------------
 
 def test_retry_gives_the_second_try_one_chance():
@@ -438,7 +446,7 @@ def test_the_newest_committed_report_carries_every_document_on_that_list():
     report = sorted((Path(__file__).resolve().parents[2] / "docs").glob("DRIFT-*.md"))[-1].read_text(encoding="utf-8")
     for title, url, note in dr.NOT_IN_CORPUS:
         assert urlsplit(url).netloc in ("sbi.bank.in", "www.hdfc.bank.in", "www.icici.bank.in"), title
-        assert f"- **{title}**, <{url}>: {note}" in report, title
+        assert f"- **{title}**, `{url}`: {note}" in report, title
 
 
 def test_the_readme_and_readiness_count_the_documents_on_that_list():
