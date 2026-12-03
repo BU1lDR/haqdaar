@@ -1,6 +1,6 @@
 // The daily check of the sources, on the page. GET /api/checks (app/readcheck.py) says when each source file was last read again by Olostep (the SBI and HDFC files) or checked by hand
 // (the ICICI files and the RBI page). Each source line of a plan then carries a stamp ("Checked 3 Dec 2026: still in the bank's file"), and a closed list at the end of the plan names each
-// source with the day of its last check; each passage an answer quotes carries the same stamp, and the first screen lists every source the same way. Nothing here decides what a plan or an answer says: a stamp says only whether the words the plan quotes were found again, a check that found nothing says
+// source with the day of its last check; each passage an answer quotes carries the same stamp, the first screen lists every source the same way, and an account whose words were not all found again says so at its top. Nothing here decides what a plan or an answer says: a stamp says only whether the words the plan quotes were found again, a check that found nothing says
 // nothing, and a reply the page cannot read is no stamp. The page loads this file, with its style sheet, only when the server says it has checks (app.js), so a first visit is no heavier for it.
 import { get } from './api.js';
 import { h } from './dom.js';
@@ -8,7 +8,8 @@ import { fmtDate } from './view.js';
 
 // The project owner reviewed the Hindi of these lines on 3 Dec 2026 (not an independent review). A line added or changed without that review goes in this list, like the page's own lines in
 // strings.js (web_tests/strings.test.mjs keeps the page's notice that Hindi is unreviewed up until this list and the others, and the rule engine's lines named there, are empty).
-export const UNREVIEWED = [];
+// checks.warn was written on 3 Dec 2026, after that review.
+export const UNREVIEWED = ['checks.warn'];
 
 export const LINES = {
   'checks.title': { en: 'How these sources are checked', hi: 'इन स्रोतों की जाँच कैसे होती है' },
@@ -22,6 +23,11 @@ export const LINES = {
   'checks.limit': {
     en: 'A check shows the quoted words were in the file that day. It does not show that nothing else changed.',
     hi: 'जाँच बस इतना दिखाती है कि उस दिन ये शब्द फ़ाइल में थे। इससे यह नहीं पता चलता कि और कुछ नहीं बदला।',
+  },
+  // The top of an account whose words were not all found again (mark() below puts it there): the stamps at the foot of its plan are the last thing a reader reaches.
+  'checks.warn': {
+    en: "Checked {date}: some of the words this plan quotes were not found in the bank's file. This plan may be out of date. Before you go, ask the branch what applies now.",
+    hi: '{date} को जाँचा गया: इस योजना में उद्धृत कुछ शब्द बैंक की फ़ाइल में नहीं मिले। यह योजना पुरानी हो सकती है। जाने से पहले शाखा से पूछें कि अब क्या लागू है।',
   },
   'stamp.found': { en: "Checked {date}: still in the bank's file.", hi: '{date} को जाँचा गया: ये शब्द अब भी बैंक की फ़ाइल में हैं।' },
   'stamp.missing': {
@@ -52,6 +58,11 @@ export function stampFor(checks, source, passage) {
   const hand = byHand(checks, source);
   return hand ? { key: `stamp.hand.${hand.how}`, date: hand.date } : null;
 }
+
+// The day an account's words were last not found again: the latest day of the checks that lost any of the passages it rests on (`items` are {source, passage}), or null when none was lost. A passage the
+// reader could not judge, a file checked by hand and a file with no check on record are not lost.
+export const lostDay = (checks, items) => items.map(({ source, passage }) => stampFor(checks, source, passage))
+  .filter((stamp) => stamp?.key === 'stamp.missing').map((stamp) => stamp.date).sort().pop() ?? null;
 
 // The line for one source in the closed list: read again (with the day), checked by hand (with the day), or no check on record.
 export function rowFor(checks, source) {
@@ -99,6 +110,10 @@ export async function mark(root, lang) {
     stampOn(li, checks, lang);
     const { source } = li.dataset;
     if (!titles.has(source)) titles.set(source, li.querySelector('.src-title')?.textContent ?? source);
+  }
+  for (const plan of root.querySelectorAll('section[aria-labelledby^="plan-"]')) { // an account that lost words says so first, under its title and its Listen button
+    const day = lostDay(checks, [...plan.querySelectorAll('li[data-passage]')].map((li) => li.dataset));
+    if (day) (plan.querySelector(':scope > .listen') ?? plan.querySelector(':scope > h3'))?.after(h('p', { class: 'notice checks-warn' }, say('checks.warn', lang, { date: fmtDate(day, lang) })));
   }
   if (titles.size === 0) return;
   root.append(closedList(checks, [...titles], lang));

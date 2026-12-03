@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { LINES, UNREVIEWED, namedSources, rowFor, say, stampFor } from '../static/sources.js';
+import { LINES, UNREVIEWED, lostDay, namedSources, rowFor, say, stampFor } from '../static/sources.js';
 
 // The shape app/readcheck.py sends: a file read again by Olostep (SBI and HDFC) has the day, the passages not found and the passages that could not be judged;
 // a file checked by hand (ICICI, RBI) has the day and how: a saved copy of the file, or the page's own date and version.
@@ -69,6 +69,28 @@ test('a check the object only inherits is no check', () => {
   assert.deepEqual(rowFor(inherited, 'sbi-forms'), { key: 'checks.none', date: null });
 });
 
+// --- the warning at the top of an account ---------------------------------------------------------------------------------------
+
+const LOST = { live: { 'sbi-forms': { date: '2026-12-03', bad: ['sbi.i-a.1'], unread: [] }, 'hdfc-i-b': { date: '2026-12-02', bad: ['hdfc.i-b.6'], unread: [] } } };
+const at = (source, passage) => ({ source, passage });
+
+test('the day an account\'s words were last not found again is the day of the check that lost them, the latest when it lost several, and nothing when it lost none', () => {
+  assert.equal(lostDay(LOST, [at('hdfc-i-b', 'hdfc.i-b.6')]), '2026-12-02');
+  assert.equal(lostDay(LOST, [at('hdfc-i-b', 'hdfc.i-b.6'), at('sbi-forms', 'sbi.i-a.1')]), '2026-12-03', 'the latest of them, whatever the order');
+  assert.equal(lostDay(LOST, [at('sbi-forms', 'sbi.i-a.1'), at('hdfc-i-b', 'hdfc.i-b.6')]), '2026-12-03');
+  assert.equal(lostDay(LOST, [at('hdfc-i-b', 'hdfc.i-b.7'), at('sbi-forms', 'sbi.i-b.1')]), null, 'passages that were found');
+  assert.equal(lostDay(LOST, []), null, 'an account that rests on no source');
+});
+
+test('a passage the reader could not judge, a file checked by hand, a file with no check and anything that is not a check do not make the account say its words were lost', () => {
+  assert.equal(lostDay(CHECKS, [at('sbi-forms', 'sbi.i-b.2')]), null, 'could not be judged');
+  assert.equal(lostDay(CHECKS, [at('icici-policy', 'icici.1'), at('rbi-170md-web-page', 'rbi.290')]), null, 'by hand');
+  assert.equal(lostDay(CHECKS, [at('hdfc-policy', 'hdfc.policy.5.i.d')]), null, 'no check on record');
+  for (const odd of [null, undefined, 5, 'sbi-forms', [], {}, { live: 5 }, { live: { 'sbi-forms': { date: 'yesterday', bad: ['sbi.i-a.1'], unread: [] } } }]) {
+    assert.equal(lostDay(odd, [at('sbi-forms', 'sbi.i-a.1')]), null, JSON.stringify(odd));
+  }
+});
+
 // --- a row of the list of sources ---------------------------------------------------------------------------------------------
 
 test('a file read again is listed with the day it was read, even when some of its passages were not found', () => {
@@ -108,8 +130,12 @@ const LATIN = ['SBI', 'HDFC', 'ICICI', 'RBI', 'Olostep'];
 const PROMISE = /guarantee|100\s?(%|percent)|hundred percent|(always|completely|fully) (correct|right|accurate)|error[- ]free|गारंटी|गारण्टी|प्रतिशत|फीसदी|त्रुटिहीन/i;
 
 test('the table has the lines the page says, and no others', () => {
-  assert.deepEqual(Object.keys(LINES).sort(), ['checks.hand', 'checks.intro', 'checks.limit', 'checks.live', 'checks.none', 'checks.title',
+  assert.deepEqual(Object.keys(LINES).sort(), ['checks.hand', 'checks.intro', 'checks.limit', 'checks.live', 'checks.none', 'checks.title', 'checks.warn',
     'stamp.found', 'stamp.hand.copy', 'stamp.hand.page', 'stamp.missing']);
+});
+
+test('the one line written after the author\'s review of 3 Dec 2026 is the only one of the stamps that waits for it', () => {
+  assert.deepEqual([...UNREVIEWED], ['checks.warn']);
 });
 
 test('every line has an English and a Hindi form, and nothing else, written plainly', () => {

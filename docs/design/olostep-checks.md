@@ -34,7 +34,7 @@ the reader is known to run words together) shows nothing from the live read, and
 
 ## Goals
 
-1. A stamp per source line in a plan and per passage an answer quotes (question box, chat, letter page): found again (live), looked at by hand, or reads differently. Nothing otherwise.
+1. A stamp per source line in a plan and per passage an answer quotes (question box, chat, letter page): found again (live), looked at by hand, or reads differently. Nothing otherwise. An account that has a "reads differently" line also says so at its top, because its stamps sit at the foot of the plan.
 2. A daily server job: for each source on an SBI or HDFC file address, ask Olostep for the file as text and look for every saved
    passage in it (the drift tool's second-reader rule, up to three readings because the conversion varies from call to call).
 3. A "where these words come from" list of all 15 sources: state, date, and what the check does and does not show. Plain words. A plan ends with the list of the files it rests on; the first
@@ -105,6 +105,12 @@ once, and only when `/api/features` says `checks` (its own file, its own style s
 closed `<details class="checks">` to the plan. Everything is set as text, never as markup. A language switch draws a new plan and
 marks it afresh.
 
+**Warning at the top.** After the stamps, `mark()` goes through each `section[aria-labelledby^="plan-"]` and asks `lostDay()` for the day of the latest check that did not find a passage the account
+rests on. It reads the same stamps as the lines do (`stampFor`), so a passage the reader could not judge, a file checked by hand and a file with no check on record count as nothing. If there is such a
+day, a `p.notice.checks-warn` ("Checked <day>: some of the words this plan quotes were not found in the bank's file. This plan may be out of date. Before you go, ask the branch what applies now.")
+goes right after the account's Listen button (after its title when there is no button), so it is met before anything the plan says. It adds no ask, no style sheet and no move of the focus; its
+Hindi line (`checks.warn`, the only line of `sources.js` in its `UNREVIEWED`) waits for the author's review like the others written after that of 3 Dec 2026.
+
 **First screen.** The summary of "What this covers and how it works" carries an `onclick` (`listSources` in `app.js`), not a `toggle` hook, so a scene that sets `open` itself does not set it
 off. Pressed to open it (not to fold it up), and only when `/api/features` says `checks`, it imports `sources.js` and calls `standing()`. That waits for the one ask and the one style sheet, reads
 `titles` as data (`namedSources`: the object's own names, text values only), and appends the same closed list, for all 15 sources, at the end of that block. Pressed again it adds no second list.
@@ -126,7 +132,8 @@ Reader logic against the tool's own cases; verdicts (ok, differs, unread, error 
 never scraped); the credits floor and the per-run cap; stale readings dropped; the route's shape and `GET`-only; the hand record's
 ids and dates; no key or address in a log line; the page strings in both languages with the Latin-word rule; browser scenes for the
 stamps (plan and answers), the language switch, the closed `<details>` (touch target of 44 px, no link in it), the first screen's list of all 15 sources (asked for only when pressed, once, in the
-page's language, nothing when the server has no checks or they are cut off) and the first-visit weight.
+page's language, nothing when the server has no checks or they are cut off), the warning at the top of an account (its day, its place after the Listen button, its language, not doubled, none
+for an account whose words were found, none without checks or when they are cut off; `lostDay` as data) and the first-visit weight.
 
 ## My calls (the author can overrule any)
 

@@ -2287,6 +2287,54 @@ scene('when the checks cannot be had, "What this covers and how it works" stands
   assert.equal(await page.eval(() => document.querySelectorAll('details.checks').length), 0);
 }, { ...CHECKED, before: cutOff });
 
+// ---- a warning at the top of an account whose quoted words were not all found again in the bank's file (static/sources.js, from the same checks as the stamps). At the foot of a plan the source lines are
+// the last thing read, so the account says it first. FakeChecks as above: HDFC's one passage not found makes the second account say so; SBI's account, whose words were all found, says nothing.
+// What each account's section holds at its top: its warning (null when it has none), what stands before it and how many it has.
+const warningsIn = (page) => page.eval(() => [...document.querySelectorAll('section[aria-labelledby^="plan-"]')].map((section) => {
+  const warning = section.querySelector(':scope > p.checks-warn');
+  const kids = [...section.children];
+  return warning && { text: warning.textContent.replace(/\s+/g, ' ').trim(), before: kids.slice(0, kids.indexOf(warning)).map((e) => e.tagName + (e.classList.contains('listen') ? '.listen' : '')),
+    count: section.querySelectorAll('.checks-warn').length, links: warning.querySelectorAll('a').length };
+}));
+const warned = async (page) => {
+  await stamped(page);
+  await page.until('the warning', () => document.querySelector('.checks-warn') !== null);
+};
+
+scene('an account whose words were not all found again says so at its top, after its title and its Listen button, in words that say what to do; an account with none says nothing', async (page) => {
+  await warned(page);
+  const [sbi, hdfc] = await warningsIn(page);
+  assert.equal(sbi, null, 'SBI: every passage was found');
+  assert.deepEqual(hdfc.before, ['H3', 'BUTTON.listen'], 'right after the title and the Listen button, before anything the plan says');
+  assert.equal(hdfc.text, squash(sayCheck('checks.warn', 'en', { date: '2 Dec 2026' })), 'the day of the check that did not find it');
+  assert.equal(hdfc.count, 1);
+  assert.equal(hdfc.links, 0, 'words, not a link');
+  assert.equal(await page.eval(() => document.activeElement.id), 'result-h', 'the warning does not take the focus from the plan heading');
+}, CHECKED);
+
+scene('the warning follows the language, with its day written in it, and is not doubled when the plan is drawn again', async (page) => {
+  await warned(page);
+  await page.choose('#lang', 'hi');
+  await page.until('the Hindi warning', () => document.querySelector('.checks-warn')?.textContent.includes('को'));
+  assert.deepEqual((await warningsIn(page)).map((w) => w && [w.text, w.count]), [null, [squash(sayCheck('checks.warn', 'hi', { date: fmtDate('2026-12-02', 'hi') })), 1]]);
+  await page.choose('#lang', 'en');
+  await page.until('the English warning', () => document.querySelector('.checks-warn')?.textContent.startsWith('Checked'));
+  assert.deepEqual((await warningsIn(page)).map((w) => w && [w.text, w.count]), [null, [squash(sayCheck('checks.warn', 'en', { date: '2 Dec 2026' })), 1]]);
+  assert.equal(askedChecks(page).length, 1, 'asked once, however often the plan is drawn');
+}, CHECKED);
+
+scene('with no checks on the server, no account has a warning', async (page) => {
+  await planFor(page);
+  assert.deepEqual(await warningsIn(page), [null, null]);
+  assert.equal(await page.eval(() => document.querySelectorAll('.checks-warn').length), 0);
+});
+
+scene('when the checks cannot be had, no account has a warning', async (page) => {
+  await planFor(page);
+  await page.until('the ask to have failed', () => window.cut.settled === 1);
+  assert.deepEqual(await warningsIn(page), [null, null]);
+}, { ...CHECKED, before: cutOff });
+
 // What the privacy page says, in order. app.notice.* are the main page's own words, said again where they matter.
 const PRIVACY_PARTS = ['what', 'send', 'keeps', 'terms', 'contact'];
 const PRIVACY_SAYS = ['privacy.what.heading', 'privacy.what.body', 'privacy.what.operator', 'privacy.what.age', 'privacy.send.heading', 'privacy.send.body', 'app.notice.privacy', 'privacy.send.screen', 'privacy.send.letter',
