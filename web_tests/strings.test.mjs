@@ -190,8 +190,8 @@ const MEANING = [
   ['privacy.send.theirs', [/cannot see or control/, /outside India/, /own terms/], [/न देख सकती है और न नियंत्रित/, /भारत के बाहर/, /अपनी शर्तें/]],
   ['privacy.send.voice', [/Where this page offers voice input/, /Meta Model API/, /does not keep it/, /may keep the recording/, /improve its products/, /AI models/, /cannot see, control or delete/, /not screened/, /aged 18 or over/, /does not allow voice input from some countries/, /China, Pakistan and Russia/, /type instead/],
     [/जहाँ यह पेज बोलकर लिखने की सुविधा देता है/, /Meta Model API/, /उसके बाद न रिकॉर्डिंग रखती है, न उससे बना पाठ/, /रिकॉर्डिंग को रख सकती है/, /AI मॉडल/, /न नियंत्रित कर सकती है और न मिटा सकती है/, /जाँच नहीं/, /18 साल/, /कुछ देशों से बोलकर लिखने की अनुमति नहीं/, /चीन, पाकिस्तान और रूस/, /टाइप/]],
-  ['privacy.send.listen', [/“Listen” button/, /fixed text/, /never reads out what you typed/, /online voice/, /sends the text being read/, /cannot see or control/, /only when your browser has a voice/],
-    [/“सुनें” बटन/, /तय पाठ/, /कभी नहीं पढ़ा जाता/, /ऑनलाइन आवाज़/, /भेजा जाता है/, /न देख सकती है और न नियंत्रित/, /तभी दिखता है/]],
+  ['privacy.send.listen', [/“Listen” button/, /fixed text/, /under each account of a plan/, /the question and the answers it offers/, /never reads out what you typed or which answers you chose/, /only by a voice kept on your phone or computer/, /only an online voice/, /online voice/, /sends the text being read/, /cannot see or control/, /only when your browser has a voice/],
+    [/“सुनें” बटन/, /तय पाठ/, /हर खाते के शीर्षक के नीचे/, /सवाल और उसके दिए हुए जवाब/, /कभी नहीं पढ़े जाते/, /केवल वही आवाज़ पढ़ती है जो आपके फोन या कंप्यूटर में रखी है/, /केवल ऑनलाइन आवाज़/, /ऑनलाइन आवाज़/, /भेजा जाता है/, /न देख सकती है और न नियंत्रित/, /तभी दिखता है/]],
   ['privacy.send.watch', [/Olostep/, /once a day/, /records whether each page changed/, /may ask Olostep/, /only dates and whether a page changed/, /Nothing you write or choose is sent to Olostep/, /does not see your browser/, /only the listing page/, /may not show up as a change/, /own terms/],
     [/Olostep/, /दिन में एक बार/, /दर्ज करती है कि हर पेज बदला या नहीं/, /Olostep से वह दर्ज किया हुआ ब्योरा माँग सकता है/, /केवल तारीख़ें दिखती हैं/, /कुछ भी Olostep को नहीं भेजा जाता/, /ब्राउज़र नहीं देखती/, /केवल सूची वाले पेज/, /बदलाव के रूप में न दिखे/, /अपनी शर्तें/]],
   ['privacy.send.checks', [/Olostep/, /once a day/, /only the public address of each file/, /Nothing you write or choose is sent to Olostep/, /does not see your browser/, /does not show that nothing else changed/, /not read by Olostep/, /checked by hand/, /own terms apply/],
@@ -354,9 +354,10 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
 
 // The author reviewed the 46 lines written from 1 to 3 Dec 2026 on 3 Dec 2026 (33 here, 3 in the gathering list, 10 in the stamps on the sources) and changed four. The six lines that say the bank's
 // limit inside a route (written on 3 Dec 2026, after that review) wait for the author, and so do the three of the first screen (the button "Answer the questions", "Tell us in your own words" and the
-// fold "What this covers and how it works"). A Hindi line added or changed later goes on its list and into this test, and the flag stays false until the author has seen it.
-test("the lines written after the author's review of 3 Dec 2026 (the limit sentence, the first screen) are the only lines of the page that wait for it", () => {
-  assert.deepEqual([...UNREVIEWED].sort(), ['flow.start', 'limit.above.met', 'limit.above.open', 'limit.of.bank_stated', 'limit.of.rbi_floor', 'limit.up.met', 'limit.up.open', 'start.more', 'start.words']);
+// fold "What this covers and how it works") and the sentence on the privacy page that says what "Listen" reads (privacy.send.listen, written again on 3 Dec 2026 for a question and for an account).
+// A Hindi line added or changed later goes on its list and into this test, and the flag stays false until the author has seen it.
+test("the lines written after the author's review of 3 Dec 2026 (the limit sentence, the first screen, the privacy page's sentence on Listen) are the only lines of the page that wait for it", () => {
+  assert.deepEqual([...UNREVIEWED].sort(), ['flow.start', 'limit.above.met', 'limit.above.open', 'limit.of.bank_stated', 'limit.of.rbi_floor', 'limit.up.met', 'limit.up.open', 'privacy.send.listen', 'start.more', 'start.words']);
 });
 
 // The tick-box before the page sends what a reader wrote to the AI service (static/consent.js): its words agree with the notices above it, and what it says when it is not ticked

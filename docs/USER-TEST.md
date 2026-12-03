@@ -14,7 +14,7 @@ Plan on about 30 minutes a person (an estimate, not measured), and half an hour 
 ## Know before you start
 
 - Voice input stays off on the live site until the conditions in docs/DEPLOY.md (step 7) hold. A person who looks for a way to speak is a finding, not a fault.
-- "Listen" reads only the page's own fixed texts (what the page is for, how it works, what to leave out), never the plan or an answer. In Hindi it stays silent while the Hindi is marked not yet reviewed, and the page says so.
+- "Listen" reads the page's own fixed texts (what the page is for, how it works, what to leave out), a question with its answers and, under each account of a plan, that account's route and the names of its documents. It never reads what was typed, an answer that was chosen, a source, a note or a condition, and an account is read only by a voice kept on the phone. In Hindi it stays silent while the Hindi is marked not yet reviewed, and the page says so.
 - While the Hindi is marked not yet reviewed, the Hindi page shows a notice saying so. If a person asks about it, tell the truth as the README's Known limits states it: the author, whose first language is Hindi, reviewed all of it except the lines named there as not yet reviewed, and nobody else has read any of it.
 - As set in docs/DEPLOY.md, the live site counts model calls per address (30 a day, 8 a minute) and for the whole site (60 a day), and everyone on one Wi-Fi or one phone network counts as one address. A session makes about 3 to 6 calls if nothing goes wrong (my estimate): one to read the text and one for each question. Keep to four people a day from one place, or ask the author to raise the day's allowance, as for a recording day (docs/DEPLOY.md, settings table).
 
@@ -54,7 +54,7 @@ Give them one at a time, in this order, in your own words. Mark how each one end
 5. "Which papers will you need to take? Tick the ones you already have." *Watch: do they find the list and the tick boxes? Do they understand that the ticks are gone when the page is opened again?*
 6. "Ask the app one question you would want answered." If they have none: "Ask whether you will have to pay inheritance tax." *Watch: do they understand "From the documents:" and "Source:"? What do they do after "The documents held here do not answer this. Ask the bank branch."? Do they trust that, or feel the app failed?*
 7. "You go to the bank tomorrow. What do you take with you?" *Watch: do they find "Open the claim checklist for the bank counter"? Would they print it, or show it on the phone?*
-8. "Your mother cannot read. How would you show her this?" *Watch: do they find "Answer the questions" (one to a screen, with pictures), "Listen" and, if the live site has the gathering list on, "Pictures" in the list of papers? Do they expect "Listen" to read the plan to her? It does not.*
+8. "Your mother cannot read. How would you show her this?" *Watch: do they find "Answer the questions" (one to a screen, with pictures), "Listen" and, if the live site has the gathering list on, "Pictures" in the list of papers? Do they find "Listen" under each account of the plan? It reads that account's route and the names of its documents, not the sources, notes or conditions, and only with a voice kept on the phone.*
 
 ## After the tasks
 

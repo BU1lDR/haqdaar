@@ -105,6 +105,7 @@ export function renderResult(result, lang, docInfo, ticked = new Set(), fresh = 
     const m = marks(`plan-${i}`);
     const section = h('section', { 'aria-labelledby': `plan-${i}`, onchange: (e) => tick(plan, section, e.target) },
       h('h3', { id: `plan-${i}` }, say('plan.title', { n: i + 1, bank: say(`opt.${plan.bank}`), kind: say(`kind.${plan.kind}`) })),
+      h('button', { type: 'button', id: `plan-${i}-listen`, class: 'listen', 'data-listen': `plan-${i}`, 'aria-describedby': `plan-${i}`, hidden: true }), // Listen: this account alone (app.js)
       freshLine(plan.bank),
       notes(plan.notes, `plan-${i}`, 'h4', m),
       plan.limitAlone && h('p', null, said(plan.limitAlone.text), m(plan.limitAlone.refs)), // a limit no route depends on is still told, with its sources

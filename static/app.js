@@ -8,10 +8,11 @@ import { agreed, consentBox, needed } from './consent.js';
 import { fill, h } from './dom.js';
 import { TAG, loadExtras } from './extras.js';
 import { STEPS, icon } from './icons.js';
-import { LISTEN, voiceFor } from './listen.js';
+import { keysFor, planLines, voiceFor } from './listen.js';
 import { renderProblem } from './problem.js';
 import { renderResult } from './render.js';
 import { HINDI_REVIEWED, LANGS, LANG_NAMES, startLang, t } from './strings.js';
+import { resultView } from './view.js';
 
 // values is null until one of the ways to fill in the card is used (the questions, the words read, the example). What the card last got back is a plan (result, as it came) or a problem
 // (what is wrong, for problem.js), never both. working is true while a plan is being asked for, reading while the words are being read.
@@ -242,11 +243,13 @@ async function sendLetter() {
 }
 
 function drawOutcome() {
+  if (listenWho?.startsWith('plan-')) stopListening(); // the account being read is about to be drawn anew, or taken away
   const shown = state.problem ? renderProblem(state.problem, state.lang) : state.result ? renderResult(state.result, state.lang, state.docInfo, state.ticked, state.fresh) : null;
   document.getElementById('outcome')?.replaceChildren(...(shown ? [shown] : []));
   if (state.result) markSources(shown);
   drawSteps();
   syncExtras();
+  syncListen(); // the buttons in the plan and on a question, and the bar's, as the browser's voices allow
 }
 
 // The daily check of the sources (app/readcheck.py): when the server has it, each source line of the plan says when its file was last checked. The code (static/sources.js) comes only then, and
@@ -477,47 +480,63 @@ function home(e) {
   document.getElementById('main').focus({ preventScroll: true });
 }
 
-// "Listen" in the bar: the page's own fixed texts (LISTEN, see listen.js) read aloud in the browser's own voice (speechSynthesis), for a reader who reads little. Nothing is asked
-// of the server for it, and what the reader wrote, a plan and an answer are never read. The button is there only while the browser has a voice for the page's language (and,
-// for Hindi, once the Hindi has been reviewed); a browser with none gets the bar as it was. While it reads, the same button says Stop.
+// "Listen", for a reader who reads little: the page's own fixed texts read aloud in the browser's own voice (speechSynthesis). Nothing is asked of the server for it. A button in the bar reads the
+// screen's own words (keysFor in listen.js; a question with its answers, the Chat and a letter have theirs), one on each question reads the same, and one under the title of each account of a plan
+// reads that account alone: its route and the names of its documents (planLines). What the reader wrote, an answer, a source, a note and a condition are never read. An account comes from the
+// reader's own case, and an online voice may send its words to its maker's speech service (the privacy page says so), so an account is read only by a voice kept on the device, and has no button where there is none.
+// A button is there only while the browser has a voice that will read it (and, for Hindi, once the Hindi has been reviewed); a browser with none gets the page as it was. While a reading is on, its button says Stop.
 // listenRun counts the readings begun and stopped: the browser reports a reading it was told to cancel only afterwards, and that word must not end the next reading.
 // listenHeld keeps the utterances until they are done, as a browser may stop speaking one that nothing holds any more.
 let listenRun = 0;
-let listenOn = false;
+let listenWho = null; // what is being read: null, 'page' (the screen's own words: the bar's button and a question's are one reading) or 'plan-<i>' (an account)
 let listenHeld = [];
 const synth = () => globalThis.speechSynthesis;
-const voiceNow = () => voiceFor(state.lang, synth()?.getVoices?.() ?? [], HINDI_REVIEWED);
+const voiceFrom = (who) => voiceFor(state.lang, synth()?.getVoices?.() ?? [], HINDI_REVIEWED, who.startsWith('plan-'));
 
 function stopListening() {
   listenRun++;
-  if (!listenOn) return;
-  listenOn = false;
+  if (listenWho === null) return;
+  listenWho = null;
   listenHeld = [];
   synth().cancel();
 }
 
+// Each button says what it does: Stop on the one whose reading is on, Listen on the others. One that is hidden (no voice for it) has nothing in it.
 function paintListen() {
-  document.getElementById('bar-listen')?.replaceChildren(icon(listenOn ? 'nav.stop' : 'nav.listen'), t(listenOn ? 'bar.stop' : 'bar.listen', state.lang));
+  for (const b of document.querySelectorAll('[data-listen]:not([hidden])')) {
+    const on = b.dataset.listen === listenWho;
+    b.replaceChildren(icon(on ? 'nav.stop' : 'nav.listen'), t(on ? 'bar.stop' : 'bar.listen', state.lang));
+  }
 }
 
-function listen() {
-  if (listenOn) {
-    stopListening();
-    paintListen();
-    return;
+// What a reading says, in the order the screen has it.
+function linesFor(who) {
+  if (who.startsWith('plan-')) {
+    const i = Number(who.slice(5));
+    return planLines(resultView(state.result, state.lang, state.docInfo).plans[i], i + 1, state.lang);
   }
-  const voice = voiceNow();
+  if (inChat()) return chatView.lines(state.lang);
+  if (inLetter()) return letterView.lines(state.lang);
+  if (state.flow) return flowView.lines(state.flow, state.lang);
+  return keysFor(state.values ? 'card' : state.typing ? 'typing' : 'first', { words: Boolean(state.features.intake), sample: state.sample }).map((key) => t(key, state.lang));
+}
+
+function listen(who) {
+  const was = listenWho;
+  stopListening(); // the reading that is on is stopped, whichever button was pressed: a second press on its own button is the end of it
+  if (was === who) return paintListen();
+  const voice = voiceFrom(who);
   if (!voice) return syncListen(); // the voice went and the page was not told
   const mine = ++listenRun;
-  listenOn = true;
-  const lines = inChat() ? chatView.lines(state.lang) : inLetter() ? letterView.lines(state.lang) : state.flow ? flowView.lines(state.flow, state.lang) : LISTEN.map((key) => t(key, state.lang));
+  listenWho = who;
+  const lines = linesFor(who);
   listenHeld = lines.map((line, i) => {
     const u = new SpeechSynthesisUtterance(line);
     u.voice = voice;
     u.lang = voice.lang;
     u.onend = () => {
       if (mine !== listenRun || i < lines.length - 1) return;
-      listenOn = false;
+      listenWho = null;
       listenHeld = [];
       paintListen();
     };
@@ -532,22 +551,27 @@ function listen() {
   paintListen();
 }
 
-// The button follows the voices, in place so the other buttons are not touched: put in the bar when the browser has a voice for the page's language, taken out (and the
-// reading stopped) when it has not. Run each time the bar is drawn and whenever the browser says its voices have changed, as they may load after the page.
+// The buttons follow the voices, in place so the others are not touched: the bar's is put in when the browser has a voice for the page's language and taken out when it has not; the ones on a question and
+// under an account are on the page already, hidden, and shown while there is a voice for them. A reading whose voice has gone is stopped. Run at the end of each drawing and whenever the browser says its voices
+// have changed, as they may load after the page.
 function syncListen() {
-  if (!voiceNow()) {
-    stopListening();
-    document.getElementById('bar-listen')?.remove();
-    return;
-  }
-  if (document.getElementById('bar-listen')) return;
-  document.getElementById('bar').insertBefore(h('button', { type: 'button', id: 'bar-listen', onclick: listen }), document.getElementById('steps'));
+  if (listenWho !== null && !voiceFrom(listenWho)) stopListening();
+  const here = document.getElementById('bar-listen');
+  if (!voiceFrom('page')) here?.remove();
+  else if (!here) document.getElementById('bar').insertBefore(h('button', { type: 'button', id: 'bar-listen', 'data-listen': 'page' }), document.getElementById('steps'));
+  for (const b of document.querySelectorAll('[data-listen]')) b.hidden = !voiceFrom(b.dataset.listen);
   paintListen();
 }
 
+// A press on a Listen button, wherever it is (the page is drawn anew often, and each drawing makes its buttons afresh).
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-listen]');
+  if (b) listen(b.dataset.listen);
+});
+
 // A press on the voice control (the microphone) ends a reading: the microphone would hear the page. In the capture phase, so nothing in the control can stop it first.
 document.addEventListener('click', (e) => {
-  if (!listenOn || !e.target.closest?.('voice-input')) return;
+  if (listenWho === null || !e.target.closest?.('voice-input')) return;
   stopListening();
   paintListen();
 }, true);
@@ -673,7 +697,7 @@ function draw() {
       h('select', { id: 'lang', onchange: switchLanguage }, LANGS.map((code) => h('option', { value: code, lang: code, selected: code === lang }, LANG_NAMES[code])))));
 
   // The bar under the heading (index.html has its place): buttons, each a drawing and its words, in reach from every part of the page (Chat after Help and Letter after Chat, when the
-  // server answers questions and reads letters, and not over the picture questions; Listen after those, when the browser has a voice: syncListen), and the four steps as drawings (drawSteps).
+  // server answers questions and reads letters, and not over the picture questions; Listen after those, when the browser has a voice: syncListen, at the end of drawOutcome), and the four steps as drawings (drawSteps).
   const bar = document.getElementById('bar');
   bar.setAttribute('aria-label', say('bar.label'));
   fill(bar,
@@ -682,7 +706,6 @@ function draw() {
     features.ask && !state.flow && h('button', { type: 'button', id: 'bar-chat', onclick: openChat }, icon('nav.chat'), say('bar.chat')),
     features.decode && !state.flow && h('button', { type: 'button', id: 'bar-letter', onclick: openLetter }, icon('nav.letter'), say('bar.letter')),
     h('ol', { id: 'steps', role: 'list', 'aria-label': say('steps.label') }));
-  syncListen();
 
   const notice = lang === 'hi' && !HINDI_REVIEWED && h('p', { class: 'notice' }, say('hindi.unreviewed'));
   if (inChat()) fill(document.getElementById('main'), notice, chatView.view(state.chat, { lang, voice: features.voice, send: sendChat, back: goBack, heard: heardInChat }));

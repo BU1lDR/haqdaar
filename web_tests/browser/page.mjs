@@ -16,7 +16,7 @@ import { launch, waitFor } from './cdp.mjs';
 import { MAX_TEXT, SAMPLE, blankValues, buildDraft, draftToValues, valuesFromFormData } from '../../static/card.js';
 import { answer, screens } from '../../static/flow.js';
 import { answerFrom } from '../flow-walk.mjs';
-import { LISTEN } from '../../static/listen.js';
+import { keysFor, planLines } from '../../static/listen.js';
 import { HINDI_REVIEWED, LANGS, LANG_NAMES, t } from '../../static/strings.js';
 import '../../static/privacy-strings.js'; // the privacy page's own sentences join the table when this is imported
 import { ERROR as COPILOT_ERROR, TEXT as COPILOT_TEXT } from '../../static/extras/copilot/strings.js';
@@ -1848,7 +1848,8 @@ for (const [asked, lang] of [['hi', 'hi'], ['fr', 'en'], ['HI', 'en']]) {
 // ---- the page watch (app/watch.py): under each plan's title, when the bank's pages were last checked, or that one of them changed. FakeWatch (app/test_browser.py) says SBI's
 // pages were read on 2 Dec and are unchanged since 1 Dec, and that one of HDFC's changed on 5 Dec; the example's plans are SBI's and HDFC's, in that order.
 const WATCHED = { url: FRESH_URL };
-const afterTitle = (page, i) => page.eval((id) => { const p = document.getElementById(id).nextElementSibling; return p && [p.tagName, p.className, p.textContent.replace(/\s+/g, ' ').trim()]; }, `plan-${i}`);
+// what comes after a plan's title, not counting the button of Listen that sits right there (a control, hidden without a voice)
+const afterTitle = (page, i) => page.eval((id) => { let p = document.getElementById(id).nextElementSibling; while (p && p.matches('[data-listen]')) p = p.nextElementSibling; return p && [p.tagName, p.className, p.textContent.replace(/\s+/g, ' ').trim()]; }, `plan-${i}`);
 const askedFreshness = (page) => page.requests().filter((r) => new URL(r.url).pathname === '/api/freshness');
 
 scene('with the page watch on, each plan says under its title when its bank\'s pages were last checked, or that one of them changed, as a notice', async (page) => {
@@ -3144,21 +3145,30 @@ scene('a browser with no way to buzz is let be: the page works as it did', async
   assert.equal(await answerShown(page), true);
 });
 
-// ---- Listen (row 1 of the brief for readers who read little): a button in the bar that reads the page's own fixed text aloud with the browser's own voice (speechSynthesis).
-// What is read is never what a person wrote, a plan or an answer, and nothing is sent anywhere for it. The button is there only when the browser has a voice for the language
-// of the page, and for Hindi only once the Hindi has been reviewed; in a browser with none the bar is as it was. The browser's speech is a stand-in here (fakeSpeech).
+// ---- Listen (for readers who read little): a button in the bar that reads the screen's own fixed text aloud with the browser's own voice (speechSynthesis), one on each question that reads
+// the same, and one under each account of a plan that reads that account alone (its title, its routes and its documents, by the page's own names). Never what a person wrote, an answer,
+// a source, a note or a condition, and nothing is sent anywhere for it: an account is read only by a voice kept on the device, as it comes from the reader's own case and an online voice may send
+// its words to its maker. A button is there only when the browser has a voice for the language of the page, and for Hindi only once the Hindi has been reviewed; in a browser with none the
+// page is as it was. The browser's speech is a stand-in here (fakeSpeech).
 const EN_VOICE = { name: 'Test English', lang: 'en-IN', localService: true };
 const HI_VOICE = { name: 'Test Hindi', lang: 'hi-IN', localService: true };
 const ONLINE_EN_VOICE = { name: 'Online English', lang: 'en-US', localService: false };
 const barButtons = (page) => page.eval(() => [...document.querySelectorAll('#bar > button')].map((b) => b.id)); // the bar's own, not the step circles in its list
 const readOut = (page) => page.eval(() => window.speech.said);
 const speechState = (page) => page.eval(() => [window.speech.cancels, window.speech.waiting()]);
-const WORDS = (lang, voice) => LISTEN.map((key) => ({ text: t(key, lang), lang: voice.lang, voice: voice.name }));
-// The button as the reader meets it: its words, its drawing (first, and hidden from a screen reader), and whether the reader is on it. Null when it is not on the page.
-const listenFace = (page) => page.eval(() => {
-  const b = document.getElementById('bar-listen');
-  return b === null ? null : { said: b.textContent.trim(), icon: b.querySelector(':scope > svg.ico')?.dataset.icon, first: b.firstElementChild?.tagName === 'svg', hidden: b.querySelector('svg')?.getAttribute('aria-hidden'), here: document.activeElement === b };
-});
+const FIRST = keysFor('first', { words: true }); // what the bar reads on the first screen of the test server, which has the box for the words
+const LINES = (lines, voice) => lines.map((text) => ({ text, lang: voice.lang, voice: voice.name }));
+const WORDS = (lang, voice, keys = FIRST) => LINES(keys.map((key) => t(key, lang)), voice);
+// Which of these lines the screen does not say, as the reader sees its main part: none, when each is there.
+const notOnScreen = async (page, lines) => {
+  const seen = squash(await page.eval(() => document.getElementById('main').innerText));
+  return lines.filter((line) => !seen.includes(squash(line)));
+};
+// The button as the reader meets it: its words, its drawing (first, and hidden from a screen reader), and whether the reader is on it. Null when it is not on the page, or is there and out of sight.
+const listenFace = (page, id = 'bar-listen') => page.eval((id) => {
+  const b = document.getElementById(id);
+  return b === null || b.getClientRects().length === 0 ? null : { said: b.textContent.trim(), icon: b.querySelector(':scope > svg.ico')?.dataset.icon, first: b.firstElementChild?.tagName === 'svg', hidden: b.querySelector('svg')?.getAttribute('aria-hidden'), here: document.activeElement === b };
+}, id);
 const FACE = (say, which, here) => ({ said: say(`bar.${which}`), icon: `nav.${which}`, first: true, hidden: 'true', here });
 
 scene('with a voice for the language of the page the bar gets a Listen button after the others, a speaker with its words, and nothing is read until it is pressed', async (page) => {
@@ -3173,11 +3183,12 @@ scene('Listen reads the page\'s own fixed text in order, with a voice kept on th
   await page.click('#bar-listen');
   assert.deepEqual(await readOut(page), WORDS('en', EN_VOICE), 'the fixed text, in order, in the voice on the device');
   assert.deepEqual(await listenFace(page), FACE(en, 'stop', true), 'the same button says Stop, with a drawing of its own, and the reader is still on it');
-  await page.eval((n) => window.speech.finish(n), LISTEN.length - 1);
+  await page.eval((n) => window.speech.finish(n), FIRST.length - 1);
   assert.equal((await listenFace(page)).said, en('bar.stop'), 'still reading while the last is not read');
   await page.eval(() => window.speech.finish());
   assert.deepEqual(await listenFace(page), FACE(en, 'listen', true), 'Listen again when the last is read');
   assert.equal(page.requests().length, requests, 'nothing was asked of the server, or of anyone, for it');
+  assert.deepEqual(await notOnScreen(page, FIRST.map((key) => en(key))), [], 'and each of the lines is on the first screen');
 }, { speech: [ONLINE_EN_VOICE, EN_VOICE] });
 
 scene('Stop ends the reading at once; a word that arrives late from a reading that was stopped does not end the next one', async (page) => {
@@ -3187,10 +3198,10 @@ scene('Stop ends the reading at once; a word that arrives late from a reading th
   assert.deepEqual(await listenFace(page), FACE(en, 'listen', true), 'Listen again at once');
   assert.deepEqual(await speechState(page), [1, 0], 'the browser was told to stop, and nothing is left waiting');
   await page.click('#bar-listen');
-  assert.equal((await readOut(page)).length, 2 * LISTEN.length, 'read again, from the start');
+  assert.equal((await readOut(page)).length, 2 * FIRST.length, 'read again, from the start');
   await page.eval(() => window.speech.release()); // the "canceled" of the first reading arrives only now
   assert.deepEqual(await listenFace(page), FACE(en, 'stop', true), 'the late word of the first reading does not end the second');
-  await page.eval((n) => window.speech.finish(n), LISTEN.length);
+  await page.eval((n) => window.speech.finish(n), FIRST.length);
   assert.deepEqual(await listenFace(page), FACE(en, 'listen', true));
 }, { speech: [EN_VOICE] });
 
@@ -3271,7 +3282,7 @@ scene('switching language ends the reading; the button is then as the other lang
   if (!HINDI_REVIEWED) return assert.equal(await listenFace(page), null, 'the Hindi has not been reviewed: it is not read aloud');
   assert.deepEqual(await listenFace(page), FACE(hi, 'listen', false));
   await page.click('#bar-listen');
-  assert.deepEqual((await readOut(page)).slice(LISTEN.length), WORDS('hi', HI_VOICE), 'the Hindi, in the Hindi voice');
+  assert.deepEqual((await readOut(page)).slice(FIRST.length), WORDS('hi', HI_VOICE), 'the Hindi, in the Hindi voice');
 }, { speech: [EN_VOICE, HI_VOICE] });
 
 scene('a Hindi voice alone gives no button on the English page; on the Hindi page it gives one only once the Hindi has been reviewed', async (page) => {
@@ -3285,14 +3296,112 @@ scene('an English voice alone gives no button on the Hindi page: it is not asked
   assert.equal(await listenFace(page), null);
 }, { ...where('/?lang=hi'), speech: [EN_VOICE] });
 
-scene('what is read is the same whatever is on the page: not what was written, not a plan, not an answer', async (page) => {
+scene('on the card the bar reads the card\'s own fixed words, and for the made-up example that it is one: not what was written, not a plan, not an answer', async (page) => {
   await planFor(page);
   await askThe(page, ASK.found);
   await theAnswer(page);
   await page.fill('#question', 'SECRET-WORDS my father died');
   await page.click('#bar-listen');
-  assert.deepEqual(await readOut(page), WORDS('en', EN_VOICE));
+  const keys = keysFor('card', { sample: true });
+  assert.deepEqual(await readOut(page), WORDS('en', EN_VOICE, keys));
+  assert.deepEqual(await notOnScreen(page, keys.map((key) => en(key))), [], 'and each is on the screen');
 }, { speech: [EN_VOICE] });
+
+scene('on the box for the words the bar reads its heading, what not to type, the label and the hint, that the words go to an AI service and what the tick under it says: each is on the screen', async (page) => {
+  await typing(page);
+  await page.click('#bar-listen');
+  const keys = keysFor('typing');
+  assert.deepEqual(await readOut(page), WORDS('en', EN_VOICE, keys));
+  assert.deepEqual(await notOnScreen(page, keys.map((key) => en(key))), []);
+}, { speech: [EN_VOICE] });
+
+// What the Listen button under an account reads (planLines in static/listen.js): its title, then each way the claim could go with its documents, by the page's own names. The scenes take it from
+// the fixture of the example (engine/test_engine.py holds the engine to it), the page from what the server gave it.
+const PLAN_LINES = (i, lang = 'en') => planLines(resultView(FIXTURE, lang, DOC_INFO).plans[i], i + 1, lang);
+const planButtons = (page) => page.eval(() => [...document.querySelectorAll('#result [data-listen]')].map((b) => [b.id, b.dataset.listen, b.previousElementSibling?.id, b.getAttribute('aria-describedby')]));
+
+scene('under the title of each account a Listen button reads that account: its title, its routes and its documents, in the voice on the device; the bar says Listen all the while', async (page) => {
+  await planFor(page);
+  assert.deepEqual(await planButtons(page), [['plan-0-listen', 'plan-0', 'plan-0', 'plan-0'], ['plan-1-listen', 'plan-1', 'plan-1', 'plan-1']], 'one right under each title, and described by it');
+  for (const i of [0, 1]) assert.deepEqual(await listenFace(page, `plan-${i}-listen`), FACE(en, 'listen', false));
+  await page.click('#plan-1-listen');
+  assert.deepEqual(await readOut(page), LINES(PLAN_LINES(1), EN_VOICE), 'the second account, as the page names its routes and documents');
+  assert.deepEqual(await listenFace(page, 'plan-1-listen'), FACE(en, 'stop', true), 'the one pressed says Stop and the reader is still on it');
+  assert.deepEqual(await listenFace(page, 'plan-0-listen'), FACE(en, 'listen', false), 'the other account\'s says Listen');
+  assert.deepEqual(await listenFace(page), FACE(en, 'listen', false), 'and so does the bar\'s: it is for the screen\'s words');
+  await page.eval((n) => window.speech.finish(n), PLAN_LINES(1).length);
+  assert.deepEqual(await listenFace(page, 'plan-1-listen'), FACE(en, 'listen', true), 'Listen again when the last line is read');
+  await page.click('#plan-0-listen');
+  await page.click('#plan-0-listen');
+  assert.deepEqual(await listenFace(page, 'plan-0-listen'), FACE(en, 'listen', true), 'a second press stops it');
+  assert.deepEqual(await speechState(page), [1, 0]);
+}, { speech: [EN_VOICE] });
+
+scene('an account is read by a voice kept on the device even when an online one comes first; with an online voice alone it has no button, and the bar\'s still reads the screen\'s own words', async (page) => {
+  await planFor(page);
+  await page.click('#plan-0-listen');
+  assert.deepEqual(await readOut(page), LINES(PLAN_LINES(0), EN_VOICE), 'the voice on the device');
+}, { speech: [ONLINE_EN_VOICE, EN_VOICE] });
+
+scene('with an online voice alone an account has no Listen button: what comes from the reader\'s case is not for it; the bar\'s button is still there', async (page) => {
+  await planFor(page);
+  for (const i of [0, 1]) assert.equal(await listenFace(page, `plan-${i}-listen`), null);
+  assert.deepEqual(await listenFace(page), FACE(en, 'listen', false));
+  await page.click('#bar-listen');
+  assert.deepEqual(await readOut(page), WORDS('en', ONLINE_EN_VOICE, keysFor('card', { sample: true })), 'the online voice may read what the page itself says');
+}, { speech: [ONLINE_EN_VOICE] });
+
+scene('pressing the Listen of another account reads that one instead: the first reading is stopped, and its late end does not end the second', async (page) => {
+  await planFor(page);
+  await page.eval(() => { window.speech.hold = true; });
+  await page.click('#plan-0-listen');
+  await page.click('#plan-1-listen');
+  assert.deepEqual(await listenFace(page, 'plan-0-listen'), FACE(en, 'listen', false));
+  assert.deepEqual(await listenFace(page, 'plan-1-listen'), FACE(en, 'stop', true));
+  assert.deepEqual(await readOut(page), [...LINES(PLAN_LINES(0), EN_VOICE), ...LINES(PLAN_LINES(1), EN_VOICE)], 'the first account, then the second from its start');
+  assert.deepEqual(await speechState(page), [1, PLAN_LINES(1).length], 'the browser was told to stop the first, and only the second is waiting');
+  await page.eval(() => window.speech.release()); // the "canceled" of the first reading arrives only now
+  assert.deepEqual(await listenFace(page, 'plan-1-listen'), FACE(en, 'stop', true), 'the late word of the first does not end the second');
+  await page.eval((n) => window.speech.finish(n), PLAN_LINES(1).length);
+  assert.deepEqual(await listenFace(page, 'plan-1-listen'), FACE(en, 'listen', true));
+}, { speech: [EN_VOICE] });
+
+scene('the bar\'s Listen, pressed while an account is read, stops that reading and reads the screen\'s words; the same goes the other way', async (page) => {
+  await planFor(page);
+  await page.click('#plan-0-listen');
+  await page.click('#bar-listen');
+  assert.deepEqual(await listenFace(page, 'plan-0-listen'), FACE(en, 'listen', false));
+  assert.deepEqual(await listenFace(page), FACE(en, 'stop', true));
+  assert.deepEqual((await readOut(page)).slice(PLAN_LINES(0).length), WORDS('en', EN_VOICE, keysFor('card', { sample: true })));
+  await page.click('#plan-1-listen');
+  assert.deepEqual(await listenFace(page), FACE(en, 'listen', false), 'the bar\'s reading was stopped for it');
+  assert.deepEqual(await listenFace(page, 'plan-1-listen'), FACE(en, 'stop', true));
+}, { speech: [EN_VOICE] });
+
+scene('a plan that goes away (an answer it was worked out from is changed) takes the reading of its account with it', async (page) => {
+  await planFor(page);
+  await page.click('#plan-0-listen');
+  await page.click(byId('/will/yes'));
+  assert.equal(await planShown(page), false);
+  assert.deepEqual(await speechState(page), [1, 0], 'the reading of the old plan ended with it');
+  assert.equal(await page.eval(() => document.querySelector('[data-listen^="plan-"]')), null, 'and no button of it is left');
+}, { speech: [EN_VOICE] });
+
+scene('the page drawn again in another language ends an account\'s reading', async (page) => {
+  await planFor(page);
+  await page.click('#plan-0-listen');
+  await page.choose('#lang', 'hi');
+  await page.until('the page in Hindi', () => document.documentElement.lang === 'hi');
+  assert.deepEqual(await speechState(page), [1, 0]);
+}, { speech: [EN_VOICE, HI_VOICE] });
+
+scene('on the Hindi page an account\'s Listen button waits for the review of the Hindi, and then reads the account in Hindi', async (page) => {
+  await planFor(page);
+  assert.deepEqual(await listenFace(page, 'plan-0-listen'), HINDI_REVIEWED ? FACE(hi, 'listen', false) : null);
+  if (!HINDI_REVIEWED) return;
+  await page.click('#plan-0-listen');
+  assert.deepEqual(await readOut(page), LINES(PLAN_LINES(0, 'hi'), HI_VOICE));
+}, { ...where('/?lang=hi'), speech: [HI_VOICE] });
 
 scene('a browser with no speech at all is let be: no button, no complaint, the bar as it was', async (page) => {
   assert.deepEqual(await barButtons(page), BAR);
@@ -3620,6 +3729,101 @@ scene('on a picture question Listen reads the account, the question and each ans
   await page.click('#bar-listen');
   assert.deepEqual((await readOut(page)).slice(bank.length), words([['card.account', { n: 1 }], ['q.kind'], ['opt.savings'], ['opt.term_deposit'], ['opt.recurring_deposit'], ['opt.unknown']]));
 }, { speech: [EN_VOICE] });
+
+scene('each question has a Listen button of its own on the row of how far the reader is: it reads what the bar\'s reads, both say Stop meanwhile, and the keyboard works it', async (page) => {
+  await startPictures(page);
+  const lines = [['card.account', { n: 1 }], ['q.bank'], ['opt.sbi'], ['opt.hdfc'], ['opt.icici'], ['opt.unknown']].map(([key, vars]) => en(key, vars));
+  assert.deepEqual(await listenFace(page, 'flow-listen'), FACE(en, 'listen', false));
+  assert.equal(await page.eval(() => document.getElementById('flow-listen').parentElement === document.getElementById('flow-progress').parentElement), true, 'beside how far the reader is');
+  await page.focus('#flow-listen');
+  await page.key('Enter');
+  assert.deepEqual(await readOut(page), LINES(lines, EN_VOICE), 'the account, the question and each answer');
+  assert.deepEqual(await listenFace(page, 'flow-listen'), FACE(en, 'stop', true), 'the reader is still on it');
+  assert.deepEqual(await listenFace(page), FACE(en, 'stop', false), 'one reading, so the bar\'s button says Stop as well');
+  await page.key(' ');
+  assert.deepEqual(await listenFace(page, 'flow-listen'), FACE(en, 'listen', true));
+  assert.deepEqual(await listenFace(page), FACE(en, 'listen', false));
+  assert.deepEqual(await speechState(page), [1, 0]);
+  await page.key('Enter');
+  await pressAnswer(page, '#flow-opt-sbi');
+  assert.deepEqual(await speechState(page), [2, 0], 'the next question ends the reading');
+  assert.deepEqual(await listenFace(page, 'flow-listen'), FACE(en, 'listen', false), 'and its Listen is ready');
+}, { speech: [EN_VOICE] });
+
+scene('the bar\'s Listen on a question is the question\'s: pressed while the question\'s own button reads, it stops it', async (page) => {
+  await startPictures(page);
+  await page.click('#flow-listen');
+  await page.click('#bar-listen');
+  assert.deepEqual(await listenFace(page, 'flow-listen'), FACE(en, 'listen', false));
+  assert.deepEqual(await listenFace(page), FACE(en, 'listen', true));
+  assert.deepEqual(await speechState(page), [1, 0]);
+}, { speech: [EN_VOICE] });
+
+scene('the question\'s Listen button is there only with a voice: none, no button; a voice that comes after the page is drawn adds it in place; one that goes takes it away and stops the reading', async (page) => {
+  await startPictures(page);
+  assert.equal(await listenFace(page, 'flow-listen'), null);
+  await page.eval((voices) => window.speech.arrive(voices), [EN_VOICE]);
+  assert.deepEqual(await listenFace(page, 'flow-listen'), FACE(en, 'listen', false));
+  await page.click('#flow-listen');
+  await page.eval((voices) => window.speech.arrive(voices), []);
+  assert.equal(await listenFace(page, 'flow-listen'), null);
+  assert.deepEqual(await speechState(page), [1, 0], 'and the reading stopped');
+});
+
+scene('with no speech at all the questions are as they were: no button, no complaint', async (page) => {
+  await startPictures(page);
+  assert.equal(await page.eval(() => document.getElementById('flow-listen')?.hidden), true);
+  await pressAnswer(page, '#flow-opt-sbi');
+  assert.equal(await flowAt(page), '/accounts/0/kind');
+}, { speech: null });
+
+scene('with a voice, each button of Listen is at least 52 px high and wide, as every button is: the bar\'s and the one under each account', async (page) => {
+  await planFor(page);
+  const small = await page.eval(() => [...document.querySelectorAll('[data-listen]')].filter((el) => el.checkVisibility())
+    .map((el) => [el, el.getBoundingClientRect()]).filter(([, r]) => r.width < 52 || r.height < 52).map(([el, r]) => `${el.id} is ${Math.round(r.width)} by ${Math.round(r.height)} px`));
+  assert.ok(await page.eval(() => [...document.querySelectorAll('[data-listen]')].filter((el) => el.checkVisibility()).length) >= 2, 'the buttons are there to measure');
+  assert.deepEqual(small, [], 'too small to tap with a thumb');
+}, { speech: [EN_VOICE] });
+
+for (const width of [320, 360]) {
+  for (const lang of ['en', 'hi']) {
+    scene(`at ${width} px a question's Listen button is a target of 52 px or more on the row of how far the reader is, in each of its two faces, and the page is no wider than the screen (${lang})`, async (page) => {
+      await page.setViewport(width, 640, true);
+      await startPictures(page);
+      if (lang === 'hi' && !HINDI_REVIEWED) return assert.equal(await listenFace(page, 'flow-listen'), null, 'the Hindi has not been reviewed: no button');
+      const fits = () => page.eval(() => {
+        const box = (id) => document.getElementById(id).getBoundingClientRect();
+        const [listen, progress] = [box('flow-listen'), box('flow-progress')];
+        return { wide: document.documentElement.scrollWidth <= document.documentElement.clientWidth, size: [listen.width, listen.height], row: Math.abs((listen.top + listen.bottom) / 2 - (progress.top + progress.bottom) / 2) <= 8 };
+      });
+      const listening = await fits();
+      assert.equal(listening.wide, true, 'the page is no wider than the screen');
+      assert.ok(listening.size.every((n) => n >= 52), `a target of 52 px or more, as every button is (${listening.size})`);
+      assert.equal(listening.row, true, 'on the row of how far the reader is');
+      await page.click('#flow-listen');
+      const stopping = await fits();
+      assert.deepEqual([stopping.wide, stopping.row], [true, true], 'and the same with Stop');
+    }, { ...where(`/?lang=${lang}`), speech: [lang === 'en' ? EN_VOICE : HI_VOICE] });
+  }
+}
+
+scene('on a card made from the questions the bar reads only the card\'s heading and hint: the note that the example is invented is for the example', async (page) => {
+  await startPictures(page);
+  await walkThrough(page, smallCase());
+  await page.click('#bar-listen');
+  const keys = keysFor('card');
+  assert.deepEqual(await readOut(page), WORDS('en', EN_VOICE, keys));
+  assert.deepEqual(await notOnScreen(page, keys.map((key) => en(key))), []);
+  assert.equal(squash(await page.eval(() => document.getElementById('main').innerText)).includes(squash(en('sample.note'))), false, 'the screen has no such note');
+}, { speech: [EN_VOICE] });
+
+scene('on the Hindi page a question\'s Listen button waits for the review of the Hindi, and then reads the question in Hindi', async (page) => {
+  await startPictures(page);
+  assert.deepEqual(await listenFace(page, 'flow-listen'), HINDI_REVIEWED ? FACE(hi, 'listen', false) : null);
+  if (!HINDI_REVIEWED) return;
+  await page.click('#flow-listen');
+  assert.deepEqual(await readOut(page), LINES([hi('card.account', { n: 1 }), hi('q.bank'), hi('opt.sbi'), hi('opt.hdfc'), hi('opt.icici'), hi('opt.unknown')], HI_VOICE));
+}, { ...where('/?lang=hi'), speech: [HI_VOICE] });
 
 scene('at 320 px each kind of question fits the screen and holds up for a reader with no mouse, no sight or poor sight', async (page) => {
   await page.setViewport(320, 640, true);
@@ -4178,13 +4382,13 @@ scene('"Help" works over the chat and puts the reader back on its button, with t
   assert.equal(await page.eval(() => document.getElementById('chat') !== null), true, 'the chat is still shown');
 });
 
-scene('Listen in the chat reads only its own fixed words: the heading, the label, what the answer will be and where the question goes, never a question, an answer or what is written', async (page) => {
+scene('Listen in the chat reads only its own fixed words: the heading, the label, what the answer will be, where the question goes and what the tick under it says, never a question, an answer or what is written', async (page) => {
   await openChat(page);
   await chatAsk(page, ASK.found);
   await chatTurnsAre(page, 1);
   await page.fill('#chat-input', 'SECRET-WORDS half written');
   await page.click('#bar-listen');
-  assert.deepEqual(await readOut(page), ['ask.heading', 'ask.label', 'ask.hint', 'ask.ai'].map((key) => ({ text: en(key), lang: EN_VOICE.lang, voice: EN_VOICE.name })));
+  assert.deepEqual(await readOut(page), ['ask.heading', 'ask.label', 'ask.hint', 'ask.ai', 'consent.label'].map((key) => ({ text: en(key), lang: EN_VOICE.lang, voice: EN_VOICE.name })));
 }, { speech: [EN_VOICE] });
 
 scene('over the picture questions the bar has no chat button, and leaving them brings it back', async (page) => {
@@ -4689,13 +4893,13 @@ scene('"Help" works over the letter page and puts the reader back on its button,
   assert.equal(await page.eval(() => document.getElementById('letter') !== null), true, 'the letter page is still shown');
 });
 
-scene('Listen on the letter page reads only its own fixed words: the heading, what it does, the question about the bank, the label, where the letter goes and what is hidden, never a letter, a reading or what is written', async (page) => {
+scene('Listen on the letter page reads only its own fixed words: the heading, what it does, the question about the bank, the label, where the letter goes, what is hidden and what the tick under it says, never a letter, a reading or what is written', async (page) => {
   await openLetter(page);
   await readLetter(page, LETTER.found);
   await letterShown(page);
   await page.fill('#letter-input', 'SECRET-WORDS half written');
   await page.click('#bar-listen');
-  assert.deepEqual(await readOut(page), ['letter.heading', 'letter.hint', 'letter.bank', 'letter.label', 'letter.ai', 'letter.hides'].map((key) => ({ text: en(key), lang: EN_VOICE.lang, voice: EN_VOICE.name })));
+  assert.deepEqual(await readOut(page), ['letter.heading', 'letter.hint', 'letter.bank', 'letter.label', 'letter.ai', 'letter.hides', 'consent.label'].map((key) => ({ text: en(key), lang: EN_VOICE.lang, voice: EN_VOICE.name })));
 }, { speech: [EN_VOICE] });
 
 scene('a reading that comes back after the reader went back to the page is on the letter page when they return, and nothing is drawn over the page meanwhile', async (page) => {

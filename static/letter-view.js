@@ -95,4 +95,4 @@ export function view(letter, { lang, docInfo, send, back }) {
 }
 
 // What "Listen" reads on the letter page: its own fixed words, never a letter, a reading or what is written.
-export const lines = (lang) => ['letter.heading', 'letter.hint', 'letter.bank', 'letter.label', 'letter.ai', 'letter.hides'].map((key) => t(key, lang));
+export const lines = (lang) => ['letter.heading', 'letter.hint', 'letter.bank', 'letter.label', 'letter.ai', 'letter.hides', 'consent.label'].map((key) => t(key, lang));

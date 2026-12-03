@@ -57,4 +57,4 @@ export function view(chat, { lang, voice, send, back, heard }) {
 }
 
 // What "Listen" reads in the chat: its own fixed words, never a question, an answer or what is written.
-export const lines = (lang) => ['ask.heading', 'ask.label', 'ask.hint', 'ask.ai'].map((key) => t(key, lang));
+export const lines = (lang) => ['ask.heading', 'ask.label', 'ask.hint', 'ask.ai', 'consent.label'].map((key) => t(key, lang));

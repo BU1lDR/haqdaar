@@ -12,8 +12,8 @@ export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its
 // rule engine's Hindi (engine/texts.json) written on 2 Dec 2026 are named in web_tests/strings.test.mjs (ENGINE_WAITING): the flag is true only when all of
 // them are empty, and that test ties the flag to them. On 3 Dec 2026 this list holds the six lines that say the bank's limit inside a route (the author has
 // not seen them), and the flag waits for them and for the 13 engine lines. The three lines of the first screen (3 Dec 2026) wait as well: the button's new words and the two lines
-// that fold the rest away.
-export const UNREVIEWED = ["limit.up.met", "limit.up.open", "limit.above.met", "limit.above.open", "limit.of.bank_stated", "limit.of.rbi_floor", "start.words", "start.more", "flow.start"];
+// that fold the rest away. So does the sentence on the privacy page that says what "Listen" reads (privacy.send.listen, written again on 3 Dec 2026 for a question and for an account).
+export const UNREVIEWED = ["limit.up.met", "limit.up.open", "limit.above.met", "limit.above.open", "limit.of.bank_stated", "limit.of.rbi_floor", "start.words", "start.more", "flow.start", "privacy.send.listen"];
 export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",

@@ -36,7 +36,7 @@ def preloaded(page):
 
 def test_the_import_reader_finds_what_a_module_names():
     assert imports_of("app.js") and "answer.js" in imports_of("app.js")
-    assert "view.js" in graph("app.js") and "view.js" not in imports_of("app.js")  # found two modules down
+    assert "api.js" in graph("chat-view.js") and "api.js" not in imports_of("chat-view.js")  # found two modules down (app.js names all of its own directly)
     assert "app.js" not in graph("app.js")
     assert "privacy-strings.js" in imports_of("privacy.js")  # an import that takes no names, only what the file does when it is loaded
 
