@@ -81,7 +81,7 @@ def create_app(route: RouteFn = engine.route, client=None, qa_client=None, envir
     app.add_middleware(GZipMiddleware, minimum_size=1000)
     app.add_middleware(CatchAll)
     app.include_router(web.pages(static_dir, on))
-    mount(app, on, environ, route, transcriber, copilot_model, caps={"voice": voice_cap, "copilot": cap})
+    mount(app, on, environ, route, transcriber, copilot_model, caps={"voice": voice_cap, "copilot": cap}, checks=checks)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):  # FastAPI's own reply echoes the input

@@ -181,6 +181,15 @@ def test_a_case_the_fixtures_do_not_cover_gets_the_fixed_no_sheet_answer(client)
     assert response.json()["error"]["code"] == "no_route"
 
 
+def test_a_demo_made_with_a_daily_read_prints_the_day_each_file_was_checked_on_its_sheets(tmp_path):
+    case, result = FIXTURES["two_banks_no_nominee"]
+    status = {"live": {"sbi-forms": {"date": "2026-12-03", "bad": [], "unread": []}}}
+    with TestClient(create_app(tmp_path / "ledger.json", sheet_status=lambda: status)) as asked:
+        response = post_sheet(asked, case.model_dump_json(), "en")
+    assert response.status_code == 200 and response.text == render_sheet(result, "en", status)
+    assert "cite-checked" in response.text
+
+
 def test_the_sheet_stylesheet_is_served(client):
     response = client.get("/api/sheet/style.css")
     assert response.status_code == 200

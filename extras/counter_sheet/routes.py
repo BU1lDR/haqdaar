@@ -69,12 +69,15 @@ def error_classes(named):
     return classes
 
 
-def make_router(cfg, route_fn, css_path=CSS_PATH, no_route=NO_ROUTE):
+def make_router(cfg, route_fn, css_path=CSS_PATH, no_route=NO_ROUTE, status=None):
     """The sheet router. `route_fn` is the engine's one entry point: Case -> CaseResult.
 
     `no_route` names the error classes that mean "no sourced answer for this case yet" (a fixed 422 reply). Any other
     failure is a 500. The host names the engine's own class, since the extras never import the engine. Do not name a
     broad class such as ValueError: pydantic's ValidationError is one, and a bug would then read as "no route".
+
+    `status` is a function that gives the daily read of the sources (what GET /api/checks sends), or None when the app has none. It is asked
+    at each sheet, so the day printed under a clause is the day of the latest check the app holds; a sheet is made without it when it fails.
 
     The stylesheet is read once, here, so a missing file stops start-up instead of failing on the first request."""
     no_route = error_classes(no_route)
@@ -120,8 +123,14 @@ def make_router(cfg, route_fn, css_path=CSS_PATH, no_route=NO_ROUTE):
         if not isinstance(result, CaseResult):
             log.warning("sheet: the route function did not return a CaseResult")
             return reply("sheet_failed")
+        checks = None
+        if status is not None:
+            try:
+                checks = status()
+            except Exception as exc:  # the daily read is an extra: the sheet is made without it, and only the kind of failure is logged
+                log.warning("sheet: the daily read of the sources failed: %s", type(exc).__name__)
         try:
-            page = render_sheet(result, lang)
+            page = render_sheet(result, lang, checks)
         except Exception as exc:
             log.warning("sheet: the renderer failed: %s", type(exc).__name__)
             return reply("sheet_failed")

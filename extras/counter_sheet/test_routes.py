@@ -18,6 +18,7 @@ from extras.counter_sheet import routes
 from extras.counter_sheet.config import SheetConfig
 from extras.counter_sheet.render import STYLE_URL, render_sheet
 from extras.counter_sheet.routes import CSS_PATH, ERRORS, MAX_BODY, TooLarge, make_router, read_body
+from extras.counter_sheet.test_checked import CHECKS
 
 URL = "/api/sheet"
 CSS = "/api/sheet/style.css"
@@ -89,8 +90,8 @@ def stream_upload(client, headers, pieces=8, piece=16_384):
 @pytest.fixture
 def make_client():
     with ExitStack() as stack:
-        def make(route_fn=fixture_route, *, no_route=None, **changes):
-            named = {} if no_route is None else {"no_route": no_route}
+        def make(route_fn=fixture_route, *, no_route=None, status=None, **changes):
+            named = {**({} if no_route is None else {"no_route": no_route}), **({} if status is None else {"status": status})}
             app = FastAPI()
             app.include_router(make_router(replace(SheetConfig(), **changes), route_fn, **named))
             return stack.enter_context(TestClient(app))
@@ -117,6 +118,40 @@ def largest_case():
     ]
     data["out_of_scope"] = ["current_account", "locker", "safe_custody", "loan", "other"]
     return Case.model_validate(data)
+
+
+# --- the day each file was last checked ---
+
+def test_a_sheet_made_with_the_daily_read_carries_the_days_it_names(make_client):
+    r = post(make_client(status=lambda: CHECKS), form())
+    assert r.status_code == 200 and "cite-checked" in r.text
+    assert r.text == render_sheet(RESULT, "en", CHECKS)
+
+
+def test_the_daily_read_is_asked_for_at_every_sheet_and_not_for_a_request_that_makes_none(make_client):
+    status, asked = {"live": {"sbi-forms": {"date": "2026-12-03", "bad": [], "unread": []}}}, []
+    client = make_client(status=lambda: asked.append(1) or status)
+    first = post(client, form()).text
+    status["live"]["sbi-forms"]["date"] = "2026-12-04"  # the next day's reading
+    second = post(client, form()).text
+    assert "Checked 2026-12-03" in first and "Checked 2026-12-04" in second and "Checked 2026-12-03" not in second
+    assert len(asked) == 2
+    assert post(client, "case=x&lang=en").status_code == 400 and len(asked) == 2  # a request that is turned away never asks
+
+
+def test_a_daily_read_that_fails_does_not_stop_the_sheet_and_is_logged_by_type_only(make_client, caplog):
+    def broken():
+        raise RuntimeError(MARKER)
+
+    with caplog.at_level(logging.DEBUG):
+        r = post(make_client(status=broken), form())
+    assert r.status_code == 200 and r.text == render_sheet(RESULT, "en")
+    assert "RuntimeError" in caplog.text and MARKER not in caplog.text
+
+
+def test_a_daily_read_that_gives_nonsense_gives_the_sheet_it_always_gave(make_client):
+    for nonsense in (None, 5, "live", [], {"live": 5}):
+        assert post(make_client(status=lambda nonsense=nonsense: nonsense), form()).text == render_sheet(RESULT, "en")
 
 
 # --- the error table ---
@@ -442,7 +477,7 @@ def test_a_route_function_that_does_not_return_a_result_is_sheet_failed(make_cli
 
 
 def test_a_failure_in_the_renderer_is_sheet_failed(make_client, monkeypatch):
-    def broken(result, lang):
+    def broken(result, lang, checks=None):
         raise RuntimeError(MARKER)
 
     monkeypatch.setattr(routes, "render_sheet", broken)
@@ -504,7 +539,7 @@ def test_a_no_route_answer_is_logged_by_exception_type_only(make_client, caplog)
 
 
 def test_a_renderer_failure_is_logged_by_exception_type_only(make_client, caplog, monkeypatch):
-    def broken(result, lang):
+    def broken(result, lang, checks=None):
         raise KeyError(MARKER)
 
     monkeypatch.setattr(routes, "render_sheet", broken)

@@ -34,7 +34,7 @@ the reader is known to run words together) shows nothing from the live read, and
 
 ## Goals
 
-1. A stamp per source line in a plan and per passage an answer quotes (question box, chat, letter page): found again (live), looked at by hand, or reads differently. Nothing otherwise. An account that has a "reads differently" line also says so at its top, because its stamps sit at the foot of the plan.
+1. A stamp per source line in a plan and per passage an answer quotes (question box, chat, letter page): found again (live), looked at by hand, or reads differently. Nothing otherwise. An account that has a "reads differently" line also says so at its top, because its stamps sit at the foot of the plan. The counter sheet carries the same stamp under each clause it quotes.
 2. A daily server job: for each source on an SBI or HDFC file address, ask Olostep for the file as text and look for every saved
    passage in it (the drift tool's second-reader rule, up to three readings because the conversion varies from call to call).
 3. A "where these words come from" list of all 15 sources: state, date, and what the check does and does not show. Plain words. A plan ends with the list of the files it rests on; the first
@@ -123,6 +123,8 @@ question box's answer is drawn and after the chat's and the letter page's answer
 on the page, shares the one ask of `/api/checks` with the plan, and takes the language when the stamp is written, because the page may be
 drawn again while the checks come. A caption that has its stamp is left as it is.
 
+**Counter sheet.** The sheet is a page of its own with no script, so its lines are written by the server. `extras/stamps.py` holds the four stamp lines in both languages and `stamp_for(status, source, passage)`, the choice of line, a twin of `stampFor` in `static/sources.js`: a node test (`extras/test_stamps.py`) runs both over the same 40 odd asks and fails if they differ, and it copies the Hindi out of `sources.js`, so there is one reviewed text. `app/mount.py` hands the counter sheet `checks.status`; the sheet route asks it once for each sheet it makes, after the request has passed every check, so a request turned away never asks, and if it raises the sheet is made without lines and the exception's type is logged. `render_sheet(result, lang, checks)` puts one `<p class="cite-checked" data-state="found|missing|hand">` last in each clause, after the quoted words, so it never comes between a clause and its own text. In `sheet.css` it is black and white only, a not-found line is bold in a dashed box so it survives a photocopy, and `break-before: avoid` keeps a line from starting a page. The day is the ISO date, and no third-party name is printed.
+
 **Docs.** README (what Olostep does here, what it costs), READINESS (what a stamp claims, the residual risks), DEPLOY (the switch,
 the floor, delete the key or the switch to stop it), the privacy page (what leaves: a public file's address, once a day).
 
@@ -134,6 +136,8 @@ ids and dates; no key or address in a log line; the page strings in both languag
 stamps (plan and answers), the language switch, the closed `<details>` (touch target of 44 px, no link in it), the first screen's list of all 15 sources (asked for only when pressed, once, in the
 page's language, nothing when the server has no checks or they are cut off), the warning at the top of an account (its day, its place after the Listen button, its language, not doubled, none
 for an account whose words were found, none without checks or when they are cut off; `lostDay` as data) and the first-visit weight.
+For the counter sheet: a sheet made with no lines is byte for byte what it was, the lines are all a sheet gains, at most one per clause, escaped like every other string, in the right language and
+never naming a third party; the daily read is asked at each sheet and not for a request turned away; a failing read gives the plain sheet; the stylesheet rules; and, in a real browser, the page counts with every clause carrying the longest line.
 
 ## My calls (the author can overrule any)
 
@@ -165,5 +169,8 @@ for an account whose words were found, none without checks or when they are cut 
   verdict (nothing at all found), not "not found"; Olostep may misread a file or be blocked by a bank; if Olostep started to answer
   from its cache, live stamps would disappear rather than say something untrue; the RBI amendment list's new titles are not read,
   so the "page" stamp claims only that the date and version matched.
+- The counter sheet's lines, measured in Edge on 3 Dec 2026 by print to PDF: plain sheets 8, 2 and 4 pages in English and 8, 2 and 5 in Hindi (the first case has two accounts); with every clause carrying the
+  longest line (not found, bold, boxed) 8, 2 and 5 in both languages. So a sheet is still 2 to 5 A4 pages per account, and only one sheet grew, by a page. A screen capture of both languages shows the lines and the
+  not-found line standing out in black and white; the print has not been looked at on paper.
 - "Not found" is deliberately weaker than "reads differently now": it says the words were not found, that the file may have changed,
   and sends the reader to the branch. It never edits the corpus; a person reads the file first.

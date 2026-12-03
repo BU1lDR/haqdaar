@@ -15,6 +15,8 @@ from pathlib import Path
 import pytest
 import uvicorn
 
+from contract.citations import collect
+from contract.fixtures import FIXTURES
 from extras.counter_sheet.strings import UI
 from extras.demo_server import SHEET_PAGE, create_app
 from extras.voice.test_browser import BROWSER, NODE, needs_browser, without_credentials
@@ -23,10 +25,22 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 
 
-@pytest.fixture
-def sheet_demo_url(tmp_path):
-    """The sheet demo page, served by the real app on a free port for the length of one test."""
-    server = uvicorn.Server(uvicorn.Config(create_app(tmp_path / "ledger.json"), host="127.0.0.1", port=0, log_level="warning"))
+def every_clause_not_found():
+    """The longest the daily read can make a sheet: every clause the sample sheets cite says its file was not found again (the longest line, bold and boxed)."""
+    cited = {}
+    for _, result in FIXTURES.values():
+        for plan in result.plans:
+            for c in collect(plan):
+                cited.setdefault(c.source, set()).add(c.passage_id)
+    return {"live": {source: {"date": "2026-12-03", "bad": sorted(ids), "unread": []} for source, ids in cited.items()}, "hand": {}, "titles": {}}
+
+
+@pytest.fixture(params=["plain", "every_clause_not_found"])
+def sheet_demo_url(request, tmp_path):
+    """The sheet demo page, served by the real app on a free port for the length of one test: once with sheets as they are with no daily read, once with
+    the daily read at its longest, so the page counts the test measures hold for both."""
+    status = every_clause_not_found if request.param == "every_clause_not_found" else None
+    server = uvicorn.Server(uvicorn.Config(create_app(tmp_path / "ledger.json", sheet_status=status), host="127.0.0.1", port=0, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     deadline = time.monotonic() + 10

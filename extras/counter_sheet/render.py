@@ -5,6 +5,7 @@ from html import escape
 
 from contract.citations import passage_text
 from contract.docinfo import DOC_INFO
+from extras import stamps
 from extras.counter_sheet import strings
 
 LANGS = ("en", "hi")
@@ -12,8 +13,9 @@ STYLE_URL = "/api/sheet/style.css"
 
 
 class _Page:
-    def __init__(self, result, lang):
+    def __init__(self, result, lang, checks=None):
         self.result, self.lang, self.ui = result, lang, strings.UI[lang]
+        self.checks = checks  # what the daily read of the sources says (Checks.status()); extras/stamps.py reads it as data, so anything unusable adds nothing
         self.en_attr = "" if lang == "en" else ' lang="en"'  # English-only words on a Hindi page are marked as English
         # The clauses one sheet points at: passage_id -> (number, Citation). A clause is numbered where the sheet first
         # cites it, so every part below is built in the order it is printed.
@@ -44,8 +46,16 @@ class _Page:
         marks = self.cites(citations)
         return f'<p class="based-on">{escape(self.ui["based_on"])}{marks}</p>\n' if marks else ""
 
+    def checked(self, c):
+        """The day the file this clause is from was last checked, in the words the page uses for it (a printed sheet has no script), or nothing when the daily read says nothing of it."""
+        stamp = stamps.stamp_for(self.checks, c.source, c.passage_id)
+        if stamp is None:
+            return ""
+        key, day = stamp
+        return f'<p class="cite-checked" data-state="{key.split(".")[1]}">{escape(stamps.say(key, self.lang, day))}</p>\n'
+
     def clause(self, number, c):
-        """One cited clause: where it comes from, as of when, and the document's own words (never reworded)."""
+        """One cited clause: where it comes from, as of when, the document's own words (never reworded) and, when the daily read has one, the day its file was last checked."""
         date = c.as_of or self.result.corpus_retrieved
         when = escape(self.ui["asof" if c.as_of else "undated"].format(date=date))
         en = self.en_attr
@@ -55,7 +65,7 @@ class _Page:
             f'<span class="cite-source"{en}>{escape(c.source_title)}</span>, '
             f'<span class="cite-locator"{en}>{escape(c.locator)}</span> '
             f'(<span class="cite-asof">{when}</span>)</p>\n'
-            f'<blockquote class="cite-text"{en}>{escape(passage_text(c.passage_id))}</blockquote>\n</li>\n'
+            f'<blockquote class="cite-text"{en}>{escape(passage_text(c.passage_id))}</blockquote>\n{self.checked(c)}</li>\n'
         )
 
     def clauses(self):
@@ -197,7 +207,8 @@ class _Page:
         )
 
 
-def render_sheet(result, lang):
+def render_sheet(result, lang, checks=None):
+    """`checks` is the daily read's status (what GET /api/checks sends) or None: with it each clause also says the day its file was last checked."""
     if lang not in LANGS:
         raise ValueError(f"lang must be one of {LANGS}")
-    return _Page(result, lang).document()
+    return _Page(result, lang, checks).document()

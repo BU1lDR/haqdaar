@@ -77,6 +77,9 @@ li { margin: 0 0 1.2mm; }
 .cite-no { font-weight: 700; }
 /* The document's own words, line breaks kept as they were. */
 .cite-text { margin: 0 0 0 4mm; padding-left: 3mm; border-left: 0.5mm solid #000; font-size: 0.88em; white-space: pre-line; overflow-wrap: anywhere; }
+/* The day the file was last checked, under the words it is about. A file whose words were not found again is bold and boxed: on paper there is only weight and a border to tell by. */
+.cite-checked { margin: 1mm 0 0 4mm; font-size: 0.8em; break-before: avoid; page-break-before: avoid; }
+.cite-checked[data-state="missing"] { padding: 0.5mm 1.5mm; border: 0.3mm dashed #000; font-weight: 700; }
 
 .notice-policy { margin-top: 5mm; padding: 2mm 3mm; border: 0.5mm solid #000; font-weight: 700; break-inside: avoid; }
 .notice-policy p { margin: 0; }

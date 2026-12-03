@@ -104,6 +104,23 @@ def test_a_sheet_request_over_the_sheets_own_cap_gets_the_sheets_own_refusal():
     nested(make({"FEATURE_COUNTER_SHEET": "1"}).post("/api/sheet", content=big, headers=FORM), 413, "too_large")
 
 
+class DailyRead:
+    """What the app holds when the daily read of the sources is on: status() is what GET /api/checks sends."""
+
+    def status(self):
+        return {"live": {"sbi-forms": {"date": "2026-12-03", "bad": [], "unread": []}}, "hand": {}, "titles": {}}
+
+
+def test_the_sheet_prints_the_day_each_file_was_checked_only_when_the_app_has_the_daily_read():
+    case, _ = FIXTURES["two_banks_no_nominee"]
+    body = sheet_form(case.model_dump_json())
+    with_read = make({"FEATURE_COUNTER_SHEET": "1"}, checks=DailyRead()).post("/api/sheet", content=body, headers=FORM)
+    without = make({"FEATURE_COUNTER_SHEET": "1"}).post("/api/sheet", content=body, headers=FORM)
+    assert with_read.status_code == without.status_code == 200
+    assert 'class="cite-checked"' in with_read.text and "Checked 2026-12-03: still in the bank" in with_read.text  # the apostrophe is escaped in the page
+    assert "cite-checked" not in without.text
+
+
 def test_the_sheet_uses_the_route_function_the_app_was_given():
     case, result = FIXTURES["two_banks_no_nominee"]
     route, seen = spy(result)

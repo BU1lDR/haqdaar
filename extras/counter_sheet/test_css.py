@@ -11,6 +11,7 @@ from contract.models import NoteKind
 from extras.counter_sheet import strings
 from extras.counter_sheet.render import LANGS, render_sheet
 from extras.counter_sheet.routes import CSS_PATH
+from extras.counter_sheet.test_checked import CHECKS
 from extras.counter_sheet.test_render import note_of, with_plan
 from extras.counter_sheet.testdom import parse
 
@@ -20,7 +21,7 @@ DATA = set(strings.STATUS) | set(strings.NEED) | set(strings.BASIS) | set(get_ar
 
 # Classes with a rule of their own in the stylesheet.
 STYLED = {
-    "acct-id", "any-list", "based-on", "basis", "bank_may_ask", "box", "branch", "checklist", "cite-head", "cite-no",
+    "acct-id", "any-list", "based-on", "basis", "bank_may_ask", "box", "branch", "checklist", "cite-checked", "cite-head", "cite-no",
     "cite-text", "cites", "clause", "clause-list", "clauses", "condition", "conditions", "doc-head", "doc-name",
     "draft-notice", "item", "need", "no-hi", "note", "notes", "notice-policy", "package", "package-list", "package-name",
     "rbi_floor", "required", "sheet", "sr-only", "status", "threshold", "unknown",
@@ -68,8 +69,9 @@ def emitted():
     found = set()
     for result in results():
         for lang in LANGS:
-            for node in parse(render_sheet(result, lang)).find_all():
-                found |= set(node.classes)
+            for checks in (None, CHECKS):  # the line with the day a file was last checked is on the page only when the server has the daily read
+                for node in parse(render_sheet(result, lang, checks)).find_all():
+                    found |= set(node.classes)
     return found
 
 
@@ -119,6 +121,18 @@ def test_each_account_starts_on_its_own_page():
 
 def test_clause_text_keeps_the_documents_own_line_breaks():
     assert "white-space: pre-line" in declarations(read_css(), ".cite-text")
+
+
+def test_a_file_not_found_again_prints_unlike_the_others_in_black_and_white():
+    """On paper there is only weight and a border to tell by: the line for a file whose words were not found again is bold and boxed, the others are plain."""
+    plain = declarations(read_css(), ".cite-checked")
+    lost = declarations(read_css(), '.cite-checked[data-state="missing"]')
+    assert "font-weight: 700" in lost and "border" in lost
+    assert plain and "font-weight" not in plain
+
+
+def test_the_checked_line_stays_with_the_words_it_is_about():
+    assert "break-before: avoid" in declarations(read_css(), ".cite-checked")
 
 
 def test_the_word_for_screen_readers_is_hidden_without_being_removed():

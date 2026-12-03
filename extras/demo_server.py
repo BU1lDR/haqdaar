@@ -129,12 +129,12 @@ def serve_files(app, prefix, folder, headers=None):
 
 
 def create_app(ledger_path, static_dir=STATIC, transcriber=None, sheet_static_dir=SHEET_STATIC, whatif_static_dir=WHATIF_STATIC,
-               gather_static_dir=GATHER_STATIC, copilot_static_dir=COPILOT_STATIC):
+               gather_static_dir=GATHER_STATIC, copilot_static_dir=COPILOT_STATIC, sheet_status=None):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
     app.add_middleware(SecurityHeaders)
     env = {"FEATURE_VOICE": "1", "VOICE_LEDGER_PATH": str(ledger_path)}
     app.include_router(build(env, DemoTranscriber() if transcriber is None else transcriber))
-    app.include_router(counter_sheet.build({"FEATURE_COUNTER_SHEET": "1"}, fixture_route))
+    app.include_router(counter_sheet.build({"FEATURE_COUNTER_SHEET": "1"}, fixture_route, status=sheet_status))  # sheet_status: a daily read for the sheets (none by default)
     # The default limit (6 questions a minute) is for the public site; a demo visitor and the browser tests ask far more often.
     limits = {"FEATURE_COPILOT": "1", "COPILOT_PER_IP_PER_MIN": "600", "COPILOT_GLOBAL_PER_MIN": "600"}
     app.include_router(copilot.build(limits, demo_route, DemoCopilotModel(), no_route=(NoFixture,)))

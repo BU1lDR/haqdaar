@@ -7,13 +7,13 @@ Each extra exports a `router` (a FastAPI `APIRouter`) and a `FLAG` (the environm
 | Flag | Feature | State |
 |---|---|---|
 | `FEATURE_VOICE` | Voice input: a short recording becomes text the user can correct before it is used | Back end and browser control done and tested against a fake transcriber. The live speech-to-text client is tested against a stand-in server on this machine and has made two real calls, a silent one-second clip (HTTP 200, an empty transcript) and, on 1 Dec 2026, one English sentence read aloud by the author (HTTP 200, the words came back as read); nothing live is switched on without the owner's key and go-ahead (see "Live speech-to-text") |
-| `FEATURE_COUNTER_SHEET` | Counter sheet: a printable document of the claim route for one case, one sheet per account, to hand over at the bank counter | Done and tested, including in a real browser. Accepted as built at 2 to 5 A4 pages per account (see "Page count") |
+| `FEATURE_COUNTER_SHEET` | Counter sheet: a printable document of the claim route for one case, one sheet per account, to hand over at the bank counter | Done and tested, including in a real browser. Accepted as built at 2 to 5 A4 pages per account (see "Page count"). When core passes it the daily read of the source files, each clause also says the day its file was last checked (see "Checked lines") |
 | `FEATURE_WHATIF` | What-if panel: flip one answer of a case and see which routes and documents would be added or dropped | Done and tested, including in a real browser. It has no route of its own: the page asks the app's own routing for each changed case (see "What-if panel"). Not yet mounted in the main page |
 | `FEATURE_GATHER` | Gathering list: every document the whole plan asks for, listed once, with the name and form each bank uses for it | Done and tested, including in a real browser. It has no route of its own: it reads the result the page already has (see "Gathering list"). Not yet mounted in the main page |
 
 One more, with its own flag: `FEATURE_COPILOT`, the case copilot. Its back end and page element are done and tested against a scripted stand-in model (see "Case copilot"), and the host's adapter has been run against a real model.
 
-Extras import only from `contract/` (and from the shared `extras/limiter.py`). They never import the rule engine and never encode a bank or RBI rule: every statement on a page comes from the `CaseResult` they are handed.
+Extras import only from `contract/` (and from the shared `extras/limiter.py` and `extras/stamps.py`). They never import the rule engine and never encode a bank or RBI rule: every statement on a page comes from the `CaseResult` they are handed.
 
 ## Try them without the main app
 
@@ -75,9 +75,17 @@ app.include_router(build(os.environ, engine.route, no_route=(engine.Unsupported,
 
 `build` returns an empty router unless the flag is on, a route function is wired and the settings are usable. `no_route` names the error class (or classes) the route function raises when it has no answer; those become the fixed `422 no_route`, with no message from the engine echoed. Without it, such a case is a `500 sheet_failed`. Naming a broad class (such as `ValueError`) there would hide real engine bugs as "no route"; that is documented in the code, not enforced.
 
+`build` also takes `status`, a function with no arguments that returns what `GET /api/checks` answers (or None). Core passes `checks.status` from `app/readcheck.py`; see "Checked lines".
+
 ### The link
 
 `<counter-sheet-link>` (`static/extras/counter_sheet/counter-sheet-link.js`) goes in the page slot `result-toolbar`. Properties: `case`, `result`, `lang` (`en` or `hi`). It is hidden until it has both a case and a result. It is a form that posts to `/api/sheet` and opens the sheet in a new tab (`target="_blank"`, `rel="noopener noreferrer"`), so it works from the keyboard and needs no script on the sheet. It fires no event. The host page's Content-Security-Policy must allow `form-action 'self'` for it.
+
+### Checked lines
+
+Under each clause it quotes, the sheet can print one line: the day that clause's file was last checked, in the words the page uses for the same stamp. `extras/stamps.py` holds the four lines in English and Hindi and the choice among them; it is the twin of `stampFor` in `static/sources.js`, and a node test runs both over the same 40 odd asks and fails if they differ. The four lines: read again and found; read again and not found ("It may have changed. Ask the branch what applies now."); checked by hand against a saved copy; checked by hand against a page's date and version. A clause with no check on record, or whose passage the reader could not judge, gets no line. The line is the last thing in its clause, in black and white, and the not-found line is bold in a dashed box so it shows on a photocopy. A Hindi sheet gets the Hindi of the page's lines (reviewed by the project owner on 3 December 2026, not an independent review).
+
+The lines come from `status()`, the daily read's answer, that core passes to `build(..., status=...)`. The route asks it once for each sheet it makes, after the request has passed every check, so a request turned away never asks. It answers from memory and calls nothing outside; nothing about the case goes to it. If it raises, the sheet is made without lines and the exception's type name is logged. A sheet made with no status is byte for byte the sheet it was.
 
 ### Page count
 
@@ -89,7 +97,7 @@ Accepted as built. Measured by the browser's own print-to-PDF on A4, on Windows 
 | `nominee_icici` | 1 | 2 | 2 |
 | `icici_term_deposit_on_threshold` | 1 | 4 | 5 |
 
-That is 2 to 5 pages per account sheet. About half of each sheet is the cited clauses' own words, printed in full so the person at the counter can point at them. Each account sheet starts on a new page (pinned by the stylesheet test and by a browser check). The page count depends on the fonts and the browser, so the browser test only guards against a sheet that has run away (at most 7 pages per account sheet); it does not promise the numbers above. The length is accepted. If it is ever cut, the options are a smaller-type clause appendix or citation pointers with no passage text.
+That is 2 to 5 pages per account sheet. With every clause carrying the longest checked line (the not-found line, the only one that is bold and boxed) the counts are 8 and 8, 2 and 2, 5 and 5: only the English sheet of the last case grows, from 4 to 5 pages, so it is still 2 to 5 per account sheet. About half of each sheet is the cited clauses' own words, printed in full so the person at the counter can point at them. Each account sheet starts on a new page (pinned by the stylesheet test and by a browser check). The page count depends on the fonts and the browser, so the browser test only guards against a sheet that has run away (at most 7 pages per account sheet); it does not promise the numbers above. It runs twice: on plain sheets and on sheets with every clause carrying the longest checked line. The length is accepted. If it is ever cut, the options are a smaller-type clause appendix or citation pointers with no passage text.
 
 ### Languages
 
@@ -110,7 +118,11 @@ The page text for a Hindi sheet is the engine's `hi` text where it has one. Wher
 | Settings are validated; a bad one keeps the sheet off and its value is not logged | `test_config.py`, `test_init.py` |
 | The print stylesheet (page size, page break between accounts, no split blocks) | `test_css.py` |
 | The link and the demo files: no storage, no third-party address, fixed form attributes | `test_static.py` |
-| The link, the sheet and the print, in a real browser: opened from the keyboard in a new tab, no script, no request to any other address, A4 page counts, one account per page | `test_browser.py` (runs `browser_tests/browser.test.mjs`) |
+| The link, the sheet and the print, in a real browser: opened from the keyboard in a new tab, no script, no request to any other address, A4 page counts, one account per page | `test_browser.py` (runs `browser_tests/browser.test.mjs`; once on plain sheets and once with every clause carrying the longest checked line) |
+| The checked lines: the sheet gains only those lines, at most one per clause, last in the clause, escaped like every other string, in the right language, no third-party name; a sheet made with no status is unchanged | `test_checked.py` |
+| The choice of line (found, not found, by hand, none) for odd inputs, and that it equals the page's own over 40 asks | `extras/test_stamps.py` (with a node parity test) |
+| The daily read is asked at each sheet and not for a request turned away; a failing read gives the plain sheet and logs the type only; the real app passes its read through | `test_routes.py`, `test_init.py`, `app/test_mount.py`, `extras/test_demo_server.py` |
+| The lines are black and white, the not-found line is bold and boxed, no line starts a page | `test_css.py` |
 
 Beyond those tests, the renderer was run on results from the real rule engine (merged at `954c0e7`): 3,185 routed results, each rendered in English and Hindi, checked for balanced HTML, one sheet and one policy notice per plan, no empty lists and no leaked Python text. That check looks at structure only; it is a scratch script and is not committed, and most of the random case space is still refused by the engine (it raises for wills on non-nominee accounts, joint holders and some claimant combinations).
 
@@ -126,6 +138,7 @@ Mutation checks (a scratch script that changes one line of the code and expects 
 | Demo server | 34 of 35, plus 1 equivalent (the case is dumped in a mode that only differs for non-JSON values; every `Case` field is JSON-native) and 10 of 10 on a follow-up |
 | Link and demo page | 52 of 52 caught |
 | Browser test | 7 of 10 caught; the other 3 are covered elsewhere (`rel` by `test_static.py`, the form's `lang` by the link tests, the page break by `test_css.py` and the browser's one-account-per-page check) |
+| Checked lines (the choice of line, the page, the route, `build`, the mount, the demo server and the stylesheet) | 24 of 24 caught. Two more changes to the day check (`re.match` for `re.fullmatch`, `\d` for `[0-9]`) are equivalent: the calendar check after it refuses the same days |
 
 Honest framing: the escaping, vocabulary, `lang` and structure tests were written after the code and proven able to fail by those mutations, not by a red phase. The stylesheet was written before its test. The browser test passed on its first run and was proven able to fail the same way.
 
@@ -133,6 +146,7 @@ Honest framing: the escaping, vocabulary, `lang` and structure tests were writte
 
 - The sheet is 2 to 5 A4 pages per account sheet; the length is accepted (see "Page count" above).
 - The print look was not inspected by eye: no PDF viewer was available. What is checked is that the stylesheet applies, the fonts are embedded (Nirmala UI for Devanagari on this machine) and the page counts above. Layout at other fonts or browsers is untested.
+- The checked lines print only for a file with a check on record: the by-hand days for the ICICI files and the RBI page always, the SBI and HDFC days only while the app's daily read runs (off unless the host sets `OLOSTEP_DAILY_READ=1` and a key). A reading older than three days is dropped, so a sheet made after that has no line for that file. A line shows the day only, as `yyyy-mm-dd`. They were looked at in a screen capture in English and Hindi, not on paper.
 - There is no print button: the person uses the browser's own print.
 - `GET /api/sheet/style.css` has no per-client limit.
 - If the engine errors for a reason other than "no route", the sheet route answers `500 sheet_failed`; the error opens in the new tab as JSON, not as a styled page.
@@ -143,11 +157,12 @@ Honest framing: the escaping, vocabulary, `lang` and structure tests were writte
 
 | File | Job |
 |---|---|
-| `counter_sheet/render.py` | `render_sheet(result, lang)`: the page, from a `CaseResult` |
+| `counter_sheet/render.py` | `render_sheet(result, lang, checks=None)`: the page, from a `CaseResult` (and the daily read's status, for the checked lines) |
 | `counter_sheet/strings.py` | The page's own words in English and Hindi, and the title of every route |
 | `counter_sheet/routes.py` | The two endpoints, the order of checks, the error table |
 | `counter_sheet/config.py` | Reads and validates the settings |
-| `counter_sheet/__init__.py` | `build(environ, route_fn, no_route)` and the exported (empty) `router` |
+| `counter_sheet/__init__.py` | `build(environ, route_fn, no_route, status)` and the exported (empty) `router` |
+| `stamps.py` (in `extras/`, shared) | The four checked lines in English and Hindi and the choice among them: the twin of `stampFor` in `static/sources.js` |
 | `static/extras/counter_sheet/sheet.css` | Print stylesheet (A4, 15 mm margins, one account per page, no split blocks) |
 | `static/extras/counter_sheet/counter-sheet-link.js`, `.css` | The `<counter-sheet-link>` element |
 | `static/extras/counter_sheet/demo.html`, `.js`, `.css` | The standalone demo page |
