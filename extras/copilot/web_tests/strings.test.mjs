@@ -148,7 +148,7 @@ test('the tick box says what is agreed to, and the message for a press without t
   assert.doesNotMatch(TEXT.agree.hi + ERROR.consent.hi, /ता हूँ|ती हूँ|ता हूं|ती हूं/u, 'no verb that changes with the reader\'s sex');
 });
 
-test('the Hindi is marked not yet reviewed (two lines of 2 Dec 2026: the tick box and its message), so the draft notice shows in Hindi only', () => {
+test("the Hindi is marked not yet reviewed (one line of 2 Dec 2026: the tick box's sentence), so the draft notice shows in Hindi only", () => {
   assert.equal(HINDI_REVIEWED, false);
   assert.equal(draftNotice('hi', false), TEXT.draft.hi);
   assert.equal(draftNotice('en', false), null);

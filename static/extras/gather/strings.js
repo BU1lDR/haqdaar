@@ -1,14 +1,14 @@
 // The words the gathering list shows, in English and Hindi, and the two functions that find them.
-// The Hindi of the list's own lines was reviewed by the project owner on 28 November 2026 (not an independent review), except the three
-// lines named in UNREVIEWED below, which are newer and wait for that review. The names of banks,
+// The Hindi of the list's own lines was reviewed by the project owner on 28 November 2026 and 3 December 2026 (not an independent review);
+// a line added or changed later goes in UNREVIEWED below until they have seen it. The names of banks,
 // kinds of account and documents are the same words the what-if panel uses (reviewed on 25 November 2026), and the document names are the
 // contract's own (contract/doc_info.json); strings.test.mjs pins every table to the contract's published schemas and to the
 // what-if panel's tables, so a value the contract adds fails there instead of showing up here as a bare key.
 // Plain text only: the list puts every word on the page with textContent, never as markup.
 
-// The lines whose Hindi has not been reviewed yet. The page shows its notice that Hindi is unreviewed, and keeps Listen off for
-// Hindi, until this list (and the page's own) is empty; strings.test.mjs ties the page's flag to both lists.
-export const UNREVIEWED = ['pictures', 'fulltext', 'helper'];
+// The lines whose Hindi has not been reviewed yet (none now). The page shows its notice that Hindi is unreviewed, and keeps Listen off for
+// Hindi, until this list (and the page's own, and the rule engine's lines named in web_tests/strings.test.mjs) is empty; that test ties the page's flag to them.
+export const UNREVIEWED = [];
 
 export const TEXT = {
   title: { en: 'Documents to gather', hi: 'जुटाने के लिए दस्तावेज़' },

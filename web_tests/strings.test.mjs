@@ -168,9 +168,11 @@ const MEANING = [
   ['status.unknown', [/not known/i], [/पता नहीं/]],
   ['ask.none', [/do not answer/], [/उत्तर नहीं है/]],
   ['result.several', [/more than one route/], [/एक से अधिक रास्ते/]],
+  // The Back button: the word the reviewed lines use for going back (the author's decision of 3 Dec 2026).
+  ['flow.back', [/^Back$/], [/^वापस$/]],
   // The line under a plan about the bank's pages (app/watch.py): when they were last checked and that none changed, or that one did and the plan may be out of date. It never says a plan is current.
   ['fresh.ok', [/once a day/i, /Last checked \{date\}/, /No change seen since \{since\}/], [/दिन में एक बार/, /पिछली जाँच \{date\} को हुई/, /कोई बदलाव नहीं दिखा/]],
-  ['fresh.changed', [/changed on \{date\}/, /may be out of date/, /check the current forms with the branch/], [/\{date\} को बदला/, /पुरानी हो सकती है/, /शाखा से मौजूदा फॉर्म पूछ लें/]],
+  ['fresh.changed', [/changed on \{date\}/, /may be out of date/, /check the current forms with the branch/], [/\{date\} को बदला/, /पुरानी हो सकती है/, /शाखा से मौजूदा फॉर्म पता कर लें/]],
   ['error.not_covered', [/not covered/], [/शामिल नहीं/]],
   ['error.reason', [/in English/], [/अंग्रेज़ी में/]],
   ['sample.note', [/invented/, /not a real/], [/काल्पनिक/]],
@@ -317,32 +319,38 @@ test('every route, document need, condition status, limit basis, note group and 
 
 // --- the Hindi ----------------------------------------------------------------------------------------------------------------
 
-// The author, who reads Hindi, went through every line on 28 Nov 2026 and the lines added since for the low-literacy polish on 30 Nov 2026 (not an independent review),
-// so the page shows no "not reviewed" notice and "Listen" may read its Hindi. A Hindi line added or changed without that review goes on the UNREVIEWED list, which
+// The author, who reads Hindi, went through every line on 28 Nov 2026, the lines added since for the low-literacy polish on 30 Nov 2026 and the 46 lines written from 1 to 3 Dec 2026
+// on 3 Dec 2026 (not an independent review). When no line waits, the page shows no "not reviewed" notice and "Listen" may read its Hindi. A Hindi line added or changed without that review goes on the UNREVIEWED list, which
 // keeps the flag false (the page then says so, and "Listen" stays silent in Hindi) until the author has seen the line and the list is emptied.
 // The gathering list and the stamps on the sources (static/sources.js) keep their own tables and their own lists of lines that wait; the flag is the page's, so it waits for all three.
+// The rule engine's own Hindi (engine/texts.json) has no such list, so the lines of it that wait are named here. These 13 were written on 2 Dec 2026 (the will routes and the route for a surviving holder
+// of a joint account) and the author has not seen them. They show inside a plan, so the flag waits for them too. When the author has seen them, empty this list and set the flag to true.
+const ENGINE_WAITING = [
+  'cond.will.exists', 'cond.will.probated',
+  'cond.will.not_probated', 'note.will_discretion',
+  'note.will_third_party', 'note.will_beneficiary',
+  'note.will_formality', 'note.will_icici_layout',
+  'cond.survivor.survivorship', 'cond.survivor.claimant_is_survivor',
+  'note.survivor_trustee', 'note.joint_term_deposit_consent',
+  'note.joint_term_deposit_hdfc',
+];
 test('the Hindi is marked as reviewed exactly when no line waits for the author, and every line that waits is in the table', () => {
   assert.ok(Array.isArray(UNREVIEWED), 'strings.js has no UNREVIEWED list');
   need(UNREVIEWED, 'lines waiting for review');
   assert.equal(new Set(UNREVIEWED).size, UNREVIEWED.length, 'a line is listed twice');
   assert.ok(Array.isArray(GATHER_UNREVIEWED), 'the gathering list has no UNREVIEWED list');
   assert.ok(Array.isArray(SOURCES_UNREVIEWED), 'the stamps on the sources have no UNREVIEWED list');
-  const waiting = UNREVIEWED.length + GATHER_UNREVIEWED.length + SOURCES_UNREVIEWED.length;
-  assert.equal(HINDI_REVIEWED, waiting === 0, 'HINDI_REVIEWED must be false while a line waits for review (here, in the gathering list or in the stamps on the sources), and true when none does');
+  const engine = json('engine/texts.json');
+  for (const key of ENGINE_WAITING) assert.equal(typeof engine[key]?.hi, 'string', `engine/texts.json has no Hindi line "${key}"`);
+  assert.equal(new Set(ENGINE_WAITING).size, ENGINE_WAITING.length, 'an engine line is listed twice');
+  const waiting = UNREVIEWED.length + GATHER_UNREVIEWED.length + SOURCES_UNREVIEWED.length + ENGINE_WAITING.length;
+  assert.equal(HINDI_REVIEWED, waiting === 0, 'HINDI_REVIEWED must be false while a line waits for review (here, in the gathering list, in the stamps on the sources or in ENGINE_WAITING), and true when none does');
 });
 
-// The lines written on 1 and 2 Dec 2026, which the author has not seen yet. When the author has seen them, this list becomes [] together with UNREVIEWED and the flag.
-test('the lines written on 1 and 2 Dec 2026 are marked as not yet reviewed, and each is a line of the page', () => {
-  assert.deepEqual([...UNREVIEWED].sort(), [
-    'bar.chat', 'bar.letter', 'consent.label', 'consent.needed', 'error.decode_failed', 'error.decode_unavailable',
-    'flow.another', 'flow.back', 'flow.next', 'flow.progress',
-    'flow.start', 'fresh.changed', 'fresh.ok', 'letter.ai', 'letter.asks', 'letter.bank',
-    'letter.doc', 'letter.empty', 'letter.heading', 'letter.hidden',
-    'letter.hides', 'letter.hint', 'letter.label', 'letter.nopassage',
-    'letter.reply', 'letter.reply.hint', 'letter.says', 'letter.send',
-    'letter.working', 'privacy.send.checks', 'privacy.send.letter', 'privacy.send.watch', 'reject.no_bank',
-  ]);
-  for (const key of UNREVIEWED) assert.ok(has(key), key);
+// The author reviewed the 46 lines written from 1 to 3 Dec 2026 on 3 Dec 2026 (33 here, 3 in the gathering list, 10 in the stamps on the sources) and changed four, so none waits.
+// A Hindi line added or changed later goes on its list and into this test, and the flag stays false until the author has seen it.
+test("no line of the page waits for the author's review", () => {
+  assert.deepEqual([...UNREVIEWED].sort(), []);
 });
 
 // The tick-box before the page sends what a reader wrote to the AI service (static/consent.js): its words agree with the notices above it, and what it says when it is not ticked

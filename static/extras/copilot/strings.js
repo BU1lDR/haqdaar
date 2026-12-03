@@ -1,8 +1,8 @@
 // The case copilot panel's words, and the helpers that turn contract values into words. Plain text only: the element shows every line with textContent.
 // The tables up to DOC, and the lines marked "reused", are word for word the ones in the what-if panel and the counter sheet, which the project owner,
 // a first-language Hindi speaker, reviewed on 25 November 2026 (that is not an independent review); a test pins them to the what-if panel and to the contract.
-// The lines marked "new" were reviewed by the owner on 28 November 2026 (also not an independent review), apart from the two marked "2 Dec", which
-// were written on 2 December 2026 and not yet seen by the owner. The panel says in Hindi that the Hindi is a draft while HINDI_REVIEWED is false.
+// The lines marked "new" were reviewed by the owner on 28 November 2026 (also not an independent review), apart from the one marked "2 Dec" (the tick box's
+// sentence), which was written on 2 December 2026 and not yet seen by the owner. The panel says in Hindi that the Hindi is a draft while HINDI_REVIEWED is false.
 
 const TRI = {
   yes: { en: 'Yes', hi: 'हाँ' },
@@ -176,14 +176,14 @@ export const ERROR = {
     en: 'The assistant is not available now. Please try again shortly.',
     hi: 'सहायक अभी उपलब्ध नहीं है। कृपया कुछ देर बाद फिर कोशिश करें।',
   },
-  // 2 Dec: a question asked before the tick box was ticked
+  // 2 Dec: a question asked before the tick box was ticked (word for word the page's consent.needed, which the owner reviewed on 3 Dec 2026)
   consent: { en: 'Tick the box first. Until you do, nothing is sent.', hi: 'पहले बॉक्स में टिक करें। जब तक आप टिक नहीं करते, कुछ नहीं भेजा जाता।' },
   timeout: { en: 'No result arrived in time. The page is as it was.', hi: 'जाँच का नतीजा समय पर नहीं आया। पेज वैसा ही है जैसा था।' },
   unexpected: { en: 'Something went wrong. Please try again.', hi: 'कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।' },
 };
 
-// False since 2 Dec 2026: the two lines marked "2 Dec" (the tick box and its message) are not yet reviewed, so the panel shows its draft notice in Hindi.
-// The project owner reviewed everything else on 28 Nov 2026. Set it to true when they have seen those two lines, and to false again whenever a Hindi line changes without a review.
+// False since 2 Dec 2026: the tick box's sentence (agree, marked "2 Dec") is not yet reviewed, so the panel shows its draft notice in Hindi.
+// The project owner reviewed everything else on 28 Nov 2026 and the message for a press without the tick on 3 Dec 2026. Set it to true when they have seen that sentence, and to false again whenever a Hindi line changes without a review.
 export const HINDI_REVIEWED = false;
 
 const language = (lang) => (lang === 'hi' ? 'hi' : 'en');

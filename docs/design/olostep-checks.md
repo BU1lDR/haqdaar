@@ -64,7 +64,7 @@ the reader is known to run words together) shows nothing from the live read, and
   (`static/sources.js`, `static/sources.css`, fetched only when the server says it has checks). The one paragraph for the privacy page
   did not fit, so the privacy page's 26 sentences moved to a file only that page loads (`static/privacy-strings.js`); no ceiling was
   raised, and the weights after that are 63,183 and 110,567 bytes.
-- Every new line has a Hindi line (unreviewed, so `HINDI_REVIEWED` stays false and the lines join the review sheet).
+- Every new line has a Hindi line. The author reviewed them on 3 Dec 2026 (not an independent review) and changed two.
 - The key is a host setting (`OLOSTEP_API_KEY`), never logged or shown. Credits: about 5,000 left, most expiring 30 Dec 2026.
 - The corpus's own rules hold: a stamp is built only from the saved passages and the reply's text; the reply's free text is never shown.
 

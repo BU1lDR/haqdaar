@@ -5,16 +5,13 @@
 export const LANGS = ["en", "hi"];
 export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its own script, so a Hindi reader finds it
 
-// The author, who reads Hindi, reviewed every Hindi line below on 28 Nov 2026 and, for the lines added since, on 30 Nov 2026 (not an
-// independent review, and a language review does not check a bank's rule), apart from the lines in UNREVIEWED: written on 1 and 2 Dec 2026 and
-// not yet seen by the author. While one waits the flag is false, the page says so, and "Listen" stays silent in Hindi. When the author has
-// seen them, empty the list and set the flag to true. The gathering list and the stamps on the sources keep their own UNREVIEWED (static/extras/gather/strings.js,
-// static/sources.js); the flag waits for all three lists (web_tests/strings.test.mjs ties them).
-export const UNREVIEWED = ["flow.start", "flow.progress", "flow.another", "flow.back", "flow.next", "bar.chat",
-  "bar.letter", "error.decode_unavailable", "error.decode_failed", "reject.no_bank", "letter.heading", "letter.hint",
-  "letter.bank", "letter.label", "letter.ai", "letter.hides", "letter.send", "letter.working",
-  "letter.asks", "letter.says", "letter.doc", "letter.nopassage", "letter.empty", "letter.hidden", "letter.reply", "letter.reply.hint",
-  "privacy.send.letter", "fresh.ok", "fresh.changed", "privacy.send.watch", "privacy.send.checks", "consent.label", "consent.needed"];
+// The author, who reads Hindi, reviewed every Hindi line below on 28 Nov 2026 and, for the lines added since, on 30 Nov and 3 Dec 2026 (not an
+// independent review, and a language review does not check a bank's rule). A Hindi line added or changed without that review goes in UNREVIEWED:
+// while one waits the flag is false, the page says so, and "Listen" stays silent in Hindi. When the author has seen it, take it out of the list.
+// The gathering list and the stamps on the sources keep their own UNREVIEWED (static/extras/gather/strings.js, static/sources.js), and 13 lines of the
+// rule engine's Hindi (engine/texts.json) written on 2 Dec 2026 are named in web_tests/strings.test.mjs (ENGINE_WAITING): the flag is true only when all of
+// them are empty, and that test ties the flag to them. All the lists here are empty on 3 Dec 2026; the flag waits for the 13 engine lines.
+export const UNREVIEWED = [];
 export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
@@ -94,7 +91,7 @@ export const STRINGS = {
   "flow.start": {en: "Answer with pictures", hi: "तस्वीरों से जवाब दें"},
   "flow.progress": {en: "Question {n} of {total}", hi: "{total} में से सवाल {n}"},
   "flow.another": {en: "Is there another account?", hi: "क्या कोई और खाता है?"},
-  "flow.back": {en: "Back", hi: "पीछे"},
+  "flow.back": {en: "Back", hi: "वापस"},
   "flow.next": {en: "Next", hi: "आगे"},
   "intake.ai": {
     en: "Your text is sent to a third-party AI service to be read. Leave out names, account numbers, Aadhaar, PAN and phone numbers.",
@@ -224,7 +221,7 @@ export const STRINGS = {
   },
   "fresh.changed": {
     en: "A page where the bank lists the documents this plan is built from changed on {date}. This plan may be out of date. Before you go, check the current forms with the branch.",
-    hi: "बैंक का एक पेज, जिस पर वह उन दस्तावेज़ों की सूची रखता है जिनसे यह योजना बनी है, {date} को बदला। यह योजना पुरानी हो सकती है। जाने से पहले शाखा से मौजूदा फॉर्म पूछ लें।",
+    hi: "बैंक का एक पेज, जिस पर वह उन दस्तावेज़ों की सूची रखता है जिनसे यह योजना बनी है, {date} को बदला। यह योजना पुरानी हो सकती है। जाने से पहले शाखा से मौजूदा फॉर्म पता कर लें।",
   },
   "result.several": {
     en: "Where an answer is still open, more than one route is shown. Answer it in the details above to narrow it down.",

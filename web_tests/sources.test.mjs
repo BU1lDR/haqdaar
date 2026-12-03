@@ -152,6 +152,12 @@ test('the lines say what a check is, and what it is not', () => {
   assert.match(LINES['checks.intro'].en, /by hand/);
 });
 
+// The author reviewed these on 3 Dec 2026 and changed two: the service is described with "उद्धृत" (quoted), and the version is "वर्ज़न".
+test('the Hindi the author changed on 3 Dec 2026 keeps its words', () => {
+  assert.match(LINES['checks.intro'].hi, /^Olostep वेब की फ़ाइलें पढ़ने वाली एक सेवा है। वह SBI और HDFC की फ़ाइलें फिर से पढ़ती है। वह यहाँ उद्धृत शब्द ढूँढती है।/u);
+  assert.match(LINES['stamp.hand.page'].hi, /वही तारीख़ और वर्ज़न है/u);
+});
+
 test('say gives the line in the language asked, English for any other, with the day written in', () => {
   assert.equal(say('stamp.found', 'en', { date: '3 Dec 2026' }), LINES['stamp.found'].en.replace('{date}', '3 Dec 2026'));
   assert.equal(say('stamp.found', 'hi', { date: '3 दिसंबर 2026' }), LINES['stamp.found'].hi.replace('{date}', '3 दिसंबर 2026'));

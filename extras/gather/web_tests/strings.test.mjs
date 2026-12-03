@@ -111,9 +111,9 @@ test('the lines the page shows on its own are the ones it needs, and no more', (
   assert.deepEqual(sorted(Object.keys(TEXT)), ['common', 'empty', 'fulltext', 'helper', 'note', 'pictures', 'policy', 'some', 'title']);
 });
 
-test('the three lines of the switch between pictures and full text are marked as not yet reviewed, and each is a line of the list', () => {
-  assert.deepEqual(sorted(UNREVIEWED), ['fulltext', 'helper', 'pictures']);
-  for (const key of UNREVIEWED) assert.ok(Object.hasOwn(TEXT, key), key);
+// The author reviewed the three lines of the switch between pictures and full text on 3 Dec 2026 and kept them as they were.
+test('no line of the list waits for the author\'s review', () => {
+  assert.deepEqual(sorted(UNREVIEWED), []);
 });
 
 test("the notice says what the counter sheet's notice says: guidance, not legal advice, and the bank's current policy governs", () => {

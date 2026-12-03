@@ -15,7 +15,7 @@ Plan on about 30 minutes a person (an estimate, not measured), and half an hour 
 
 - Voice input stays off on the live site until the conditions in docs/DEPLOY.md (step 7) hold. A person who looks for a way to speak is a finding, not a fault.
 - "Listen" reads only the page's own fixed texts (what the page is for, how it works, what to leave out), never the plan or an answer. In Hindi it stays silent while the Hindi is marked not yet reviewed, and the page says so.
-- While the Hindi is marked not yet reviewed, the Hindi page shows a notice saying so. If a person asks about it, tell the truth as the README's Known limits states it: the author, whose first language is Hindi, reviewed most of it, and nobody else has read any of it.
+- While the Hindi is marked not yet reviewed, the Hindi page shows a notice saying so. If a person asks about it, tell the truth as the README's Known limits states it: the author, whose first language is Hindi, reviewed all of it except the lines named there as not yet reviewed, and nobody else has read any of it.
 - As set in docs/DEPLOY.md, the live site counts model calls per address (30 a day, 8 a minute) and for the whole site (60 a day), and everyone on one Wi-Fi or one phone network counts as one address. A session makes about 3 to 6 calls if nothing goes wrong (my estimate): one to read the text and one for each question. Keep to four people a day from one place, or ask the author to raise the day's allowance, as for a recording day (docs/DEPLOY.md, settings table).
 
 ## Before each session

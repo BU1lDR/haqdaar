@@ -35,6 +35,8 @@ OLD = {  # old form (a regex) -> the user's word
     "कुछ गलत हो गया": "the words of the review for Something went wrong",
     "कौन ?से": "कौन-से",  # always with the hyphen
     "नीति ही लागू होगी": "नीति ही मान्य है",
+    # The review of 3 Dec 2026: the version is written with the nukta (the new word is an escape, so that this file stays NFC).
+    "वर्शन": "वर्\u091c\u093cन",
 }
 # Not scanned: corpus (verbatim source text), extras (the other session's folders, core's static/extras too), and
 # eval/data (what a user types stays as typed). The real .env is never opened.

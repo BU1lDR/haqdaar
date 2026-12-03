@@ -6,15 +6,15 @@ import { get } from './api.js';
 import { h } from './dom.js';
 import { fmtDate } from './view.js';
 
-// The Hindi of these lines waits for the project owner's review, like the page's own lines in strings.js (web_tests/strings.test.mjs keeps the page's notice that Hindi is unreviewed up until
-// this list and the others are empty).
-export const UNREVIEWED = ['checks.title', 'checks.intro', 'checks.live', 'checks.hand', 'checks.none', 'checks.limit', 'stamp.found', 'stamp.missing', 'stamp.hand.copy', 'stamp.hand.page'];
+// The project owner reviewed the Hindi of these lines on 3 Dec 2026 (not an independent review). A line added or changed without that review goes in this list, like the page's own lines in
+// strings.js (web_tests/strings.test.mjs keeps the page's notice that Hindi is unreviewed up until this list and the others, and the rule engine's lines named there, are empty).
+export const UNREVIEWED = [];
 
 export const LINES = {
   'checks.title': { en: 'How these sources are checked', hi: 'इन स्रोतों की जाँच कैसे होती है' },
   'checks.intro': {
     en: 'Olostep, a service that reads web files, reads the SBI and HDFC files again. It looks for the words quoted here. The ICICI files and the RBI page are checked by hand.',
-    hi: 'Olostep वेब की फ़ाइलें पढ़ने वाली एक सेवा है। वह SBI और HDFC की फ़ाइलें फिर से पढ़ती है। वह यहाँ दिए गए शब्द ढूँढती है। ICICI की फ़ाइलें और RBI का पेज हाथ से जाँचे जाते हैं।',
+    hi: 'Olostep वेब की फ़ाइलें पढ़ने वाली एक सेवा है। वह SBI और HDFC की फ़ाइलें फिर से पढ़ती है। वह यहाँ उद्धृत शब्द ढूँढती है। ICICI की फ़ाइलें और RBI का पेज हाथ से जाँचे जाते हैं।',
   },
   'checks.live': { en: 'Read again by Olostep on {date}.', hi: '{date} को Olostep ने फिर से पढ़ा।' },
   'checks.hand': { en: 'Checked by hand on {date}.', hi: '{date} को हाथ से जाँचा गया।' },
@@ -29,7 +29,7 @@ export const LINES = {
     hi: '{date} को जाँचा गया: ये शब्द बैंक की फ़ाइल में नहीं मिले। फ़ाइल बदल गई हो सकती है। शाखा से पूछें कि अब क्या लागू है।',
   },
   'stamp.hand.copy': { en: "Checked by hand {date}: same words as the bank's file.", hi: '{date} को हाथ से जाँचा गया: शब्द बैंक की फ़ाइल जैसे ही हैं।' },
-  'stamp.hand.page': { en: 'Checked by hand {date}: the page shows the same date and version.', hi: '{date} को हाथ से जाँचा गया: पेज पर वही तारीख़ और वर्शन है।' },
+  'stamp.hand.page': { en: 'Checked by hand {date}: the page shows the same date and version.', hi: '{date} को हाथ से जाँचा गया: पेज पर वही तारीख़ और वर्ज़न है।' },
 };
 
 // A line in the language asked for (any language but "hi" reads as English); {date} is filled in one pass, so a day that looks like a slot is left as it is, and a day not given stays visible.
