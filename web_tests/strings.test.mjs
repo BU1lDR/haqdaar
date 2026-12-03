@@ -9,7 +9,7 @@ import '../static/privacy-strings.js'; // the privacy page's own sentences join 
 import { UNREVIEWED as GATHER_UNREVIEWED } from '../static/extras/gather/strings.js';
 import { UNREVIEWED as SOURCES_UNREVIEWED } from '../static/sources.js';
 import { ACCOUNT_FIELDS, CASE_FIELDS, blankValues, buildDraft } from '../static/card.js';
-import { NOTE_GROUPS } from '../static/view.js';
+import { NOTE_GROUPS, OPEN_ORDER } from '../static/view.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
 const SCHEMA = json('contract/result.schema.json');
@@ -157,6 +157,8 @@ const MEANING = [
   ['ticks.hint', [/Tick a document/, /stay in this tab until you close it/], [/टिक करें/, /इस टैब में तब तक रहते हैं/, /टैब बंद नहीं करते/]], // the ticks are the reader's own note, kept in the tab until it is closed: it must say how long
   ['app.how', [/never decides/], [/तय नहीं करता/]],
   ['card.hint', [/cannot be worked out/, /this page says so/], [/नहीं बन पाती/, /यह पेज आपको बता देगा/]], // it promises no more than a plan or a reason why there is none
+  ['open.title', [/depends on one answer/, /still open/], [/एक ऐसे जवाब/, /अभी बाकी है/]], // it names an answer that is open: it does not say which route applies
+  ['open.ask', [/Ask the bank branch/], [/शाखा से पूछें/]], // said only of the answers the bank holds (a nominee, a survivor clause): no source says where to look, so the page says whom to ask
   ['limit.of.bank_stated', [/this bank's limit of \{amount\}/], [/इस बैंक की \{amount\} की सीमा/]], // the limit the bank itself states
   ['limit.of.rbi_floor', [/not stated by the bank/, /at least \{amount\}/], [/बैंक ने नहीं बताई/, /कम से कम \{amount\}/]], // only the lowest the RBI allows: never passed off as the bank's own figure
   ['limit.up.met', [/within \{limit\}/, /simpler process applies/], [/\{limit\} के भीतर है/, /सरल प्रक्रिया लागू होती है/]],
@@ -355,10 +357,16 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
 // The author reviewed the 46 lines written from 1 to 3 Dec 2026 on 3 Dec 2026 (33 here, 3 in the gathering list, 10 in the stamps on the sources) and changed four. The six lines that say the bank's
 // limit inside a route (written on 3 Dec 2026, after that review) wait for the author, and so do the three of the first screen (the button "Answer the questions", "Tell us in your own words" and the
 // fold "What this covers and how it works") and the sentence on the privacy page that says what "Listen" reads (privacy.send.listen, written again on 3 Dec 2026 for a question and for an account),
-// and the three lines that say the tab keeps the answers and the ticks until it is closed (app.nosave, ticks.hint, privacy.keeps.nothing; written on 3 Dec 2026).
+// and the three lines that say the tab keeps the answers and the ticks until it is closed (app.nosave, ticks.hint, privacy.keeps.nothing; written on 3 Dec 2026), and the two of the lead-in
+// that names the answer an account waits on (open.title and open.ask; written on 3 Dec 2026).
 // A Hindi line added or changed later goes on its list and into this test, and the flag stays false until the author has seen it.
-test("the lines written after the author's review of 3 Dec 2026 (the limit sentence, the first screen, the privacy page's sentence on Listen, the three lines on what the tab keeps) are the only lines of the page that wait for it", () => {
-  assert.deepEqual([...UNREVIEWED].sort(), ['app.nosave', 'flow.start', 'limit.above.met', 'limit.above.open', 'limit.of.bank_stated', 'limit.of.rbi_floor', 'limit.up.met', 'limit.up.open', 'privacy.keeps.nothing', 'privacy.send.listen', 'start.more', 'start.words', 'ticks.hint']);
+test("the lines written after the author's review of 3 Dec 2026 (the limit sentence, the first screen, the privacy page's sentence on Listen, the three lines on what the tab keeps, the two of the lead-in) are the only lines of the page that wait for it", () => {
+  assert.deepEqual([...UNREVIEWED].sort(), ['app.nosave', 'flow.start', 'limit.above.met', 'limit.above.open', 'limit.of.bank_stated', 'limit.of.rbi_floor', 'limit.up.met', 'limit.up.open', 'open.ask', 'open.title', 'privacy.keeps.nothing', 'privacy.send.listen', 'start.more', 'start.words', 'ticks.hint']);
+});
+
+// The lead-in of an account that waits on an answer (render.js) puts that answer as the card asks it, so each answer it can name has its question, in both languages.
+test("each answer the lead-in can name has the card's question for it", () => {
+  need(OPEN_ORDER.map((fact) => `q.${fact}`), 'questions the lead-in asks');
 });
 
 // The tick-box before the page sends what a reader wrote to the AI service (static/consent.js): its words agree with the notices above it, and what it says when it is not ticked

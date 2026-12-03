@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { NEEDS, NOTE_GROUPS, fmtDate, fmtInr, fmtLakh, freshView, groupByNeed, pick, resultView } from '../static/view.js';
+import { ASK_THE_BRANCH, NEEDS, NOTE_GROUPS, OPEN_ORDER, fmtDate, fmtInr, fmtLakh, freshView, groupByNeed, pick, resultView } from '../static/view.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
 const NAMES = ['two_banks_no_nominee', 'nominee_icici', 'icici_term_deposit_on_threshold'];
@@ -179,33 +179,26 @@ test('a route is told whether the engine already has the balance on its side: on
   assert.deepEqual(open(([up]) => { balance(up, 'balance_up_to_threshold').key = 'balance_above_threshold'; }), [true, true]);
 });
 
-test("the engine's own statement of the limit is carried once, by the first route that depends on it, and rests on the sources the limit rests on", () => {
+test("the engine's own statement of the limit is not on the page: a route that depends on the limit has its sentence and the sources the limit rests on, and the statement is never read", () => {
   const v = view('two_banks_no_nominee');
-  v.plans.forEach((p, i) => {
-    const raw = RESULTS.two_banks_no_nominee.plans[i].threshold;
-    assert.deepEqual(p.branches.map((b) => b.limit.text?.text ?? null), [raw.text.en, null]);
+  v.plans.forEach((p) => {
+    assert.ok(p.branches.every((b) => !('text' in b.limit)), 'a route carries the data of its sentence and no statement of the limit');
     assert.ok(p.branches[0].limit.refs.length > 0);
     assert.deepEqual(p.branches[1].limit.refs, p.branches[0].limit.refs, 'both routes rest on the same sources for the limit');
-    assert.equal(p.limitAlone, null);
+    assert.ok(!('limitAlone' in p), 'and the plan has no statement of a limit of its own');
   });
-  // when the engine has dropped the first of the two, the one left carries it
-  const above = view('two_banks_no_nominee', 'en', (r) => { r.plans[0].branches.shift(); }).plans[0];
-  assert.deepEqual(above.branches.map((b) => [b.limit.side, b.limit.text !== null]), [['above', true]]);
-  // in Hindi it is Hindi; a statement with no Hindi is English, marked, and counted once however many routes carry the limit
-  const hi = view('two_banks_no_nominee', 'hi');
-  assert.deepEqual([hi.plans[0].branches[0].limit.text.lang, hi.fallbackCount], ['hi', 0]);
+  // never read, so a statement with no Hindi is no English line on a Hindi page and no fallback to count
+  assert.equal(view('two_banks_no_nominee', 'hi').fallbackCount, 0);
   const none = view('two_banks_no_nominee', 'hi', (r) => { r.plans[0].threshold.text.hi = null; });
-  assert.deepEqual([none.plans[0].branches[0].limit.text.lang, none.plans[0].branches[0].limit.text.fallback, none.fallbackCount], ['en', true, 1]);
+  assert.equal(none.fallbackCount, 0);
 });
 
-test('a limit the engine gives to a plan with no route that depends on it is not dropped: it is told on its own, with its sources', () => {
+test('a limit the engine gives to a plan with no route that depends on it is not said at all, and its sources are not listed', () => {
   const stated = RESULTS.icici_term_deposit_on_threshold.plans[0].threshold;
   const p = view('nominee_icici', 'en', (r) => { r.plans[0].threshold = clone(stated); }).plans[0];
   assert.deepEqual(p.branches.map((b) => b.limit), [null]);
-  assert.equal(p.limitAlone.text.text, stated.text.en);
-  assert.ok(p.limitAlone.refs.length > 0);
-  assert.equal(view('nominee_icici').plans[0].limitAlone, null, 'and a plan with no limit says nothing of one');
-  assert.equal(view('two_banks_no_nominee').plans[0].limitAlone, null, 'nor does a plan whose routes already carry it');
+  assert.ok(!('limitAlone' in p), 'nothing on the page rests on a limit that decides nothing');
+  assert.deepEqual(p.sources, view('nominee_icici').plans[0].sources, 'so its sources are not listed either');
 });
 
 test('every condition is kept in the order given, and every open one stays visible as open', () => {
@@ -311,9 +304,7 @@ const restOf = (notes) => notes.filter((n) => !DECIDING.includes(n.kind));
 // every citation of a plan in the order the page shows it (view.js says why the numbers follow this order)
 function* readingOrder(plan) {
   for (const n of shown(decidingOf(plan.notes))) yield* n.citations;
-  // the limit is said in the routes that depend on it, under their heading; a plan with no such route says it on its own, after the notes that can change the route
-  const carried = plan.branches.some((b) => LIMIT_ROUTES.includes(b.route));
-  if (plan.threshold && !carried) yield* plan.threshold.citations;
+  // the limit is said in the routes that depend on it, under their heading; a plan with no such route does not say it
   const docs = (items) => items.flatMap((i) => i.docs.flatMap((d) => d.citations));
   const grouped = (items) => NEEDS.flatMap((need) => items.filter((i) => i.need === need));
   for (const b of plan.branches) {
@@ -331,7 +322,6 @@ function* readingOrder(plan) {
 function* refLists(p) {
   const docs = (groups) => groups.flatMap((g) => g.items.flatMap((i) => i.docs));
   for (const n of p.deciding) yield n.refs;
-  if (p.limitAlone) yield p.limitAlone.refs;
   for (const b of p.branches) {
     if (b.limit) yield b.limit.refs;
     yield b.refs;
@@ -346,7 +336,6 @@ function refsInReadingOrder(p) {
   const out = [];
   const docs = (groups) => groups.flatMap((g) => g.items.flatMap((i) => i.docs.flatMap((d) => d.refs)));
   for (const n of shown(p.deciding)) out.push(...n.refs);
-  out.push(...(p.limitAlone?.refs ?? []));
   for (const b of p.branches) {
     out.push(...(b.limit?.refs ?? []), ...b.refs, ...b.conditions.flatMap((c) => c.refs), ...docs(b.needs));
     for (const pkg of b.packages) out.push(...docs(pkg));
@@ -551,4 +540,116 @@ test('a claim the page cannot read as it is gets no line: nothing odd reaches th
 test('nothing but the state and the dates is carried: a field the server never sends is not copied', () => {
   const claim = { state: 'changed', date: '2026-12-05', summary: 'the page now says <b>this</b>', url: 'https://example.invalid/', id: 'monitor_x' };
   assert.deepEqual(freshView({ sbi: claim }, 'sbi', 'en'), { kind: 'changed', key: 'fresh.changed', vars: { date: '5 Dec 2026' } });
+});
+
+// --- the answer that is still open: the one that decides the route, said before the routes ------------------------------
+// The engine keeps a route in when a fact it needs is unknown ("Not sure"). The page names the first such answer of an account, in the order
+// OPEN_ORDER gives, and says which routes each answer leads to. The balance is not one of them: the limit sentence already says it, and its
+// condition is also open when the amount is a range or sits on the limit, which a reader who gave the amount does not "not know".
+
+const setStatus = (branches, key, status) => { for (const b of branches) for (const c of b.conditions) if (c.key === key) c.status = status; };
+const summary = (open) => open.ifs.map((i) => [i.text.text, i.routes]);
+
+// What the real engine gave on 3 Dec 2026 for a single-holder account with "Not sure" on the nominee and a claimant who says they are the nominee: the
+// nominee's route with its condition open, and the two legal-heir routes with theirs. (The nominee's route is the ICICI fixture's, its last condition made known.)
+const unsureNominee = (result) => {
+  const nominee = clone(RESULTS.nominee_icici.plans[0].branches[0]);
+  nominee.conditions.find((c) => c.key === 'nominee_registered').status = 'unknown';
+  nominee.conditions.find((c) => c.key === 'no_restraining_order').status = 'met';
+  result.plans[0].branches.unshift(nominee);
+  setStatus(result.plans[0].branches, 'no_nomination', 'unknown');
+};
+
+test('the order of the answers is easy first and heavy last, and only what the bank holds on record says "ask the branch"', () => {
+  assert.deepEqual(OPEN_ORDER, ['survivorship', 'nominee', 'claimant_role', 'will', 'will_probated', 'dispute', 'restraining_order']);
+  assert.deepEqual(ASK_THE_BRANCH, ['survivorship', 'nominee']);
+});
+
+test('an account whose only open answer is the balance names nothing: the limit sentence already says it', () => {
+  for (const name of ['two_banks_no_nominee', 'icici_term_deposit_on_threshold']) {
+    for (const plan of view(name).plans) assert.equal(plan.open, null, `${name}: ${plan.id}`);
+  }
+});
+
+test('"Not sure" about the nominee: the page names that answer, says to ask the branch, and lists the routes each answer leads to', () => {
+  const [sbi, hdfc] = view('two_banks_no_nominee', 'en', unsureNominee).plans;
+  assert.equal(sbi.open.fact, 'nominee');
+  assert.equal(sbi.open.ask, true);
+  assert.deepEqual(summary(sbi.open), [
+    ['A nominee is registered on the account', ['nominee_or_survivor']],
+    ['No nominee is registered on the account', ['legal_heir_up_to_limit', 'legal_heir_above_limit']],
+  ]);
+  assert.equal(hdfc.open, null); // the other account's answers are all known
+});
+
+test('a court order still open is named too, and nobody is told to ask the branch about it', () => {
+  const [icici] = view('nominee_icici').plans;
+  assert.equal(icici.open.fact, 'restraining_order');
+  assert.equal(icici.open.ask, false);
+  assert.deepEqual(summary(icici.open), [['No court order restrains the payment as on the date of settlement', ['nominee_or_survivor']]]);
+});
+
+test('with more than one answer open only the first is named, and the others stay on the routes', () => {
+  const both = (result) => { unsureNominee(result); setStatus(result.plans[0].branches, 'no_will', 'unknown'); };
+  assert.equal(view('two_banks_no_nominee', 'en', both).plans[0].open.fact, 'nominee');
+  const willOnly = (result) => setStatus(result.plans[0].branches, 'no_will', 'unknown');
+  const [sbi] = view('two_banks_no_nominee', 'en', willOnly).plans;
+  assert.equal(sbi.open.fact, 'will');
+  assert.equal(sbi.open.ask, false);
+  assert.deepEqual(summary(sbi.open), [['The depositor left no will', ['legal_heir_up_to_limit', 'legal_heir_above_limit']]]);
+});
+
+test('whatever answers are open, the one named is the first of OPEN_ORDER that is', () => {
+  OPEN_ORDER.forEach((fact, k) => {
+    const edit = (result) => { // one condition for each fact, the ones before k known and the rest open
+      const b = result.plans[0].branches[0];
+      const proto = b.conditions[0];
+      b.conditions = OPEN_ORDER.map((f, j) => ({ ...clone(proto), key: `about_${f}`, status: j < k ? 'met' : 'unknown', facts: [`/${f}`], text: { en: `About ${f}`, hi: `${f} पर` } }));
+    };
+    const { open } = view('two_banks_no_nominee', 'en', edit).plans[0];
+    assert.equal(open.fact, fact);
+    assert.deepEqual(summary(open), [[`About ${fact}`, ['legal_heir_up_to_limit']]]);
+  });
+});
+
+test('each account names its own answer', () => {
+  const edit = (result) => {
+    setStatus(result.plans[0].branches, 'no_nomination', 'unknown');
+    setStatus(result.plans[1].branches, 'no_will', 'unknown');
+  };
+  const [sbi, hdfc] = view('two_banks_no_nominee', 'en', edit).plans;
+  assert.deepEqual([sbi.open.fact, hdfc.open.fact], ['nominee', 'will']);
+});
+
+test('only a fact the page knows is named: not the balance, not a pointer it has never seen, not a condition with no fact', () => {
+  for (const facts of [['/accounts/0/balance'], ['/accounts/0/colour'], []]) {
+    const edit = (result) => {
+      for (const b of result.plans[0].branches) {
+        const c = b.conditions.find((x) => x.key === 'no_will');
+        c.status = 'unknown';
+        c.facts = facts;
+      }
+    };
+    assert.equal(view('two_banks_no_nominee', 'en', edit).plans[0].open, null, JSON.stringify(facts));
+  }
+});
+
+test('a condition carries the fact it is about: the last part of the pointer the engine gives it, or nothing', () => {
+  const [icici] = view('nominee_icici').plans;
+  assert.deepEqual(icici.branches[0].conditions.map((c) => c.fact), ['nominee', 'claimant_role', 'restraining_order']);
+  const [bare] = view('nominee_icici', 'en', (result) => { result.plans[0].branches[0].conditions[0].facts = []; }).plans[0].branches[0].conditions;
+  assert.equal(bare.fact, null);
+});
+
+test('an open answer is said in the language asked for, and the English stands in, marked, where there is no Hindi', () => {
+  const { open } = view('two_banks_no_nominee', 'hi', unsureNominee).plans[0];
+  assert.ok(open.ifs.every((i) => i.text.lang === 'hi' && !i.text.fallback && DEVANAGARI.test(i.text.text)));
+  const noHindi = (result) => { unsureNominee(result); for (const b of result.plans[0].branches) for (const c of b.conditions) delete c.text.hi; };
+  const bare = view('two_banks_no_nominee', 'hi', noHindi).plans[0].open;
+  assert.ok(bare.ifs.every((i) => i.text.lang === 'en' && i.text.fallback));
+});
+
+test('an open answer carries no source marks: they stay on the routes', () => {
+  const { open } = view('two_banks_no_nominee', 'en', unsureNominee).plans[0];
+  for (const i of open.ifs) assert.deepEqual(Object.keys(i).sort(), ['routes', 'text']);
 });

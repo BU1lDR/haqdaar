@@ -600,8 +600,8 @@ function checkConditions(where, found, expected) {
   }
 }
 
-// The limit as a route says it: the sentence right under the route's name (p.limit), then, in the first route that depends on the limit, the engine's own statement
-// of it (the paragraph before the route's sources). null when the route says nothing of a limit.
+// The limit as a route says it: the sentence right under the route's name (p.limit), and the paragraph, if any, between it and the route's sources (the page has none: it does not say
+// the engine's own statement of the limit). null when the route says nothing of a limit.
 const limitIn = (page, id) => page.eval((r) => {
   const first = document.getElementById(r).nextElementSibling;
   if (!first?.matches('p.limit')) return null;
@@ -625,13 +625,13 @@ scene("the limit is said in one sentence under the name of each route that depen
     assert.ok(!(await blockSaid(page, `plan-${i}`)).includes(squash(en(`limit.of.${other}`, { amount: '₹15 lakh' }))), `${where} does not claim the figure is ${other}`);
     const on = plan.branches.map((b, j) => [b, j]).filter(([b]) => SIDE[b.route]);
     assert.equal(on.length, 2, `${where}: the example has two routes that depend on the limit, or the checks below prove little`);
-    for (const [k, [b, j]] of on.entries()) {
+    for (const [b, j] of on) {
       const limit = await limitIn(page, branchId(i, j));
       assert.notEqual(limit, null, `${where}, route ${j + 1}: the limit is said right under the route's name`);
       assert.equal(unmarked(limit.says), limitSaid(SIDE[b.route], th.basis), `${where}, route ${j + 1}: one sentence, for its side of the limit, saying whose figure it is`);
       assert.ok(parseFloat(limit.size) <= parseFloat(limit.body), `${where}, route ${j + 1}: said in words no bigger than the page's own`);
-      assert.equal(unmarked(limit.statement) ?? null, k === 0 ? squash(th.text.en) : null,
-        `${where}, route ${j + 1}: ${k === 0 ? "the engine's own statement of the limit follows the sentence" : 'the statement is not said a second time'}`);
+      assert.equal(limit.statement, null, `${where}, route ${j + 1}: nothing stands between the sentence and the route's sources, so the engine's own statement of the limit is not said`);
+      assert.ok(!(await blockSaid(page, branchId(i, j))).includes(squash(th.text.en)), `${where}, route ${j + 1}: and its words are nowhere in the route`);
     }
     const check = await itemsUnder(page, `plan-${i}`, en('group.check'));
     for (const n of plan.notes) assert.ok(itemAbout(check, n.text.en), `plan ${i + 1}: "${n.kind}" is listed as something to check with the bank`);
@@ -655,11 +655,82 @@ scene('each plan shows every route it could take, what each depends on, and whic
     const conditions = await itemsUnder(page, branchId(i, j), en('branch.conditions'));
     checkConditions(where, conditions, b.conditions);
     assert.equal(conditions.filter((x) => x.includes(en('status.unknown'))).length, 1, `${where}: only the balance is still open`);
+    assert.equal(await page.eval((n) => document.getElementById(`plan-${n}-open`) === null, i), true, `${where}: the balance is not an answer the page asks about, the limit sentence says it is open`);
     const check = await itemsUnder(page, branchId(i, j), en('group.check'));
     for (const n of b.notes) assert.ok(itemAbout(check, n.text.en), `${where}: "${n.kind}" is listed as something to check with the bank`);
     assert.deepEqual(await groupHeadings(page, branchId(i, j), 5), expectedGroups(b.notes), `${where}: a heading for each group of notes it has, and none for a group it has none in`);
   }
 });
+
+// An account that waits on an answer ("Not sure") says so before its routes: which answer, whom to ask when only the bank can tell, and which routes each way of it leads to (view.js openAnswer).
+// What the lead-in says, as a reader reads it, and where it stands: after the account's title, before its first route, with its list named by its heading. null when the account has none.
+const openIn = (page, i) => page.eval((n) => {
+  const head = document.getElementById(`plan-${n}-open`);
+  if (!head) return null;
+  const box = head.parentElement;
+  const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  return {
+    says: box.innerText.replace(/\s+/g, ' ').trim(), box: box.className, level: head.tagName,
+    afterTitle: before(document.getElementById(`plan-${n}`), box), beforeRoutes: before(box, document.getElementById(`plan-${n}-b0`)),
+    named: box.querySelector('ul').getAttribute('aria-labelledby') === head.id,
+  };
+}, i);
+// The card is the example with the first account's nominee "Not sure". A claimant who is the nominee needs a nominee on every account (the engine refuses the case otherwise), so then the second says yes.
+async function unsureNominee(page, draft) {
+  const result = await engineSays(draft);
+  await example(page);
+  await page.until('the details card', () => document.querySelector('form#card') !== null);
+  await page.click(byId('/accounts/0/nominee/unknown'));
+  if (draft.accounts[1].nominee === 'yes') await page.click(byId('/accounts/1/nominee/yes'));
+  if (draft.claimant_role === 'nominee') await page.click(byId('/claimant_role/nominee'));
+  await page.click('#submit');
+  await page.until('the plan', () => document.querySelector('#result') !== null);
+  return result;
+}
+const conditionSaid = (b, key, lang) => b.conditions.find((c) => c.key === key).text[lang];
+const HEIRS = ['legal_heir_up_to_limit', 'legal_heir_above_limit'];
+
+scene('"Not sure" about the nominee, the claimant being the nominee: the account says first that it waits on that answer and to ask the bank branch, then what each answer leads to', async (page) => {
+  const draft = structuredClone(SAMPLE.draft);
+  Object.assign(draft, { claimant_role: 'nominee' });
+  Object.assign(draft.accounts[0], { nominee: 'unknown' });
+  Object.assign(draft.accounts[1], { nominee: 'yes' });
+  const result = await unsureNominee(page, draft);
+  assert.deepEqual(result.plans.map((p) => p.branches.map((b) => b.route)), [['nominee_or_survivor', ...HEIRS], ['nominee_or_survivor']], 'the engine gives the first account the nominee\'s route and both heir routes, the second the nominee\'s alone');
+
+  const [sbi] = result.plans;
+  const open = await openIn(page, 0);
+  assert.notEqual(open, null, 'the first account has a lead-in');
+  assert.equal(open.says, squash([en('open.title'), en('q.nominee'), en('open.ask'),
+    `${conditionSaid(sbi.branches[0], 'nominee_registered', 'en')}:`, en('route.nominee_or_survivor'),
+    `${conditionSaid(sbi.branches[1], 'no_nomination', 'en')}:`, ...HEIRS.map((r) => en(`route.${r}`))].join(' ')), 'the answer, who can tell, and the routes of each wording of it, in the engine\'s order');
+  assert.equal(open.box, 'notice open-answer', 'set apart like the page\'s other notices');
+  assert.equal(open.level, 'H4', 'under the account\'s title, like its routes');
+  assert.deepEqual([open.afterTitle, open.beforeRoutes, open.named], [true, true, true], 'after the title, before the first route, and its list is named by its heading');
+  assert.equal(await openIn(page, 1), null, 'the second account waits on nothing that changes its route, so it has no lead-in');
+  assert.equal(await page.eval(() => document.querySelectorAll('#result .open-answer').length), 1, 'and nothing else on the page is one');
+});
+
+scene('"Not sure" about the nominee, the claimant a legal heir: the lead-in names the answer and the only way the engine has a route for, and invents no other', async (page) => {
+  const draft = structuredClone(SAMPLE.draft);
+  Object.assign(draft.accounts[0], { nominee: 'unknown' });
+  const result = await unsureNominee(page, draft);
+  assert.deepEqual(result.plans.map((p) => p.branches.map((b) => b.route)), [HEIRS, HEIRS], 'the engine gives both accounts the two heir routes');
+
+  const open = await openIn(page, 0);
+  assert.notEqual(open, null, 'the first account has a lead-in');
+  assert.equal(open.says, squash([en('open.title'), en('q.nominee'), en('open.ask'), `${conditionSaid(result.plans[0].branches[0], 'no_nomination', 'en')}:`, ...HEIRS.map((r) => en(`route.${r}`))].join(' ')));
+  assert.equal(await openIn(page, 1), null, 'the second account\'s nominee is known');
+});
+
+scene('"Not sure" about the nominee, in Hindi: the lead-in is in Hindi, the engine\'s own Hindi words stand in it, and the page\'s Hindi checks pass', async (page) => {
+  const draft = structuredClone(SAMPLE.draft);
+  Object.assign(draft.accounts[0], { nominee: 'unknown' });
+  const result = await unsureNominee(page, draft);
+  const open = await openIn(page, 0);
+  assert.notEqual(open, null, 'the first account has a lead-in');
+  assert.equal(open.says, squash([hi('open.title'), hi('q.nominee'), hi('open.ask'), `${conditionSaid(result.plans[0].branches[0], 'no_nomination', 'hi')}:`, ...HEIRS.map((r) => hi(`route.${r}`))].join(' ')));
+}, { url: new URL('/?lang=hi', PAGE_URL).href });
 
 const DOC_INFO = JSON.parse(readFileSync(new URL('../../contract/doc_info.json', import.meta.url), 'utf8'));
 const NEEDS = ['required', 'if_applicable', 'bank_may_ask'];
@@ -831,8 +902,8 @@ const marked = (refs) => refs.map((n) => `[${n}]`).join(' ');
 const noted = (s) => squash(`${s.source_title}, ${s.locator} (${en(`dated.${s.dated}`, { date: s.date })})`);
 const hi = (key, vars) => t(key, 'hi', vars);
 
-// What a plan has to put marks on, in the order they stand (view.js numbers in this order): the notes that can change the route (and a limit that no route depends on), then for each route the limit
-// it depends on (the sentence, and in the first such route the engine's own statement of the limit), the route as a whole, its conditions, its documents (its own, then
+// What a plan has to put marks on, in the order they stand (view.js numbers in this order): the notes that can change the route, then for each route the limit
+// it depends on (its sentence), the route as a whole, its conditions, its documents (its own, then
 // the sets) and its notes, and last the account's other notes. Words with no source have no mark.
 function claimsOf(plan) {
   const docs = (groups) => groups.flatMap((g) => g.items.flatMap((it) => it.docs));
@@ -840,10 +911,8 @@ function claimsOf(plan) {
   const sayLimit = (l) => en(`limit.${l.side}.${l.open ? 'open' : 'met'}`, { limit: en(`limit.of.${l.basis}`, { amount: l.amount }) });
   return [
     ...plan.deciding.map((n) => ({ says: n.text.text, refs: n.refs })),
-    plan.limitAlone && { says: plan.limitAlone.text.text, refs: plan.limitAlone.refs },
     ...plan.branches.flatMap((b) => [
       b.limit && { says: sayLimit(b.limit), refs: b.limit.refs },
-      b.limit?.text && { says: b.limit.text.text, refs: b.limit.refs },
       { says: `${en('sources.heading')}:`, refs: b.refs },
       ...b.conditions.map((c) => ({ says: c.text.text, refs: c.refs })),
       ...[...docs(b.needs), ...b.packages.flatMap(docs)].map((d) => ({ says: said(d), refs: d.refs })),
@@ -934,28 +1003,26 @@ scene('a route the engine already has the balance for says the limit is met, and
   assert.equal(await said(1), limitSaid('above', 'bank_stated'));
 });
 
-scene("on a Hindi page the sentence about the limit is in Hindi, with the amount in Hindi, and the engine's statement under it is the engine's Hindi", async (page) => {
+scene("on a Hindi page the sentence about the limit is in Hindi, with the amount in Hindi, and nothing follows it", async (page) => {
   await renderedIn(page, FIXTURE, 'hi');
   const [first, second] = [await limitIn(page, branchId(0, 0)), await limitIn(page, branchId(0, 1))];
   assert.equal(unmarked(first.says), squash(hi('limit.up.open', { limit: hi('limit.of.bank_stated', { amount: '₹15 लाख' }) })));
   assert.equal(unmarked(second.says), squash(hi('limit.above.open', { limit: hi('limit.of.bank_stated', { amount: '₹15 लाख' }) })));
-  assert.equal(unmarked(first.statement), squash(FIXTURE.plans[0].threshold.text.hi));
+  assert.equal(first.statement, null);
   assert.equal(second.statement, null);
 });
 
-scene('a limit that no route depends on is still told, once, with its sources, before the routes, and no sentence of the routes says it', async (page) => {
+scene('a limit that no route depends on is not said: nothing of it after the plan title, no sentence in the routes, and its words nowhere in the account', async (page) => {
   const result = structuredClone(FIXTURE);
   result.plans[0].branches.forEach((b) => { b.route = 'nominee_or_survivor'; }); // the engine does not give this today: a limit with no route that depends on it
   await renderedIn(page, result, 'en');
-  const [tag, cls, text] = await afterTitle(page, 0);
-  assert.deepEqual([tag, cls], ['P', ''], 'a plain paragraph straight after the plan title');
-  assert.equal(unmarked(text), squash(FIXTURE.plans[0].threshold.text.en), 'with the limit in the engine\'s own words');
-  assert.match(text, / \[1\] \[2\]$/, 'and the sources it rests on');
+  assert.deepEqual((await afterTitle(page, 0)).slice(0, 2), ['DIV', 'route'], 'the account goes straight from its title to its first route');
   assert.equal(await page.eval(() => document.getElementById('plan-0').parentElement.querySelectorAll('p.limit').length), 0, 'the routes have no sentence of the limit: none depends on it');
+  assert.ok(!(await blockSaid(page, 'plan-0')).includes(squash(FIXTURE.plans[0].threshold.text.en)), 'and the engine\'s statement of the limit is not in the account');
 });
 
 // The order an account stands in: its title, the notes that can change which route applies, the routes with their documents (what the person came for), the account's other notes, then the sources
-// they rest on. A limit that no route depends on is said straight after the notes that can change the route.
+// they rest on. A limit that no route depends on is not said.
 for (const alone of [false, true]) {
   scene(`an account${alone ? ' whose limit no route depends on' : ''} stands as: the notes that can change the route, the routes with their documents, the other notes, then the sources`, async (page) => {
     const result = structuredClone(FIXTURE);
@@ -968,7 +1035,6 @@ for (const alone of [false, true]) {
     const check = `H4 ${en('group.check')}`;
     assert.deepEqual((await outline(page, 'plan-0')).map(unmarked), [
       `H3 ${titleOf(result.plans[0], 0)}`, check, 'UL The balance may sit on the limit.',
-      ...(alone ? [`P ${squash(FIXTURE.plans[0].threshold.text.en)}`] : []),
       'DIV.route', 'DIV.route',
       check, 'UL The claim can be put on hold.',
       `H4 ${en('sources.heading')}`, 'OL',

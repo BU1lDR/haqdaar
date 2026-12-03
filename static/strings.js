@@ -14,7 +14,8 @@ export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its
 // not seen them), and the flag waits for them and for the 13 engine lines. The three lines of the first screen (3 Dec 2026) wait as well: the button's new words and the two lines
 // that fold the rest away. So does the sentence on the privacy page that says what "Listen" reads (privacy.send.listen, written again on 3 Dec 2026 for a question and for an account).
 // So do the three lines that say the tab keeps the answers and the ticks until it is closed (app.nosave, ticks.hint and, on the privacy page, privacy.keeps.nothing; written on 3 Dec 2026).
-export const UNREVIEWED = ["limit.up.met", "limit.up.open", "limit.above.met", "limit.above.open", "limit.of.bank_stated", "limit.of.rbi_floor", "start.words", "start.more", "flow.start", "privacy.send.listen", "app.nosave", "ticks.hint", "privacy.keeps.nothing"];
+// So do the two of the lead-in that names the answer an account waits on (open.title and open.ask; written on 3 Dec 2026).
+export const UNREVIEWED = ["limit.up.met", "limit.up.open", "limit.above.met", "limit.above.open", "limit.of.bank_stated", "limit.of.rbi_floor", "start.words", "start.more", "flow.start", "privacy.send.listen", "app.nosave", "ticks.hint", "privacy.keeps.nothing", "open.title", "open.ask"];
 export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
@@ -256,6 +257,8 @@ export const STRINGS = {
   "branch.package": {en: "Set {n}", hi: "सेट {n}"},
   "status.met": {en: "Matches your answers", hi: "आपके जवाबों से मेल खाता है"},
   "status.unknown": {en: "Not known yet", hi: "अभी पता नहीं"},
+  "open.title": {en: "This depends on one answer that is still open", hi: "यह एक ऐसे जवाब पर निर्भर है जो अभी बाकी है"},
+  "open.ask": {en: "Ask the bank branch.", hi: "बैंक की शाखा से पूछें।"},
   "need.required": {en: "Documents you need", hi: "आवश्यक दस्तावेज़"},
   "need.if_applicable": {en: "Documents needed only in some situations", hi: "कुछ स्थितियों में ही आवश्यक दस्तावेज़"},
   "need.bank_may_ask": {en: "Documents the bank may also ask for", hi: "बैंक ये दस्तावेज़ भी माँग सकता है"},

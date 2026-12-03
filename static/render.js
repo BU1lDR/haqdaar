@@ -32,10 +32,8 @@ export function renderResult(result, lang, docInfo, ticked = new Set(), fresh = 
       ` (${say(`dated.${s.dated}`, { date: s.date })})`)))];
 
   // The limit, said by a route that depends on it: one sentence under the route's name, in the words of its side of the limit, with whose figure it is (the bank's own,
-  // or only the lowest the RBI allows) inside it. In the first such route the engine's own statement of the limit follows (view.js carries it once).
-  const limit = (l, m) => l && [
-    h('p', { class: 'limit' }, say(`limit.${l.side}.${l.open ? 'open' : 'met'}`, { limit: say(`limit.of.${l.basis}`, { amount: l.amount }) }), m(l.refs)),
-    l.text && h('p', null, said(l.text), m(l.refs))];
+  // or only the lowest the RBI allows) inside it. Nothing else of the limit is said: the engine's own longer statement of it is left out (the author's choice of 3 Dec 2026).
+  const limit = (l, m) => l && h('p', { class: 'limit' }, say(`limit.${l.side}.${l.open ? 'open' : 'met'}`, { limit: say(`limit.of.${l.basis}`, { amount: l.amount }) }), m(l.refs));
 
   // A name for a kind of line (a need, a group of notes, how sure a condition is): its drawing first, then its words and nothing between, in the colour of
   // its kind (style.css). The kind is the name of the drawing and of the words, the same in every account, whichever the bank.
@@ -81,6 +79,14 @@ export function renderResult(result, lang, docInfo, ticked = new Set(), fresh = 
     return f && h('p', { class: f.kind === 'ok' ? 'hint' : 'notice' }, say(f.key, f.vars));
   };
 
+  // The answer an account waits on ("Not sure"), said before its routes: the question as the card asks it, whom to ask when only the bank can tell, and under each wording of the
+  // answer the routes it leads to (view.js openAnswer: it reuses the conditions' own words, so it adds no source and no number).
+  const openAnswer = (o, id) => o && h('div', { class: 'notice open-answer' },
+    h('h4', { id }, say('open.title')),
+    h('p', null, say(`q.${o.fact}`), o.ask && [' ', say('open.ask')]),
+    h('ul', { 'aria-labelledby': id }, o.ifs.map((i) => h('li', null, said(i.text), ':',
+      h('ul', null, i.routes.map((r) => h('li', null, say(`route.${r}`))))))));
+
   // A tick (or its undoing) is the account's: every box for that document in its plan follows it, and no other account's plan does.
   const tick = (plan, section, box) => {
     if (!box.matches('input[data-doc]')) return;
@@ -107,8 +113,8 @@ export function renderResult(result, lang, docInfo, ticked = new Set(), fresh = 
       h('h3', { id: `plan-${i}` }, say('plan.title', { n: i + 1, bank: say(`opt.${plan.bank}`), kind: say(`kind.${plan.kind}`) })),
       h('button', { type: 'button', id: `plan-${i}-listen`, class: 'listen', 'data-listen': `plan-${i}`, 'aria-describedby': `plan-${i}`, hidden: true }), // Listen: this account alone (app.js)
       freshLine(plan.bank),
+      openAnswer(plan.open, `plan-${i}-open`), // the answer that decides which route applies, when it is still open: before the notes and the routes it is about
       notes(plan.deciding, `plan-${i}-decides`, 'h4', m), // what can change which route applies stands next to the routes, ahead of them
-      plan.limitAlone && h('p', null, said(plan.limitAlone.text), m(plan.limitAlone.refs)), // a limit no route depends on is still told, with its sources
       plan.branches.map((b, j) => route(b, `plan-${i}-b${j}`, m)), // the routes, each with the documents it takes: what the person came for
       notes(plan.notes, `plan-${i}`, 'h4', m), // the account's other notes come after its documents
       plan.sources.length > 0 && sourceList(`plan-${i}`, plan.sources, 'h4')); // an account that rests on no source has no list

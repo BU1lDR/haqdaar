@@ -2,13 +2,14 @@
 // render.js turns the view into elements and never decides anything the engine decided.
 //
 // Source numbers: every plan lists its sources once each, numbered 1, 2, 3 ... in the order they first appear on the page:
-// the notes that can change the route (ROUTE_NOTES), the limit when no route depends on it (then it is said on its own), then per branch the limit
+// the notes that can change the route (ROUTE_NOTES), then per branch the limit
 // it depends on, its own sources, its conditions, its documents (grouped by need, then the alternative sets), its notes (the ones to check first, as
 // the page lists them), and last the account's other notes. The code below allocates numbers in exactly that order; web_tests/view.test.mjs walks it.
 //
 // The bank's limit for the simplified procedure is not a card of its own: it is said inside the two legal-heir routes, the only
-// ones that depend on it, as a sentence under the route's name. The raw result still carries it per plan (the contract, the
-// copilot and the counter sheet read it there); only this view moves it.
+// ones that depend on it, as a sentence under the route's name, and only there: the engine's own longer statement of it is not said on the page (the author's
+// choice of 3 Dec 2026), and a limit no route depends on is not said at all. The raw result still carries both per plan (the contract, the copilot and the
+// counter sheet read it there); only this view leaves them out.
 
 export const NEEDS = ["required", "if_applicable", "bank_may_ask"];
 
@@ -23,6 +24,12 @@ export const NOTE_GROUPS = {
 // accounts together. The page shows them next to the routes, ahead of them; the account's other notes come after the documents. A route's own notes are about
 // that route, so they are never split.
 export const ROUTE_NOTES = ["threshold_boundary", "threshold_not_stated", "aggregation_unstated"];
+// The answers a route can wait on, as the engine names the fact (the last part of a condition's pointer), in the order the page names the first one that is
+// still open: the ones the bank holds on record first (a nominee, a survivorship clause), then the family's own, the heavy ones last. The balance is left out on
+// purpose: the sentence about the limit already says it is open, and its condition is also open when the amount is a range or sits on the limit, which is not
+// "not sure". app/test_open_answer.py ties this list to the facts the engine's gates rest on. ASK_THE_BRANCH: the two the family can only learn from the bank.
+export const OPEN_ORDER = ["survivorship", "nominee", "claimant_role", "will", "will_probated", "dispute", "restraining_order"];
+export const ASK_THE_BRANCH = ["survivorship", "nominee"];
 // A kind this page does not know yet is shown as something to check: a note is never dropped.
 const groupOf = (kind) => Object.keys(NOTE_GROUPS).find((g) => NOTE_GROUPS[g].includes(kind)) ?? "check";
 // The page lists a group's notes together, the ones to check first; notes are put in that order before they are numbered.
@@ -82,6 +89,24 @@ export function freshView(fresh, bank, lang) {
   return null;
 }
 
+// The fact a condition rests on, as the engine names it: the last part of its pointer ("/accounts/0/nominee" is "nominee"), or null when it names none.
+const factOf = (c) => c.facts?.[0]?.split("/").pop() ?? null;
+
+// The answer an account waits on: the first of OPEN_ORDER that a route still has open, and for each wording of it the routes it leads to, in the engine's
+// order. Null when no such answer is open (the balance alone is not one). It reuses the conditions' own texts, so it adds no source and no number.
+function openAnswer(branches) {
+  const open = branches.flatMap((b) => b.conditions.filter((c) => c.status === "unknown").map((c) => ({c, route: b.route})));
+  const fact = OPEN_ORDER.find((f) => open.some((o) => o.c.fact === f));
+  if (!fact) return null;
+  const ifs = [];
+  for (const {c, route} of open.filter((o) => o.c.fact === fact)) {
+    const same = ifs.find((i) => i.text.text === c.text.text);
+    if (!same) ifs.push({text: c.text, routes: [route]});
+    else if (!same.routes.includes(route)) same.routes.push(route);
+  }
+  return {fact, ask: ASK_THE_BRANCH.includes(fact), ifs};
+}
+
 export function resultView(result, lang, docInfo) {
   let fallbacks = 0;
   const text = (t) => { const p = pick(t, lang); fallbacks += p.fallback; return p; };
@@ -107,33 +132,27 @@ export function resultView(result, lang, docInfo) {
     const doc = (d) => ({key: d.key, label: text(docInfo[d.key]?.label ?? {en: d.name}), name: d.name, form: d.form, refs: refs(d.citations)});
     const item = (i) => ({docs: i.docs.map(doc), anyOne: i.docs.length > 1});
     const needs = (items) => groupByNeed(items).map((g) => ({need: g.need, items: g.items.map(item)}));
-    // What a limit route says of the limit: its side, whether the balance is still open, whose figure it is and how it is said. The engine's own
-    // statement of the limit (with its sources) is carried once, by the first route that depends on it; the others point at the same sources.
-    let stated = false;
+    // What a limit route says of the limit: its side, whether the balance is still open, whose figure it is and how it is said, and the sources the limit rests on.
     const limit = (b) => {
       if (!t || !dependsOnLimit(b)) return null;
       const side = LIMIT_SIDE[b.route];
-      const out = {side, open: b.conditions.find((c) => c.key === BALANCE_KEY[side])?.status !== "met", basis: t.basis,
-        amount: fmtLakh(t.inr, lang), refs: refs(t.citations), text: stated ? null : text(t.text)};
-      stated = true;
-      return out;
+      return {side, open: b.conditions.find((c) => c.key === BALANCE_KEY[side])?.status !== "met", basis: t.basis,
+        amount: fmtLakh(t.inr, lang), refs: refs(t.citations)};
     };
     const branch = (b) => {
       const said = limit(b); // numbered before the route's own sources: it is said under the route's name, above them
       const own = refs(b.citations);
-      const conditions = b.conditions.map((c) => ({key: c.key, status: c.status, text: text(c.text), refs: refs(c.citations)}));
+      const conditions = b.conditions.map((c) => ({key: c.key, fact: factOf(c), status: c.status, text: text(c.text), refs: refs(c.citations)}));
       const checklist = needs(b.checklist);
       const packages = b.alternatives.map(needs);
       return {route: b.route, limit: said, refs: own, conditions, needs: checklist, packages, notes: inGroupOrder(b.notes).map(note)};
     };
-    // Numbered in the order the page shows them: the notes that can change the route, the limit no route depends on, the routes, the other notes.
+    // Numbered in the order the page shows them: the notes that can change the route, the routes, the other notes.
     const ordered = inGroupOrder(plan.notes);
     const deciding = ordered.filter((n) => ROUTE_NOTES.includes(n.kind)).map(note);
-    // A limit with no route that depends on it is not dropped: it is said on its own, after those notes.
-    const limitAlone = t && !plan.branches.some(dependsOnLimit) ? {text: text(t.text), refs: refs(t.citations)} : null;
     const branches = plan.branches.map(branch);
     const notes = ordered.filter((n) => !ROUTE_NOTES.includes(n.kind)).map(note);
-    return {id: plan.account_id, bank: plan.bank, kind: plan.kind, deciding, limitAlone, branches, notes, sources};
+    return {id: plan.account_id, bank: plan.bank, kind: plan.kind, deciding, open: openAnswer(branches), branches, notes, sources};
   };
 
   const policy = result.notes.find((n) => n.kind === "bank_policy_governs");
