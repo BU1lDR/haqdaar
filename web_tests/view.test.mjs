@@ -160,7 +160,7 @@ test('a limit the bank states and a limit that is only the lowest RBI allows are
   const said = (p) => p.branches.map((b) => [b.limit.side, b.limit.basis, b.limit.amount]);
   assert.deepEqual(said(sbi), [['up', 'bank_stated', `${RUPEE}15 lakh`], ['above', 'bank_stated', `${RUPEE}15 lakh`]]);
   assert.deepEqual(said(hdfc), [['up', 'rbi_floor', `${RUPEE}15 lakh`], ['above', 'rbi_floor', `${RUPEE}15 lakh`]]);
-  assert.ok(hdfc.notes.some((n) => n.kind === 'threshold_not_stated' && n.group === 'check'));
+  assert.ok(hdfc.deciding.some((n) => n.kind === 'threshold_not_stated' && n.group === 'check'), 'the figure is only the RBI floor, and the page says to check with the bank, next to the routes');
   const icici = view('icici_term_deposit_on_threshold').plans[0];
   assert.ok(icici.branches.filter((b) => b.limit).length > 0);
   assert.ok(icici.branches.filter((b) => b.limit).every((b) => b.limit.basis === 'bank_stated' && b.limit.amount === `${RUPEE}2 crore`));
@@ -268,8 +268,8 @@ test('a limit above which the source offers two sets of documents shows both set
 test('notes are told apart: things to check with the bank, and things that are good to know', () => {
   const nominee = view('nominee_icici').plans[0].branches[0].notes;
   assert.deepEqual(nominee.map((n) => [n.kind, n.group]), [['nominee_trustee', 'know'], ['nominee_any_amount', 'know']]);
-  const td = view('icici_term_deposit_on_threshold').plans[0].notes;
-  assert.deepEqual(td.map((n) => [n.kind, n.group]), [['threshold_boundary', 'check'], ['term_deposit_premature', 'know']]);
+  const td = view('icici_term_deposit_on_threshold').plans[0];
+  assert.deepEqual([...td.deciding, ...td.notes].map((n) => [n.kind, n.group]), [['threshold_boundary', 'check'], ['term_deposit_premature', 'know']]);
   const above = view('two_banks_no_nominee').plans[0].branches[1].notes;
   assert.deepEqual(above.map((n) => [n.kind, n.group]), [['not_stated', 'check'], ['document_formality', 'check']]);
 });
@@ -279,15 +279,39 @@ test('a note kind the page does not know yet is shown as something to check, nev
   assert.equal(v.plans[0].branches[0].notes[0].group, 'check');
 });
 
+test('the notes that can change which route applies are told apart from the rest of an account\'s notes, to be shown next to the routes', () => {
+  const kinds = (notes) => notes.map((n) => n.kind);
+  const hdfc = view('two_banks_no_nominee').plans[1];
+  assert.deepEqual([kinds(hdfc.deciding), kinds(hdfc.notes)], [['threshold_not_stated'], []], 'a bank that does not state its limit: that decides the route');
+  const td = view('icici_term_deposit_on_threshold').plans[0];
+  assert.deepEqual([kinds(td.deciding), kinds(td.notes)], [['threshold_boundary'], ['term_deposit_premature']], 'a balance on the limit decides the route, the early withdrawal does not');
+  const note = (kind) => ({ kind, text: { en: kind, hi: null }, citations: [] });
+  // the three kinds that can change the route, among kinds that cannot, in an order of the engine's own
+  const mixed = view('nominee_icici', 'en', (r) => {
+    r.plans[0].notes.push(note('claim_on_hold'), note('aggregation_unstated'), note('nominee_trustee'), note('threshold_boundary'), note('not_stated'), note('threshold_not_stated'));
+  }).plans[0];
+  assert.deepEqual(kinds(mixed.deciding), ['aggregation_unstated', 'threshold_boundary', 'threshold_not_stated'], 'those three kinds, in the order the engine gave them');
+  assert.ok(mixed.deciding.every((n) => n.group === 'check'), 'and they stay things to check with the bank');
+  assert.deepEqual(kinds(mixed.notes), ['claim_on_hold', 'not_stated', 'nominee_trustee'], 'the others keep the page\'s order: the ones to check first');
+  // a route's own notes are about that route and are never split
+  const own = view('nominee_icici', 'en', (r) => { r.plans[0].branches[0].notes.push(note('threshold_boundary')); }).plans[0];
+  assert.deepEqual([kinds(own.deciding), kinds(own.branches[0].notes)], [[], ['threshold_boundary', 'nominee_trustee', 'nominee_any_amount']]);
+});
+
 // --- the sources ---------------------------------------------------------------------------------------------------------
 
 // The page lists a group's notes together, the ones to check first, so that is the order they are shown and numbered in.
 const shown = (notes) => Object.values(NOTE_GROUPS).flatMap((kinds) => notes.filter((n) => kinds.includes(n.kind)));
 
+// The notes that can change which route applies stand next to the routes, ahead of them; the account's other notes come after the routes (written out here so that a change in view.js has to be noticed).
+const DECIDING = ['threshold_boundary', 'threshold_not_stated', 'aggregation_unstated'];
+const decidingOf = (notes) => notes.filter((n) => DECIDING.includes(n.kind));
+const restOf = (notes) => notes.filter((n) => !DECIDING.includes(n.kind));
+
 // every citation of a plan in the order the page shows it (view.js says why the numbers follow this order)
 function* readingOrder(plan) {
-  for (const n of shown(plan.notes)) yield* n.citations;
-  // the limit is said in the routes that depend on it, under their heading; a plan with no such route says it on its own, after the notes
+  for (const n of shown(decidingOf(plan.notes))) yield* n.citations;
+  // the limit is said in the routes that depend on it, under their heading; a plan with no such route says it on its own, after the notes that can change the route
   const carried = plan.branches.some((b) => LIMIT_ROUTES.includes(b.route));
   if (plan.threshold && !carried) yield* plan.threshold.citations;
   const docs = (items) => items.flatMap((i) => i.docs.flatMap((d) => d.citations));
@@ -300,13 +324,14 @@ function* readingOrder(plan) {
     for (const pkg of b.alternatives) yield* docs(grouped(pkg));
     for (const n of shown(b.notes)) yield* n.citations;
   }
+  for (const n of shown(restOf(plan.notes))) yield* n.citations;
 }
 
 // every list of source numbers on a plan, one list per claim
 function* refLists(p) {
   const docs = (groups) => groups.flatMap((g) => g.items.flatMap((i) => i.docs));
+  for (const n of p.deciding) yield n.refs;
   if (p.limitAlone) yield p.limitAlone.refs;
-  for (const n of p.notes) yield n.refs;
   for (const b of p.branches) {
     if (b.limit) yield b.limit.refs;
     yield b.refs;
@@ -314,18 +339,20 @@ function* refLists(p) {
     for (const d of [...docs(b.needs), ...b.packages.flatMap(docs)]) yield d.refs;
     for (const n of b.notes) yield n.refs;
   }
+  for (const n of p.notes) yield n.refs;
 }
 
 function refsInReadingOrder(p) {
   const out = [];
   const docs = (groups) => groups.flatMap((g) => g.items.flatMap((i) => i.docs.flatMap((d) => d.refs)));
-  for (const n of shown(p.notes)) out.push(...n.refs);
+  for (const n of shown(p.deciding)) out.push(...n.refs);
   out.push(...(p.limitAlone?.refs ?? []));
   for (const b of p.branches) {
     out.push(...(b.limit?.refs ?? []), ...b.refs, ...b.conditions.flatMap((c) => c.refs), ...docs(b.needs));
     for (const pkg of b.packages) out.push(...docs(pkg));
     for (const n of shown(b.notes)) out.push(...n.refs);
   }
+  for (const n of shown(p.notes)) out.push(...n.refs);
   return out;
 }
 
@@ -348,14 +375,15 @@ function everyClaimItsOwnSource(result) {
   return raw;
 }
 
-// The engine may list a good-to-know note before one to check, though the page shows the ones to check first. This copy
-// names a good-to-know note first and a note to check last in every list of notes, each with a source of its own.
+// The engine may list a good-to-know note before one to check, though the page shows the ones to check first, and may list a note that can change the route
+// after the others, though the page shows it next to the routes. This copy names a good-to-know note first and a note to check last in every list of notes,
+// each with a source of its own, and gives every account a note that can change the route after all of them.
 function notesAgainstTheOrder(result) {
   const raw = clone(result);
   const note = (kind, id) => ({ kind, text: { en: id, hi: null }, citations: [cite(id)] });
   raw.plans.forEach((plan, i) => {
     plan.notes.unshift(note('nominee_trustee', `n.${i}`));
-    plan.notes.push(note('sources_differ', `m.${i}`));
+    plan.notes.push(note('sources_differ', `m.${i}`), note('aggregation_unstated', `d.${i}`));
     plan.branches.forEach((b, j) => {
       b.notes.unshift(note('nominee_trustee', `n.${i}.${j}`));
       b.notes.push(note('sources_differ', `m.${i}.${j}`));

@@ -2,9 +2,9 @@
 // render.js turns the view into elements and never decides anything the engine decided.
 //
 // Source numbers: every plan lists its sources once each, numbered 1, 2, 3 ... in the order they first appear on the page:
-// plan notes, the limit when no route depends on it (then it is said on its own), then per branch the limit it depends on,
-// its own sources, its conditions, its documents (grouped by need, then the alternative sets), its notes (the ones to check
-// first, as the page lists them). The code below allocates numbers in exactly that order; web_tests/view.test.mjs walks it.
+// the notes that can change the route (ROUTE_NOTES), the limit when no route depends on it (then it is said on its own), then per branch the limit
+// it depends on, its own sources, its conditions, its documents (grouped by need, then the alternative sets), its notes (the ones to check first, as
+// the page lists them), and last the account's other notes. The code below allocates numbers in exactly that order; web_tests/view.test.mjs walks it.
 //
 // The bank's limit for the simplified procedure is not a card of its own: it is said inside the two legal-heir routes, the only
 // ones that depend on it, as a sentence under the route's name. The raw result still carries it per plan (the contract, the
@@ -19,6 +19,10 @@ export const NOTE_GROUPS = {
   know: ["nominee_trustee", "nominee_any_amount", "term_deposit_premature"],
   policy: ["bank_policy_governs"],
 };
+// The notes of an account that can change which route applies: the bank does not state its limit, the balance may sit on it, the limit may count the bank's
+// accounts together. The page shows them next to the routes, ahead of them; the account's other notes come after the documents. A route's own notes are about
+// that route, so they are never split.
+export const ROUTE_NOTES = ["threshold_boundary", "threshold_not_stated", "aggregation_unstated"];
 // A kind this page does not know yet is shown as something to check: a note is never dropped.
 const groupOf = (kind) => Object.keys(NOTE_GROUPS).find((g) => NOTE_GROUPS[g].includes(kind)) ?? "check";
 // The page lists a group's notes together, the ones to check first; notes are put in that order before they are numbered.
@@ -122,11 +126,14 @@ export function resultView(result, lang, docInfo) {
       const packages = b.alternatives.map(needs);
       return {route: b.route, limit: said, refs: own, conditions, needs: checklist, packages, notes: inGroupOrder(b.notes).map(note)};
     };
-    const notes = inGroupOrder(plan.notes).map(note);
-    // A limit with no route that depends on it is not dropped: it is said on its own, after the notes.
+    // Numbered in the order the page shows them: the notes that can change the route, the limit no route depends on, the routes, the other notes.
+    const ordered = inGroupOrder(plan.notes);
+    const deciding = ordered.filter((n) => ROUTE_NOTES.includes(n.kind)).map(note);
+    // A limit with no route that depends on it is not dropped: it is said on its own, after those notes.
     const limitAlone = t && !plan.branches.some(dependsOnLimit) ? {text: text(t.text), refs: refs(t.citations)} : null;
     const branches = plan.branches.map(branch);
-    return {id: plan.account_id, bank: plan.bank, kind: plan.kind, limitAlone, notes, branches, sources};
+    const notes = ordered.filter((n) => !ROUTE_NOTES.includes(n.kind)).map(note);
+    return {id: plan.account_id, bank: plan.bank, kind: plan.kind, deciding, limitAlone, branches, notes, sources};
   };
 
   const policy = result.notes.find((n) => n.kind === "bank_policy_governs");

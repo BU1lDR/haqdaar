@@ -107,9 +107,10 @@ export function renderResult(result, lang, docInfo, ticked = new Set(), fresh = 
       h('h3', { id: `plan-${i}` }, say('plan.title', { n: i + 1, bank: say(`opt.${plan.bank}`), kind: say(`kind.${plan.kind}`) })),
       h('button', { type: 'button', id: `plan-${i}-listen`, class: 'listen', 'data-listen': `plan-${i}`, 'aria-describedby': `plan-${i}`, hidden: true }), // Listen: this account alone (app.js)
       freshLine(plan.bank),
-      notes(plan.notes, `plan-${i}`, 'h4', m),
+      notes(plan.deciding, `plan-${i}-decides`, 'h4', m), // what can change which route applies stands next to the routes, ahead of them
       plan.limitAlone && h('p', null, said(plan.limitAlone.text), m(plan.limitAlone.refs)), // a limit no route depends on is still told, with its sources
-      plan.branches.map((b, j) => route(b, `plan-${i}-b${j}`, m)),
+      plan.branches.map((b, j) => route(b, `plan-${i}-b${j}`, m)), // the routes, each with the documents it takes: what the person came for
+      notes(plan.notes, `plan-${i}`, 'h4', m), // the account's other notes come after its documents
       plan.sources.length > 0 && sourceList(`plan-${i}`, plan.sources, 'h4')); // an account that rests on no source has no list
     for (const box of section.querySelectorAll('input[data-doc]')) box.checked = ticked.has(`${plan.id}/${box.dataset.doc}`);
     return section;

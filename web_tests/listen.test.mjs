@@ -112,11 +112,11 @@ test('an account is read as its title, then each route with its documents under 
 test('an account is read under the number it has on the page, and no source, note, condition or form number goes with it', () => {
   const plans = plansOf('two_banks_no_nominee');
   assert.equal(planLines(plans[1], 2, 'en')[0], 'Account 2: HDFC Bank, savings account');
-  assert.ok(plans[1].notes.length > 0, 'one of the two accounts has a note of its own');
+  assert.ok(plans[1].deciding.length > 0, 'one of the two accounts has a note of its own, one that can change the route');
   plans.forEach((plan, i) => {
     const said = planLines(plan, i + 1, 'en').join('\n');
     assert.ok(plan.sources.length > 0 && plan.branches.every((b) => b.conditions.length > 0 && b.notes.length > 0) && plan.branches.some((b) => b.limit?.text), 'the plan has what is to be left out');
-    const left = [...plan.sources.map((s) => s.source_title), ...plan.notes.map((n) => n.text.text),
+    const left = [...plan.sources.map((s) => s.source_title), ...[...plan.deciding, ...plan.notes].map((n) => n.text.text),
       ...plan.branches.flatMap((b) => [...b.conditions.map((c) => c.text.text), ...b.notes.map((n) => n.text.text), b.limit?.text?.text])].filter(Boolean);
     for (const text of left) assert.ok(!said.includes(text), `not read: ${text}`);
     assert.ok(!/\[\d+\]/.test(said), 'no source mark');

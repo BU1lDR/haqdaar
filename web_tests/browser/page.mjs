@@ -576,6 +576,20 @@ const expectedGroups = (notes) => ['check', 'know', 'policy'].filter((g) => note
 // The group headings a block shows, in the order they stand. A plan's own notes sit under level-4 headings and its routes' notes under level-5 ones.
 const groupHeadings = (page, id, level) => page.eval((r, l, names) => [...document.getElementById(r).parentElement.querySelectorAll(`h${l}`)]
   .map((x) => x.textContent).filter((x) => names.includes(x)), id, level, ['check', 'know', 'policy'].map((g) => en(`group.${g}`)));
+// The notes of an account that can change which route applies stand next to the routes, ahead of them; its other notes come after its documents (view.js ROUTE_NOTES; written out here so that
+// a change there has to be noticed). So an account's own headings are those of the first set, then those of the second: "check" may stand twice.
+const DECIDING = ['threshold_boundary', 'threshold_not_stated', 'aggregation_unstated'];
+const decidingOf = (notes) => notes.filter((n) => DECIDING.includes(n.kind));
+const restOf = (notes) => notes.filter((n) => !DECIDING.includes(n.kind));
+const planHeadings = (notes) => [...expectedGroups(decidingOf(notes)), ...expectedGroups(restOf(notes))];
+// What an account shows, in the order it stands: its section's own children, each as its tag (and class) and, for a heading, a list of notes or a paragraph, its words. The button of Listen is left
+// out: hidden without a voice, it sits under the title whatever else is there.
+const outline = (page, id) => page.eval((r) => [...document.getElementById(r).parentElement.children].filter((el) => !el.matches('[data-listen]')).map((el) => {
+  const words = (x) => x.textContent.replace(/\s+/g, ' ').trim();
+  if (el.matches('h3, h4, p')) return `${el.tagName} ${words(el)}`;
+  if (el.matches('ul')) return `UL ${[...el.children].map(words).join(' | ')}`;
+  return `${el.tagName}${el.className ? `.${el.className}` : ''}`;
+}), id);
 // A source mark is a space and a bracketed number; what a line says without them is its own words.
 const unmarked = (s) => s?.replace(/ \[\d+\]/g, '');
 // Each condition is one line: its own words, then how sure it is, and not the other word.
@@ -621,7 +635,7 @@ scene("the limit is said in one sentence under the name of each route that depen
     }
     const check = await itemsUnder(page, `plan-${i}`, en('group.check'));
     for (const n of plan.notes) assert.ok(itemAbout(check, n.text.en), `plan ${i + 1}: "${n.kind}" is listed as something to check with the bank`);
-    assert.deepEqual(await groupHeadings(page, `plan-${i}`, 4), expectedGroups(plan.notes), `plan ${i + 1}: a heading for each group of notes it has, and none for a group it has none in`);
+    assert.deepEqual(await groupHeadings(page, `plan-${i}`, 4), planHeadings(plan.notes), `plan ${i + 1}: a heading for each group of notes it has, and none for a group it has none in`);
   }
 });
 
@@ -817,15 +831,15 @@ const marked = (refs) => refs.map((n) => `[${n}]`).join(' ');
 const noted = (s) => squash(`${s.source_title}, ${s.locator} (${en(`dated.${s.dated}`, { date: s.date })})`);
 const hi = (key, vars) => t(key, 'hi', vars);
 
-// What a plan has to put marks on, in the order they stand (view.js numbers in this order): its notes (and a limit that no route depends on), then for each route the limit
+// What a plan has to put marks on, in the order they stand (view.js numbers in this order): the notes that can change the route (and a limit that no route depends on), then for each route the limit
 // it depends on (the sentence, and in the first such route the engine's own statement of the limit), the route as a whole, its conditions, its documents (its own, then
-// the sets) and its notes. Words with no source have no mark.
+// the sets) and its notes, and last the account's other notes. Words with no source have no mark.
 function claimsOf(plan) {
   const docs = (groups) => groups.flatMap((g) => g.items.flatMap((it) => it.docs));
   const said = (d) => `${d.label.text} ${en('doc.name')} ${d.name}`;
   const sayLimit = (l) => en(`limit.${l.side}.${l.open ? 'open' : 'met'}`, { limit: en(`limit.of.${l.basis}`, { amount: l.amount }) });
   return [
-    ...plan.notes.map((n) => ({ says: n.text.text, refs: n.refs })),
+    ...plan.deciding.map((n) => ({ says: n.text.text, refs: n.refs })),
     plan.limitAlone && { says: plan.limitAlone.text.text, refs: plan.limitAlone.refs },
     ...plan.branches.flatMap((b) => [
       b.limit && { says: sayLimit(b.limit), refs: b.limit.refs },
@@ -835,6 +849,7 @@ function claimsOf(plan) {
       ...[...docs(b.needs), ...b.packages.flatMap(docs)].map((d) => ({ says: said(d), refs: d.refs })),
       ...b.notes.map((n) => ({ says: n.text.text, refs: n.refs })),
     ]),
+    ...plan.notes.map((n) => ({ says: n.text.text, refs: n.refs })),
   ].filter((c) => c && c.refs.length > 0).map((c) => ({ says: squash(c.says), refs: c.refs }));
 }
 
@@ -864,7 +879,7 @@ scene('every claim says which sources it rests on, and each plan lists its own, 
     const where = `plan ${i + 1}`;
     const listed = await itemsUnder(page, `plan-${i}`, en('sources.heading'));
     assert.deepEqual(listed, plan.sources.map(noted), `${where}: lists each source once, in the order they come up`);
-    const [first] = [...FIXTURE.plans[i].notes.flatMap((n) => n.citations), ...FIXTURE.plans[i].threshold.citations]; // the plan's notes first, then the limit, said under its first route
+    const [first] = [...decidingOf(FIXTURE.plans[i].notes).flatMap((n) => n.citations), ...FIXTURE.plans[i].threshold.citations]; // the notes that can change the route first, then the limit, said under its first route
     assert.ok(listed[0].startsWith(squash(`${first.source_title}, ${first.locator}`)), `${where}: and the first is what the first thing said rests on`);
 
     const found = await marksIn(page, `plan-${i}`);
@@ -938,6 +953,32 @@ scene('a limit that no route depends on is still told, once, with its sources, b
   assert.match(text, / \[1\] \[2\]$/, 'and the sources it rests on');
   assert.equal(await page.eval(() => document.getElementById('plan-0').parentElement.querySelectorAll('p.limit').length), 0, 'the routes have no sentence of the limit: none depends on it');
 });
+
+// The order an account stands in: its title, the notes that can change which route applies, the routes with their documents (what the person came for), the account's other notes, then the sources
+// they rest on. A limit that no route depends on is said straight after the notes that can change the route.
+for (const alone of [false, true]) {
+  scene(`an account${alone ? ' whose limit no route depends on' : ''} stands as: the notes that can change the route, the routes with their documents, the other notes, then the sources`, async (page) => {
+    const result = structuredClone(FIXTURE);
+    const [cited] = result.plans[0].threshold.citations;
+    const note = (kind, text, passage) => ({ kind, text: { en: text }, citations: [{ ...cited, passage_id: passage, locator: passage }] });
+    // the engine lists the other note first: the page puts the one that can change the route ahead of the routes, and the other after them
+    result.plans[0].notes.push(note('claim_on_hold', 'The claim can be put on hold.', 'test-b'), note('threshold_boundary', 'The balance may sit on the limit.', 'test-a'));
+    if (alone) result.plans[0].branches.forEach((b) => { b.route = 'nominee_or_survivor'; }); // the engine does not give this today: a limit with no route that depends on it
+    await renderedIn(page, result, 'en');
+    const check = `H4 ${en('group.check')}`;
+    assert.deepEqual((await outline(page, 'plan-0')).map(unmarked), [
+      `H3 ${titleOf(result.plans[0], 0)}`, check, 'UL The balance may sit on the limit.',
+      ...(alone ? [`P ${squash(FIXTURE.plans[0].threshold.text.en)}`] : []),
+      'DIV.route', 'DIV.route',
+      check, 'UL The claim can be put on hold.',
+      `H4 ${en('sources.heading')}`, 'OL',
+    ]);
+    const view = resultView(result, 'en', DOC_INFO).plans[0];
+    const comesUp = (await marksIn(page, 'plan-0')).flatMap((f) => f.marks.map((m) => Number(m.text.slice(1, -1))));
+    assert.deepEqual([...new Set(comesUp)], view.sources.map((s) => s.n), 'the marks come up in the order they are numbered, 1, 2, 3 ... down the account');
+    assert.equal(view.sources.at(-1).passage_id, 'test-b', 'and the last source is the one the other note rests on');
+  });
+}
 
 scene('a note about the whole case that rests on sources has them listed and numbered, above the accounts', async (page) => {
   const said = 'The two sources give different figures.';
