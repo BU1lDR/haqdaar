@@ -8,10 +8,11 @@ import { t } from './strings.js';
 import { fmtDate } from './view.js';
 
 /** One passage as the documents word it, and under it where it comes from (a date only where there is one): `{citation, text}` as the server sends it.
- * The question box, the chat and the letter page all show a passage this way. */
+ * The question box, the chat and the letter page all show a passage this way. The caption names the file and the passage it is for, so that the daily check
+ * of the sources can put its stamp there (sources.js, as it does for a source line of a plan). */
 export const passage = ({ citation: c, text }, lang) => h('figure', { class: 'passage' },
   h('blockquote', { lang: 'en' }, text),
-  h('figcaption', null, t('ask.source', lang), ' ', h('span', { lang: 'en' }, `${c.source_title}, ${c.locator}`),
+  h('figcaption', { 'data-source': c.source, 'data-passage': c.passage_id }, t('ask.source', lang), ' ', h('span', { lang: 'en' }, `${c.source_title}, ${c.locator}`),
     c.as_of && ` (${t('dated.as_of', lang, { date: fmtDate(c.as_of, lang) })})`));
 
 /** res: what api.js gave for /api/ask, either {ok: true, data: {passages}} or a refusal. The heading is what the reader is taken to.

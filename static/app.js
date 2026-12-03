@@ -194,6 +194,7 @@ async function sendChat() {
   const res = await post(fetch, '/api/ask', { question });
   chatView.answered(chat, question, res);
   chatView.patch(chat, state.lang);
+  stampAnswers();
   if (!chat.open) return; // the reader went back meanwhile: the answer is in the log when they come again
   document.getElementById(res.ok ? `chat-a-${chat.log.length}-h` : 'chat-error-h').focus();
   buzz(res.ok ? ARRIVED : WRONG);
@@ -245,6 +246,7 @@ async function sendLetter() {
   const res = await post(fetch, '/api/decode', body);
   letterView.answered(letter, res);
   letterView.patch(letter, { lang: state.lang, docInfo: state.docInfo });
+  stampAnswers();
   if (!letter.open) return; // the reader went back meanwhile: the reading is on the page when they come again
   document.getElementById(res.ok ? 'letter-result-h' : 'letter-error-h').focus();
   buzz(res.ok ? ARRIVED : WRONG);
@@ -269,6 +271,16 @@ async function markSources(plan) {
   try {
     sources ??= await import('./sources.js');
     await sources.mark(plan, state.lang);
+  } catch { /* no stamps */ }
+}
+
+// The same stamps under the passages an answer quotes, wherever one stands (the question box, the chat, the letter page): from the one ask the plan's stamps use. With no passage on the page nothing
+// is loaded or asked; the language is taken when the stamps are written, as the page may have been drawn again meanwhile.
+async function stampAnswers() {
+  if (!state.features.checks || !document.querySelector('figcaption[data-passage]')) return;
+  try {
+    sources ??= await import('./sources.js');
+    await sources.stamp(document.getElementById('main'), () => state.lang);
   } catch { /* no stamps */ }
 }
 
@@ -622,6 +634,7 @@ function drawAnswer() {
   const line = document.getElementById('asking');
   if (line) line.textContent = state.asking ? t('ask.working', state.lang) : '';
   document.getElementById('answer-slot')?.replaceChildren(...(state.answer ? [renderAnswer(state.answer, state.lang)] : []));
+  stampAnswers(); // every drawing of the page ends here, so the chat's and the letter's answers drawn again (another language) are stamped too
 }
 
 // An answer is only for the question it was found for, so changing the question takes it away, and lets go of one still being looked up.

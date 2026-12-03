@@ -95,15 +95,17 @@ def intake_client(text):
 
 
 # The questions the scenes type into the question box (they get them from ASK_TEXTS) and the passages the fake model picks for each; any other
-# question gets none. "several" has a passage whose source is dated and one whose source is not. "unusable" is an id the app never offered,
+# question gets none. "several" has a passage whose source is dated and one whose source is not. "changed" has two passages of one file that the daily check of the sources
+# (FakeChecks) read again: one it did not find, one it could not judge. "unusable" is an id the app never offered,
 # a reply it cannot use.
 ASK_TEXTS = {
     "found": "How many days does a bank have to settle a claim for a deceased depositor?",
     "several": "Which documents and rules apply to a claim at HDFC and ICICI?",
     "none": "Can I claim my father's mutual funds through the bank?",
+    "changed": "What does HDFC take as proof of identity and address?",
     "unusable": "Kya bank papa ke dost ko paisa de sakta hai?",
 }
-ASKS = {"found": ["rbi.319"], "several": ["rbi.319", "hdfc.i-a.title", "icici.policy.10"], "none": [], "unusable": ["no.such.passage"]}
+ASKS = {"found": ["rbi.319"], "several": ["rbi.319", "hdfc.i-a.title", "icici.policy.10"], "changed": ["hdfc.i-b.6", "hdfc.i-b.title"], "none": [], "unusable": ["no.such.passage"]}
 
 
 def qa_client(question, offered):

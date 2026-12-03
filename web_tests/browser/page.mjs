@@ -2045,6 +2045,165 @@ scene('when the checks cannot be had the plan stands without them, and drawing i
   assert.equal(await listIn(page), null, 'and no list');
 }, { ...CHECKED, before: cutOff });
 
+// ---- the same stamps under the passages an answer quotes: in the question box, in the chat and on the letter page (static/answer.js gives each caption the file and the passage it is for, as render.js
+// gives a source line). A stamp is the last line of the caption, so it reads with the source it is about. FakeChecks as above: the RBI page checked by hand, SBI's file found again, HDFC's one passage not found.
+// What FakeChecks says of the passage a citation names, in a language ('' where it says nothing).
+const checkedLine = (c, lang) => {
+  const line = (key, iso) => squash(sayCheck(key, lang, { date: fmtDate(iso, lang) }));
+  if (c.source === 'rbi-170md-web-page') return line('stamp.hand.page', '2026-12-03');
+  if (c.source === 'sbi-forms') return line('stamp.found', '2026-12-03');
+  if (c.source === 'hdfc-i-b' && c.passage_id !== 'hdfc.i-b.title') return line(c.passage_id === 'hdfc.i-b.6' ? 'stamp.missing' : 'stamp.found', '2026-12-02');
+  return '';
+};
+// A passage as the page shows it once stamped: the stamp ends its caption.
+const stampedView = (p, lang) => {
+  const view = passageView(p, lang), line = checkedLine(p.citation, lang);
+  return line ? { ...view, source: `${view.source} ${line}` } : view;
+};
+// What each passage under `within` says of its file's check, in order ('' for a passage that says nothing), and what that should be for an answer (or a request) as the server sent it.
+const stampsUnder = (page, within) => page.eval((root) => [...document.querySelectorAll(`${root} figure`)]
+  .map((f) => f.querySelector('figcaption > .stamp')?.textContent.replace(/\s+/g, ' ').trim() ?? ''), within);
+const stampsAre = (answer, lang) => answer.passages.map((p) => checkedLine(p.citation, lang));
+const stampsLoaded = (page) => [fetchedStatic(page, 'sources.js').length, fetchedStatic(page, 'sources.css').length, askedChecks(page).length];
+
+scene('an answer under the question box says under each passage when its file was last checked, as the last line of the caption it belongs to', async (page) => {
+  const shown = ANSWERS.several.passages;
+  await askThe(page, ASK.several);
+  await theAnswer(page);
+  await page.until('the stamps', () => document.querySelector('#answer .stamp') !== null);
+  const byHand = squash(sayCheck('stamp.hand.page', 'en', { date: '3 Dec 2026' }));
+  assert.deepEqual(await stampsUnder(page, '#answer'), [byHand, '', ''], 'the RBI page was checked by hand; the other two files have no check');
+  assert.deepEqual(await passagesShown(page), shown.map((p) => stampedView(p, 'en')), 'each caption is the source as it was, then its stamp');
+  assert.equal(await focused(page), 'answer-h', 'the stamps do not take the focus from the answer');
+  assert.equal(await page.eval(() => document.querySelectorAll('#answer .stamp a').length), 0, 'a stamp is words, not a link');
+  assert.equal(askedChecks(page).length, 1);
+  const origin = new URL(CHECKED_URL).origin;
+  assert.deepEqual(page.requests().filter((r) => new URL(r.url).origin !== origin), [], 'the page only ever talks to its own server');
+}, CHECKED);
+
+scene('a passage of an answer that was not found again says so, in words that say what to do; one that could not be judged says nothing', async (page) => {
+  assert.equal(ANSWERS.changed.passages.length, 2);
+  await askThe(page, ASK.changed);
+  await theAnswer(page);
+  await page.until('the stamp', () => document.querySelector('#answer .stamp') !== null);
+  assert.deepEqual(await stampsUnder(page, '#answer'), stampsAre(ANSWERS.changed, 'en'));
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#answer figcaption > .stamp')].map((s) => [s.dataset.state, s.textContent.trim()])),
+    [['missing', sayCheck('stamp.missing', 'en', { date: '2 Dec 2026' })]], 'one stamp, for the passage that was not found; the other could not be judged');
+}, CHECKED);
+
+scene('the stamps under an answer follow the language, with their days written in it, and a new drawing does not double them', async (page) => {
+  await askThe(page, ASK.found);
+  await theAnswer(page);
+  await page.until('the stamp', () => document.querySelector('#answer .stamp') !== null);
+  assert.deepEqual(await stampsUnder(page, '#answer'), stampsAre(ANSWERS.found, 'en'));
+  await page.choose('#lang', 'hi');
+  await page.until('the Hindi stamp', () => document.querySelector('#answer .stamp')?.textContent.includes('को'));
+  assert.deepEqual(await stampsUnder(page, '#answer'), stampsAre(ANSWERS.found, 'hi'));
+  await page.choose('#lang', 'en');
+  await page.until('the English stamp', () => document.querySelector('#answer .stamp')?.textContent.startsWith('Checked'));
+  assert.deepEqual(await stampsUnder(page, '#answer'), stampsAre(ANSWERS.found, 'en'));
+  assert.equal(await page.eval(() => document.querySelectorAll('#answer .stamp').length), 1, 'one stamp for the one passage, not one for each drawing');
+  assert.equal(askedChecks(page).length, 1, 'asked once, however often the answer is drawn');
+}, CHECKED);
+
+scene('the chat stamps the passages of each answer, and the stamps of one answer are not drawn again when the next comes', async (page) => {
+  await openChat(page);
+  await chatAsk(page, ASK.found);
+  await chatTurnsAre(page, 1);
+  await page.until('the first stamp', () => document.querySelector('#chat-a-1 .stamp') !== null);
+  await chatAsk(page, ASK.several);
+  await chatTurnsAre(page, 2);
+  await page.until('the second stamp', () => document.querySelector('#chat-a-2 .stamp') !== null);
+  assert.deepEqual(await stampsUnder(page, '#chat-a-1'), stampsAre(ANSWERS.found, 'en'));
+  assert.deepEqual(await stampsUnder(page, '#chat-a-2'), stampsAre(ANSWERS.several, 'en'));
+  assert.deepEqual(await passagesShown(page, '#chat-a-2'), ANSWERS.several.passages.map((p) => stampedView(p, 'en')));
+  assert.equal(await page.eval(() => document.querySelectorAll('#chat-log .stamp').length), 2, 'one for each passage that has one: none doubled');
+  assert.equal(await focused(page), 'chat-a-2-h', 'the stamps do not take the focus from the newest answer');
+  assert.equal(askedChecks(page).length, 1);
+  await page.choose('#lang', 'hi');
+  await page.until('the Hindi stamps', () => document.querySelector('#chat-a-2 .stamp')?.textContent.includes('को'));
+  assert.deepEqual(await stampsUnder(page, '#chat-a-1'), stampsAre(ANSWERS.found, 'hi'));
+  assert.deepEqual(await stampsUnder(page, '#chat-a-2'), stampsAre(ANSWERS.several, 'hi'));
+  assert.equal(await page.eval(() => document.querySelectorAll('#chat-log .stamp').length), 2);
+}, CHECKED);
+
+scene('the letter page stamps the passages under each request, from the same checks', async (page) => {
+  await openLetter(page);
+  await readLetter(page, LETTER.found);
+  await letterShown(page);
+  await page.until('the stamps', () => document.querySelector('#letter-requests .stamp') !== null);
+  for (const [i, r] of LETTERS.found.requests.entries()) {
+    assert.deepEqual(await stampsUnder(page, `#letter-requests > li:nth-child(${i + 1})`), stampsAre(r, 'en'), `request ${i + 1}`);
+  }
+  assert.equal(await page.eval(() => document.querySelectorAll('#letter-requests .stamp').length), 3, 'three passages, all of SBI\'s file that was read again');
+  assert.equal(askedChecks(page).length, 1);
+  await page.choose('#lang', 'hi');
+  await page.until('the Hindi stamps', () => document.querySelector('#letter-requests .stamp')?.textContent.includes('को'));
+  for (const [i, r] of LETTERS.found.requests.entries()) {
+    assert.deepEqual(await stampsUnder(page, `#letter-requests > li:nth-child(${i + 1})`), stampsAre(r, 'hi'), `request ${i + 1}, in Hindi`);
+  }
+}, CHECKED);
+
+scene('the stamps\' code, style sheet and ask come only when an answer with a passage is on the page', async (page) => {
+  assert.deepEqual(stampsLoaded(page), [0, 0, 0], 'not on the first visit');
+  await askThe(page, ASK.none);
+  await theAnswer(page);
+  await settle();
+  assert.deepEqual(stampsLoaded(page), [0, 0, 0], 'an answer with no passage has nothing to stamp');
+  await askThe(page, ASK.found);
+  await page.until('the stamp', () => document.querySelector('#answer .stamp') !== null);
+  assert.deepEqual(stampsLoaded(page), [1, 1, 1]);
+}, CHECKED);
+
+scene('a plan and an answer on one visit ask for the checks once', async (page) => {
+  await stamped(page);
+  await askThe(page, ASK.found);
+  await page.until('the answer\'s stamp', () => document.querySelector('#answer .stamp') !== null);
+  assert.equal(askedChecks(page).length, 1);
+}, CHECKED);
+
+scene('with no checks on the server, an answer has no stamp, and nothing is asked or loaded for one', async (page) => {
+  await askThe(page, ASK.found);
+  await theAnswer(page);
+  await settle();
+  assert.deepEqual(stampsLoaded(page), [0, 0, 0]);
+  assert.equal(await page.eval(() => document.querySelectorAll('.stamp').length), 0);
+  assert.deepEqual(await passagesShown(page), ANSWERS.found.passages.map((p) => passageView(p, 'en')), 'the captions are as they were');
+});
+
+scene('when the checks cannot be had an answer stands without stamps', async (page) => {
+  await askThe(page, ASK.found);
+  await theAnswer(page);
+  await page.until('the ask to have failed', () => window.cut.settled === 1);
+  assert.equal(await page.eval(() => document.querySelectorAll('.stamp').length), 0);
+  assert.deepEqual(await passagesShown(page), ANSWERS.found.passages.map((p) => passageView(p, 'en')), 'the captions are as they were');
+}, { ...CHECKED, before: cutOff });
+
+// A server that is slow with its checks: the stand-in holds the one request until the scene lets it go.
+const heldChecks = () => {
+  const real = window.fetch;
+  window.held = { release: null };
+  window.fetch = (url, ...rest) => {
+    if (!String(url).includes('/api/checks')) return real(url, ...rest);
+    return new Promise((go) => { window.held.release = () => go(real(url, ...rest)); });
+  };
+};
+
+scene('checks that come after the page was drawn again are written in the language the page has then, once', async (page) => {
+  await askThe(page, ASK.found);
+  await theAnswer(page);
+  await page.until('the checks to be asked for', () => window.held.release !== null);
+  await page.choose('#lang', 'hi');
+  await page.until('the page in Hindi', () => document.documentElement.lang === 'hi' && document.getElementById('answer') !== null);
+  assert.equal(await page.eval(() => document.querySelectorAll('.stamp').length), 0, 'nothing is stamped while the checks are on their way');
+  await page.eval(() => window.held.release());
+  await page.until('the stamp', () => document.querySelector('#answer .stamp') !== null);
+  await settle();
+  assert.deepEqual(await stampsUnder(page, '#answer'), stampsAre(ANSWERS.found, 'hi'), 'in Hindi, the language of the page when they came, not of the page they were asked for');
+  assert.equal(await page.eval(() => document.querySelectorAll('#answer .stamp').length), 1);
+  assert.equal(askedChecks(page).length, 1);
+}, { ...CHECKED, before: heldChecks });
+
 // What the privacy page says, in order. app.notice.* are the main page's own words, said again where they matter.
 const PRIVACY_PARTS = ['what', 'send', 'keeps', 'terms', 'contact'];
 const PRIVACY_SAYS = ['privacy.what.heading', 'privacy.what.body', 'privacy.what.operator', 'privacy.what.age', 'privacy.send.heading', 'privacy.send.body', 'app.notice.privacy', 'privacy.send.screen', 'privacy.send.letter',

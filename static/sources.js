@@ -1,6 +1,6 @@
 // The daily check of the sources, on the page. GET /api/checks (app/readcheck.py) says when each source file was last read again by Olostep (the SBI and HDFC files) or checked by hand
 // (the ICICI files and the RBI page). Each source line of a plan then carries a stamp ("Checked 3 Dec 2026: still in the bank's file"), and a closed list at the end of the plan names each
-// source with the day of its last check. Nothing here decides what a plan says: a stamp says only whether the words the plan quotes were found again, a check that found nothing says
+// source with the day of its last check; each passage an answer quotes carries the same stamp. Nothing here decides what a plan or an answer says: a stamp says only whether the words the plan quotes were found again, a check that found nothing says
 // nothing, and a reply the page cannot read is no stamp. The page loads this file, with its style sheet, only when the server says it has checks (app.js), so a first visit is no heavier for it.
 import { get } from './api.js';
 import { h } from './dom.js';
@@ -66,6 +66,12 @@ let asked = null, styled = null;
 const ask = () => (asked ??= get(fetch, '/api/checks', 8000).then((res) => { if (!res.ok) asked = null; return res.ok ? res.data : null; }));
 const sheet = () => (styled ??= new Promise((done) => document.head.append(h('link', { rel: 'stylesheet', href: '/static/sources.css', onload: done, onerror: done }))));
 
+// The stamp for one element that names its file and passage (data-source, data-passage), as its last child: nothing when the checks say nothing about it.
+const stampOn = (el, checks, lang) => {
+  const stamp = stampFor(checks, el.dataset.source, el.dataset.passage);
+  if (stamp) el.append(h('span', { class: 'stamp', 'data-state': stamp.key.split('.')[1] }, say(stamp.key, lang, { date: fmtDate(stamp.date, lang) })));
+};
+
 // Puts a stamp under each source line (render.js gives the line the file and the passage it is for) of the plan `root`, and ends the plan with the closed list of sources. Nothing is put in
 // until the style sheet is in, so a stamp is never seen bare; everything is set as text, never as markup. A plan drawn again, for a new language, is a new element and is marked afresh.
 export async function mark(root, lang) {
@@ -74,9 +80,8 @@ export async function mark(root, lang) {
   const day = (iso) => fmtDate(iso, lang);
   const titles = new Map(); // each source once, in the order the plan lists them, with the title its first line shows
   for (const li of root.querySelectorAll('li[data-passage]')) {
-    const { source, passage } = li.dataset;
-    const stamp = stampFor(checks, source, passage);
-    if (stamp) li.append(h('span', { class: 'stamp', 'data-state': stamp.key.split('.')[1] }, say(stamp.key, lang, { date: day(stamp.date) })));
+    stampOn(li, checks, lang);
+    const { source } = li.dataset;
     if (!titles.has(source)) titles.set(source, li.querySelector('.src-title')?.textContent ?? source);
   }
   if (titles.size === 0) return;
@@ -88,4 +93,13 @@ export async function mark(root, lang) {
       return h('li', null, h('span', { lang: 'en' }, title), ': ', say(row.key, lang, row.date ? { date: day(row.date) } : {}));
     })),
     h('p', null, say('checks.limit', lang))));
+}
+
+// The same stamp under each passage an answer quotes (static/answer.js names the file and the passage on the caption), wherever one stands under `root`: the question box, the chat, the letter page.
+// The page can be drawn again while the checks come (another language, the next answer), so the passages and the language are taken when the checks are in, not when this was asked for, and a
+// caption that has its stamp is left as it is.
+export async function stamp(root, langNow) {
+  const [checks] = await Promise.all([ask(), sheet()]);
+  if (!checks) return;
+  for (const caption of root.querySelectorAll('figcaption[data-passage]')) if (!caption.querySelector(':scope > .stamp')) stampOn(caption, checks, langNow());
 }
