@@ -37,6 +37,14 @@ OLD = {  # old form (a regex) -> the user's word
     "नीति ही लागू होगी": "नीति ही मान्य है",
     # The review of 3 Dec 2026: the version is written with the nukta (the new word is an escape, so that this file stays NFC).
     "वर्शन": "वर्\u091c\u093cन",
+    # The review of 4 Dec 2026 (H10, H16, H22, H23, H26, H31). Phrases, not words: the same words stay where the author kept them.
+    "खाते के शीर्षक के नीचे": "खाते के नीचे",  # H10
+    "ब्राउज़र की ओर से उसके निर्माता": "ब्राउज़र अपने निर्माता",  # H10
+    "इस योजना में उद्धृत": "इस योजना में लिए गए",  # H16
+    "वसीयत में लिखे लाभार्थियों": "वसीयत में लिखे लोगों",  # H22
+    "संबंधित पक्ष": "संबंधित व्यक्ति",  # H23
+    "ICICI का Annex 2 दो बातें बताता है": "ICICI के Annex 2 में ये दस्तावेज़ लिखे हैं",  # H26
+    "अनुच्छेद": "पैराग्राफ़",  # H31
 }
 # Not scanned: corpus (verbatim source text), extras (the other session's folders, core's static/extras too), and
 # eval/data (what a user types stays as typed). The real .env is never opened.
@@ -101,3 +109,18 @@ def test_the_scanner_can_fail_and_looks_everywhere_but_where_it_must_not(tmp_pat
 def test_the_three_document_labels_the_user_rewrote_are_as_the_user_wrote_them():
     for key, hi in B.items():
         assert DOC_INFO[key].label.hi == unicodedata.normalize("NFC", hi), key
+
+
+DECIDED_4_DEC = [  # (file, a phrase of the author's text with the words that changed): H10, H16, H22, H23, H26 and H31 of 4 Dec 2026
+    ("static/privacy-strings.js", "हर खाते के नीचे"),
+    ("static/privacy-strings.js", "तो ब्राउज़र पढ़ा जा रहा पाठ अपने निर्माता की उस सेवा को भेजता है"),
+    ("static/sources.js", "इस योजना में लिए गए कुछ शब्द"),
+    ("engine/texts.json", "वसीयत में लिखे लोगों के बीच"),
+    ("engine/texts.json", "जब तक संबंधित व्यक्ति न्यायालय का आदेश"),
+    ("engine/texts.json", "ICICI के Annex 2 में ये दस्तावेज़ लिखे हैं:"),
+    ("engine/texts.json", "उस पैराग्राफ़ में कानूनी वारिसों की सहमति"),
+]
+
+
+def test_the_six_decisions_of_4_dec_2026_are_in_the_texts():
+    assert [f"{rel}: {phrase}" for rel, phrase in DECIDED_4_DEC if phrase not in (ROOT / rel).read_text(encoding="utf-8")] == []

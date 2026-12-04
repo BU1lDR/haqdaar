@@ -1,8 +1,8 @@
 // The case copilot panel's words, and the helpers that turn contract values into words. Plain text only: the element shows every line with textContent.
 // The tables up to DOC, and the lines marked "reused", are word for word the ones in the what-if panel and the counter sheet, which the project owner,
 // a first-language Hindi speaker, reviewed on 25 November 2026 (that is not an independent review); a test pins them to the what-if panel and to the contract.
-// The lines marked "new" were reviewed by the owner on 28 November 2026 (also not an independent review), apart from the ones marked "2 Dec" (the tick box's
-// sentence) and "3 Dec" (the heading of the list of days the sources were checked), which were written after that and not yet seen by the owner. The panel says
+// The lines marked "new" were reviewed by the owner on 28 November 2026 (also not an independent review), and the ones marked "2 Dec" (the tick box's
+// sentence) and "3 Dec" (the heading of the list of days the sources were checked), which were written after that, on 4 December 2026. The panel says
 // in Hindi that the Hindi is a draft while HINDI_REVIEWED is false.
 
 const TRI = {
@@ -190,9 +190,9 @@ export const ERROR = {
   unexpected: { en: 'Something went wrong. Please try again.', hi: 'कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।' },
 };
 
-// False since 2 Dec 2026: the tick box's sentence (agree, marked "2 Dec") and the heading freshTitle (marked "3 Dec") are not yet reviewed, so the panel shows its draft notice in Hindi.
-// The project owner reviewed everything else on 28 Nov 2026, and the message for a press without the tick and the limit freshLimit on 3 Dec 2026. Set it to true when they have seen those two lines, and to false again whenever a Hindi line changes without a review.
-export const HINDI_REVIEWED = false;
+// True since 4 Dec 2026: the project owner has read the tick box's sentence (agree, marked "2 Dec") and the heading freshTitle (marked "3 Dec") on that day, everything else on 28 Nov 2026,
+// and the message for a press without the tick and the limit freshLimit on 3 Dec 2026. Set it to false whenever a Hindi line changes without a review: the panel then shows its draft notice in Hindi again.
+export const HINDI_REVIEWED = true;
 
 const language = (lang) => (lang === 'hi' ? 'hi' : 'en');
 const jsonText = (value) => {

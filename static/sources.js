@@ -6,10 +6,9 @@ import { get } from './api.js';
 import { h } from './dom.js';
 import { fmtDate } from './view.js';
 
-// The project owner reviewed the Hindi of these lines on 3 Dec 2026 (not an independent review). A line added or changed without that review goes in this list, like the page's own lines in
-// strings.js (web_tests/strings.test.mjs keeps the page's notice that Hindi is unreviewed up until this list and the others, and the rule engine's lines named there, are empty).
-// checks.warn was written on 3 Dec 2026, after that review.
-export const UNREVIEWED = ['checks.warn'];
+// The project owner reviewed the Hindi of these lines on 3 Dec 2026, and checks.warn (written later that day) on 4 Dec 2026 (not an independent review). A line added or changed without that review goes in this list, like the page's own lines in
+// strings.js (web_tests/strings.test.mjs ties the page's Hindi flag to this list, to the others, and to the rule engine's lines named there).
+export const UNREVIEWED = [];
 
 export const LINES = {
   'checks.title': { en: 'How these sources are checked', hi: 'इन स्रोतों की जाँच कैसे होती है' },
@@ -27,7 +26,7 @@ export const LINES = {
   // The top of an account whose words were not all found again (mark() below puts it there): the stamps at the foot of its plan are the last thing a reader reaches.
   'checks.warn': {
     en: "Checked {date}: some of the words this plan quotes were not found in the bank's file. This plan may be out of date. Before you go, ask the branch what applies now.",
-    hi: '{date} को जाँचा गया: इस योजना में उद्धृत कुछ शब्द बैंक की फ़ाइल में नहीं मिले। यह योजना पुरानी हो सकती है। जाने से पहले शाखा से पूछें कि अब क्या लागू है।',
+    hi: '{date} को जाँचा गया: इस योजना में लिए गए कुछ शब्द बैंक की फ़ाइल में नहीं मिले। यह योजना पुरानी हो सकती है। जाने से पहले शाखा से पूछें कि अब क्या लागू है।',
   },
   'stamp.found': { en: "Checked {date}: still in the bank's file.", hi: '{date} को जाँचा गया: ये शब्द अब भी बैंक की फ़ाइल में हैं।' },
   'stamp.missing': {

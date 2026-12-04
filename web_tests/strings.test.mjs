@@ -193,7 +193,7 @@ const MEANING = [
   ['privacy.send.voice', [/Where this page offers voice input/, /Meta Model API/, /does not keep it/, /may keep the recording/, /improve its products/, /AI models/, /cannot see, control or delete/, /not screened/, /aged 18 or over/, /does not allow voice input from some countries/, /China, Pakistan and Russia/, /type instead/],
     [/जहाँ यह पेज बोलकर लिखने की सुविधा देता है/, /Meta Model API/, /उसके बाद न रिकॉर्डिंग रखती है, न उससे बना पाठ/, /रिकॉर्डिंग को रख सकती है/, /AI मॉडल/, /न नियंत्रित कर सकती है और न मिटा सकती है/, /जाँच नहीं/, /18 साल/, /कुछ देशों से बोलकर लिखने की अनुमति नहीं/, /चीन, पाकिस्तान और रूस/, /टाइप/]],
   ['privacy.send.listen', [/“Listen” button/, /fixed text/, /under each account of a plan/, /the question and the answers it offers/, /never reads out what you typed or which answers you chose/, /only by a voice kept on your phone or computer/, /only an online voice/, /online voice/, /sends the text being read/, /cannot see or control/, /only when your browser has a voice/],
-    [/“सुनें” बटन/, /तय पाठ/, /हर खाते के शीर्षक के नीचे/, /सवाल और उसके दिए हुए जवाब/, /कभी नहीं पढ़े जाते/, /केवल वही आवाज़ पढ़ती है जो आपके फोन या कंप्यूटर में रखी है/, /केवल ऑनलाइन आवाज़/, /ऑनलाइन आवाज़/, /भेजा जाता है/, /न देख सकती है और न नियंत्रित/, /तभी दिखता है/]],
+    [/“सुनें” बटन/, /तय पाठ/, /हर खाते के नीचे/, /सवाल और उसके दिए हुए जवाब/, /कभी नहीं पढ़े जाते/, /केवल वही आवाज़ पढ़ती है जो आपके फोन या कंप्यूटर में रखी है/, /केवल ऑनलाइन आवाज़/, /ऑनलाइन आवाज़/, /अपने निर्माता की उस सेवा को भेजता है/, /न देख सकती है और न नियंत्रित/, /तभी दिखता है/]],
   ['privacy.send.watch', [/Olostep/, /once a day/, /records whether each page changed/, /may ask Olostep/, /only dates and whether a page changed/, /Nothing you write or choose is sent to Olostep/, /does not see your browser/, /only the listing page/, /may not show up as a change/, /own terms/],
     [/Olostep/, /दिन में एक बार/, /दर्ज करती है कि हर पेज बदला या नहीं/, /Olostep से वह दर्ज किया हुआ ब्योरा माँग सकता है/, /केवल तारीख़ें दिखती हैं/, /कुछ भी Olostep को नहीं भेजा जाता/, /ब्राउज़र नहीं देखती/, /केवल सूची वाले पेज/, /बदलाव के रूप में न दिखे/, /अपनी शर्तें/]],
   ['privacy.send.checks', [/Olostep/, /once a day/, /only the public address of each file/, /Nothing you write or choose is sent to Olostep/, /does not see your browser/, /does not show that nothing else changed/, /not read by Olostep/, /checked by hand/, /own terms apply/],
@@ -327,20 +327,12 @@ test('every route, document need, condition status, limit basis, note group and 
 // --- the Hindi ----------------------------------------------------------------------------------------------------------------
 
 // The author, who reads Hindi, went through every line on 28 Nov 2026, the lines added since for the low-literacy polish on 30 Nov 2026 and the 46 lines written from 1 to 3 Dec 2026
-// on 3 Dec 2026 (not an independent review). When no line waits, the page shows no "not reviewed" notice and "Listen" may read its Hindi. A Hindi line added or changed without that review goes on the UNREVIEWED list, which
+// on 3 Dec 2026, and the last 31 (six of them changed) on 4 Dec 2026 (not an independent review). When no line waits, the page shows no "not reviewed" notice and "Listen" may read its Hindi. A Hindi line added or changed without that review goes on the UNREVIEWED list, which
 // keeps the flag false (the page then says so, and "Listen" stays silent in Hindi) until the author has seen the line and the list is emptied.
 // The gathering list and the stamps on the sources (static/sources.js) keep their own tables and their own lists of lines that wait; the flag is the page's, so it waits for all three.
-// The rule engine's own Hindi (engine/texts.json) has no such list, so the lines of it that wait are named here. These 13 were written on 2 Dec 2026 (the will routes and the route for a surviving holder
-// of a joint account) and the author has not seen them. They show inside a plan, so the flag waits for them too. When the author has seen them, empty this list and set the flag to true.
-const ENGINE_WAITING = [
-  'cond.will.exists', 'cond.will.probated',
-  'cond.will.not_probated', 'note.will_discretion',
-  'note.will_third_party', 'note.will_beneficiary',
-  'note.will_formality', 'note.will_icici_layout',
-  'cond.survivor.survivorship', 'cond.survivor.claimant_is_survivor',
-  'note.survivor_trustee', 'note.joint_term_deposit_consent',
-  'note.joint_term_deposit_hdfc',
-];
+// The rule engine's own Hindi (engine/texts.json) has no such list, so a line of it that waits is named here. None has waited since 4 Dec 2026, when the author read the 13 written on 2 Dec 2026
+// (the will routes and the route for a surviving holder of a joint account). A line of it shows inside a plan, so the flag waits for it too.
+const ENGINE_WAITING = [];
 test('the Hindi is marked as reviewed exactly when no line waits for the author, and every line that waits is in the table', () => {
   assert.ok(Array.isArray(UNREVIEWED), 'strings.js has no UNREVIEWED list');
   need(UNREVIEWED, 'lines waiting for review');
@@ -354,14 +346,11 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
   assert.equal(HINDI_REVIEWED, waiting === 0, 'HINDI_REVIEWED must be false while a line waits for review (here, in the gathering list, in the stamps on the sources or in ENGINE_WAITING), and true when none does');
 });
 
-// The author reviewed the 46 lines written from 1 to 3 Dec 2026 on 3 Dec 2026 (33 here, 3 in the gathering list, 10 in the stamps on the sources) and changed four. The six lines that say the bank's
-// limit inside a route (written on 3 Dec 2026, after that review) wait for the author, and so do the three of the first screen (the button "Answer the questions", "Tell us in your own words" and the
-// fold "What this covers and how it works") and the sentence on the privacy page that says what "Listen" reads (privacy.send.listen, written again on 3 Dec 2026 for a question and for an account),
-// and the three lines that say the tab keeps the answers and the ticks until it is closed (app.nosave, ticks.hint, privacy.keeps.nothing; written on 3 Dec 2026), and the two of the lead-in
-// that names the answer an account waits on (open.title and open.ask; written on 3 Dec 2026).
-// A Hindi line added or changed later goes on its list and into this test, and the flag stays false until the author has seen it.
-test("the lines written after the author's review of 3 Dec 2026 (the limit sentence, the first screen, the privacy page's sentence on Listen, the three lines on what the tab keeps, the two of the lead-in) are the only lines of the page that wait for it", () => {
-  assert.deepEqual([...UNREVIEWED].sort(), ['app.nosave', 'flow.start', 'limit.above.met', 'limit.above.open', 'limit.of.bank_stated', 'limit.of.rbi_floor', 'limit.up.met', 'limit.up.open', 'open.ask', 'open.title', 'privacy.keeps.nothing', 'privacy.send.listen', 'start.more', 'start.words', 'ticks.hint']);
+// The author reviewed the 46 lines written from 1 to 3 Dec 2026 on 3 Dec 2026 (33 here, 3 in the gathering list, 10 in the stamps on the sources) and changed four. The 31 lines written on 3 Dec 2026 after
+// that review (the limit sentences, the first screen, the privacy page's sentence on Listen, the lines on what the tab keeps, the lead-in; 15 here, one in the stamps, two in the copilot, 13 of the engine's)
+// were reviewed on 4 Dec 2026, and six of them changed. A Hindi line added or changed later goes on its list and into this test, and the flag stays false until the author has seen it.
+test("no line of the page waits for the author's review", () => {
+  assert.deepEqual([...UNREVIEWED], []);
 });
 
 // The lead-in of an account that waits on an answer (render.js) puts that answer as the card asks it, so each answer it can name has its question, in both languages.

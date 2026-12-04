@@ -109,7 +109,7 @@ marks it afresh.
 rests on. It reads the same stamps as the lines do (`stampFor`), so a passage the reader could not judge, a file checked by hand and a file with no check on record count as nothing. If there is such a
 day, a `p.notice.checks-warn` ("Checked <day>: some of the words this plan quotes were not found in the bank's file. This plan may be out of date. Before you go, ask the branch what applies now.")
 goes right after the account's Listen button (after its title when there is no button), so it is met before anything the plan says. It adds no ask, no style sheet and no move of the focus; its
-Hindi line (`checks.warn`, the only line of `sources.js` in its `UNREVIEWED`) waits for the author's review like the others written after that of 3 Dec 2026.
+Hindi line (`checks.warn`) was written after the author's review of 3 Dec 2026 and read by them on 4 Dec 2026 (the `UNREVIEWED` list of `sources.js` is empty).
 
 **First screen.** The summary of "What this covers and how it works" carries an `onclick` (`listSources` in `app.js`), not a `toggle` hook, so a scene that sets `open` itself does not set it
 off. Pressed to open it (not to fold it up), and only when `/api/features` says `checks`, it imports `sources.js` and calls `standing()`. That waits for the one ask and the one style sheet, reads

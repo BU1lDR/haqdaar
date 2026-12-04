@@ -536,7 +536,7 @@ test('a list is only ever text: markup in a source title or a line is shown as i
   finish();
 });
 
-test('Hindi: the same panel with its draft notice and the tick box in Hindi, and a Hindi question answered', async () => {
+test('Hindi: the same panel with the tick box in Hindi and no draft notice (the Hindi has been reviewed), and a Hindi question answered', async () => {
   await open();
   await pick('#panel-lang', 'hi');
   await shows({
@@ -546,7 +546,7 @@ test('Hindi: the same panel with its draft notice and the tick box in Hindi, and
     ai: say(TEXT, 'ai', 'hi'),
     privacy: say(TEXT, 'privacy', 'hi'),
     describedBy: [say(TEXT, 'ai', 'hi'), say(TEXT, 'privacy', 'hi')],
-    draftNotice: say(TEXT, 'draft', 'hi'),
+    draftNotice: null,
     label: 'आपका सवाल',
     agree: { ticked: false, label: say(TEXT, 'agree', 'hi'), describedBy: [say(TEXT, 'ai', 'hi')] },
     ask: { text: 'पूछें', disabled: true },

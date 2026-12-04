@@ -155,13 +155,13 @@ test('the list of days the sources were checked has a heading and the limit of a
   assert.match(TEXT.freshLimit.en, /does not show that nothing else changed/, 'a check never says that nothing changed');
 });
 
-test("the Hindi is marked not yet reviewed (two lines of 2 and 3 Dec 2026: the tick box's sentence and the heading of the list of checked days), so the draft notice shows in Hindi only", () => {
-  assert.equal(HINDI_REVIEWED, false);
+test("the Hindi is marked reviewed (the tick box's sentence and the heading of the list of checked days, of 2 and 3 Dec 2026, were read on 4 Dec 2026), so the draft notice shows only if a line waits again", () => {
+  assert.equal(HINDI_REVIEWED, true);
   assert.equal(draftNotice('hi', false), TEXT.draft.hi);
   assert.equal(draftNotice('en', false), null);
   assert.equal(draftNotice('hi', true), null);
   assert.equal(draftNotice('fr', false), null);
-  assert.equal(draftNotice('hi'), TEXT.draft.hi);
+  assert.equal(draftNotice('hi'), null);
   assert.equal(draftNotice('en'), null);
 });
 

@@ -134,8 +134,8 @@ test('the table has the lines the page says, and no others', () => {
     'stamp.found', 'stamp.hand.copy', 'stamp.hand.page', 'stamp.missing']);
 });
 
-test('the one line written after the author\'s review of 3 Dec 2026 is the only one of the stamps that waits for it', () => {
-  assert.deepEqual([...UNREVIEWED], ['checks.warn']);
+test('no line of the stamps waits for the author\'s review (checks.warn, written on 3 Dec 2026, was reviewed on 4 Dec 2026)', () => {
+  assert.deepEqual([...UNREVIEWED], []);
 });
 
 test('every line has an English and a Hindi form, and nothing else, written plainly', () => {

@@ -5,18 +5,13 @@
 export const LANGS = ["en", "hi"];
 export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its own script, so a Hindi reader finds it
 
-// The author, who reads Hindi, reviewed every Hindi line below on 28 Nov 2026 and, for the lines added since, on 30 Nov and 3 Dec 2026 (not an
-// independent review, and a language review does not check a bank's rule). A Hindi line added or changed without that review goes in UNREVIEWED:
+// The author, who reads Hindi, has read every Hindi line below: all of it on 28 Nov 2026 and, for the lines added since, on 30 Nov, 3 Dec and (the last 31, six of them changed) 4 Dec 2026
+// (not an independent review, and a language review does not check a bank's rule). A Hindi line added or changed without that review goes in UNREVIEWED:
 // while one waits the flag is false, the page says so, and "Listen" stays silent in Hindi. When the author has seen it, take it out of the list.
-// The gathering list and the stamps on the sources keep their own UNREVIEWED (static/extras/gather/strings.js, static/sources.js), and 13 lines of the
-// rule engine's Hindi (engine/texts.json) written on 2 Dec 2026 are named in web_tests/strings.test.mjs (ENGINE_WAITING): the flag is true only when all of
-// them are empty, and that test ties the flag to them. On 3 Dec 2026 this list holds the six lines that say the bank's limit inside a route (the author has
-// not seen them), and the flag waits for them and for the 13 engine lines. The three lines of the first screen (3 Dec 2026) wait as well: the button's new words and the two lines
-// that fold the rest away. So does the sentence on the privacy page that says what "Listen" reads (privacy.send.listen, written again on 3 Dec 2026 for a question and for an account).
-// So do the three lines that say the tab keeps the answers and the ticks until it is closed (app.nosave, ticks.hint and, on the privacy page, privacy.keeps.nothing; written on 3 Dec 2026).
-// So do the two of the lead-in that names the answer an account waits on (open.title and open.ask; written on 3 Dec 2026).
-export const UNREVIEWED = ["limit.up.met", "limit.up.open", "limit.above.met", "limit.above.open", "limit.of.bank_stated", "limit.of.rbi_floor", "start.words", "start.more", "flow.start", "privacy.send.listen", "app.nosave", "ticks.hint", "privacy.keeps.nothing", "open.title", "open.ask"];
-export const HINDI_REVIEWED = false;
+// The gathering list and the stamps on the sources keep their own UNREVIEWED (static/extras/gather/strings.js, static/sources.js), and a line of the rule engine's Hindi
+// (engine/texts.json) that waits is named in web_tests/strings.test.mjs (ENGINE_WAITING): the flag is true only when all of them are empty, and that test ties the flag to them.
+export const UNREVIEWED = [];
+export const HINDI_REVIEWED = true;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
 // and nothing else (the test enforces it).
