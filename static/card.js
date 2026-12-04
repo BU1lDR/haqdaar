@@ -9,12 +9,19 @@ export const MAX_TEXT = 2000; // the longest text the server reads (intake/core.
 
 const TRI = ["yes", "no", "unknown"];
 
-// control: radio, check or select. A radio ends with "unknown" so nobody is made to guess. `when`: asked only after that answer.
+// A will or a dispute changes a plan only for an account in one name that has no nominee on record, or maybe has none: a joint account
+// goes to the surviving holder and a nominee is paid whatever a will says. engine/test_skips.py runs the engine to prove it, and checks
+// that these are the questions the page asks. Holders "unknown" counts as maybe one name: asking too much is the only mistake it can make.
+const open = (a) => a.holders !== "joint" && a.nominee !== "yes";
+const someOpen = (v) => v.accounts.some(open);
+
+// control: radio, check or select. A radio ends with "unknown" so nobody is made to guess. `when`: asked only after that answer;
+// `needs`: asked only while it says yes to the answers about the claim as a whole.
 export const CASE_FIELDS = [
   {key: "claimant_role", control: "radio", options: ["nominee", "surviving_holder", "legal_heir", "unknown"]},
-  {key: "will", control: "radio", options: TRI},
-  {key: "will_probated", control: "radio", options: TRI, when: {will: "yes"}},
-  {key: "dispute", control: "radio", options: TRI},
+  {key: "will", control: "radio", options: TRI, needs: someOpen},
+  {key: "will_probated", control: "radio", options: TRI, when: {will: "yes"}, needs: someOpen},
+  {key: "dispute", control: "radio", options: TRI, needs: someOpen},
   {key: "restraining_order", control: "radio", options: TRI},
   {key: "out_of_scope", control: "check", options: ["current_account", "locker", "safe_custody", "loan", "other"]},
 ];
@@ -55,7 +62,8 @@ export function parseRupees(text) {
 
 // --- from the card to a draft -----------------------------------------------------------------------------------------------
 
-export const shown = (f, answers) => !f.when || Object.entries(f.when).every(([key, want]) => answers[key] === want);
+export const shown = (f, answers) =>
+  (!f.when || Object.entries(f.when).every(([key, want]) => answers[key] === want)) && (!f.needs || f.needs(answers));
 
 // What goes to the server for one question: a ticked list as a copy; a question the card does not show, or one left blank, as
 // "unknown"; a bank or kind not chosen as null, so the server can say what is missing.

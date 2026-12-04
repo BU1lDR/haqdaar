@@ -15,12 +15,16 @@ const joint = () => { const v = blankValues(); v.accounts[0].holders = 'joint'; 
 test('the screens ask what the card asks: every account question once for each account, the amount, and every question about the claim once', () => {
   const v = joint();
   v.will = 'yes';
+  const later = ['will', 'will_probated', 'dispute']; // not asked of a joint account: nothing in its plan uses them
   const want = [
     ...ACCOUNT_FIELDS.map((f) => `/accounts/0/${f.key}`), '/accounts/0/balance', '/accounts/0/another',
-    ...CASE_FIELDS.map((f) => `/${f.key}`),
+    ...CASE_FIELDS.filter((f) => !later.includes(f.key)).map((f) => `/${f.key}`),
   ];
   assert.deepEqual(ids(v).sort(), want.sort());
   assert.equal(new Set(ids(v)).size, ids(v).length, 'no screen twice');
+  const one = blankValues();
+  one.will = 'yes';
+  assert.deepEqual(ids(one).filter((id) => !id.startsWith('/accounts/')).sort(), CASE_FIELDS.map((f) => `/${f.key}`).sort(), 'one name: every question about the claim');
 });
 
 test('the bank comes first, and the questions about the claim come after the accounts', () => {
@@ -34,11 +38,27 @@ test('a question that depends on an answer comes right after it, and only while 
   for (const id of ['/accounts/0/survivorship', '/accounts/0/other_holder_alive', '/will_probated']) assert.ok(!plain.includes(id), `${id} before it is called for`);
 
   const v = joint();
-  v.will = 'yes';
   const list = ids(v);
   assert.deepEqual(list.slice(list.indexOf('/accounts/0/holders'), list.indexOf('/accounts/0/holders') + 4),
     ['/accounts/0/holders', '/accounts/0/nominee', '/accounts/0/survivorship', '/accounts/0/other_holder_alive']);
-  assert.equal(list[list.indexOf('/will') + 1], '/will_probated');
+  const w = blankValues();
+  w.will = 'yes';
+  assert.equal(ids(w)[ids(w).indexOf('/will') + 1], '/will_probated');
+});
+
+test('the questions about a will and a dispute are left out while no account could use them, and come back the moment one could', () => {
+  const claim = (...accounts) => { const v = blankValues(); v.accounts = accounts.map((a) => ({ ...blankValues().accounts[0], ...a })); v.will = 'yes'; return ids(v).filter((id) => /^\/(will|will_probated|dispute)$/.test(id)); };
+  assert.deepEqual(claim({ holders: 'single', nominee: 'no' }), ['/will', '/will_probated', '/dispute']);
+  assert.deepEqual(claim({ holders: 'joint', nominee: 'no' }), []);
+  assert.deepEqual(claim({ holders: 'single', nominee: 'yes' }), []);
+  assert.deepEqual(claim({ holders: 'joint' }, { holders: 'single', nominee: 'yes' }), []);
+  assert.deepEqual(claim({ holders: 'joint' }, { holders: 'single', nominee: 'unknown' }), ['/will', '/will_probated', '/dispute']);
+  const v = joint();
+  assert.ok(ids(v).includes('/claimant_role') && ids(v).includes('/restraining_order'), 'who is claiming and a court order are always asked');
+  assert.ok(!ids(v).includes('/will'), 'a joint account asks nothing about a will');
+  // the person goes back and says it is in one name: the questions are there again, in their place after the account
+  const back = answer(v, screenFor(v, '/accounts/0/holders'), 'single');
+  assert.deepEqual(ids(back).filter((id) => /^\/(claimant_role|will|dispute|restraining_order)$/.test(id)), ['/claimant_role', '/will', '/dispute', '/restraining_order']);
 });
 
 test('each account gets its own questions, in order, and after each one the question whether there is another', () => {

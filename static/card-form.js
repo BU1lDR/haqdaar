@@ -1,7 +1,7 @@
 // The details card: one form, built from the answers it starts with. A control's name is its JSON pointer (see card.js), so what
 // a browser sends for the form is what valuesFromFormData reads back. Quotes are the person's own words behind an answer; one
 // goes away as soon as its answer is changed, because the words no longer back what the card says.
-import { ACCOUNT_FIELDS, CASE_FIELDS } from './card.js';
+import { ACCOUNT_FIELDS, CASE_FIELDS, valuesFromFormData } from './card.js';
 import { h } from './dom.js';
 import { t } from './strings.js';
 
@@ -60,10 +60,19 @@ export function cardForm({ values, evidence, lang, onsubmit, oninput, onclear })
       h('button', { type: 'submit', class: 'primary', id: 'submit' }, say('card.submit')),
       h('button', { type: 'button', id: 'clear', onclick: onclear }, say('card.reset'))));
 
+  // A question that waits on the accounts (card.js `needs`) goes away while no account could use it, and comes back when one could.
+  const waiting = CASE_FIELDS.filter((f) => f.needs).map((f) => [f, form.querySelector(`[id="/${f.key}"]`)]);
+  const sync = () => {
+    const now = valuesFromFormData(new FormData(form));
+    for (const [f, q] of waiting) q.hidden = !f.needs(now);
+  };
+  sync();
+
   const was = new FormData(form);
   form.addEventListener('input', () => {
     const now = new FormData(form);
     for (const q of form.querySelectorAll('[data-controls]')) q.hidden = !q.dataset.controls.split(' ').every((n) => same(now.getAll(n), was.getAll(n)));
+    sync();
   });
   return form;
 }

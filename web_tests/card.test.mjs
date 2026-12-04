@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 import {
   ACCOUNT_FIELDS, CASE_FIELDS, MAX_ACCOUNTS, SAMPLE,
-  addAccount, blankAccount, blankValues, buildDraft, cleanAmount, cleanValues, draftToValues, dropAccount, parseRupees, valuesFromFormData,
+  addAccount, blankAccount, blankValues, buildDraft, cleanAmount, cleanValues, draftToValues, dropAccount, parseRupees, shown, valuesFromFormData,
 } from '../static/card.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
@@ -160,6 +160,26 @@ test('an answer to a question the card does not show is not sent', () => {
   }
   const [j] = built(form({}, [account({ holders: 'joint', survivorship: 'yes', other_holder_alive: 'no' })])).accounts;
   assert.deepEqual([j.survivorship, j.other_holder_alive], ['yes', 'no']);
+});
+
+test('a will and a dispute are asked, and sent, only while some account could use them (engine/test_skips.py proves the engine never does)', () => {
+  const asked = (accounts) => CASE_FIELDS.filter((f) => shown(f, form({}, accounts))).map((f) => f.key);
+  const all = ['claimant_role', 'will', 'dispute', 'restraining_order', 'out_of_scope'];
+  const sans = ['claimant_role', 'restraining_order', 'out_of_scope'];
+  assert.deepEqual(asked([account()]), all, 'one name, no nominee');
+  assert.deepEqual(asked([account({ nominee: 'unknown' })]), all, 'one name, a nominee that may be there');
+  assert.deepEqual(asked([account({ holders: 'unknown' })]), all, 'holders not known: it may be one name');
+  assert.deepEqual(asked([blankAccount()]), all, 'a new card does not know yet');
+  assert.deepEqual(asked([account({ holders: 'joint' })]), sans, 'joint: the surviving holder is paid');
+  assert.deepEqual(asked([account({ nominee: 'yes' })]), sans, 'the nominee will be paid');
+  assert.deepEqual(asked([account({ holders: 'unknown', nominee: 'yes' })]), sans);
+  assert.deepEqual(asked([account({ holders: 'joint' }), account({ nominee: 'yes' })]), sans, 'two that cannot use them');
+  assert.deepEqual(asked([account({ holders: 'joint' }), account()]), all, 'one that can is enough');
+  // an answer left from before is not sent for a question that is no longer asked; the one after a will follows the will
+  const d = built(form({ will: 'yes', will_probated: 'yes', dispute: 'yes' }, [account({ holders: 'joint', survivorship: 'yes', other_holder_alive: 'yes' })]));
+  assert.deepEqual([d.will, d.will_probated, d.dispute, d.restraining_order, d.claimant_role], ['unknown', 'unknown', 'unknown', 'no', 'legal_heir']);
+  const e = built(form({ will: 'yes', will_probated: 'yes', dispute: 'yes' }, [account({ nominee: 'unknown' })]));
+  assert.deepEqual([e.will, e.will_probated, e.dispute], ['yes', 'yes', 'yes']);
 });
 
 test('what was ticked under "not covered here" is sent, and the draft shares nothing with the form', () => {

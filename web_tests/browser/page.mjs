@@ -500,6 +500,27 @@ scene('a question that only matters after an earlier answer shows up when that a
   assert.equal(await shown('/will_probated'), false, 'and stops asking when there is no will');
 });
 
+scene('the card asks about a will and a dispute only while an account could use them, and always asks who is claiming and about a court order', async (page) => {
+  await example(page);
+  await page.until('the details card', () => document.querySelector('form#card') !== null);
+  const shown = (id) => page.eval((i) => document.getElementById(i).checkVisibility(), id);
+  const asked = async () => [await shown('/will'), await shown('/dispute')];
+
+  assert.deepEqual(await asked(), [true, true], 'two accounts in one name with no nominee: both are asked');
+  await page.click(byId('/accounts/0/holders/joint'));
+  assert.deepEqual(await asked(), [true, true], 'one joint account is not enough to leave them out');
+  await page.click(byId('/accounts/1/holders/joint'));
+  assert.deepEqual(await asked(), [false, false], 'only joint accounts: a will and a dispute change nothing, so they are not asked');
+  assert.equal(await shown('/will_probated'), false, 'and nor is probate, even after a yes');
+  assert.deepEqual([await shown('/claimant_role'), await shown('/restraining_order')], [true, true], 'who is claiming and a court order are asked whatever the accounts');
+  await page.click(byId('/accounts/1/holders/single'));
+  assert.deepEqual(await asked(), [true, true], 'the moment one account could use them, they are back');
+  await page.click(byId('/accounts/1/nominee/yes'));
+  assert.deepEqual(await asked(), [false, false], 'a nominee who is paid takes the will out of it too');
+  await page.click(byId('/accounts/1/nominee/unknown'));
+  assert.deepEqual(await asked(), [true, true], 'but not knowing whether there is a nominee keeps them');
+});
+
 scene('an answer you change loses the words you wrote behind it, and the others keep theirs', async (page) => {
   await example(page);
   await page.until('the details card', () => document.querySelector('form#card') !== null);
@@ -3951,16 +3972,22 @@ scene('a joint account brings the two questions about it right after the one tha
   const want = blankValues();
   Object.assign(want.accounts[0], { bank: 'sbi', kind: 'savings', holders: 'joint' });
   await walkThrough(page, want, { until: '/accounts/0/nominee' });
-  assert.equal(await progressOf(page), en('flow.progress', { n: 4, total: 13 }), 'two more questions for a joint account');
+  assert.equal(await progressOf(page), en('flow.progress', { n: 4, total: 11 }), 'two more questions about a joint account, and none about a will or a dispute, which nothing in its plan uses: the total is the one for one name');
   await pressAnswer(page, '#flow-opt-no');
   assert.equal(await flowAt(page), '/accounts/0/survivorship');
   await pressAnswer(page, '#flow-opt-yes');
+  assert.equal(await flowAt(page), '/accounts/0/other_holder_alive');
+  // On to the questions about the claim: who is claiming and a court order come next, and a will and a dispute are not asked of a joint account.
+  const onward = [];
+  for (const id of ['#flow-opt-yes', '#flow-unsure', '#flow-opt-no', '#flow-unsure']) { await pressAnswer(page, id); onward.push(await flowAt(page)); }
+  assert.deepEqual(onward, ['/accounts/0/balance', '/accounts/0/another', '/claimant_role', '/restraining_order']);
+  for (let i = 0; i < 4; i++) await pressAnswer(page, '#flow-back');
   assert.equal(await flowAt(page), '/accounts/0/other_holder_alive');
   for (let i = 0; i < 3; i++) await pressAnswer(page, '#flow-back');
   assert.equal(await flowAt(page), '/accounts/0/holders');
   await pressAnswer(page, '#flow-opt-single');
   assert.equal(await flowAt(page), '/accounts/0/nominee');
-  assert.equal(await progressOf(page), en('flow.progress', { n: 4, total: 11 }), 'the two questions are gone');
+  assert.equal(await progressOf(page), en('flow.progress', { n: 4, total: 11 }), 'the two questions are gone, and the will and the dispute are asked again');
   await pressAnswer(page, '#flow-opt-no');
   assert.equal(await flowAt(page), '/accounts/0/balance', 'nothing about survivorship is asked of a single account');
 });
