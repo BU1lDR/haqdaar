@@ -21,7 +21,7 @@ import { HINDI_REVIEWED, LANGS, LANG_NAMES, t } from '../../static/strings.js';
 import '../../static/privacy-strings.js'; // the privacy page's own sentences join the table when this is imported
 import { ERROR as COPILOT_ERROR, TEXT as COPILOT_TEXT } from '../../static/extras/copilot/strings.js';
 import { fmtDate, resultView } from '../../static/view.js';
-import { gatherList } from '../../static/extras/gather/gather.js';
+import { gatherList, shareText } from '../../static/extras/gather/gather.js';
 import { TEXT as GATHER_TEXT } from '../../static/extras/gather/strings.js';
 import { drawingFor } from '../../static/icons.js';
 import { MAX_LETTER } from '../../static/letter.js';
@@ -2623,6 +2623,41 @@ scene('in Hindi, the gathering list\'s bar speaks Hindi and the drawings stay', 
   assert.ok(look.pictures.length > 1, 'the drawings are there in Hindi too');
   await page.click('gather-list .gl-bar button:nth-of-type(2)'); // the full text is where every word of the list shows, and the scene ends with the page's checks
   assert.ok((await gatherLook(page)).words > 0, 'the full text has the words of the banks');
+}, EXTRAS);
+
+scene('the gathering list can be shared as plain text from the page, in the language of the page, and says so when it can only copy', async (page) => {
+  await planFor(page);
+  await page.click('gather-list button');
+  const a = GATHER_TEXT;
+  const stand = (share, copy) => page.eval((s, c) => {
+    window.__sent = { share: [], copy: [] };
+    const reply = (kind, how) => async (data) => { window.__sent[kind].push(data); if (how !== 'ok') throw new DOMException(how, 'NotAllowedError'); };
+    const set = (name, value) => Object.defineProperty(navigator, name, { value, configurable: true, writable: true });
+    set('share', s === 'none' ? undefined : reply('share', s));
+    set('clipboard', c === 'none' ? undefined : { writeText: reply('copy', c) });
+  }, share, copy);
+  const now = () => page.eval(() => ({ button: document.querySelector('gather-list .gl-send').textContent, status: document.querySelector('gather-list .gl-status').textContent, sent: window.__sent }));
+  assert.equal((await now().catch(() => ({}))).button, a.share.en, 'the open list has the button');
+
+  await stand('ok', 'ok');
+  await page.click('gather-list .gl-send');
+  assert.deepEqual((await now()).sent, { share: [{ text: shareText(gatherList(FIXTURE), 'en') }], copy: [] }, 'the share sheet gets the list as plain text');
+
+  await stand('none', 'ok');
+  await page.click('gather-list .gl-send');
+  const copied = await now();
+  assert.deepEqual(copied.sent, { share: [], copy: [shareText(gatherList(FIXTURE), 'en')] }, 'with no share sheet the list is copied');
+  assert.equal(copied.status, a.copied.en);
+
+  await page.choose('#lang', 'hi');
+  const hindi = await now();
+  assert.equal(hindi.button, a.share.hi);
+  assert.equal(hindi.status, '', 'a new language takes the old message away');
+  await stand('none', 'denied');
+  await page.click('gather-list .gl-send');
+  const failed = await now();
+  assert.deepEqual(failed.sent, { share: [], copy: [shareText(gatherList(FIXTURE), 'hi')] });
+  assert.equal(failed.status, a.failed.hi);
 }, EXTRAS);
 
 scene('changing an answer takes the plan away from the counter sheet link, the gathering list and the copilot, and they hide; the next plan brings them back', async (page) => {

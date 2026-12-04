@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { launch, waitFor } from '../../voice/browser_tests/cdp.mjs';
-import { bankWords, gatherList } from '../../../static/extras/gather/gather.js';
+import { bankWords, gatherList, shareText } from '../../../static/extras/gather/gather.js';
 import { DOC, TAG, TEXT, accountHeading, say } from '../../../static/extras/gather/strings.js';
 
 const { GATHER_BROWSER, GATHER_DEMO_URL } = process.env;
@@ -36,6 +36,9 @@ const [TWO_BANKS, NOMINEE, TERM_DEPOSIT] = NAMES.map((name) => SAMPLES[name]);
 const ANCHORS = {
   en: {
     title: 'Documents to gather',
+    share: 'Share the list',
+    copied: 'The list is copied. Paste it into a message.',
+    failed: 'The list could not be shared or copied. Read it here, or take a screenshot.',
     note: 'This list is built from the plan on this page. Each document is listed once, with the name and form each bank uses for it.',
     policy: "This is guidance, not legal advice, and the bank's current policy governs.",
     common: 'Listed for every account',
@@ -58,6 +61,9 @@ const ANCHORS = {
     hdfc: 'HDFC Bank, Savings account (hdfc-savings)',
   },
   hi: {
+    share: 'सूची शेयर करें',
+    copied: 'सूची कॉपी हो गई है। इसे किसी मैसेज में चिपकाएँ।',
+    failed: 'सूची शेयर या कॉपी नहीं हो सकी। इसे यहीं पढ़ें, या स्क्रीनशॉट ले लें।',
     title: 'जुटाने के लिए दस्तावेज़',
     note: 'यह सूची इस पेज की योजना से बनी है। हर दस्तावेज़ एक बार दिया गया है, साथ में वह नाम और फॉर्म जो हर बैंक उसके लिए इस्तेमाल करता है।',
     policy: 'यह मार्गदर्शन है, कानूनी सलाह नहीं। बैंक की मौजूदा नीति ही मान्य है।',
@@ -266,6 +272,39 @@ function installProbes() {
     };
   };
 
+  // The share row: whether it shows, the button and the message under it, and which of its parts has focus.
+  window.__share = (at = 0) => {
+    const wrap = document.querySelectorAll('gather-list')[at].firstElementChild;
+    const row = wrap?.querySelector('.gl-share');
+    const send = row?.querySelector('.gl-send');
+    const status = row?.querySelector('.gl-status');
+    const active = document.activeElement;
+    return {
+      shown: row ? seen(row) : false,
+      button: send && seen(send) ? send.textContent : null,
+      type: send?.getAttribute('type') ?? null,
+      height: send ? Math.round(send.getBoundingClientRect().height) : 0,
+      status: status ? status.textContent : null,
+      role: status?.getAttribute('role') ?? null,
+      focus: active && row?.contains(active) ? active.textContent : null,
+    };
+  };
+
+  // The phone's share sheet and the clipboard, stood in for. What the list hands to each is kept in __sent (the share sheet gets
+  // { text }, the clipboard the text). Each answers as told: 'ok', 'abort' (the person closes the share sheet), 'denied' (it
+  // refuses), or 'none' (there is no such thing on this device).
+  window.__sent = { share: [], copy: [] };
+  window.__stub = (share, copy) => {
+    window.__sent = { share: [], copy: [] };
+    const reply = (kind, how) => async (data) => {
+      window.__sent[kind].push(data);
+      if (how !== 'ok') throw new DOMException(how, how === 'abort' ? 'AbortError' : 'NotAllowedError');
+    };
+    const set = (name, value) => Object.defineProperty(navigator, name, { value, configurable: true, writable: true });
+    set('share', share === 'none' ? undefined : reply('share', share));
+    set('clipboard', copy === 'none' ? undefined : { writeText: reply('copy', copy) });
+  };
+
   // The drawings a host hands over: a plain mark that says which document it is for.
   window.__draw = (key) => {
     const ns = 'http://www.w3.org/2000/svg';
@@ -344,6 +383,10 @@ const press = inPage((at) => document.querySelectorAll('gather-list')[at].queryS
 const tapMode = inPage((at, which) => document.querySelectorAll('gather-list')[at].querySelectorAll('.gl-mode')[which].click());
 const tapHelper = inPage((at) => document.querySelectorAll('gather-list')[at].querySelector('.gl-helper').click());
 const focusMode = inPage((at, which) => document.querySelectorAll('gather-list')[at].querySelectorAll('.gl-mode')[which].focus());
+// The share button, and the stand-ins for the phone's share sheet and the clipboard (what each does when asked: see __stub).
+const tapShare = inPage((at) => document.querySelectorAll('gather-list')[at].querySelector('.gl-send').click());
+const focusShare = inPage((at) => document.querySelectorAll('gather-list')[at].querySelector('.gl-send').focus());
+const stub = inPage((share, copy) => window.__stub(share, copy));
 // The demo page's own controls.
 const pick = inPage((selector, value) => {
   const s = document.querySelector(selector);
@@ -362,6 +405,8 @@ const focusKept = inPage(() => document.activeElement === window.__node && windo
 const view = (at = 0) => page.eval(`__view(${at})`);
 const bar = (at = 0) => page.eval(`__bar(${at})`);
 const pics = (at = 0) => page.eval(`__pics(${at})`);
+const shareNow = (at = 0) => page.eval(`__share(${at})`);
+const sent = () => page.eval('window.__sent');
 const only = (now, expected) => Object.fromEntries(Object.keys(expected).map((k) => [k, now[k]]));
 
 // Waits until the named parts of the page equal what is expected; on a timeout, fails with a readable difference.
@@ -421,6 +466,8 @@ function finish() {
 }
 // The named parts of the bar and of what the mode leaves on show equal what is expected.
 const barIs = async (expected, at = 0) => assert.deepEqual(only(await bar(at), expected), expected);
+// The named parts of the share row equal what is expected.
+const shareIs = async (expected, at = 0) => assert.deepEqual(only(await shareNow(at), expected), expected);
 // A list showing `result` in `language`, opened, with the region equal to what the grouping says and nothing a reader would stumble on.
 // `drawn`: the host has handed over drawings, so each entry carries its drawing's class.
 async function showsRegion(result, language, at = 0, drawn = false) {
@@ -443,7 +490,7 @@ test('the demo page opens on its first sample with the list closed, and the list
   assert.ok(NAMES.includes(first), `the first sample is ${first}`);
   await shows({
     shown: true,
-    shape: ['div.gl-wrap', 'button.gl-toggle', 'div.gl-bar', 'div.gl-region'],
+    shape: ['div.gl-wrap', 'button.gl-toggle', 'div.gl-bar', 'div.gl-region', 'div.gl-share'],
     lang: 'en',
     button: { text: ANCHORS.en.title, expanded: 'false', type: 'button' },
     open: false,
@@ -759,7 +806,7 @@ test('anything written inside the element before it connects is replaced by the 
   await page.eval(`document.body.innerHTML = '<gather-list><p id="fallback">Loading the list</p></gather-list>'; window.__events.length = 0; window.__handed.length = 0`);
   await give(NOMINEE, 0);
   await opened();
-  assert.deepEqual((await view()).shape, ['div.gl-wrap', 'button.gl-toggle', 'div.gl-bar', 'div.gl-region']);
+  assert.deepEqual((await view()).shape, ['div.gl-wrap', 'button.gl-toggle', 'div.gl-bar', 'div.gl-region', 'div.gl-share']);
   assert.equal(await page.eval("document.querySelector('#fallback') === null"), true, 'the text that was there is still on the page');
   assert.equal(await page.eval("document.querySelector('gather-list').textContent.includes('Loading the list')"), false);
   await showsRegion(NOMINEE, 'en');
@@ -955,7 +1002,7 @@ test('a keyboard alone reaches the two modes and the helper, and the focus stays
   await page.key('Tab');
   await page.key('Enter');
   await shows({ open: true });
-  assert.deepEqual(await page.ax(['button']), [a.title, a.pictures, a.fulltext, a.helper].map((name) => ({ role: 'button', name, description: '' })));
+  assert.deepEqual(await page.ax(['button']), [a.title, a.pictures, a.fulltext, a.helper, a.share].map((name) => ({ role: 'button', name, description: '' })));
   await page.key('Tab');
   await barIs({ focus: a.pictures });
   await page.key('Tab');
@@ -1056,6 +1103,157 @@ test('drawings, modes and the helper fire no event, write to nothing the host ga
   await tapHelper(0);
   await lang('hi', 0);
   await takeIcon(0);
+  assert.deepEqual(await page.eval('window.__events'), []);
+  assert.deepEqual(await page.eval('__mutated()'), []);
+  await leavesNoTrace();
+  finish();
+});
+
+// ---- sharing the list ----
+
+// What the list hands over, for a result in a language: the text the node tests pin.
+const SHARED = (language, result = TWO_BANKS) => shareText(gatherList(result), language);
+
+test('the list offers to share itself only while it is open, in the language of the list', async () => {
+  await bare();
+  await give(TWO_BANKS, 0);
+  await shareIs({ shown: false, button: null });
+  await press(0);
+  await shareIs({ shown: true, button: ANCHORS.en.share, type: 'button', status: '', role: 'status' });
+  await lang('hi', 0);
+  await shareIs({ button: ANCHORS.hi.share });
+  await lang('fr', 0);
+  await shareIs({ button: ANCHORS.en.share });
+  await press(0);
+  await shareIs({ shown: false, button: null });
+  await press(0);
+  await give(null, 0);
+  await shareIs({ shown: false, button: null });
+  finish();
+});
+
+test('the button gives the phone\'s share sheet the list as plain text and nothing else, in the language of the list', async () => {
+  await bare();
+  await give(TWO_BANKS, 0);
+  await opened();
+  for (const language of LANGS) {
+    await lang(language, 0);
+    await stub('ok', 'ok');
+    await tapShare(0);
+    const text = SHARED(language);
+    assert.deepEqual(await sent(), { share: [{ text }], copy: [] });
+    // Written out by hand: the title first, the notice last, and the list's own documents between them.
+    const lines = text.split('\n');
+    assert.equal(lines[0], ANCHORS[language].title);
+    assert.equal(lines.at(-1), ANCHORS[language].policy);
+    assert.ok(lines.includes(`- ${ANCHORS[language].claim_form}`), 'the claim form is a line of the text');
+    await shareIs({ status: '' });
+  }
+  finish();
+});
+
+test('with no share sheet, or one that refuses, the button copies the list and says so; a share sheet the person closes leaves everything as it was', async () => {
+  await bare();
+  await give(TWO_BANKS, 0);
+  await opened();
+  const text = SHARED('en');
+  await stub('none', 'ok');
+  await tapShare(0);
+  assert.deepEqual(await sent(), { share: [], copy: [text] });
+  await shareIs({ status: ANCHORS.en.copied });
+  // The person closes the share sheet: nothing is copied, and the message of the last time goes.
+  await stub('abort', 'ok');
+  await tapShare(0);
+  assert.deepEqual(await sent(), { share: [{ text }], copy: [] });
+  await shareIs({ status: '' });
+  // The share sheet refuses: the list is copied instead.
+  await stub('denied', 'ok');
+  await tapShare(0);
+  assert.deepEqual(await sent(), { share: [{ text }], copy: [text] });
+  await shareIs({ status: ANCHORS.en.copied });
+  finish();
+});
+
+test('when the list can be neither shared nor copied the button says so, and a new language or a new result takes the message away', async () => {
+  await bare();
+  await give(TWO_BANKS, 0);
+  await opened();
+  for (const [share, copy] of [['none', 'none'], ['none', 'denied'], ['denied', 'none'], ['denied', 'denied']]) {
+    await stub(share, copy);
+    await tapShare(0);
+    await shareIs({ status: ANCHORS.en.failed });
+    await lang('hi', 0);
+    await shareIs({ status: '' });
+    await lang('en', 0);
+  }
+  await tapShare(0);
+  await shareIs({ status: ANCHORS.en.failed });
+  await give(NOMINEE, 0);
+  await shareIs({ status: '' });
+  await lang('hi', 0);
+  await tapShare(0);
+  await shareIs({ status: ANCHORS.hi.failed });
+  finish();
+});
+
+test('a keyboard reaches the share button after the list, presses it, and the focus stays on it', async () => {
+  await bare();
+  await give(TWO_BANKS, 0);
+  await stub('none', 'ok');
+  await opened();
+  assert.deepEqual(await page.ax(['button']), [ANCHORS.en.title, ANCHORS.en.share].map((name) => ({ role: 'button', name, description: '' })));
+  await page.eval("document.querySelector('gather-list button').focus()");
+  await page.key('Tab');
+  await shareIs({ focus: ANCHORS.en.share });
+  await page.key('Enter');
+  await shareIs({ status: ANCHORS.en.copied, focus: ANCHORS.en.share });
+  assert.deepEqual(await sent(), { share: [], copy: [SHARED('en')] });
+  await page.key('Space');
+  await shareIs({ status: ANCHORS.en.copied, focus: ANCHORS.en.share });
+  assert.deepEqual((await sent()).copy, [SHARED('en'), SHARED('en')]);
+  finish();
+});
+
+test('two lists share on their own: the message of one is not shown by the other', async () => {
+  await bare(2);
+  await give(NOMINEE, 0);
+  await give(TERM_DEPOSIT, 1);
+  await press(0);
+  await press(1);
+  await stub('none', 'ok');
+  await tapShare(1);
+  assert.deepEqual(await sent(), { share: [], copy: [SHARED('en', TERM_DEPOSIT)] });
+  await shareIs({ status: '' }, 0);
+  await shareIs({ status: ANCHORS.en.copied }, 1);
+  finish();
+});
+
+test('the share button and its message are big enough and readable, in both languages', async () => {
+  await open();
+  await press(0);
+  for (const language of LANGS) {
+    await pick('#list-lang', language);
+    await stub('none', 'denied');
+    await tapShare(0);
+    await shareIs({ status: ANCHORS[language].failed });
+    const now = await shareNow();
+    assert.ok(now.height >= 44, `the share button is ${now.height}px high`);
+    await focusShare(0);
+    const { region } = await view();
+    assert.equal(await readable(1 + leaves(region) + 2), true, 'the focus ring should have been measured on the share button');
+  }
+  await leavesNoTrace();
+  finish();
+});
+
+test('sharing and copying fire no event, write to nothing the host gave, and leave no trace', async () => {
+  await bare();
+  await give(TWO_BANKS, 0);
+  await opened();
+  for (const [share, copy] of [['ok', 'ok'], ['none', 'ok'], ['abort', 'ok'], ['denied', 'denied'], ['none', 'none']]) {
+    await stub(share, copy);
+    await tapShare(0);
+  }
   assert.deepEqual(await page.eval('window.__events'), []);
   assert.deepEqual(await page.eval('__mutated()'), []);
   await leavesNoTrace();

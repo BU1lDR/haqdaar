@@ -48,7 +48,8 @@ gather-list button {
 }
 
 gather-list .gl-mode,
-gather-list .gl-helper {
+gather-list .gl-helper,
+gather-list .gl-send {
   border-width: 2px;
 }
 
@@ -61,9 +62,33 @@ gather-list .gl-helper {
 }
 
 gather-list .gl-mode[aria-pressed="false"],
-gather-list .gl-helper {
+gather-list .gl-helper,
+gather-list .gl-send {
   border-color: var(--gl-border);
   background: var(--gl-bg);
+  color: var(--gl-text);
+}
+
+/* The share row, under the open list: a button of the plain kind across the width, and the message after a tap. The message has a
+   box (the notice's) only while it has words. */
+.gl-share {
+  margin-top: 0.75rem;
+}
+
+gather-list .gl-send {
+  width: 100%;
+}
+
+.gl-status {
+  margin: 0;
+}
+
+.gl-status:not(:empty) {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--gl-border);
+  border-radius: 0.25rem;
+  background: var(--gl-banner-bg);
   color: var(--gl-text);
 }
 

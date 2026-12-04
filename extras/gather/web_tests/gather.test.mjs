@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { gatherList, bankWords, TAGS } from '../../../static/extras/gather/gather.js';
+import { gatherList, bankWords, shareText, TAGS } from '../../../static/extras/gather/gather.js';
+import { DOC, KIND, TAG, TEXT } from '../../../static/extras/gather/strings.js';
 
 // ---- small builders for the contract's shapes ----
 
@@ -249,6 +250,159 @@ test('the answer holds no reference into the input', () => {
   found.common[0].at[0].names.push('changed');
   found.accounts[0].count = 99;
   assert.deepEqual(input, result(plan('a', 'sbi', 'savings', branch('r', [item('required', doc('k', 'Claim form', 'Annex 1'))]))));
+});
+
+// ---- the list as plain text for a message ----
+
+const NOTICE_EN = "This is guidance, not legal advice, and the bank's current policy governs.";
+const EMPTY_EN = 'No documents are listed for this account. That does not mean none are needed; confirm with the branch.';
+const textOf = (res, lang = 'en') => shareText(gatherList(res), lang);
+
+test('shareText: one account reads as the title, each document with the words its bank uses and how much it is needed, then the notice', () => {
+  const one = plan('sbi-savings', 'sbi', 'savings', branch('r', [
+    item('required', doc('claim_form', 'Claim form', 'Annex I-B')),
+    item('required', { key: 'death_proof' }),
+    item('if_applicable', doc('disclaimer', 'Letter of no objection')),
+  ]));
+  assert.equal(textOf(result(one)), [
+    'Documents to gather',
+    '',
+    '- Claim form',
+    '  Claim form (Annex I-B) - Required on every route',
+    '- Death certificate',
+    '  Required on every route',
+    '- Letter of disclaimer / no objection from other legal heirs',
+    '  Letter of no objection - If it applies to you',
+    '',
+    NOTICE_EN,
+  ].join('\n'));
+});
+
+test('shareText: several tags of one listing are told apart by commas', () => {
+  const two = plan('a', 'sbi', 'savings', branch('r1', [required('k')]), branch('r2', [], [[required('k')]]));
+  assert.equal(textOf(result(two)).split('\n')[3], '  k (name) - Required on some routes only, Part of a choice; see your plan');
+});
+
+test('shareText: accounts that read the same on a document share one line; a line for fewer accounts than the case has says which', () => {
+  const sbi = plan('sbi-savings', 'sbi', 'savings', branch('r', [item('required', doc('claim_form', 'Claim form', 'Annex 1')), item('required', doc('ovd', 'Photo ID'))]));
+  const hdfc = plan('hdfc-savings', 'hdfc', 'savings', branch('r', [item('required', doc('claim_form', 'Claim form', 'Annex 1')), item('required', doc('death_proof', 'Death certificate'))]));
+  assert.equal(textOf(result(sbi, hdfc)), [
+    'Documents to gather',
+    '',
+    'Listed for every account',
+    '- Claim form',
+    '  Claim form (Annex 1) - Required on every route',
+    '',
+    'Listed for only some accounts',
+    '- Identity and address proof (Officially Valid Document)',
+    '  State Bank of India, Savings account (sbi-savings) - Photo ID - Required on every route',
+    '- Death certificate',
+    '  HDFC Bank, Savings account (hdfc-savings) - Death certificate - Required on every route',
+    '',
+    NOTICE_EN,
+  ].join('\n'));
+});
+
+test('shareText: accounts that read differently each get a line with their own name, and accounts that read alike share one', () => {
+  const claim = (form) => branch('r', [item('required', doc('claim_form', 'Claim form', form))]);
+  const text = textOf(result(
+    plan('sbi-savings', 'sbi', 'savings', claim('Form A')),
+    plan('hdfc-savings', 'hdfc', 'savings', claim('Form B')),
+    plan('icici-fd', 'icici', 'term_deposit', claim('Form B'))));
+  assert.deepEqual(text.split('\n').slice(2, 6), [
+    'Listed for every account',
+    '- Claim form',
+    '  State Bank of India, Savings account (sbi-savings) - Claim form (Form A) - Required on every route',
+    '  HDFC Bank, Savings account (hdfc-savings); ICICI Bank, Term deposit (icici-fd) - Claim form (Form B) - Required on every route',
+  ]);
+});
+
+test('shareText: the same words with a different need are two lines, and a key the list has no name for is shown as it is', () => {
+  const plain = plan('a', 'sbi', 'savings', branch('r', [required('k')]));
+  const either = plan('b', 'hdfc', 'savings', branch('r', [item('required', doc('k'), doc('other'))]));
+  assert.equal(textOf(result(plain, either)), [
+    'Documents to gather',
+    '',
+    'Listed for every account',
+    '- k',
+    '  State Bank of India, Savings account (a) - k (name) - Required on every route',
+    '  HDFC Bank, Savings account (b) - k (name) - Part of a choice; see your plan',
+    '',
+    'Listed for only some accounts',
+    '- other',
+    '  HDFC Bank, Savings account (b) - other (name) - Part of a choice; see your plan',
+    '',
+    NOTICE_EN,
+  ].join('\n'));
+});
+
+test('shareText: an account with nothing to list is named with the list\'s own note, and a lone one is only the note', () => {
+  const sbi = plan('sbi-savings', 'sbi', 'savings', branch('r', [item('required', doc('claim_form', 'Claim form', 'Annex 1'))]));
+  const none = plan('icici-fd', 'icici', 'term_deposit');
+  assert.equal(textOf(result(sbi, none)), [
+    'Documents to gather',
+    '',
+    'Listed for only some accounts',
+    '- Claim form',
+    '  State Bank of India, Savings account (sbi-savings) - Claim form (Annex 1) - Required on every route',
+    '',
+    `ICICI Bank, Term deposit (icici-fd): ${EMPTY_EN}`,
+    '',
+    NOTICE_EN,
+  ].join('\n'));
+  assert.equal(textOf(result(none)), ['Documents to gather', '', EMPTY_EN, '', NOTICE_EN].join('\n'));
+});
+
+test('shareText: the two-bank sample, word for word', () => {
+  assert.equal(textOf(stored('two_banks_no_nominee')), [
+    'Documents to gather',
+    '',
+    'Listed for every account',
+    '- Claim form',
+    '  Application Form for Settlement of Claim in Deposit Accounts (Annex I-B) - Required on every route',
+    '- Death certificate',
+    '  Death certificate (of deceased customer) - Required on every route',
+    '- Identity and address proof (Officially Valid Document)',
+    '  Officially Valid Document - Required on every route',
+    '- Bond of indemnity',
+    '  Bond of indemnity signed by Claimant(s) (Annex I-C) - Required on some routes only, Part of a choice; see your plan',
+    '- Letter of disclaimer / no objection from other legal heirs',
+    '  Letter of disclaimer/ no objection from non-claimant legal heir(s) (Annex I-D) - If it applies to you',
+    '- Legal Heir Certificate',
+    '  Legal Heir Certificate - Part of a choice; see your plan',
+    '- Declaration or affidavit about the legal heirs by an independent person',
+    '  Declaration/ Affidavit from an independent person regarding the legal heir(s) of the deceased customer (Annex I-E) - Part of a choice; see your plan',
+    '- Bond of surety from a third party',
+    '  Bond of indemnity/ surety signed by Third Party(ies) (Annex I-C) - The bank may ask for this',
+    '- Succession Certificate',
+    '  Succession Certificate - Part of a choice; see your plan',
+    '',
+    NOTICE_EN,
+  ].join('\n'));
+});
+
+test('shareText: in Hindi the list\'s words are its Hindi ones, and the bank\'s own words stay as the bank wrote them', () => {
+  const lines = textOf(stored('two_banks_no_nominee'), 'hi').split('\n');
+  assert.equal(lines[0], TEXT.title.hi);
+  assert.ok(lines.includes(TEXT.common.hi));
+  assert.ok(lines.includes(`- ${DOC.claim_form.hi}`));
+  assert.ok(lines.includes(`  Application Form for Settlement of Claim in Deposit Accounts (Annex I-B) - ${TAG.needed.hi}`));
+  assert.equal(lines.at(-1), TEXT.policy.hi);
+  assert.doesNotMatch(lines.join('\n'), /Documents to gather|Listed for|Required on|legal advice/);
+  const acct = textOf(result(plan('a', 'sbi', 'savings', branch('r', [required('k')])), plan('b', 'hdfc', 'savings')), 'hi');
+  assert.ok(acct.includes(`HDFC Bank, ${KIND.savings.hi} (b): ${TEXT.empty.hi}`));
+});
+
+test('shareText: nothing to list gives no text at all', () => {
+  for (const input of [undefined, null, {}, { plans: 'x' }, result()]) assert.equal(textOf(input), '', JSON.stringify(input));
+});
+
+test('shareText reads and never writes, and gives English for a language the list does not have', () => {
+  const found = gatherList(stored('two_banks_no_nominee'));
+  const copy = structuredClone(found);
+  assert.equal(shareText(deepFreeze(found), 'en'), shareText(copy, 'en'));
+  assert.equal(shareText(found, 'fr'), shareText(found, 'en'));
+  assert.equal(shareText(found, undefined), shareText(found, 'en'));
 });
 
 // ---- the stored samples ----

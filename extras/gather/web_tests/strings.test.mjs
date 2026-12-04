@@ -108,12 +108,19 @@ test('the five tags have five different words, in each language', () => {
 });
 
 test('the lines the page shows on its own are the ones it needs, and no more', () => {
-  assert.deepEqual(sorted(Object.keys(TEXT)), ['common', 'empty', 'fulltext', 'helper', 'note', 'pictures', 'policy', 'some', 'title']);
+  assert.deepEqual(sorted(Object.keys(TEXT)), ['common', 'copied', 'empty', 'failed', 'fulltext', 'helper', 'note', 'pictures', 'policy', 'share', 'some', 'title']);
 });
 
 // The author reviewed the three lines of the switch between pictures and full text on 3 Dec 2026 and kept them as they were.
-test('no line of the list waits for the author\'s review', () => {
-  assert.deepEqual(sorted(UNREVIEWED), []);
+// The three lines of the share button (the button, what the page says after a copy, and after a failure) are new on 4 Dec 2026 and wait.
+test('the lines of the list that wait for the author\'s review are the three of the share button', () => {
+  assert.deepEqual(sorted(UNREVIEWED), ['copied', 'failed', 'share']);
+});
+
+test('the share button says what it does, and the two lines after it say what happened and what to do', () => {
+  assert.equal(TEXT.share.en, 'Share the list');
+  assert.match(TEXT.copied.en, /copied/);
+  assert.match(TEXT.failed.en, /could|would not/);
 });
 
 test("the notice says what the counter sheet's notice says: guidance, not legal advice, and the bank's current policy governs", () => {

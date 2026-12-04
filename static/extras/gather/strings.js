@@ -6,9 +6,9 @@
 // what-if panel's tables, so a value the contract adds fails there instead of showing up here as a bare key.
 // Plain text only: the list puts every word on the page with textContent, never as markup.
 
-// The lines whose Hindi has not been reviewed yet (none now). The page keeps Listen off for
+// The lines whose Hindi has not been reviewed yet: the three of the share button, new on 4 December 2026. The page keeps Listen off for
 // Hindi until this list (and the page's own, and the rule engine's lines named in web_tests/strings.test.mjs) is empty; that test ties the page's flag to them.
-export const UNREVIEWED = [];
+export const UNREVIEWED = ['copied', 'failed', 'share'];
 
 export const TEXT = {
   title: { en: 'Documents to gather', hi: 'जुटाने के लिए दस्तावेज़' },
@@ -31,6 +31,11 @@ export const TEXT = {
   pictures: { en: 'Pictures', hi: 'तस्वीरें' },
   fulltext: { en: 'Full text', hi: 'पूरा पाठ' },
   helper: { en: 'Give this phone to someone who can read', hi: 'यह फोन किसी ऐसे व्यक्ति को दें जो पढ़ सकता हो' },
+  // The button that hands the list, as plain text, to the phone's share sheet; what the list says when it could only copy it; and what
+  // it says when it could do neither.
+  share: { en: 'Share the list', hi: 'सूची शेयर करें' },
+  copied: { en: 'The list is copied. Paste it into a message.', hi: 'सूची कॉपी हो गई है। इसे किसी मैसेज में चिपकाएँ।' },
+  failed: { en: 'The list could not be shared or copied. Read it here, or take a screenshot.', hi: 'सूची शेयर या कॉपी नहीं हो सकी। इसे यहीं पढ़ें, या स्क्रीनशॉट ले लें।' },
 };
 
 // What the list says about a document at one account, by the names gather.js gives (TAGS there).

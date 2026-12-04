@@ -7,10 +7,13 @@
 // With at least one drawing drawn, a bar offers two ways to read the open list: Pictures (the drawing, the document's name and
 // its tags, with the bank's own wording stepped aside) and Full text (every word, as before), and a button that hands the phone
 // to someone who can read, which shows the full text. With no drawing (no `icon`, or one that fails or gives no <svg>) there
-// is no bar and every word shows, so a reader is never left with neither. It sends no event and keeps nothing in the browser.
+// is no bar and every word shows, so a reader is never left with neither.
+// Under the open list a Share button hands the phone's share sheet the list as plain text (shareText in gather.js: the list's own
+// words, and nothing the family typed). With no share sheet, or one that refuses, it copies the text and says so, and with neither
+// it says that; the message goes with the next draw or tap. It sends no event and keeps nothing in the browser.
 // The grouping is gather.js and the words are strings.js. Every node is made with createElement and textContent, so no text
 // is ever read as markup.
-import { bankWords, gatherList } from './gather.js';
+import { bankWords, gatherList, shareText } from './gather.js';
 import { DOC, TAG, TEXT, accountHeading, say } from './strings.js';
 
 let serial = 0; // ids must be unique on the page, however many lists it holds
@@ -89,6 +92,9 @@ class GatherList extends HTMLElement {
   #modes = [];
   #helper = null;
   #region = null;
+  #row = null;
+  #send = null;
+  #status = null;
 
   get result() {
     return this.#result;
@@ -156,13 +162,21 @@ class GatherList extends HTMLElement {
     this.#bar = filled(el('div', undefined, 'gl-bar'), [...this.#modes, this.#helper]);
     this.#region = el('div', undefined, 'gl-region');
     this.#region.id = id;
-    this.#wrap = filled(el('div', undefined, 'gl-wrap'), [this.#button, this.#bar, this.#region]);
+    // The share row comes after the list, so the list is what a phone shows first. Its message is always in the page, so a screen
+    // reader that has met it says what is written there when that changes; empty, it takes no room.
+    this.#send = el('button', undefined, 'gl-send');
+    this.#send.setAttribute('type', 'button');
+    this.#send.addEventListener('click', () => this.#share());
+    this.#status = el('p', undefined, 'gl-status');
+    this.#status.setAttribute('role', 'status');
+    this.#row = filled(el('div', undefined, 'gl-share'), [this.#send, this.#status]);
+    this.#wrap = filled(el('div', undefined, 'gl-wrap'), [this.#button, this.#bar, this.#region, this.#row]);
     this.replaceChildren(this.#wrap);
   }
 
   #render() {
     if (!this.#wrap) return; // not attached yet; connectedCallback draws it
-    const lang = this.lang === 'hi' ? 'hi' : 'en';
+    const lang = this.#language;
     const found = gatherList(this.#result);
     const ready = found.ok && found.accounts.length > 0;
     this.#wrap.setAttribute('lang', lang); // the words inside are in this language, whatever the page around them is
@@ -171,10 +185,38 @@ class GatherList extends HTMLElement {
       this.#modes[at].textContent = say(TEXT, key, lang);
     });
     this.#helper.textContent = say(TEXT, 'helper', lang);
+    this.#send.textContent = say(TEXT, 'share', lang);
+    this.#status.textContent = '';
     this.#drawn = 0;
     this.#region.replaceChildren(...(ready ? parts(found, lang, (key) => this.#draw(key)) : []));
     this.hidden = !ready;
     this.#sync();
+  }
+
+  get #language() {
+    return this.lang === 'hi' ? 'hi' : 'en';
+  }
+
+  // Hands the list, as plain text, to the phone's share sheet. With no share sheet, or one that refuses, it copies the text and says
+  // so; with neither it says that. A person who closes the share sheet has changed their mind: nothing is copied and nothing is said.
+  async #share() {
+    const lang = this.#language;
+    const text = shareText(gatherList(this.#result), lang);
+    this.#status.textContent = '';
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      this.#status.textContent = say(TEXT, 'copied', lang);
+    } catch {
+      this.#status.textContent = say(TEXT, 'failed', lang);
+    }
   }
 
   // The host's drawing of a document, or null: a source that fails, or gives anything but an <svg>, is as good as none.
@@ -199,6 +241,7 @@ class GatherList extends HTMLElement {
     this.#button.setAttribute('aria-expanded', String(this.#open));
     this.#region.hidden = !this.#open;
     this.#bar.hidden = !this.#open || this.#drawn === 0;
+    this.#row.hidden = !this.#open;
     this.#wrap.setAttribute('data-mode', mode);
     MODES.forEach(([name], at) => this.#modes[at].setAttribute('aria-pressed', String(name === mode)));
     this.#helper.hidden = mode !== MODES[0][0];

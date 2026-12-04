@@ -1,6 +1,8 @@
 // The gathering list: the documents a family has to collect, grouped by the contract's shared document key across all accounts.
 // Pure: a CaseResult in, plain data out. It reads the result and never writes to it, and it never throws on odd data.
 // It has no rule of its own: what a document is called, which form it is on and how much it is needed all come from the result.
+// The words of the shared text (shareText, last in this file) are strings.js's, the same ones the list shows.
+import { DOC, TAG, TEXT, accountHeading, say } from './strings.js';
 
 // What a listing can say about a document at one account, in a fixed order.
 export const TAGS = ['needed', 'some_routes', 'choice', 'if_applicable', 'may_ask'];
@@ -86,4 +88,37 @@ export function gatherList(result) {
     common: entries.filter((e) => e.at.length === plans.length),
     some: entries.filter((e) => e.at.length < plans.length),
   };
+}
+
+// The open list as plain text for a message (the phone's share sheet, or the clipboard): the title, each document with the words its
+// bank uses and how much it is needed, a note for an account with nothing to list, and the closing notice. It is what the list shows
+// without its explaining note, which speaks of "this page", and it holds only the list's own words: nothing the family typed.
+// Accounts that read the same on a document share one line, and a line for fewer accounts than the case has says which. Pure, like the
+// rest; it gives '' when there is nothing to list.
+export function shareText(found, lang) {
+  const accounts = list(found?.accounts);
+  if (found?.ok !== true || accounts.length === 0) return '';
+
+  const documents = ({ key, at }) => {
+    const lines = new Map();
+    for (const one of list(at)) {
+      const how = list(one.tags).map((tag) => say(TAG, tag, lang)).join(', ');
+      const reading = [bankWords(one), how].filter(Boolean).join(' - ');
+      if (!reading) continue;
+      if (!lines.has(reading)) lines.set(reading, []);
+      lines.get(reading).push(accountHeading(one, lang));
+    }
+    const rows = [...lines].map(([reading, who]) => `  ${[who.length < accounts.length ? who.join('; ') : '', reading].filter(Boolean).join(' - ')}`);
+    return [`- ${say(DOC, key, lang)}`, ...rows];
+  };
+
+  const several = accounts.length > 1;
+  const blocks = [[say(TEXT, 'title', lang)]];
+  for (const [name, entries] of several ? [['common', found.common], ['some', found.some]] : [[null, found.common]]) {
+    if (list(entries).length) blocks.push([...(name ? [say(TEXT, name, lang)] : []), ...entries.flatMap(documents)]);
+  }
+  const empty = accounts.filter((account) => account.count === 0).map((account) => `${several ? `${accountHeading(account, lang)}: ` : ''}${say(TEXT, 'empty', lang)}`);
+  if (empty.length) blocks.push(empty);
+  blocks.push([say(TEXT, 'policy', lang)]);
+  return blocks.map((block) => block.join('\n')).join('\n\n');
 }
