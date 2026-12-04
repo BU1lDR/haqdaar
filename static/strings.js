@@ -5,13 +5,14 @@
 export const LANGS = ["en", "hi"];
 export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its own script, so a Hindi reader finds it
 
-// The author, who reads Hindi, has read every Hindi line below: all of it on 28 Nov 2026 and, for the lines added since, on 30 Nov, 3 Dec and 4 Dec 2026 (the last 31, six of them changed, and then the three
+// The author, who reads Hindi, has read every Hindi line below but those in UNREVIEWED: all of it on 28 Nov 2026 and, for the lines added since, on 30 Nov, 3 Dec and 4 Dec 2026 (the last 31, six of them changed, and then the three
 // of that day's later slices: two cut down and one new; not an independent review, and a language review does not check a bank's rule). A Hindi line added or changed without that review goes in UNREVIEWED:
 // while one waits the flag is false and "Listen" stays silent in Hindi. The page itself says nothing of the review (the user, 4 Dec 2026). When the author has seen it, take it out of the list.
 // The gathering list and the stamps on the sources keep their own UNREVIEWED (static/extras/gather/strings.js, static/sources.js), and a line of the rule engine's Hindi
 // (engine/texts.json) that waits is named in web_tests/strings.test.mjs (ENGINE_WAITING): the flag is true only when all of them are empty, and that test ties the flag to them.
-export const UNREVIEWED = [];
-export const HINDI_REVIEWED = true;
+// Waiting since 4 Dec 2026: the title of the card once it is folded under a plan ("Your answers (change)"), a line the author has not seen.
+export const UNREVIEWED = ['card.answers'];
+export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
 // and nothing else (the test enforces it).
@@ -135,6 +136,7 @@ export const STRINGS = {
     en: "Correct anything that is wrong and answer what is left. If you are not sure, choose “Not sure”. If a plan cannot be worked out from your answers, this page says so.",
     hi: "जो गलत है उसे सुधारें और बाकी सवालों के जवाब दें। पक्का न हो तो “पक्का नहीं” चुनें। अगर आपके जवाबों से योजना नहीं बन पाती, तो यह पेज आपको बता देगा।",
   },
+  "card.answers": {en: "Your answers (change)", hi: "आपके जवाब (बदलें)"},
   "card.case": {en: "About the claim", hi: "दावे के बारे में"},
   "card.account": {en: "Account {n}", hi: "खाता {n}"},
   "card.add": {en: "Add another account", hi: "एक और खाता जोड़ें"},

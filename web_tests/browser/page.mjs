@@ -586,8 +586,59 @@ scene('the example, submitted, shows a plan for each account, dated, with the st
 
 const planShown = (page) => page.eval(() => document.querySelector('#result') !== null);
 
+// The details card under a plan is folded to one line (4 Dec 2026). What the page shows of it: whether the fold is open, the words of the line that opens it (null when the line is not on the screen)
+// and whether the form is on the screen. The reader opens the fold by its line, as a finger does.
+const answersNow = (page) => page.eval(() => {
+  const fold = document.getElementById('answers');
+  const line = fold?.querySelector(':scope > summary');
+  const form = document.getElementById('card');
+  return { open: fold?.open, line: line?.checkVisibility() ? line.textContent.trim() : null, form: form !== null && form.checkVisibility() };
+});
+const openAnswers = (page) => page.click('#answers > summary');
+
+scene('with a plan on the page the details card is folded to one line, and the plan starts at the top', async (page) => {
+  await example(page);
+  await theCard(page);
+  assert.deepEqual(await answersNow(page), { open: true, line: null, form: true }, 'before a plan the card is open, and has no line to open it by');
+  await page.click('#submit');
+  await page.until('the plan', () => document.querySelector('#result') !== null);
+  assert.deepEqual(await answersNow(page), { open: false, line: en('card.answers'), form: false }, 'with a plan the card is folded to its line, and the form is out of the way');
+  const tall = await page.eval(() => document.querySelector('#answers > summary').getBoundingClientRect().height);
+  assert.ok(tall >= 44, `the line is a target of 44 px or more (${tall} px)`);
+  assert.equal(await focused(page), 'result-h', 'the reader is on the plan');
+  const gap = await page.eval(() => document.getElementById('result-h').getBoundingClientRect().top - document.getElementById('bar').getBoundingClientRect().bottom);
+  assert.ok(gap >= 0 && gap <= 48, `the plan starts at the top of the window, just under the bar (${gap} px below it)`);
+});
+
+scene('the folded card opens by its line, and an answer changed there takes the plan away and leaves the card open', async (page) => {
+  await planFor(page);
+  await openAnswers(page);
+  assert.deepEqual(await answersNow(page), { open: true, line: en('card.answers'), form: true }, 'the line opens the card, and stays there to fold it again');
+  assert.equal(await planShown(page), true, 'opening the card changes nothing: the plan stays');
+  await page.click(byId('/will/yes'));
+  assert.equal(await planShown(page), false, 'an answer changed takes the plan away');
+  assert.deepEqual(await answersNow(page), { open: true, line: null, form: true }, 'the card is open and its line is gone: the reader is back at the card');
+});
+
+scene('pressed again with the card opened, the plan is drawn again and the card is folded again', async (page) => {
+  await planFor(page);
+  await openAnswers(page);
+  await page.click('#submit');
+  await page.until('the card to be folded again', () => document.getElementById('answers').open === false);
+  assert.equal(await planShown(page), true, 'the plan is there');
+  assert.equal(await focused(page), 'result-h', 'and the reader is on it');
+});
+
+scene('a switch of language keeps the card folded and says its line in the new language', async (page) => {
+  await planFor(page);
+  await page.choose('#lang', 'hi');
+  assert.deepEqual(await answersNow(page), { open: false, line: hi('card.answers'), form: false });
+  assert.equal(await planShown(page), true, 'and the plan stays');
+});
+
 scene('a plan goes away as soon as an answer it was worked out from is changed', async (page) => {
   await planFor(page);
+  await openAnswers(page);
   await page.click(byId('/will/yes'));
   assert.equal(await planShown(page), false, 'a plan for the old answers is not left standing under the new ones');
 });
@@ -2578,6 +2629,7 @@ scene('changing an answer takes the plan away from the counter sheet link, the g
   const held = () => page.eval(() => [document.querySelector('counter-sheet-link').case, document.querySelector('counter-sheet-link').result,
     document.querySelector('gather-list').result, document.querySelector('case-copilot').case]);
   await planFor(page);
+  await openAnswers(page);
   await page.click(byId('/will/yes'));
   assert.deepEqual(await hiddenAll(page), [true, true, true]);
   assert.deepEqual(await held(), [null, null, null, null], 'none of them keeps the old case or plan');
@@ -2964,6 +3016,7 @@ scene('the bar stays at the top of the window as the page is scrolled, and what 
   });
   assert.ok(seen.scrolled > 1000, 'the plan makes a long page');
   assert.deepEqual([seen.position, seen.top, seen.reachable], ['sticky', 0, true], 'the bar is at the top of the window, and Help can be pressed there');
+  await openAnswers(page); // the button the reader tabs back to is in the card, which a plan folds
   const gaps = await clearOfBar(page);
   assert.equal(gaps.on, 'submit');
   assert.ok(gaps.tabbed >= 0, `the button the reader tabs to starts ${-gaps.tabbed} px under the bar`);
@@ -3147,6 +3200,7 @@ scene('the reader\'s step moves as the page does: the card, the plan, a question
   await page.fill('#question', '');
   assert.deepEqual(await dots(page), ['done', 'done', 'now*', 'next'], 'with no question, the plan is the step again');
   await page.fill('#question', 'what is a nominee?');
+  await openAnswers(page);
   await page.click(byId('/will/yes'));
   assert.equal(await planShown(page), false);
   assert.deepEqual(await dots(page), ['done', 'now*', 'next', 'next'], 'an answer changed takes the plan away, and the reader is back at checking, question or none');
@@ -3166,6 +3220,7 @@ for (const lang of ['en', 'hi']) {
   scene(`in the narrowest window the bar is taller, and what the reader is taken to is still not under it (${lang})`, async (page) => {
     await page.setViewport(320, 640, true);
     await planFor(page);
+    await openAnswers(page); // the button the reader tabs back to is in the card, which a plan folds
     const bar = await page.eval(() => Math.round(document.getElementById('bar').getBoundingClientRect().height));
     assert.ok(bar > 90, `the steps wrap under the buttons (the bar is ${bar} px high)`);
     assert.equal(await page.eval(() => getComputedStyle(document.getElementById('bar')).position), 'sticky');
@@ -3267,6 +3322,7 @@ scene('what is ticked stays through a new language, and through an answer change
   assert.deepEqual(await tickedKeys(page), ticked, 'a new language keeps them');
   assert.equal(await page.eval(() => document.getElementById('ticks-hint')?.textContent.trim()), hi('ticks.hint'), 'and the line about them is in the new language');
 
+  await openAnswers(page); // the card is folded again after the switch
   await page.click(byId('/will/yes'));
   assert.equal(await planShown(page), false);
   await page.click(byId('/will/no'));
@@ -3401,6 +3457,7 @@ scene('a button, a choice and a box to tick each look different while they are p
   await exampleCard(page);
   await page.click('#submit');
   await page.until('the plan', () => document.querySelector('#result') !== null);
+  await openAnswers(page); // the card's button and its choices are in the card, which a plan folds
   for (const [what, selector] of [['a button', '#bar-help'], ['a button of the page\'s main action', '#submit'], ['a choice', 'form#card .opt'], ['a box to tick', '#result label.tick']]) {
     const look = await pressedLook(page, selector);
     assert.notDeepEqual(look.held, look.rest, `${what} looks the same pressed as at rest`);
@@ -3817,7 +3874,7 @@ scene('on the card the bar reads the card\'s own fixed words, and for the made-u
   await theAnswer(page);
   await page.fill('#question', 'SECRET-WORDS my father died');
   await page.click('#bar-listen');
-  const keys = keysFor('card', { sample: true });
+  const keys = keysFor('card', { sample: true, folded: true }); // under a plan the card is folded to its line: its hint is not on the screen, so it is not read
   assert.deepEqual(await readOut(page), WORDS('en', EN_VOICE, keys));
   assert.deepEqual(await notOnScreen(page, keys.map((key) => en(key))), [], 'and each is on the screen');
 }, { speech: [EN_VOICE] });
@@ -3863,7 +3920,7 @@ scene('with an online voice alone an account has no Listen button: what comes fr
   for (const i of [0, 1]) assert.equal(await listenFace(page, `plan-${i}-listen`), null);
   assert.deepEqual(await listenFace(page), FACE(en, 'listen', false));
   await page.click('#bar-listen');
-  assert.deepEqual(await readOut(page), WORDS('en', ONLINE_EN_VOICE, keysFor('card', { sample: true })), 'the online voice may read what the page itself says');
+  assert.deepEqual(await readOut(page), WORDS('en', ONLINE_EN_VOICE, keysFor('card', { sample: true, folded: true })), 'the online voice may read what the page itself says');
 }, { speech: [ONLINE_EN_VOICE] });
 
 scene('pressing the Listen of another account reads that one instead: the first reading is stopped, and its late end does not end the second', async (page) => {
@@ -3887,7 +3944,7 @@ scene('the bar\'s Listen, pressed while an account is read, stops that reading a
   await page.click('#bar-listen');
   assert.deepEqual(await listenFace(page, 'plan-0-listen'), FACE(en, 'listen', false));
   assert.deepEqual(await listenFace(page), FACE(en, 'stop', true));
-  assert.deepEqual((await readOut(page)).slice(PLAN_LINES(0).length), WORDS('en', EN_VOICE, keysFor('card', { sample: true })));
+  assert.deepEqual((await readOut(page)).slice(PLAN_LINES(0).length), WORDS('en', EN_VOICE, keysFor('card', { sample: true, folded: true })));
   await page.click('#plan-1-listen');
   assert.deepEqual(await listenFace(page), FACE(en, 'listen', false), 'the bar\'s reading was stopped for it');
   assert.deepEqual(await listenFace(page, 'plan-1-listen'), FACE(en, 'stop', true));
@@ -3896,6 +3953,7 @@ scene('the bar\'s Listen, pressed while an account is read, stops that reading a
 scene('a plan that goes away (an answer it was worked out from is changed) takes the reading of its account with it', async (page) => {
   await planFor(page);
   await page.click('#plan-0-listen');
+  await openAnswers(page);
   await page.click(byId('/will/yes'));
   assert.equal(await planShown(page), false);
   assert.deepEqual(await speechState(page), [1, 0], 'the reading of the old plan ended with it');
@@ -4713,6 +4771,7 @@ scene('a page loaded again on a plan asks for the plan again from the answers an
   assert.deepEqual(posted(page).slice(asked), ['/api/case', '/api/route'], 'the plan was asked for again, from the answers');
   assert.equal(await focused(page), 'result-h', 'the reader is on the plan');
   assert.notEqual(await page.eval(() => document.querySelector('form#card')), null, 'the card is above it');
+  assert.deepEqual(await answersNow(page), { open: false, line: en('card.answers'), form: false }, 'folded to its line, as it was under the plan');
 });
 
 scene('what the reader typed to describe the case is not in the note: a card read from the words comes back with its answers, without the words and without the quotes', async (page) => {

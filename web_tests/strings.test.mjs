@@ -251,6 +251,11 @@ test('the count of documents ready reads "n of total" in both languages', () => 
   assert.equal(t('ready.count', 'hi', { n: 3, total: 7 }), '7 में से 3 दस्तावेज़ तैयार');
 });
 
+test('the card, folded under a plan, is titled "Your answers (change)" in both languages', () => {
+  assert.equal(t('card.answers', 'en'), 'Your answers (change)');
+  assert.equal(t('card.answers', 'hi'), 'आपके जवाब (बदलें)');
+});
+
 // --- looking a text up --------------------------------------------------------------------------------------------------------
 
 test('t() picks the language, and falls back to English for any language it does not know', () => {
@@ -364,8 +369,9 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
 // were reviewed on 4 Dec 2026, and six of them changed. A Hindi line added or changed later goes on its list and into this test, and the flag stays false until the author has seen it.
 // Three lines waited later on 4 Dec 2026: the fold's title and the last question, each cut down from a line the author had read (by deleting words and adding none) when the page stopped saying what it
 // does not cover, and the count of documents ready ("{n} of {total} documents ready"), new. The author read all three that day and said they are fine (not an independent review).
-test("no line of the page waits for the author's review", () => {
-  assert.deepEqual([...UNREVIEWED], []);
+// One line is new since, and waits: the title of the card once it is folded under a plan, "Your answers (change)".
+test("the lines of the page that wait for the author's review are the title of the folded card", () => {
+  assert.deepEqual([...UNREVIEWED], ['card.answers']);
 });
 
 // The lead-in of an account that waits on an answer (render.js) puts that answer as the card asks it, so each answer it can name has its question, in both languages.

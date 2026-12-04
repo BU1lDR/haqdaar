@@ -256,6 +256,11 @@ function drawOutcome() {
   if (listenWho?.startsWith('plan-')) stopListening(); // the account being read is about to be drawn anew, or taken away
   const shown = state.problem ? renderProblem(state.problem, state.lang) : state.result ? renderResult(state.result, state.lang, state.docInfo, state.ticked, state.fresh) : null;
   document.getElementById('outcome')?.replaceChildren(...(shown ? [shown] : []));
+  const fold = document.getElementById('answers');
+  if (fold) {
+    fold.firstElementChild.hidden = !state.result; // the line that opens the card is there while a plan is under it
+    if (!state.result) fold.open = true; // and a card with no plan is open: the reader is back at it
+  }
   if (state.result) markSources(shown);
   drawSteps();
   syncExtras();
@@ -560,7 +565,7 @@ function linesFor(who) {
   if (inChat()) return chatView.lines(state.lang);
   if (inLetter()) return letterView.lines(state.lang);
   if (state.flow) return flowView.lines(state.flow, state.lang);
-  return keysFor(state.values ? 'card' : state.typing ? 'typing' : 'first', { words: Boolean(state.features.intake), sample: state.sample }).map((key) => t(key, state.lang));
+  return keysFor(state.values ? 'card' : state.typing ? 'typing' : 'first', { words: Boolean(state.features.intake), sample: state.sample, folded: Boolean(state.result) }).map((key) => t(key, state.lang));
 }
 
 function listen(who) {
@@ -697,7 +702,9 @@ async function askPlan(draft, again = false) {
     Object.assign(state, { result: step.data, case: made, problem: null });
     if (covered()) return;
     drawOutcome();
-    document.getElementById('result-h').focus();
+    const fold = document.getElementById('answers');
+    if (fold) fold.open = false; // the card folds to its line, so the plan starts at the top
+    goToStep('result-h');
     if (!again) buzz(ARRIVED);
   } finally {
     if (mine === run) {
@@ -759,12 +766,15 @@ function draw() {
     !state.values && (state.typing ? typingScreen(lang, features, situation) : firstScreen(lang, features)),
     state.values && h('section', { 'aria-labelledby': 'card-h' },
       h('h2', { id: 'card-h', class: 'step', tabindex: -1 }, icon('step.details'), say('card.heading')),
-      h('p', { class: 'hint' }, say('card.hint')),
       state.sample && h('p', { class: 'notice' }, say('sample.note')),
       state.notices.length > 0 && h('section', { id: 'notices', class: 'notice', 'aria-labelledby': 'notices-h' },
         h('h3', { id: 'notices-h' }, say('notices.heading')),
         h('ul', null, state.notices.map((n) => h('li', null, say(`notice.${n.kind}`))))),
-      cardForm({ values: state.values, evidence: state.evidence, lang, onsubmit: submit, oninput: forget, onclear: startAgain }),
+      // Under a plan the card is folded to one line, "Your answers (change)", so the plan starts at the top; with no plan the line is gone and the card is open (drawOutcome keeps the two in step).
+      h('details', { id: 'answers', open: !state.result },
+        h('summary', { hidden: !state.result }, say('card.answers')),
+        h('p', { class: 'hint' }, say('card.hint')),
+        cardForm({ values: state.values, evidence: state.evidence, lang, onsubmit: submit, oninput: forget, onclear: startAgain })),
       h('p', { id: 'working', role: 'status', class: 'working' })),
     h('div', { id: 'outcome' }),
     Object.keys(extras).length > 0 && h('div', { id: 'extras' }, Object.values(extras)),

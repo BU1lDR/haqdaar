@@ -221,6 +221,9 @@ label.tick input { width: 1.75rem; height: 1.75rem; }
 #words { width: 100%; margin-bottom: 1rem; font-weight: 700; }
 #more { border: 2px solid var(--line); border-radius: 10px; padding: 0 1rem; margin: 1rem 0; }
 #more > summary { padding: .9rem 0; min-height: 3.5rem; color: var(--navy); font-weight: 600; cursor: pointer; }
+/* The card under a plan (4 Dec 2026) is folded to one line, "Your answers (change)", so the plan starts at the top (app.js). The line is there only with a plan under it, and without one the card is open as it
+   was, so the line alone has the frame. Like the line of "How it works" it keeps its marker (no display:flex on it). */
+#answers > summary { margin: 1rem 0; padding: .9rem 1rem; min-height: 3.5rem; border: 2px solid var(--line); border-radius: 10px; color: var(--navy); font-weight: 600; cursor: pointer; }
 
 /* Clear feedback for a reader who reads little. A control that is pressed shows it for as long as it is held, by its colours (never by moving or growing). A button that is
    waiting for the server is not pressed by pressing it. */

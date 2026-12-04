@@ -5,12 +5,12 @@ import { t } from './strings.js';
 
 // The fixed texts of each screen that is not a question, the Chat or a letter, in the order the screen shows them. The first: what the page is for, that it is a guide, the way in by
 // questions and, when the page has that button, the way in by words. The box for words: its heading, the notices that nothing is kept and that the words go to an AI service, the box's
-// label and hint, and the tick under it. The card: its heading and hint and, when it is the made-up example, the note that says so.
+// label and hint, and the tick under it. The card: its heading and hint (not the hint under a plan: the card is folded to one line there, and the hint is not on the screen) and, when it is the made-up example, the note that says so.
 // A change here is a change to what the page says aloud: the Hindi of each line has to be reviewed first (voiceFor holds Hindi back until strings.js says it has been).
-export const keysFor = (screen, { words = false, sample = false } = {}) => ({
+export const keysFor = (screen, { words = false, sample = false, folded = false } = {}) => ({
   first: ['start.line', 'app.notice.guide', 'flow.start', ...(words ? ['start.words'] : [])],
   typing: ['intake.heading', 'app.notice.privacy', 'app.nosave', 'intake.label', 'intake.hint', 'intake.ai', 'consent.label'],
-  card: ['card.heading', 'card.hint', ...(sample ? ['sample.note'] : [])],
+  card: ['card.heading', ...(folded ? [] : ['card.hint']), ...(sample ? ['sample.note'] : [])],
 })[screen];
 
 // One account of a plan as the lines to read: its title (the number it has on the page), then each way the claim could go with its documents under the page's own headings, one of several

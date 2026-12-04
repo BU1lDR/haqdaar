@@ -71,8 +71,10 @@ test('what is read on each screen is the page\'s own fixed text, in the order th
   assert.deepEqual(keysFor('typing'), ['intake.heading', 'app.notice.privacy', 'app.nosave', 'intake.label', 'intake.hint', 'intake.ai', 'consent.label'], 'the notice that the words go to an AI service, and the tick under it');
   assert.deepEqual(keysFor('card'), ['card.heading', 'card.hint']);
   assert.deepEqual(keysFor('card', { sample: true }), ['card.heading', 'card.hint', 'sample.note'], 'a card that is the made-up example says so');
+  assert.deepEqual(keysFor('card', { folded: true }), ['card.heading'], 'under a plan the card is folded to one line and its hint is not on the screen, so it is not read');
+  assert.deepEqual(keysFor('card', { folded: true, sample: true }), ['card.heading', 'sample.note'], 'the note that it is the example stays outside the fold');
   for (const screen of ['first', 'typing', 'card']) {
-    for (const keys of [keysFor(screen), keysFor(screen, { words: true, sample: true })]) {
+    for (const keys of [keysFor(screen), keysFor(screen, { words: true, sample: true }), keysFor(screen, { words: true, sample: true, folded: true })]) {
       for (const key of keys) assert.ok(has(key), `the page has no text ${key}`);
       assert.equal(new Set(keys).size, keys.length, `${screen}: no text twice`);
     }
