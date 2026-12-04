@@ -4261,6 +4261,36 @@ scene('a joint account brings the two questions about it right after the one tha
   assert.equal(await flowAt(page), '/accounts/0/balance', 'nothing about survivorship is asked of a single account');
 });
 
+scene('the two questions only the bank can settle, the nominee and the survivor clause of a joint account, say "Ask the bank branch." under the question, and Listen reads it right after the question; no other question says it', async (page) => {
+  await startPictures(page);
+  const hint = () => page.eval(() => document.getElementById('flow-branch')?.textContent.trim() ?? null);
+  const want = blankValues();
+  Object.assign(want.accounts[0], { bank: 'sbi', kind: 'savings', holders: 'joint' });
+  const seen = {};
+  await walkThrough(page, want, { until: '/accounts/0/nominee', each: async (at) => { seen[at] = await hint(); } });
+  assert.deepEqual(seen, { '/accounts/0/bank': null, '/accounts/0/kind': null, '/accounts/0/holders': null }, 'what the family can tell from the papers at home is not sent to the branch');
+  assert.equal(await hint(), en('open.ask'), 'only the bank holds the register of nominees');
+  assert.equal(await page.eval(() => document.getElementById('flow-branch').previousElementSibling.className), 'flow-ask', 'it stands under the question');
+  assert.equal(await page.eval(() => document.getElementById('flow-branch').nextElementSibling.className), 'choices', 'and above the answers');
+  const answers = (await choicesOf(page)).map(([, words]) => words);
+  await page.click('#bar-listen');
+  assert.deepEqual(await readOut(page), LINES([en('card.account', { n: 1 }), en('q.nominee'), en('open.ask'), ...answers], EN_VOICE), 'read right after the question, before the answers');
+  await pressAnswer(page, '#flow-opt-no');
+  assert.equal(await flowAt(page), '/accounts/0/survivorship');
+  assert.equal(await hint(), en('open.ask'), 'only the bank has the record of a survivor clause');
+  await pressAnswer(page, '#flow-opt-yes');
+  assert.equal(await flowAt(page), '/accounts/0/other_holder_alive');
+  assert.equal(await hint(), null, 'whether the other holder is alive is for the family to say');
+}, { speech: [EN_VOICE] });
+
+scene('on the Hindi page the nominee question says it in Hindi, in the same words as the plan', async (page) => {
+  await startPictures(page);
+  const want = blankValues();
+  Object.assign(want.accounts[0], { bank: 'sbi', kind: 'savings', holders: 'single' });
+  await walkThrough(page, want, { until: '/accounts/0/nominee' });
+  assert.equal(await page.eval(() => document.getElementById('flow-branch')?.textContent.trim() ?? null), hi('open.ask'));
+}, where('/?lang=hi'));
+
 scene('the amount is asked in the card\'s own two boxes; an amount that is wrong is said in the card\'s own words and the reader stays; what was typed is there on the way back', async (page) => {
   await startPictures(page);
   await walkThrough(page, smallCase(), { until: '/accounts/0/balance' });

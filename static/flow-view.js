@@ -6,6 +6,7 @@ import { h } from './dom.js';
 import { answer, screens } from './flow.js';
 import { picture } from './pictures.js';
 import { t } from './strings.js';
+import { ASK_THE_BRANCH } from './view.js';
 
 export { revive } from './flow.js'; // the questions as the tab kept them, cleaned (app.js, keep.js)
 
@@ -28,6 +29,8 @@ const here = (flow) => {
   return { list, i, screen: list[i] };
 };
 const askKey = (s) => (s.kind === 'balance' ? 'card.balance' : s.kind === 'another' ? 'flow.another' : `q.${s.field.key}`);
+// A question the family can only settle with the bank (the plan says the same of its open answers): the screen says where to ask.
+const asksBranch = (s) => s.kind === 'field' && ASK_THE_BRANCH.includes(s.field.key);
 // What the card holds for this question now (for "another account": whether there is one).
 const held = (flow, s) => (s.kind === 'another' ? flow.values.accounts.length > s.account + 1
   : (s.account === undefined ? flow.values : flow.values.accounts[s.account])[s.field.key]);
@@ -108,6 +111,7 @@ export function view(flow, { lang, moved, finished, back }) {
       h('button', { type: 'button', id: 'flow-listen', class: 'listen', 'data-listen': 'page', hidden: true })), // Listen: the same reading as the bar's (app.js)
     s.account !== undefined && h('p', { id: 'flow-account', class: 'flow-account' }, say('card.account', { n: s.account + 1 })),
     h('div', { class: 'flow-ask' }, picture(askKey(s)), h('h2', { id: 'flow-h', tabindex: -1 }, say(askKey(s)))),
+    asksBranch(s) && h('p', { id: 'flow-branch', class: 'hint' }, say('open.ask')),
     s.kind === 'balance' && amount(),
     h('div', { class: 'choices' },
       choices(s).map(([name, value]) => pick(name, isList(s) ? tick(name) : () => go(value))),
@@ -117,11 +121,12 @@ export function view(flow, { lang, moved, finished, back }) {
       (isList(s) || s.kind === 'balance') && h('button', { type: 'button', id: 'flow-next', class: 'primary', onclick: next }, say('flow.next'))));
 }
 
-// What Listen reads on this screen, in the order it stands: the account, the question, what helps with the amount, and each answer. Not how far the reader is.
+// What Listen reads on this screen, in the order it stands: the account, the question, where to ask, what helps with the amount, and each answer. Not how far the reader is.
 export function lines(flow, lang) {
   const say = (key, vars) => t(key, lang, vars);
   const { screen: s } = here(flow);
   return [s.account !== undefined && say('card.account', { n: s.account + 1 }), say(askKey(s)),
+    asksBranch(s) && say('open.ask'),
     s.kind === 'balance' && ['card.balance.hint', 'card.balance.from', 'card.balance.to'].map((key) => say(key)),
     choices(s).map(([name]) => say(`opt.${name}`)), hasUnsure(s) && say('opt.unknown')].flat(2).filter(Boolean);
 }
