@@ -2,7 +2,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { t } from './strings.js';
-import { NOTE_GROUPS, freshView, resultView } from './view.js';
+import { NOTE_GROUPS, freshView, readiness, resultView } from './view.js';
 
 // Each document on the page gets a box to tick with a name of its own, which the box's name points to.
 let docs = 0;
@@ -94,28 +94,48 @@ export function renderResult(result, lang, docInfo, ticked = new Set(), fresh = 
     for (const other of section.querySelectorAll('input[data-doc]')) if (other.dataset.doc === box.dataset.doc) other.checked = box.checked;
   };
 
+  // How many of the documents a route takes are ticked: its words (a status, so a screen reader says them after a tick) and a bar for the eye, which a screen reader skips since the
+  // words say it all. A route that takes nothing the reader needs has no count. The section draws every count of its account again after a tick, by the functions added to repaints.
+  const counter = (b, plan, repaints) => {
+    const { total } = readiness(b, () => false);
+    if (total === 0) return null;
+    const bar = h('progress', { max: total, 'aria-hidden': 'true' });
+    const words = h('span', { class: 'ready-text', role: 'status' });
+    const paint = () => {
+      const { done } = readiness(b, (key) => ticked.has(`${plan.id}/${key}`));
+      const text = say('ready.count', { n: done, total });
+      bar.value = done;
+      if (words.textContent !== text) words.textContent = text; // a status is said when its words change, so they are changed only when they differ
+    };
+    repaints.push(paint);
+    paint();
+    return h('div', { class: 'ready' }, bar, words);
+  };
+
   // One way the claim could go: the limit it depends on, if it does, the sources for the route as a whole, what it depends on (and which of that is still open),
-  // what it takes, the sets to add, then what is said about it.
-  const route = (b, id, m) => h('div', { class: 'route' },
+  // how many of the documents it takes are ready, what it takes, the sets to add, then what is said about it.
+  const route = (b, id, m, plan, repaints) => h('div', { class: 'route' },
     h('h4', { id }, say(`route.${b.route}`)),
     limit(b.limit, m),
     h('p', { class: 'route-sources' }, `${say('sources.heading')}:`, m(b.refs)),
     h('h5', { id: `${id}-conditions` }, say('branch.conditions')),
     h('ul', { 'aria-labelledby': `${id}-conditions` }, b.conditions.map((c) => h('li', null,
       said(c.text), m(c.refs), ' ', kinded('span', null, `status.${c.status}`)))),
+    counter(b, plan, repaints),
     documents(b.needs, id, m),
     sets(b.packages, id, m),
     notes(b.notes, id, 'h5', m));
 
   const sections = view.plans.map((plan, i) => {
     const m = marks(`plan-${i}`);
-    const section = h('section', { 'aria-labelledby': `plan-${i}`, onchange: (e) => tick(plan, section, e.target) },
+    const repaints = []; // the count of each route's documents ready, drawn again after a tick
+    const section = h('section', { 'aria-labelledby': `plan-${i}`, onchange: (e) => { tick(plan, section, e.target); for (const paint of repaints) paint(); } },
       h('h3', { id: `plan-${i}` }, say('plan.title', { n: i + 1, bank: say(`opt.${plan.bank}`), kind: say(`kind.${plan.kind}`) })),
       h('button', { type: 'button', id: `plan-${i}-listen`, class: 'listen', 'data-listen': `plan-${i}`, 'aria-describedby': `plan-${i}`, hidden: true }), // Listen: this account alone (app.js)
       freshLine(plan.bank),
       openAnswer(plan.open, `plan-${i}-open`), // the answer that decides which route applies, when it is still open: before the notes and the routes it is about
       notes(plan.deciding, `plan-${i}-decides`, 'h4', m), // what can change which route applies stands next to the routes, ahead of them
-      plan.branches.map((b, j) => route(b, `plan-${i}-b${j}`, m)), // the routes, each with the documents it takes: what the person came for
+      plan.branches.map((b, j) => route(b, `plan-${i}-b${j}`, m, plan, repaints)), // the routes, each with the documents it takes: what the person came for
       notes(plan.notes, `plan-${i}`, 'h4', m), // the account's other notes come after its documents
       plan.sources.length > 0 && sourceList(`plan-${i}`, plan.sources, 'h4')); // an account that rests on no source has no list
     for (const box of section.querySelectorAll('input[data-doc]')) box.checked = ticked.has(`${plan.id}/${box.dataset.doc}`);

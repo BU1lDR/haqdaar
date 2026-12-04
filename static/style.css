@@ -200,6 +200,14 @@ label.tick input { width: 1.75rem; height: 1.75rem; }
 .doc-text { min-width: 0; }
 .doc-label { display: block; font-weight: 700; } /* the name we give a document stands out; the bank's own name and form follow in plainer type */
 .doc-name, .doc-form { color: var(--muted); font-size: 1rem; }
+/* How many of the documents a route takes are ticked (render.js): the words, and a bar for the eye, which a screen reader skips since the words say it all. The bar is the page's navy
+   on the tint of the documents' kind, edged in the line colour. Each engine draws a progress element with its own parts, so each gets its own rules. */
+.ready { display: flex; align-items: center; gap: .75rem; margin: .5rem 0 1rem; }
+.ready progress { flex: 1 1 auto; min-width: 5rem; max-width: 16rem; height: .75rem; border: 1px solid var(--line); border-radius: 999px; background: #e4eefa; color: var(--navy); overflow: hidden; -webkit-appearance: none; appearance: none; }
+.ready progress::-webkit-progress-bar { background: #e4eefa; }
+.ready progress::-webkit-progress-value { background: var(--navy); }
+.ready progress::-moz-progress-bar { background: var(--navy); }
+.ready-text { font-weight: 700; }
 
 /* "Answer the questions" (flow-view.js): the one big button of the first screen. The look of the questions themselves is flow.css, fetched with them. */
 #pictures { display: flex; align-items: center; justify-content: center; gap: .75rem; width: 100%; min-height: 5rem; margin: 1rem 0; font-size: 1.3rem; font-weight: 700; }

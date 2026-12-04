@@ -246,6 +246,11 @@ test('the character counter reads "n of max" in both languages', () => {
   assert.match(t('text.counter', 'hi', { n: 11, max: 22 }), /22 में से 11/);
 });
 
+test('the count of documents ready reads "n of total" in both languages', () => {
+  assert.equal(t('ready.count', 'en', { n: 3, total: 7 }), '3 of 7 documents ready');
+  assert.equal(t('ready.count', 'hi', { n: 3, total: 7 }), '7 में से 3 दस्तावेज़ तैयार');
+});
+
 // --- looking a text up --------------------------------------------------------------------------------------------------------
 
 test('t() picks the language, and falls back to English for any language it does not know', () => {
@@ -358,8 +363,9 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
 // that review (the limit sentences, the first screen, the privacy page's sentence on Listen, the lines on what the tab keeps, the lead-in; 15 here, one in the stamps, two in the copilot, 13 of the engine's)
 // were reviewed on 4 Dec 2026, and six of them changed. A Hindi line added or changed later goes on its list and into this test, and the flag stays false until the author has seen it.
 // Two lines wait since 4 Dec 2026, when the page stopped saying what it does not cover: the fold's title and the last question, each cut down from a line the author read, by deleting words and adding none.
-test("the lines of the page that wait for the author's review are the two cut down on 4 Dec 2026", () => {
-  assert.deepEqual([...UNREVIEWED], ['start.more', 'q.out_of_scope']);
+// A third waits since the count of documents ready was added the same day: "{n} of {total} documents ready", new.
+test("the lines of the page that wait for the author's review are the two cut down on 4 Dec 2026 and the count of documents ready", () => {
+  assert.deepEqual([...UNREVIEWED], ['start.more', 'q.out_of_scope', 'ready.count']);
 });
 
 // The lead-in of an account that waits on an answer (render.js) puts that answer as the card asks it, so each answer it can name has its question, in both languages.

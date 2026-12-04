@@ -3219,6 +3219,7 @@ scene('a plan with no document in it has no hint about ticks', async (page) => {
   await renderedIn(page, result, 'en');
   assert.equal(await page.eval(() => document.querySelectorAll('#result input').length), 0, 'no box');
   assert.equal(await page.eval(() => document.getElementById('ticks-hint')), null, 'and no line about boxes');
+  assert.equal(await page.eval(() => document.querySelectorAll('#result .ready').length), 0, 'and no count of them');
 });
 
 scene('a tick is made wherever the account\'s plan lists the document, and in no other account\'s plan', async (page) => {
@@ -3297,6 +3298,86 @@ scene('a box to tick is a big target, and a box that is ticked looks ticked', as
   const after = await look();
   assert.equal(before[0], '2px', 'it has a border all round, as a choice on the card has');
   assert.notDeepEqual(after.slice(1), before.slice(1), 'and a ticked one looks different from one that is not');
+});
+
+// ---- documents ready (the author's feedback of 3 Dec 2026, item 6): each route says how many of the documents it takes the reader has ticked ("3 of 7 documents ready"), and a tick moves it.
+// What a route takes, as the page counts it: one for each document it needs (a line of "any one of these" is one), and one more when it adds one of several sets. The documents needed only in some
+// situations and the ones the bank may also ask for are not counted (view.js readiness; written out here so that a change there has to be noticed).
+const takes = (b) => b.checklist.filter((i) => i.need === 'required').length + (b.alternatives.length > 0 ? 1 : 0);
+// What route j of account i says of its documents: the words (a status, so a screen reader says them after a tick), the bar's own numbers, whether the bar is left out of what a screen reader reads (the words
+// say it all) and what stands right after, which is the documents.
+const readyIn = (page, i, j) => page.eval((id) => {
+  const el = document.getElementById(id).parentElement.querySelector('.ready');
+  if (el === null) return null;
+  const bar = el.querySelector('progress');
+  return { words: el.querySelector('[role="status"]').textContent, value: bar.value, max: bar.max, barHidden: bar.getAttribute('aria-hidden'), next: el.nextElementSibling?.textContent.trim() };
+}, branchId(i, j));
+// The count of each route of each account, in the order the page shows them: [done, total].
+async function counts(page) {
+  const found = [];
+  for (const [i, plan] of FIXTURE.plans.entries()) for (const j of plan.branches.keys()) { const r = await readyIn(page, i, j); found.push([r.value, r.max]); }
+  return found;
+}
+// Every count on the page, whatever the plan is.
+const readyNow = (page) => page.eval(() => [...document.querySelectorAll('#result .ready')].map((el) => [el.querySelector('progress').value, el.querySelector('progress').max]));
+const tickIn = (page, i, key) => page.click(`#result section[aria-labelledby="plan-${i}"] input[data-doc="${key}"]`);
+
+scene('each route says how many of the documents it takes are ready: none at first, in words and in a bar, right above the documents', async (page) => {
+  await planFor(page);
+  assert.deepEqual(FIXTURE.plans.flatMap((p) => p.branches.map(takes)), [5, 4, 5, 4], 'the example: two routes for each account, taking five documents and four');
+  for (const [i, plan] of FIXTURE.plans.entries()) for (const [j, b] of plan.branches.entries()) {
+    assert.deepEqual(await readyIn(page, i, j), { words: en('ready.count', { n: 0, total: takes(b) }), value: 0, max: takes(b), barHidden: 'true', next: en('need.required') },
+      `plan ${i + 1}, route ${j + 1}: none ready, and the count stands right above the documents it counts`);
+  }
+  assert.equal(await page.eval(() => document.querySelectorAll('#result .ready [role="status"]').length), 4, 'one count for each route, and a status of its own');
+});
+
+scene('a tick moves the count of each route of its account that takes the document, and of no other account; a document needed only in some situations moves none', async (page) => {
+  await planFor(page);
+  await tickIn(page, 0, 'claim_form');
+  assert.deepEqual(await counts(page), [[1, 5], [1, 4], [0, 5], [0, 4]], 'both routes of the first account take the claim form; the second account has not ticked it');
+  assert.equal((await readyIn(page, 0, 0)).words, en('ready.count', { n: 1, total: 5 }), 'and the words say so');
+  await tickIn(page, 0, 'disclaimer');
+  assert.deepEqual(await counts(page), [[1, 5], [1, 4], [0, 5], [0, 4]], 'a document needed only in some situations is ticked and counts for nothing');
+  await tickIn(page, 1, 'claim_form');
+  assert.deepEqual(await counts(page), [[1, 5], [1, 4], [1, 5], [1, 4]], 'the second account\'s tick is its own');
+  await tickIn(page, 0, 'claim_form');
+  assert.deepEqual(await counts(page), [[0, 5], [0, 4], [1, 5], [1, 4]], 'taking a tick away takes the count down');
+});
+
+scene('a line of "any one of these" is one document of the count, whichever of them is ticked and however many', async (page) => {
+  await planFor(page);
+  await tickIn(page, 0, 'independent_declaration');
+  assert.equal((await readyIn(page, 0, 0)).value, 1, 'one of the two is ticked: the line is ready');
+  await tickIn(page, 0, 'legal_heir_certificate');
+  assert.equal((await readyIn(page, 0, 0)).value, 1, 'both are ticked: still one line');
+  await tickIn(page, 0, 'independent_declaration');
+  assert.equal((await readyIn(page, 0, 0)).value, 1, 'one taken away: the line is still ready');
+  await tickIn(page, 0, 'legal_heir_certificate');
+  assert.equal((await readyIn(page, 0, 0)).value, 0, 'and not ready with neither');
+});
+
+scene('a route that adds one of several sets is not all ready until a set is whole', async (page) => {
+  await planFor(page);
+  for (const key of ['claim_form', 'death_proof', 'ovd']) await tickIn(page, 0, key);
+  const first = async () => (await counts(page)).slice(0, 2);
+  assert.deepEqual(await first(), [[3, 5], [3, 4]], 'the route\'s own documents are three of its four: the set is the fourth, so the count is not full');
+  await tickIn(page, 0, 'indemnity_bond');
+  assert.deepEqual(await first(), [[4, 5], [3, 4]], 'one document of the second set is not the set');
+  await tickIn(page, 0, 'independent_declaration');
+  assert.deepEqual(await first(), [[5, 5], [4, 4]], 'both documents of the second set are: it is whole, though its disclaimer (needed only in some situations) is not ticked');
+  await tickIn(page, 0, 'indemnity_bond');
+  await tickIn(page, 0, 'succession_certificate');
+  assert.deepEqual(await first(), [[4, 5], [4, 4]], 'the first set is one document, and it makes the set');
+});
+
+scene('the count is in the reader\'s language, and a new language keeps what is ticked and its count', async (page) => {
+  await planFor(page);
+  await tickIn(page, 0, 'claim_form');
+  await page.choose('#lang', 'hi');
+  await page.until('the page in Hindi', () => document.documentElement.lang === 'hi');
+  assert.equal((await readyIn(page, 0, 0)).words, hi('ready.count', { n: 1, total: 5 }), 'the ticked document is counted, in Hindi');
+  assert.equal((await readyIn(page, 1, 0)).words, hi('ready.count', { n: 0, total: 5 }), 'and the other account\'s count is its own');
 });
 
 // ---- clear feedback (row 6 of the brief for readers who read little): a control shows at once that it is pressed, a button that is waiting for the server shows a ring beside
@@ -4614,6 +4695,8 @@ scene('a page loaded again on a plan asks for the plan again from the answers an
   await page.click('#result input[type=checkbox]');
   const ticked = await tickedKeys(page);
   assert.equal(ticked[0].length, 1, 'a document is ticked');
+  const counted = await readyNow(page);
+  assert.ok(counted.some(([done]) => done === 1), 'and a route counts it');
   const note = await noteOf(page);
   assert.deepEqual(Object.keys(note).sort(), ['at', 'flow', 'notices', 'ticked', 'values']);
   assert.equal(note.at, 'plan');
@@ -4626,6 +4709,7 @@ scene('a page loaded again on a plan asks for the plan again from the answers an
   await reloaded(page);
   await page.until('the plan', () => document.querySelector('#result') !== null);
   assert.deepEqual(await tickedKeys(page), ticked, 'the ticks are back');
+  assert.deepEqual(await readyNow(page), counted, 'and so are the counts');
   assert.deepEqual(posted(page).slice(asked), ['/api/case', '/api/route'], 'the plan was asked for again, from the answers');
   assert.equal(await focused(page), 'result-h', 'the reader is on the plan');
   assert.notEqual(await page.eval(() => document.querySelector('form#card')), null, 'the card is above it');

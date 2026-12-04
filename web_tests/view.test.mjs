@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { ASK_THE_BRANCH, NEEDS, NOTE_GROUPS, OPEN_ORDER, fmtDate, fmtInr, fmtLakh, freshView, groupByNeed, pick, resultView } from '../static/view.js';
+import { ASK_THE_BRANCH, NEEDS, NOTE_GROUPS, OPEN_ORDER, fmtDate, fmtInr, fmtLakh, freshView, groupByNeed, pick, readiness, resultView } from '../static/view.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
 const NAMES = ['two_banks_no_nominee', 'nominee_icici', 'icici_term_deposit_on_threshold'];
@@ -256,6 +256,59 @@ test('a limit above which the source offers two sets of documents shows both set
     assert.deepEqual(needs, [...needs].sort((a, b) => NEEDS.indexOf(a) - NEEDS.indexOf(b)), 'grouped in the fixed order');
   });
   assert.deepEqual(sbi.branches[0].packages, []);
+});
+
+// --- how many of the documents a route takes are ready (readiness: "3 of 7 documents ready") ------------------------------------------------
+
+// The reader's ticks, as readiness() is asked about them: the keys of the documents they have ready.
+const ready = (...keys) => (key) => keys.includes(key);
+
+test('a route counts the documents the reader needs, one for each line, and none is ready until it is ticked', () => {
+  const [upTo] = view('two_banks_no_nominee').plans[0].branches;
+  // the claim form, the death certificate, an ID, the indemnity bond, and one of the legal heir certificate and the declaration; the disclaimer is needed only in some situations
+  assert.deepEqual(readiness(upTo, ready()), { done: 0, total: 5 });
+  assert.deepEqual(readiness(upTo, ready('claim_form')), { done: 1, total: 5 });
+  assert.deepEqual(readiness(upTo, ready('claim_form', 'death_proof', 'ovd', 'indemnity_bond', 'legal_heir_certificate')), { done: 5, total: 5 });
+});
+
+test('a line of "any one of these" is ready with any one of its documents, and a second of them adds nothing', () => {
+  const [upTo] = view('two_banks_no_nominee').plans[0].branches;
+  assert.equal(readiness(upTo, ready('legal_heir_certificate')).done, 1);
+  assert.equal(readiness(upTo, ready('independent_declaration')).done, 1);
+  assert.equal(readiness(upTo, ready('legal_heir_certificate', 'independent_declaration')).done, 1);
+});
+
+test('a document needed only in some situations, or that the bank may also ask for, is not counted, ticked or not', () => {
+  const [upTo, above] = view('two_banks_no_nominee').plans[0].branches;
+  assert.deepEqual(readiness(upTo, ready('disclaimer')), { done: 0, total: 5 });
+  assert.deepEqual(readiness(above, ready('surety_bond')), { done: 0, total: 4 });
+});
+
+test('a route that adds one of several sets counts the set once, and it is ready only when every document one of the sets needs is', () => {
+  const [, above] = view('two_banks_no_nominee').plans[0].branches;
+  const own = ['claim_form', 'death_proof', 'ovd'];
+  assert.deepEqual(readiness(above, ready(...own)), { done: 3, total: 4 }, 'the route\'s own documents are not all of the claim: a set is still to come');
+  assert.deepEqual(readiness(above, ready(...own, 'succession_certificate')), { done: 4, total: 4 }, 'the first set is one document');
+  assert.deepEqual(readiness(above, ready(...own, 'indemnity_bond')), { done: 3, total: 4 }, 'one document of the second set is not the set');
+  assert.deepEqual(readiness(above, ready(...own, 'indemnity_bond', 'independent_declaration')), { done: 4, total: 4 }, 'both are: the set is whole, though its disclaimer (needed only in some situations) is not ticked');
+  assert.deepEqual(readiness(above, ready('succession_certificate', 'indemnity_bond')), { done: 1, total: 4 }, 'a set with none of the route\'s own documents');
+  const [, iciciAbove] = view('icici_term_deposit_on_threshold').plans[0].branches;
+  assert.deepEqual(readiness(iciciAbove, ready('court_order')), { done: 1, total: 5 }, 'a line of "any one of these" inside a set: any one makes the set whole');
+});
+
+test('with nothing ready no route is ready, with everything ready every route is, and no route is counted as nothing', () => {
+  for (const name of NAMES) for (const [i, plan] of view(name).plans.entries()) for (const [j, b] of plan.branches.entries()) {
+    const none = readiness(b, () => false), all = readiness(b, () => true);
+    assert.equal(none.done, 0, `${name}, plan ${i + 1}, route ${j + 1}`);
+    assert.ok(none.total > 0, `${name}, plan ${i + 1}, route ${j + 1}: it takes something`);
+    assert.deepEqual(all, { done: none.total, total: none.total }, `${name}, plan ${i + 1}, route ${j + 1}`);
+  }
+});
+
+test('a route that takes nothing the reader needs counts nothing, so the page has no count for it', () => {
+  const result = clone(RESULTS.two_banks_no_nominee);
+  for (const b of result.plans[0].branches) { b.checklist = []; b.alternatives = []; }
+  for (const b of resultView(result, 'en', DOCS).plans[0].branches) assert.deepEqual(readiness(b, () => true), { done: 0, total: 0 });
 });
 
 test('notes are told apart: things to check with the bank, and things that are good to know', () => {

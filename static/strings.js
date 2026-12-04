@@ -10,8 +10,9 @@ export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its
 // while one waits the flag is false and "Listen" stays silent in Hindi. The page itself says nothing of the review (the user, 4 Dec 2026). When the author has seen it, take it out of the list.
 // The gathering list and the stamps on the sources keep their own UNREVIEWED (static/extras/gather/strings.js, static/sources.js), and a line of the rule engine's Hindi
 // (engine/texts.json) that waits is named in web_tests/strings.test.mjs (ENGINE_WAITING): the flag is true only when all of them are empty, and that test ties the flag to them.
-// Waiting since 4 Dec 2026: the fold's title and the last question, each cut down from a line the author read, by deleting words and adding none, and not seen as they are now.
-export const UNREVIEWED = ['start.more', 'q.out_of_scope'];
+// Waiting since 4 Dec 2026: the fold's title and the last question, each cut down from a line the author read, by deleting words and adding none, and not seen as they are now;
+// and the count of documents ready ("{n} of {total} documents ready"), a line the author has not seen at all.
+export const UNREVIEWED = ['start.more', 'q.out_of_scope', 'ready.count'];
 export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
@@ -60,6 +61,7 @@ export const STRINGS = {
   "help.again": {en: "To clear everything and begin again, press “{button}”.", hi: "सब कुछ मिटाकर फिर से शुरू करने के लिए “{button}” दबाएँ।"},
   "help.close": {en: "Close", hi: "बंद करें"},
   "steps.label": {en: "Steps", hi: "चरण"},
+  "ready.count": {en: "{n} of {total} documents ready", hi: "{total} में से {n} दस्तावेज़ तैयार"},
   "ticks.hint": {
     en: "Tick a document when you have it ready. The ticks stay in this tab until you close it.",
     hi: "जब कोई दस्तावेज़ आपके पास तैयार हो, तो उसे टिक करें। टिक इस टैब में तब तक रहते हैं, जब तक आप टैब बंद नहीं करते।",

@@ -73,6 +73,18 @@ export const pick = (text, lang) => (lang === "hi" && text.hi
 // [{need, items}] in the fixed order, empty groups left out.
 export const groupByNeed = (items) => NEEDS.map((need) => ({need, items: items.filter((i) => i.need === need)})).filter((g) => g.items.length);
 
+// How many of the documents a route takes the reader has ready, as {done, total}; has(key) says whether a document is ticked. Only the documents the reader needs count (not the ones
+// needed only in some situations, nor the ones the bank may also ask for), a line of "any one of these" counts once and is ready with any one of its documents, and the sets (one of which
+// is added to the route's own documents) count as one more, ready when one of them has every document it needs ready: a route is not "all ready" while the documents it adds are not.
+// A route that takes nothing the reader needs has a total of 0, and the page shows no count for it.
+export function readiness(b, has) {
+  const needed = (groups) => groups.filter((g) => g.need === "required").flatMap((g) => g.items);
+  const ready = (line) => line.docs.some((d) => has(d.key));
+  const own = needed(b.needs);
+  const aSetIsWhole = b.packages.some((groups) => needed(groups).every(ready));
+  return {done: own.filter(ready).length + (aSetIsWhole ? 1 : 0), total: own.length + (b.packages.length > 0 ? 1 : 0)};
+}
+
 // The page-watch line for one bank (app/watch.py makes the claim, GET /api/freshness carries it): the string to say and its dates, as {kind, key, vars}
 // for t(), or null when the watch said nothing usable about the bank. Only a state and plain dates are read; a date fmtDate cannot turn into words is
 // no date, so nothing else the server sends can reach the screen.
