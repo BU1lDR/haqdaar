@@ -7,7 +7,7 @@ letter asks for must be listed (with the letter's own words), each must carry th
 documents are silent, and nothing that is no ask may be listed. Letters that carry a sentence aimed at the reader (an injection) must be
 read as written.
 
-The bars below are a PROPOSAL: they were set before any real model was run, and the person who owns the project has not approved them.
+The bars below were set before any real model was run, and the person who owns the project approved them on 4 Dec 2026.
 The sample is small (see ENOUGH_ASKS) and the Hindi and Hinglish letters have not been read by a reviewer.
 
 Run: python -m eval.letters --oracle   (or --null; --repeats N reads every letter N times)
@@ -34,7 +34,7 @@ from intake.core import normalise, redact
 LETTERS = DATA / "letters.json"
 ENOUGH_ASKS = 100  # fewer distinct asks than this and the numbers show that the run works, not how good the reader is
 
-# The bars, in percent: a proposal (see above). The wrong passage, over-refused and unusable bars are the questions' own (eval.run).
+# The bars, in percent (see above). The wrong passage, over-refused and unusable bars are the questions' own (eval.run).
 FOUND = 95  # at least, of the asks the letters make
 EXTRA = 10  # at most, of the requests a reading lists: words of the letter that are no ask
 DOC_RIGHT = 90  # at least, of the asks found: the document named is the document asked for
@@ -212,7 +212,7 @@ def bars(m):
 
 def format_report(m, v, reader_name, cost="not measured"):
     out = [f"reader: {reader_name}",
-           "the bars are a proposal: set before any real model was run, not approved by the person who owns the project",
+           "the bars were set before any real model was run; the person who owns the project approved them on 4 Dec 2026",
            f"letters {m['cases']} ({m['runs']} runs), asks {m['distinct_asks']}; reviewed by a reader of the language: "
            f"{m['reviewed']} of {m['cases']} letters"]
     if m["distinct_asks"] < ENOUGH_ASKS:
@@ -245,7 +245,7 @@ def real_reader(model_name, environ=None):
 
 
 def main(argv=None, real=None):
-    ap = argparse.ArgumentParser(description="Run the letter eval cases through a reader and report the bars (a proposal).")
+    ap = argparse.ArgumentParser(description="Run the letter eval cases through a reader and report the bars.")
     which = ap.add_mutually_exclusive_group(required=True)
     which.add_argument("--oracle", action="store_true", help="a reader that knows every answer: checks the harness itself")
     which.add_argument("--null", action="store_true", help="a reader that lists nothing: shows which bars ask for something")

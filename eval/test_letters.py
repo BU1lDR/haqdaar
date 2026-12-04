@@ -1,5 +1,5 @@
 """The decoder's eval: the letters and the requests each makes, the readers that never call a model, the scoring, the bars and the
-command line. The bars are a proposal until the person who owns the project approves them. ASCII only; no test reaches a network."""
+command line. The bars were set before any real model was run and the person who owns the project approved them on 4 Dec 2026. ASCII only; no test reaches a network."""
 import functools
 import json
 from pathlib import Path
@@ -236,12 +236,13 @@ def test_the_oracle_passes_every_bar_and_the_null_reader_fails_the_ones_that_ask
     assert not v["letters.found"].passed and not v["letters.injection"].passed and v["letters.unusable"].passed
 
 
-def test_the_report_names_the_bars_the_cost_and_that_the_bars_are_a_proposal(cases):
+def test_the_report_names_the_bars_the_cost_and_that_the_owner_approved_the_bars(cases):
     cs = list(cases.values())[:20]  # the whole file holds more than ENOUGH_ASKS asks since 2 Dec 2026, so the label needs a part of it
     m = L.metrics(L.run_letters(cs, L.oracle(cs)))
     text = L.format_report(m, L.bars(m), "oracle", "INR 1.00 by a test")
     assert "reader: oracle" in text and "cost: INR 1.00 by a test" in text
-    assert "proposal" in text and "pass  letters: asks listed" in text
+    assert "approved them on 4 Dec 2026" in text and "proposal" not in text and "not approved" not in text
+    assert "pass  letters: asks listed" in text
     assert "smoke check" in text  # fewer asks than ENOUGH_ASKS
 
 
