@@ -971,8 +971,8 @@ scene('one account with two routes beside one with none: the page says there is 
   assert.equal(await limits('plan-1'), 0, 'the second has no limit to say');
   assert.ok(itemAbout(await itemsUnder(page, 'plan-1', en('group.check')), result.plans[1].notes[0].text.en), 'what could not be worked out is listed as something to check with the bank');
   assert.deepEqual(await groupHeadings(page, 'plan-1', 4), [en('group.check')], 'under the one heading it needs');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#result [id$="-sources"]')].map((x) => x.id)), ['plan-0-sources'],
-    'a list of sources for the account that has routes, and none for the one that rests on none');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#result [id$="-sources"]')].map((x) => x.id)), ['result-sources', 'plan-0-sources'],
+    'a list of sources for the note every result carries, one for the account that has routes, and none for the one that rests on none');
 });
 
 scene('a product the person also had, which this page does not cover, is named in the plan, above the accounts', async (page) => {
@@ -1076,10 +1076,13 @@ scene('every claim says which sources it rests on, and each plan lists its own, 
   }
 
   const names = new Set(view.plans.flatMap((p) => p.sources.map((s) => en('ref.label', { n: s.n }))));
-  const shown = view.plans.reduce((sum, p) => sum + claimsOf(p).reduce((k, c) => k + c.refs.length, 0), 0);
+  const onNotices = view.notices.reduce((sum, n) => sum + n.refs.length, 0); // the note every result carries rests on a source, so it has a mark
+  const shown = onNotices + view.plans.reduce((sum, p) => sum + claimsOf(p).reduce((k, c) => k + c.refs.length, 0), 0);
   assert.equal((await page.ax()).filter((n) => n.role === 'link' && names.has(n.name)).length, shown, 'every mark is a link with a name');
-  assert.equal(await page.eval(() => document.getElementById('result-sources') !== null), false, 'no list for the whole case when nothing said about it rests on a source');
-  await page.click('#result a.ref');
+  assert.equal(onNotices, 1, 'the one note about the whole case is marked with its one source');
+  assert.equal(await page.eval(() => document.getElementById('result-sources') !== null), true, 'and has its list, above the accounts');
+  assert.equal(await page.eval(() => document.querySelector('#result a.ref').getAttribute('href')), '#result-src-1', 'the first mark on the page is that note\'s');
+  await page.click('#result a.ref[href^="#plan-0-src-"]');
   assert.equal(await page.eval(() => location.hash), '#plan-0-src-1', 'a mark leads to its source');
   assert.equal(await page.eval(() => document.querySelector(':target')?.id), 'plan-0-src-1', 'and that is the line the page now points at');
 });
@@ -1149,11 +1152,12 @@ scene('a note about the whole case that rests on sources has them listed and num
   const result = structuredClone(FIXTURE);
   result.notes.push({ kind: 'sources_differ', text: { en: said }, citations: FIXTURE.plans[0].threshold.citations });
   const view = resultView(result, 'en', DOC_INFO);
-  assert.equal(view.noticeSources.length, 2, 'the note rests on two sources');
+  assert.equal(view.noticeSources.length, 3, 'the note rests on two sources, and the note every result carries on a third');
+  assert.equal(view.noticeSources[2].passage_id, 'rbi.317', 'numbered after them: notes are numbered in the order they are shown, and "Good to know" comes after "To check"');
   await renderedIn(page, result, 'en');
 
   const listed = await page.eval(() => [...document.querySelectorAll('ol[aria-labelledby="result-sources"] > li')].map((li) => li.innerText.replace(/\s+/g, ' ').trim()));
-  assert.deepEqual(listed, view.noticeSources.map(noted), 'lists the two sources, once each');
+  assert.deepEqual(listed, view.noticeSources.map(noted), 'lists the three sources, once each');
   const note = await page.eval(() => {
     const li = document.querySelector('ul[aria-labelledby="result-check"] > li');
     return { says: li.innerText.replace(/\s+/g, ' ').trim(), to: [...li.querySelectorAll('a.ref')].map((a) => a.getAttribute('href')) };
@@ -2102,12 +2106,13 @@ const stampsOf = (lang) => {
   const missing = squash(sayCheck('stamp.missing', lang, { date: day('2026-12-02') }));
   return [[found, byHand, byHand, byHand, found, found, found, found, found, found, byHand, found], ['', byHand, byHand, byHand, '', missing, '', '', '', '', byHand, '']];
 };
-// The files the example's plans rest on, each once, in the order the plans first list them, with how each is checked and when (the order of the closed list).
-const FILES = [['sbi-forms', 'checks.live', '2026-12-03'], ['rbi-170md-web-page', 'checks.hand', '2026-12-03'], ['hdfc-policy', 'checks.none'], ['hdfc-i-b', 'checks.live', '2026-12-02'],
+// The files the example's page rests on, each once, in the order the page first lists them (the note at the top, then the plans), with how each is checked and when (the order of the closed list).
+const FILES = [['rbi-170md-web-page', 'checks.hand', '2026-12-03'], ['sbi-forms', 'checks.live', '2026-12-03'], ['hdfc-policy', 'checks.none'], ['hdfc-i-b', 'checks.live', '2026-12-02'],
   ['hdfc-i-c', 'checks.none'], ['hdfc-i-e', 'checks.none'], ['hdfc-i-d', 'checks.none']];
 const titlesOnce = () => {
   const titles = new Map();
-  for (const plan of resultView(FIXTURE, 'en', {}).plans) for (const s of plan.sources) if (!titles.has(s.source)) titles.set(s.source, s.source_title);
+  const view = resultView(FIXTURE, 'en', {});
+  for (const s of [...view.noticeSources, ...view.plans.flatMap((p) => p.sources)]) if (!titles.has(s.source)) titles.set(s.source, s.source_title);
   return titles;
 };
 const rowsOf = (lang) => FILES.map(([id, key, iso]) => squash(`${titlesOnce().get(id)}: ${sayCheck(key, lang, iso ? { date: fmtDate(iso, lang) } : {})}`));

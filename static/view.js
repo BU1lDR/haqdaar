@@ -17,7 +17,7 @@ export const NEEDS = ["required", "if_applicable", "bank_may_ask"];
 export const NOTE_GROUPS = {
   check: ["threshold_boundary", "threshold_not_stated", "aggregation_unstated", "sources_differ", "not_stated",
     "claim_on_hold", "document_formality", "out_of_scope", "joint_term_deposit_consent"],
-  know: ["nominee_trustee", "nominee_any_amount", "term_deposit_premature"],
+  know: ["nominee_trustee", "nominee_any_amount", "term_deposit_premature", "at_the_counter"],
   policy: ["bank_policy_governs"],
 };
 // The notes of an account that can change which route applies: the bank does not state its limit, the balance may sit on it, the limit may count the bank's

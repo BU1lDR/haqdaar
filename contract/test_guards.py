@@ -36,7 +36,7 @@ VOCABULARIES = {
     "NoteKind": (
         "threshold_boundary", "threshold_not_stated", "aggregation_unstated", "sources_differ", "not_stated",
         "claim_on_hold", "nominee_trustee", "nominee_any_amount", "term_deposit_premature",
-        "joint_term_deposit_consent", "document_formality", "out_of_scope", "bank_policy_governs",
+        "joint_term_deposit_consent", "document_formality", "at_the_counter", "out_of_scope", "bank_policy_governs",
     ),
 }
 

@@ -18,7 +18,7 @@ const branch = (route, checklist = [], alternatives = []) => ({
 const plan = (account_id, branches, bank = 'sbi', kind = 'savings') => ({
   account_id, bank, kind, threshold: null, branches, notes: [],
 });
-const result = (...plans) => ({ contract_version: '1', corpus_retrieved: '2026-01-01', plans, notes: [] });
+const result = (...plans) => ({ contract_version: '2', corpus_retrieved: '2026-01-01', plans, notes: [] });
 
 // nothing changed
 

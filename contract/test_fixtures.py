@@ -275,7 +275,7 @@ def test_between_them_the_fixtures_show_every_shape_a_screen_must_draw():
     assert {c.status for b in branches for c in b.conditions} == {"met", "unknown"}
     assert {n.kind for r in results for n in _notes(r)} >= {
         "threshold_boundary", "threshold_not_stated", "document_formality", "nominee_trustee", "nominee_any_amount",
-        "term_deposit_premature", "not_stated", "bank_policy_governs",
+        "term_deposit_premature", "not_stated", "bank_policy_governs", "at_the_counter",
     }
 
 

@@ -212,4 +212,5 @@ def route(case):
         words = [OUT_OF_SCOPE_WORDS[w] for w in dict.fromkeys(case.out_of_scope)]
         items = (_join([en for en, _ in words], "and"), _join([hi for _, hi in words], "और"))
         notes.append(Note(kind="out_of_scope", text=_text("note.out_of_scope", items=items)))
+    notes.append(_note("at_the_counter", "note.at_the_counter", ("rbi.317",)))  # last, so the notes before it keep their places
     return CaseResult(corpus_retrieved=corpus_retrieved(), plans=plans, notes=notes)

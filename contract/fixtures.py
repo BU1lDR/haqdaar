@@ -51,6 +51,22 @@ def _threshold(inr, basis, en, hi, ids):
     return Threshold(inr=inr, basis=basis, text=_t(en, hi), citations=_cites(ids))
 
 
+def _counter_note():
+    """Every result carries this one too, after the others: what the branch gives when a claim is lodged (RBI 317)."""
+    return _note(
+        "at_the_counter",
+        "RBI says a claim can be lodged at any branch of the bank, against an acknowledgment. Ask for it. If all the "
+        "required documents have been submitted, the bank must also give you a confirmation of that. If any are pending, "
+        "incomplete or incorrect, the bank must list them for you when it acknowledges the claim, and give you a "
+        "confirmation once all the required documents have been received.",
+        "RBI के अनुसार दावा बैंक की किसी भी शाखा में पावती के साथ दर्ज कराया जा सकता है। पावती माँगें। अगर सभी ज़रूरी "
+        "दस्तावेज़ जमा हो चुके हैं, तो बैंक को इसकी पुष्टि भी देनी होती है। अगर कोई दस्तावेज़ बाकी, अधूरा या गलत है, "
+        "तो बैंक को दावे की पावती देते समय उनकी सूची बतानी होती है, और सभी ज़रूरी दस्तावेज़ मिल जाने पर पुष्टि देनी "
+        "होती है।",
+        ["rbi.317"],
+    )
+
+
 def _policy_note():
     """Every result carries this; it is the one note that cites nothing, so it holds no number."""
     return _note(
@@ -221,7 +237,7 @@ def _two_banks():
     result = CaseResult(
         corpus_retrieved=corpus_retrieved(),
         plans=[_bank_plan("sbi", 0, sbi, []), _bank_plan("hdfc", 1, hdfc, [not_stated])],
-        notes=[_policy_note()],
+        notes=[_policy_note(), _counter_note()],
     )
     return case, result
 
@@ -278,7 +294,7 @@ def _nominee_icici():
         citations=_cites([route, "rbi.286", docs]),
     )
     plan = AccountPlan(account_id="icici-savings", bank="icici", kind="savings", branches=[branch])
-    return case, CaseResult(corpus_retrieved=corpus_retrieved(), plans=[plan], notes=[_policy_note()])
+    return case, CaseResult(corpus_retrieved=corpus_retrieved(), plans=[plan], notes=[_policy_note(), _counter_note()])
 
 
 # ---- icici_term_deposit_on_threshold: a balance of exactly ICICI's limit, where its own papers disagree --------------
@@ -405,7 +421,7 @@ def _icici_fd():
                 ["rbi.296", "icici.policy.7.1.11"]),
         ],
     )
-    return case, CaseResult(corpus_retrieved=corpus_retrieved(), plans=[plan], notes=[_policy_note()])
+    return case, CaseResult(corpus_retrieved=corpus_retrieved(), plans=[plan], notes=[_policy_note(), _counter_note()])
 
 
 # ---- the public face -------------------------------------------------------------------------------------------------

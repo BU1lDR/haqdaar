@@ -242,7 +242,7 @@ def test_a_term_deposit_carries_the_premature_closure_note_and_a_recurring_depos
 
 def test_what_the_guidance_leaves_out_is_said_once_after_the_banks_policy_note():
     def said(*words):
-        return [(n.kind, n.text.en) for n in route(make(acct("sbi"), out_of_scope=list(words))).notes]
+        return [(n.kind, n.text.en) for n in route(make(acct("sbi"), out_of_scope=list(words))).notes if n.kind != "at_the_counter"]
     head = "This guidance covers savings accounts, term deposits and recurring deposits only. It does not cover "
     tail = ". Ask the bank about those."
     assert said() == [("bank_policy_governs", TEXTS["policy"]["en"])]
@@ -256,6 +256,18 @@ def test_what_the_guidance_leaves_out_is_said_once_after_the_banks_policy_note()
         ("out_of_scope", head + "current accounts, lockers, articles in safe custody, loans and other products" + tail)]
     assert said("locker", "locker")[1:] == said("locker")[1:]
     assert route(make(acct("sbi"), out_of_scope=["locker"])).notes[1].citations == []
+
+
+def test_every_result_ends_with_the_note_on_what_the_branch_gives_and_it_says_no_more_than_rbi_317():
+    for case in (make(acct("sbi")), make(acct("sbi"), acct("hdfc"), acct("icici"), out_of_scope=["locker", "loan"])):
+        notes = route(case).notes
+        assert [n.kind for n in notes].count("at_the_counter") == 1 and notes[-1].kind == "at_the_counter"
+        assert [c.passage_id for c in notes[-1].citations] == ["rbi.317"]
+        assert notes[-1].text.en == TEXTS["note.at_the_counter"]["en"]
+    en, hi = TEXTS["note.at_the_counter"]["en"], TEXTS["note.at_the_counter"]["hi"]
+    # RBI 317 gives an acknowledgment and a confirmation and says nothing of dates, copies or originals: neither does the note
+    assert "acknowledg" in en and "confirm" in en
+    assert not re.search(r"\b(?:dated?|copy|copies|originals?|photocopies|attested)\b|\d", en + hi, re.I)
 
 
 def test_every_text_the_engine_has_comes_with_its_hindi():

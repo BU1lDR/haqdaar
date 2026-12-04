@@ -211,8 +211,9 @@ def test_a_branch_needs_a_citation_and_a_checklist():
 
 
 def test_a_result_from_another_contract_version_is_refused():
-    # "2" and "10" sort above "1" as text, "0" and "" below it: refusal must not depend on which side the other version falls
-    for other in ("0", "2", "10", ""):
+    # "0", "1" and "" sort below "2" as text, "3" above it, "10" below it as text but above it as a number: refusal must not depend on
+    # how the other version compares
+    for other in ("0", "1", "3", "10", ""):
         assert _refuses(CaseResult, contract_version=other, corpus_retrieved="2026-11-21", plans=[_plan()]), other
     CaseResult(contract_version=CONTRACT_VERSION, corpus_retrieved="2026-11-21", plans=[_plan()])
 

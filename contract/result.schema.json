@@ -324,6 +324,7 @@
             "term_deposit_premature",
             "joint_term_deposit_consent",
             "document_formality",
+            "at_the_counter",
             "out_of_scope",
             "bank_policy_governs"
           ],
@@ -420,7 +421,7 @@
   "additionalProperties": false,
   "properties": {
     "contract_version": {
-      "default": "1",
+      "default": "2",
       "title": "Contract Version",
       "type": "string"
     },

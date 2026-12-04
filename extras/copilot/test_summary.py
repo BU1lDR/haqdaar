@@ -127,7 +127,8 @@ def test_the_view_has_the_shape_the_system_prompt_describes():
     result = result_of("nominee_icici")
     notes = result.plans[0].branches[0].notes
     assert project(result) == {
-        "notes": [{"kind": "bank_policy_governs", "text": result.notes[0].text.en}],
+        "notes": [{"kind": "bank_policy_governs", "text": result.notes[0].text.en},
+                  {"kind": "at_the_counter", "text": result.notes[1].text.en}],
         "accounts": [{
             "account_id": "icici-savings", "bank": "icici", "kind": "savings", "threshold": None, "notes": [],
             "routes": [{

@@ -257,6 +257,17 @@ def note_of(kind, words, hindi=None):
     return Note.model_construct(kind=kind, text=Text(en=words, hi=hindi), citations=[])
 
 
+def bare(result):
+    """This result without the note every result carries on what the branch gives, for the tests that count the notes and
+    the clauses for the whole claim."""
+    return result.model_copy(update={"notes": [n for n in result.notes if n.kind != "at_the_counter"]})
+
+
+def printed_for(result, plan):
+    """What a sheet prints clauses for: what its account cites and what the notes for the whole claim cite."""
+    return [*collect(plan), *collect(result.notes)]
+
+
 def listed_notes(el, section_class):
     """The notes in one note section of an element, or [] when it has none."""
     found = el.find_all("section", section_class)
@@ -328,7 +339,7 @@ def test_branch_notes_are_listed_in_the_details_of_their_own_branch():
 
 
 def test_no_note_section_is_printed_when_there_is_no_note():
-    base = result_of("nominee_icici")
+    base = bare(result_of("nominee_icici"))
     branch = base.plans[0].branches[0].model_copy(update={"notes": []})
     _, sheets = sheets_of(with_plan(base, notes=[], branches=[branch]))
     assert sheets[0].find_all("section", "plan-notes") == []
@@ -371,7 +382,7 @@ def test_a_branch_note_that_cites_two_different_sources_points_at_both_clauses_a
 
 
 def test_case_level_notes_other_than_the_policy_notice_are_shown_on_every_sheet():
-    base = result_of("two_banks_no_nominee")
+    base = bare(result_of("two_banks_no_nominee"))
     extra = note_of("out_of_scope", "A current account is not covered here.")
     _, sheets = sheets_of(base.model_copy(update={"notes": [*base.notes, extra]}))
     for sheet in sheets:
@@ -465,7 +476,7 @@ def test_a_sheet_with_nothing_to_add_after_page_one_prints_no_details_section():
     """An empty section that starts a new page would print a blank page."""
     base = result_of("nominee_icici")
     assert len(sheets_of(base)[1][0].find_all("section", "details")) == 1  # an ordinary sheet has one
-    _, sheets = sheets_of(with_plan(base, threshold=None, branches=[], notes=[]))
+    _, sheets = sheets_of(with_plan(bare(base), threshold=None, branches=[], notes=[]))
     assert kids(sheets[0]) == [("h2", None), ("footer", "notice-policy")]
 
 
@@ -568,7 +579,7 @@ def test_each_sheet_lists_exactly_the_clauses_its_account_cites_and_each_one_onc
         for sheet, plan in zip(sheets, result.plans):
             printed = [li.attrs["data-passage"] for li in sheet.find_all("li", "clause")]
             assert len(printed) == len(set(printed))
-            assert set(printed) == ids_of(collect(plan))
+            assert set(printed) == ids_of(printed_for(result, plan))
             assert sheet.find("section", "clauses").find("h3").text() == "Clauses cited"
             assert len(sheet.find("section", "clauses").find("ol", "clause-list").find_all("li", "clause")) == len(printed)
     plan = result_of("two_banks_no_nominee").plans[0]
@@ -580,7 +591,7 @@ def test_each_clause_shows_its_source_where_in_it_and_the_documents_own_words():
         result = result_of(name)
         _, sheets = sheets_of(result)
         for sheet, plan in zip(sheets, result.plans):
-            by_id = {c.passage_id: c for c in collect(plan)}
+            by_id = {c.passage_id: c for c in printed_for(result, plan)}
             printed = sheet.find_all("li", "clause")
             assert len(printed) == len(by_id)
             for li in printed:
@@ -598,7 +609,7 @@ def test_a_clause_says_as_of_its_date_and_when_the_document_has_none_says_when_i
         result = result_of(name)
         _, sheets = sheets_of(result)
         for sheet, plan in zip(sheets, result.plans):
-            by_id = {c.passage_id: c for c in collect(plan)}
+            by_id = {c.passage_id: c for c in printed_for(result, plan)}
             for li in sheet.find_all("li", "clause"):
                 c = by_id[li.attrs["data-passage"]]
                 label = li.find("span", "cite-asof").text()
@@ -613,7 +624,7 @@ def test_a_clause_says_as_of_its_date_and_when_the_document_has_none_says_when_i
 def test_the_hindi_sheet_words_the_date_in_hindi_and_keeps_the_documents_own_words_in_english():
     result = result_of("two_banks_no_nominee")
     _, sheets = sheets_of(result, "hi")
-    by_id = {c.passage_id: c for c in collect(result.plans[1])}
+    by_id = {c.passage_id: c for c in printed_for(result, result.plans[1])}
     seen = set()
     for li in sheets[1].find_all("li", "clause"):
         c = by_id[li.attrs["data-passage"]]
@@ -641,7 +652,7 @@ def test_a_marker_says_what_it_points_at_for_a_screen_reader(lang):
 
 
 def test_a_citation_on_a_whole_claim_note_is_listed_on_every_sheet():
-    base = result_of("two_banks_no_nominee")
+    base = bare(result_of("two_banks_no_nominee"))
     note = Note(kind="term_deposit_premature", text=Text(en="Ask about closing early."), citations=[cite("rbi.296")])
     _, sheets = sheets_of(base.model_copy(update={"notes": [*base.notes, note]}))
     for sheet in sheets:
@@ -649,8 +660,16 @@ def test_a_citation_on_a_whole_claim_note_is_listed_on_every_sheet():
         assert behind(li, sheet) == {"rbi.296"}
 
 
+def test_every_sheet_carries_the_note_on_what_the_branch_gives_with_the_clause_behind_it():
+    for name in sorted(FIXTURES):
+        _, sheets = sheets_of(result_of(name))
+        for sheet in sheets:
+            (li,) = [li for li in listed_notes(sheet, "case-notes") if "at_the_counter" in li.classes]
+            assert behind(li, sheet) == {"rbi.317"} and "acknowledgment" in li.text()
+
+
 def test_a_sheet_that_cites_nothing_prints_no_clause_list_and_no_marker():
-    base = result_of("nominee_icici")
+    base = bare(result_of("nominee_icici"))
     result = with_plan(base, threshold=None, branches=[], notes=[note_of("not_stated", "Nothing is stated.")])
     _, sheets = sheets_of(result)
     assert sheets[0].find_all("section", "clauses") == []

@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
-CONTRACT_VERSION = "1"
+CONTRACT_VERSION = "2"
 
 # ---- the case that goes in ----------------------------------------------------------------------
 
@@ -85,7 +85,7 @@ Need = Literal["required", "if_applicable", "bank_may_ask"]
 NoteKind = Literal[
     "threshold_boundary", "threshold_not_stated", "aggregation_unstated", "sources_differ", "not_stated",
     "claim_on_hold", "nominee_trustee", "nominee_any_amount", "term_deposit_premature", "joint_term_deposit_consent",
-    "document_formality", "out_of_scope", "bank_policy_governs",
+    "document_formality", "at_the_counter", "out_of_scope", "bank_policy_governs",
 ]
 _UNCITED_NOTES = {"bank_policy_governs", "out_of_scope", "not_stated"}  # every other kind is a claim about a source
 

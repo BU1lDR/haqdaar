@@ -113,22 +113,23 @@ test('the date the documents were retrieved is shown, and the one policy note is
   assert.match(v.retrieved, /^21 Nov 2026$/);
   const policy = RESULTS.two_banks_no_nominee.notes.find((n) => n.kind === 'bank_policy_governs');
   assert.deepEqual(v.policy, pick(policy.text, 'en'));
-  assert.deepEqual(v.notices, []);
+  assert.deepEqual(v.notices.map((n) => [n.kind, n.group]), [['at_the_counter', 'know']]); // the one every result carries
 });
 
 test('a result-level note other than the policy note is kept, in its group, with its own sources', () => {
   const v = view('two_banks_no_nominee', 'en', (r) => {
     r.notes.push({ kind: 'out_of_scope', text: { en: 'Lockers are not covered.', hi: null }, citations: [] });
   });
-  assert.equal(v.notices.length, 1);
-  assert.deepEqual([v.notices[0].kind, v.notices[0].group, v.notices[0].text.text], ['out_of_scope', 'check', 'Lockers are not covered.']);
-  assert.deepEqual(v.noticeSources, []);
+  assert.equal(v.notices.length, 2); // the one every result carries, and this one
+  const locker = v.notices.find((n) => n.kind === 'out_of_scope');
+  assert.deepEqual([locker.group, locker.text.text, locker.refs], ['check', 'Lockers are not covered.', []]);
+  assert.deepEqual(v.noticeSources.map((s) => s.passage_id), ['rbi.317'], 'only the note every result carries cites anything');
 });
 
 test('result-level notes come in the order the page shows them: the ones to check first', () => {
   const note = (kind) => ({ kind, text: { en: kind, hi: null }, citations: [] });
   const v = view('two_banks_no_nominee', 'en', (r) => { r.notes.push(note('nominee_trustee'), note('out_of_scope')); });
-  assert.deepEqual(v.notices.map((n) => n.kind), ['out_of_scope', 'nominee_trustee']);
+  assert.deepEqual(v.notices.map((n) => n.kind), ['out_of_scope', 'at_the_counter', 'nominee_trustee']);
 });
 
 test('each account is a plan with its bank and kind, and every branch the engine gave is shown', () => {
@@ -515,7 +516,7 @@ test('a source carries the id of the file it comes from, so the page can say whe
   const notice = view('two_banks_no_nominee', 'en', (r) => {
     r.notes.push({ kind: 'out_of_scope', text: { en: 'Lockers are not covered.', hi: null }, citations: [cite('x.1')] });
   });
-  assert.deepEqual(notice.noticeSources.map((s) => s.source), ['test'], 'a notice at the top of the page too');
+  assert.deepEqual(notice.noticeSources.map((s) => s.source), ['test', 'rbi-170md-web-page'], 'a notice at the top of the page too, numbered in the order the notices are shown');
 });
 
 // --- Hindi -----------------------------------------------------------------------------------------------------------------

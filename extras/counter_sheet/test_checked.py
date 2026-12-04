@@ -11,7 +11,7 @@ from contract.citations import collect
 from contract.fixtures import FIXTURES
 from extras import stamps
 from extras.counter_sheet.render import LANGS, render_sheet
-from extras.counter_sheet.test_render import result_of
+from extras.counter_sheet.test_render import printed_for, result_of
 from extras.counter_sheet.testdom import parse
 
 DEVANAGARI = re.compile("[\u0900-\u097f]")
@@ -32,7 +32,7 @@ def clauses(result, lang="en", checks=CHECKS):
     doc = parse(render_sheet(result, lang, checks))
     out = []
     for sheet, plan in zip(doc.find_all("section", "sheet"), result.plans):
-        by_id = {c.passage_id: c for c in collect(plan)}
+        by_id = {c.passage_id: c for c in printed_for(result, plan)}
         out.append([(by_id[li.attrs["data-passage"]].source, li.attrs["data-passage"], li) for li in sheet.find_all("li", "clause")])
     return out
 

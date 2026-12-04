@@ -1,4 +1,4 @@
-# The data contract (version 1)
+# The data contract (version 2)
 
 What goes into HaqDaar, what comes out, and three invented cases with the exact result each must give.
 This folder holds shapes and fixtures only. No rule lives here: the rule engine (built next) decides routes and
@@ -54,7 +54,7 @@ fixture cases and raises `NoFixture` for any other case. No code change is neede
 ```
 CaseResult
   contract_version, corpus_retrieved (YYYY-MM-DD)
-  notes[]                         result-level notes; every result carries one bank_policy_governs
+  notes[]                         result-level notes; every result carries one bank_policy_governs and one at_the_counter
   plans[]                         one per account, in the case's order
     account_id, bank, kind
     threshold?                    inr, basis (bank_stated | rbi_floor), text, citations
@@ -153,6 +153,7 @@ A note is a statement about the case or its sources. Kinds marked "cited" must c
 | `term_deposit_premature` | A term deposit may be closed early on the depositor's death without penal charge (RBI 296, and ICICI's policy 7.1.11) | yes | yes |
 | `joint_term_deposit_consent` | Early closure of a joint term deposit needs the consent of the surviving depositors and the legal heirs, unless a joint mandate was given on a survivorship account (RBI 297) | yes | no |
 | `document_formality` | What a form has to be executed on or before whom (stamp paper and the like), only where the bank's own document says | yes | yes |
+| `at_the_counter` | What the branch gives when a claim is lodged: an acknowledgment, a confirmation once all the required documents are in, and a list of any that are missing (RBI 317). Every result carries one at result level, after the others | yes | yes |
 | `out_of_scope` | The user mentioned something not covered (a current account, a locker) | no | no |
 | `bank_policy_governs` | "The bank's current policy governs; this is not legal advice." Every result carries one at result level | no | yes |
 
@@ -226,13 +227,13 @@ case) and off otherwise. Core mounts the router when its flag is on. The flags a
 
 | Row | Reads | Notes |
 |---|---|---|
-| 6 counter sheet | a `CaseResult` | Per plan: branches, conditions, checklists, notes, citations with `as_of`, and the result-level `bank_policy_governs` note |
+| 6 counter sheet | a `CaseResult` | Per plan: branches, conditions, checklists, notes, citations with `as_of`, and the result-level notes (`bank_policy_governs`, `at_the_counter`, and `out_of_scope` where it applies) |
 | 7 gathering list | `iter_docs(result)` | Group by `doc.key` across plans; labels from `DOC_INFO` |
 | 8 what-if | two `Case`s, two `CaseResult`s | Diff by `(account_id, route)` and by `doc.key` |
 | 11 copilot | `route_fn(case)` as its tool | The model reads the result as data and never writes a `Text` |
 | 10 voice | nothing from the contract | It fires `voice-transcript` with the text |
 
-Core's API, fixed at version 1: `POST /api/route` takes a `Case` and returns a `CaseResult` (422 for an invalid case;
+Core's API, fixed at version 2: `POST /api/route` takes a `Case` and returns a `CaseResult` (422 for an invalid case;
 no LLM involved), and `GET /api/features` returns `{"voice", "counter_sheet", "whatif", "gather", "copilot"}` as
 booleans.
 
@@ -248,7 +249,7 @@ Page slots: named containers in the host page. Each extra element gets the prope
 
 ## Versioning
 
-`CONTRACT_VERSION` is "1". A change to an existing shape or vocabulary (a field, a `Route`, a `DocKey`, a `NoteKind`)
+`CONTRACT_VERSION` is "2". A change to an existing shape or vocabulary (a field, a `Route`, a `DocKey`, a `NoteKind`)
 bumps it, and a `CaseResult` made for another version is refused. A new model beside the existing ones does not bump it.
 Neither does a stricter check on the same shape (a character a text may no longer hold, a digit a date may no longer
 use): no field or vocabulary changes, a screen that reads results sees no difference, and only the engine that makes

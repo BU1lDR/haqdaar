@@ -348,9 +348,9 @@ test('every route, document need, condition status, limit basis, note group and 
 // on 3 Dec 2026, and the last 31 (six of them changed) on 4 Dec 2026, then the three lines of that day's later slices (two cut down, one new; not an independent review). When no line waits, "Listen" may read its Hindi (the page shows no notice about its Hindi either way: the user, 4 Dec 2026). A Hindi line added or changed without that review goes on the UNREVIEWED list, which
 // keeps the flag false ("Listen" then stays silent in Hindi) until the author has seen the line and the list is emptied.
 // The gathering list and the stamps on the sources (static/sources.js) keep their own tables and their own lists of lines that wait; the flag is the page's, so it waits for all three.
-// The rule engine's own Hindi (engine/texts.json) has no such list, so a line of it that waits is named here. None has waited since 4 Dec 2026, when the author read the 13 written on 2 Dec 2026
-// (the will routes and the route for a surviving holder of a joint account). A line of it shows inside a plan, so the flag waits for it too.
-const ENGINE_WAITING = [];
+// The rule engine's own Hindi (engine/texts.json) has no such list, so a line of it that waits is named here. The author read the 13 written on 2 Dec 2026 (the will routes and the route for a
+// surviving holder of a joint account) on 4 Dec 2026. One line has waited since: the note on what the branch gives (written on 4 Dec 2026). A line of it shows on the plan page, so the flag waits for it too.
+const ENGINE_WAITING = ['note.at_the_counter'];
 test('the Hindi is marked as reviewed exactly when no line waits for the author, and every line that waits is in the table', () => {
   assert.ok(Array.isArray(UNREVIEWED), 'strings.js has no UNREVIEWED list');
   need(UNREVIEWED, 'lines waiting for review');
