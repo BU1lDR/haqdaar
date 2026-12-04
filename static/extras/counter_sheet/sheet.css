@@ -1,15 +1,15 @@
 /* The counter sheet's print stylesheet: A4, black on white, system fonts, no images, no scripts.
    Nothing is told by colour alone: what differs is shown by weight, italics and solid or dashed borders, so a sheet
    printed in black and white says the same as the one on screen. */
-@page { size: A4; margin: 15mm; }
+@page { size: A4; margin: 10mm 12mm; }
 
 :root { color-scheme: light; }
 
 html {
   /* Latin first, then the Devanagari fonts each system ships: Windows, Linux and Android, Apple. */
   font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans", Arial, "Nirmala UI", "Mangal", "Noto Sans Devanagari", "Kohinoor Devanagari", sans-serif;
-  font-size: 10.5pt;
-  line-height: 1.5;
+  font-size: 10pt;
+  line-height: 1.35;
   color: #000;
   background: #fff;
 }
@@ -23,11 +23,13 @@ body { margin: 0; overflow-wrap: break-word; }
 
 /* Every account starts on a page of its own, so each sheet can be handed over separately. */
 .sheet + .sheet { page-break-before: always; break-before: page; }
+/* Page one of an account is what to take to the counter; why each route applies, what to know and the clauses follow on a page of their own. */
+.details { page-break-before: always; break-before: page; }
 
 h1 { margin: 0 0 2mm; font-size: 16pt; }
-h2 { margin: 0 0 3mm; padding-bottom: 1mm; border-bottom: 0.5mm solid #000; font-size: 14pt; }
+h2 { margin: 0 0 2mm; padding-bottom: 1mm; border-bottom: 0.5mm solid #000; font-size: 14pt; }
 h3 { margin: 5mm 0 2mm; font-size: 12pt; }
-h4 { margin: 3mm 0 1mm; font-size: 10.5pt; }
+h4 { margin: 2mm 0 1mm; font-size: 10.5pt; }
 h2, h3, h4 { page-break-after: avoid; break-after: avoid; }
 p, li { orphans: 3; widows: 3; }
 
@@ -38,18 +40,18 @@ ul, ol { margin: 0; padding-left: 5mm; }
 ul.conditions, ul.checklist, ul.package-list, ol.clause-list { padding-left: 0; list-style: none; }
 ul.notes { list-style: disc; }
 ul.any-list { margin: 1mm 0 0 7mm; list-style: disc; }
-li { margin: 0 0 1.2mm; }
+li { margin: 0 0 0.8mm; }
 
 /* Words that say whose figure a limit is, whether a condition is settled, and how sure a document is. */
-.draft-notice { margin: 0 0 3mm; padding: 1.5mm 3mm; border: 0.5mm dashed #000; font-weight: 700; }
+.draft-notice { margin: 0 0 2mm; padding: 1mm 3mm; border: 0.5mm dashed #000; font-weight: 700; }
 .no-hi { font-size: 0.85em; font-style: italic; }
 
-.threshold { margin: 2mm 0; padding: 1.5mm 3mm; border-left: 1mm solid #000; break-inside: avoid; }
+.threshold { margin: 1.5mm 0; padding: 1mm 3mm; border-left: 1mm solid #000; break-inside: avoid; }
 .basis { margin-right: 1mm; font-weight: 700; }
 .basis.rbi_floor { font-style: italic; }
 
-.branch { margin: 4mm 0; padding-bottom: 2mm; border-top: 0.3mm solid #000; }
-.branch h3 { margin-top: 2mm; }
+.branch, .branch-more { margin: 3mm 0; padding-bottom: 1mm; border-top: 0.3mm solid #000; }
+.branch h3, .branch-more h3 { margin: 2mm 0 1mm; }
 .based-on { margin: 0 0 2mm; font-size: 0.9em; }
 
 .condition { break-inside: avoid; }
@@ -63,7 +65,7 @@ li { margin: 0 0 1.2mm; }
 .item.bank_may_ask .need { border-style: dashed; font-style: italic; }
 .doc-name { font-weight: 700; }
 
-.package { margin: 0 0 2mm; padding: 1.5mm 3mm; border: 0.3mm solid #000; break-inside: avoid; }
+.package { margin: 0 0 1.5mm; padding: 1mm 3mm; border: 0.3mm solid #000; break-inside: avoid; }
 .package-name { margin: 0 0 1mm; font-weight: 700; }
 
 .note { break-inside: avoid; }
@@ -81,5 +83,6 @@ li { margin: 0 0 1.2mm; }
 .cite-checked { margin: 1mm 0 0 4mm; font-size: 0.8em; break-before: avoid; page-break-before: avoid; }
 .cite-checked[data-state="missing"] { padding: 0.5mm 1.5mm; border: 0.3mm dashed #000; font-weight: 700; }
 
-.notice-policy { margin-top: 5mm; padding: 2mm 3mm; border: 0.5mm solid #000; font-weight: 700; break-inside: avoid; }
+.notice-policy { margin-top: 3mm; padding: 1.5mm 3mm; border: 0.5mm solid #000; font-weight: 700; break-inside: avoid; }
 .notice-policy p { margin: 0; }
+.notice-policy p + p { margin-top: 1mm; }

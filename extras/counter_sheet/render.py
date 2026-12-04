@@ -142,8 +142,16 @@ class _Page:
         )
 
     def branch(self, n, m, b):
+        """Page one's part of a branch: its title and the papers to bring."""
         hid = f"branch-{n}-{m}"
         title = escape(strings.ROUTE_TITLES[b.route][self.lang])
+        docs = f'<section class="docs">\n<h4>{escape(self.ui["docs"])}</h4>\n{self.checklist(b.checklist)}</section>\n'
+        packages = self.packages(b.alternatives)
+        return f'<article class="branch" aria-labelledby="{hid}">\n<h3 id="{hid}">{title}</h3>\n{docs}{packages}</article>\n'
+
+    def branch_more(self, b):
+        """The branch's part after page one: what it is based on, why it applies, what to know. Its title is repeated so the
+        part can be read alone; a branch with none of these has no such part."""
         based_on = self.based_on(b.citations)
         path = ""
         if b.conditions:
@@ -152,13 +160,11 @@ class _Page:
                 + "".join(self.condition(c) for c in b.conditions)
                 + "</ul>\n</section>\n"
             )
-        docs = f'<section class="docs">\n<h4>{escape(self.ui["docs"])}</h4>\n{self.checklist(b.checklist)}</section>\n'
-        packages = self.packages(b.alternatives)
         notes = self.notes(b.notes, "branch-notes", 4, self.ui["branch_notes"])
-        return (
-            f'<article class="branch" aria-labelledby="{hid}">\n<h3 id="{hid}">{title}</h3>\n'
-            f"{based_on}{path}{docs}{packages}{notes}</article>\n"
-        )
+        if not (based_on or path or notes):
+            return ""
+        title = escape(strings.ROUTE_TITLES[b.route][self.lang])
+        return f'<article class="branch-more">\n<h3>{title}</h3>\n{based_on}{path}{notes}</article>\n'
 
     def draft_notice(self):
         """Until someone who reads Hindi has checked this page's Hindi, every Hindi sheet says so, once, at the top."""
@@ -172,20 +178,29 @@ class _Page:
         title = f"{self.en(strings.BANKS[plan.bank])} · {escape(strings.KINDS[plan.kind][self.lang])}"
         draft = self.draft_notice()
         limit = self.threshold(plan.threshold)
+        # Page one is what a family takes to the counter. The account's own notes stay on it (a claim on hold, no route
+        # found, how the limit was compared): they decide whether and which route applies.
         plan_notes = self.notes(plan.notes, "plan-notes", 3, self.ui["plan_notes"])
         branches = "".join(self.branch(n, m, b) for m, b in enumerate(plan.branches, 1))
-        # Notes for the whole claim go on every sheet, so each page stands alone at the counter. The policy notice
+        # After it, on a page of their own: why each branch applies, the notes for the whole claim (on every sheet) and the
+        # clauses. They are built in print order, because a clause is numbered where it is first cited. The policy notice
         # is the footer's, not a note of its own.
+        more = "".join(self.branch_more(b) for b in plan.branches)
         case = [x for x in self.result.notes if x.kind != "bank_policy_governs"]
         case_notes = self.notes(case, "case-notes", 3, self.ui["case_notes"])
-        clauses = self.clauses()
+        details = f"{more}{case_notes}{self.clauses()}"
+        after = f'<section class="details">\n{details}</section>\n' if details else ""
         return (
             f'<section class="sheet" aria-labelledby="sheet-{n}">\n'
             f'<h2 id="sheet-{n}">{title} <span class="acct-id">({escape(plan.account_id)})</span></h2>\n'
-            f"{draft}{limit}{plan_notes}{branches}{case_notes}{clauses}"
-            f'<footer class="notice-policy"><p>{self.policy_notice()}</p></footer>\n'
-            "</section>\n"
+            f"{draft}{limit}{plan_notes}{branches}"
+            # The notice says the guidance is drawn from the documents retrieved on the date shown: the date is on this page too.
+            f'<footer class="notice-policy">{self.retrieved()}<p>{self.policy_notice()}</p></footer>\n'
+            f"{after}</section>\n"
         )
+
+    def retrieved(self):
+        return f"<p>{escape(self.ui['retrieved'])}: {escape(self.result.corpus_retrieved)}</p>\n"
 
     def policy_notice(self):
         """The engine's own note when it sent one, otherwise the fixed text: a sheet never goes out without it."""
@@ -202,7 +217,7 @@ class _Page:
             f"<title>{escape(self.ui['title'])}</title>\n"
             f'<link rel="stylesheet" href="{STYLE_URL}">\n</head>\n<body>\n'
             f'<header class="doc-head">\n<h1>{escape(self.ui["title"])}</h1>\n'
-            f"<p>{escape(self.ui['retrieved'])}: {escape(self.result.corpus_retrieved)}</p>\n</header>\n"
+            f"{self.retrieved()}</header>\n"
             f"<main>\n{sheets}</main>\n</body>\n</html>\n"
         )
 

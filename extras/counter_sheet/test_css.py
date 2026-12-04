@@ -21,10 +21,10 @@ DATA = set(strings.STATUS) | set(strings.NEED) | set(strings.BASIS) | set(get_ar
 
 # Classes with a rule of their own in the stylesheet.
 STYLED = {
-    "acct-id", "any-list", "based-on", "basis", "bank_may_ask", "box", "branch", "checklist", "cite-checked", "cite-head", "cite-no",
-    "cite-text", "cites", "clause", "clause-list", "clauses", "condition", "conditions", "doc-head", "doc-name",
-    "draft-notice", "item", "need", "no-hi", "note", "notes", "notice-policy", "package", "package-list", "package-name",
-    "rbi_floor", "required", "sheet", "sr-only", "status", "threshold", "unknown",
+    "acct-id", "any-list", "based-on", "basis", "bank_may_ask", "box", "branch", "branch-more", "checklist", "cite-checked",
+    "cite-head", "cite-no", "cite-text", "cites", "clause", "clause-list", "clauses", "condition", "conditions", "details",
+    "doc-head", "doc-name", "draft-notice", "item", "need", "no-hi", "note", "notes", "notice-policy", "package", "package-list",
+    "package-name", "rbi_floor", "required", "sheet", "sr-only", "status", "threshold", "unknown",
 }
 # Classes the page carries on purpose with no rule: they mark the structure for tests and for anyone restyling the page.
 HOOKS = {
@@ -117,6 +117,11 @@ def test_the_page_is_a4():
 
 def test_each_account_starts_on_its_own_page():
     assert "break-before: page" in declarations(read_css(), ".sheet + .sheet")
+
+
+def test_the_details_of_an_account_start_on_a_page_of_their_own():
+    """Page one is what a family hands over at the counter; the reasons and the clauses follow on the next page."""
+    assert "break-before: page" in declarations(read_css(), ".details")
 
 
 def test_clause_text_keeps_the_documents_own_line_breaks():

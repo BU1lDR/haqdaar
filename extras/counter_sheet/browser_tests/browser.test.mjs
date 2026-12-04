@@ -21,8 +21,10 @@ const HINT = { en: 'Opens a printable page in a new tab.', hi: 'प्रिं�
 // Every address either page may ask for: its own files, the sample cases, the sheet and its stylesheet. Nothing from anywhere else.
 const OWN_PATH = /^\/(static\/extras\/counter_sheet\/[a-z0-9-]+\.(js|css|html)|demo\/fixtures\.json|api\/sheet(\/style\.css)?|favicon\.ico)$/;
 // A bound, not a promise: the page count depends on the fonts and the browser, so this only catches a sheet that has run away.
-// Measured on Windows 11 with Edge (Segoe UI, Nirmala UI): 2 to 5 pages per account sheet; the bound leaves room for wider fonts.
-const PAGES_PER_SHEET_AT_MOST = 7;
+// Measured on Windows 11 with Edge (Segoe UI, Nirmala UI): page one of an account is 1 page, or 2 for the densest sample (two routes of 7 and 4
+// papers and two notes, exactly at the bank's limit); with its details, 2 to 5 pages per account sheet. The bounds leave room for wider fonts.
+const FRONT_PAGES_AT_MOST = 2;
+const PAGES_PER_SHEET_AT_MOST = 8;
 
 let page;
 before(async () => {
@@ -45,12 +47,15 @@ async function buttonsAre(expected) {
   }
 }
 
-/** Pages in a PDF the browser wrote: the page objects, which must agree with the count the page tree declares. */
+/**
+ * Pages in a PDF the browser wrote: the page objects, which must agree with the count the root of the page tree declares.
+ * The writer nests the tree once a document has more than 8 pages (the first node it writes is then one of eight pages, not the root).
+ */
 function pageCount(pdf) {
   const text = pdf.toString('latin1');
   const objects = text.match(/\/Type\s*\/Page(?![A-Za-z])/g)?.length ?? 0;
-  const tree = text.match(/<<[^<>]*\/Type\s*\/Pages[^<>]*>>/)?.[0];
-  const declared = Number(tree?.match(/\/Count\s+(\d+)/)?.[1]);
+  const root = (text.match(/<<[^<>]*\/Type\s*\/Pages[^<>]*>>/g) ?? []).find((node) => !/\/Parent\b/.test(node));
+  const declared = Number(root?.match(/\/Count\s+(\d+)/)?.[1]);
   assert.ok(objects > 0 && declared === objects, `could not read the page count: ${objects} page objects, the page tree declares ${declared}`);
   return objects;
 }
@@ -58,6 +63,12 @@ function pageCount(pdf) {
 /** The page count with every account sheet cut down to its first element, so that only a page break between the sheets can make two sheets two pages. */
 async function pagesWithSheetsCutDown() {
   await page.eval("document.querySelectorAll('.sheet').forEach((sheet) => { while (sheet.children.length > 1) sheet.lastElementChild.remove(); })");
+  return pageCount(await page.pdf());
+}
+
+/** The page count with every element that matches `selector` taken off the page. Hidden through the property: the sheet's content security policy allows no style element and no style attribute. */
+async function pagesWithout(selector) {
+  await page.eval(`document.querySelectorAll(${JSON.stringify(selector)}).forEach((el) => { el.hidden = true; })`);
   return pageCount(await page.pdf());
 }
 
@@ -137,8 +148,8 @@ for (const [lang, language] of [['en', 'English'], ['hi', 'Hindi']]) {
         scripts: document.scripts.length,
         fontSize: getComputedStyle(document.documentElement).fontSize,
       })`);
-      // 10.5pt is 14px; the browser's own default would be 16px, so this shows the sheet's stylesheet was applied.
-      assert.deepEqual(shown, { lang, title: TITLE[lang], sheets: accounts, scripts: 0, fontSize: '14px' }, `${name} in ${language}`);
+      // 10pt is 13.3333px; the browser's own default would be 16px, so this shows the sheet's stylesheet was applied.
+      assert.deepEqual(shown, { lang, title: TITLE[lang], sheets: accounts, scripts: 0, fontSize: '13.3333px' }, `${name} in ${language}`);
       assert.deepEqual(page.problems(), [], `${name} in ${language}`);
       for (const { url } of page.requests()) {
         const { origin, pathname } = new URL(url);
@@ -154,6 +165,14 @@ for (const [lang, language] of [['en', 'English'], ['hi', 'Hindi']]) {
       t.diagnostic(`${name} in ${language}: ${accounts} account sheet(s), ${pages} A4 page(s)`);
       assert.ok(pages >= accounts, `${name} in ${language}: ${pages} page(s) for ${accounts} account sheet(s), at least one each`);
       assert.ok(pages <= accounts * PAGES_PER_SHEET_AT_MOST, `${name} in ${language}: ${pages} pages for ${accounts} account sheet(s)`);
+      // Page one of each account is what the family hands over at the counter: with the details taken off, an account is one page, or a
+      // little more. The details start a page of their own, so they add at least one page for each account that has any.
+      // This hides the details, so it comes before the cut-down.
+      const withDetails = await page.eval("document.querySelectorAll('.details').length");
+      const fronts = await pagesWithout('.details');
+      t.diagnostic(`${name} in ${language}: ${fronts} page(s) with the details taken off`);
+      assert.ok(fronts >= accounts && fronts <= accounts * FRONT_PAGES_AT_MOST, `${name} in ${language}: ${fronts} pages for page one of ${accounts} account sheet(s)`);
+      assert.ok(pages >= fronts + withDetails, `${name} in ${language}: ${pages} pages in all, but ${fronts} for page one and ${withDetails} details parts`);
       // Each account sheet starts on a page of its own. Counting the full pages cannot show it (two sheets of 3.5 pages each take
       // 8 pages with or without the break), so cut every sheet down to one element first: now it is one page per account, or fewer.
       // This changes the page, so it comes last.

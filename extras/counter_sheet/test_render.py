@@ -27,7 +27,18 @@ def sheets_of(result, lang="en"):
 
 
 def branches_of(sheet):
+    """The first part of each branch: its title and the papers to bring. What explains it is in mores_of."""
     return sheet.find_all("article", "branch")
+
+
+def mores_of(sheet):
+    """The second part of each branch, printed after the first page: why it applies and what to know."""
+    return sheet.find_all("article", "branch-more")
+
+
+def kids(el):
+    """The elements directly inside this one, as (tag, first class)."""
+    return [(c.tag, (c.classes or [None])[0]) for c in el.children if not isinstance(c, str)]
 
 
 def with_branch(result, branch):
@@ -105,7 +116,7 @@ def test_the_decision_path_lists_every_condition_and_labels_each_one():
     _, sheets = sheets_of(result)
     seen = {"met": 0, "unknown": 0}
     for sheet, plan in zip(sheets, result.plans):
-        for el, branch in zip(branches_of(sheet), plan.branches):
+        for el, branch in zip(mores_of(sheet), plan.branches):
             assert "Decision path" in [h.text() for h in el.find_all("h4")]
             items = el.find_all("li", "condition")
             assert len(items) == len(branch.conditions)
@@ -120,7 +131,7 @@ def test_the_decision_path_lists_every_condition_and_labels_each_one():
 def test_the_hindi_sheet_shows_the_hindi_of_a_condition_and_a_hindi_label():
     result = result_of("nominee_icici")
     _, sheets = sheets_of(result, "hi")
-    items = branches_of(sheets[0])[0].find_all("li", "condition")
+    items = mores_of(sheets[0])[0].find_all("li", "condition")
     for item, cond in zip(items, result.plans[0].branches[0].conditions):
         assert cond.text.hi in item.text()
         assert cond.text.en not in item.text()
@@ -133,7 +144,7 @@ def test_a_condition_with_no_hindi_shows_the_english_and_says_the_hindi_is_missi
     cond = branch.conditions[0].model_copy(update={"text": Text(en=branch.conditions[0].text.en)})
     result = with_branch(result, branch.model_copy(update={"conditions": [cond]}))
     _, sheets = sheets_of(result, "hi")
-    item = branches_of(sheets[0])[0].find("li", "condition")
+    item = mores_of(sheets[0])[0].find("li", "condition")
     assert item.find("span", "no-hi").text()
     assert cond.text.en in item.text()
     assert any(s.attrs.get("lang") == "en" and cond.text.en in s.text() for s in item.find_all("span"))
@@ -143,9 +154,8 @@ def test_a_branch_with_no_conditions_has_no_empty_decision_path():
     result = result_of("nominee_icici")
     branch = result.plans[0].branches[0].model_copy(update={"conditions": []})
     _, sheets = sheets_of(with_branch(result, branch))
-    el = branches_of(sheets[0])[0]
-    assert el.find_all("li", "condition") == []
-    assert "Decision path" not in [h.text() for h in el.find_all("h4")]
+    assert sheets[0].find_all("li", "condition") == []
+    assert "Decision path" not in [h.text() for h in sheets[0].find_all("h4")]
 
 
 def docs_items(el):
@@ -304,12 +314,12 @@ def test_plan_notes_are_listed_under_the_account_in_the_engines_words():
         assert note.text.en in li.text()
 
 
-def test_branch_notes_are_listed_inside_their_own_branch():
+def test_branch_notes_are_listed_in_the_details_of_their_own_branch():
     result = result_of("two_banks_no_nominee")
     _, sheets = sheets_of(result)
     plan = result.plans[0]
     assert all(b.notes for b in plan.branches)
-    for el, branch in zip(branches_of(sheets[0]), plan.branches):
+    for el, branch in zip(mores_of(sheets[0]), plan.branches):
         shown = listed_notes(el, "branch-notes")
         assert len(shown) == len(branch.notes)
         for li, note in zip(shown, branch.notes):
@@ -322,7 +332,7 @@ def test_no_note_section_is_printed_when_there_is_no_note():
     branch = base.plans[0].branches[0].model_copy(update={"notes": []})
     _, sheets = sheets_of(with_plan(base, notes=[], branches=[branch]))
     assert sheets[0].find_all("section", "plan-notes") == []
-    assert branches_of(sheets[0])[0].find_all("section", "branch-notes") == []
+    assert sheets[0].find_all("section", "branch-notes") == []
     assert sheets[0].find_all("section", "case-notes") == []
 
 
@@ -332,7 +342,7 @@ def test_a_note_of_every_kind_is_shown_on_the_plan_and_on_the_branch(kind):
     branch = base.plans[0].branches[0].model_copy(update={"notes": [note_of(kind, f"Branch words, {kind}.")]})
     _, sheets = sheets_of(with_plan(base, notes=[note_of(kind, f"Plan words, {kind}.")], branches=[branch]))
     (plan_li,) = listed_notes(sheets[0], "plan-notes")
-    (branch_li,) = listed_notes(branches_of(sheets[0])[0], "branch-notes")
+    (branch_li,) = listed_notes(mores_of(sheets[0])[0], "branch-notes")
     assert plan_li.classes.count(kind) == 1 and f"Plan words, {kind}." in plan_li.text()
     assert branch_li.classes.count(kind) == 1 and f"Branch words, {kind}." in branch_li.text()
 
@@ -353,7 +363,7 @@ def test_a_branch_note_that_cites_two_different_sources_points_at_both_clauses_a
     second = next(c for c in collect(base.plans[1]) if c.source != first.source)
     note = Note(kind="sources_differ", text=Text(en="The two sources name different papers."), citations=[first, second])
     _, sheets = sheets_of(with_branch(base, base.plans[0].branches[0].model_copy(update={"notes": [note]})), lang)
-    (li,) = listed_notes(branches_of(sheets[0])[0], "branch-notes")
+    (li,) = listed_notes(mores_of(sheets[0])[0], "branch-notes")
     assert li.classes.count("sources_differ") == 1
     assert len(set(numbers_in(li))) == 2
     assert behind(li, sheets[0]) == {first.passage_id, second.passage_id}
@@ -372,17 +382,91 @@ def test_case_level_notes_other_than_the_policy_notice_are_shown_on_every_sheet(
     assert all(listed_notes(sheet, "case-notes") == [] for sheet in plain)
 
 
-def test_a_sheet_reads_in_order_account_limit_account_notes_branches_claim_notes_clauses_then_the_policy_notice():
+def test_a_sheet_reads_page_one_then_the_details():
+    """Page one: account, limit, the account's notes, each branch's papers to bring, the notice. Then, on a page of their own:
+    each branch's reasons and notes, the notes for the whole claim, the clauses."""
     base = result_of("icici_term_deposit_on_threshold")
     extra = note_of("out_of_scope", "A current account is not covered here.")
     _, sheets = sheets_of(base.model_copy(update={"notes": [*base.notes, extra]}))
-    parts = [(c.tag, (c.classes or [None])[0]) for c in sheets[0].children if not isinstance(c, str)]
-    branches = [("article", "branch")] * len(base.plans[0].branches)
-    assert parts == [("h2", None), ("p", "threshold"), ("section", "plan-notes"), *branches] + [
-        ("section", "case-notes"),
-        ("section", "clauses"),
+    n = len(base.plans[0].branches)
+    assert kids(sheets[0]) == [("h2", None), ("p", "threshold"), ("section", "plan-notes"), *[("article", "branch")] * n] + [
         ("footer", "notice-policy"),
+        ("section", "details"),
     ]
+    (details,) = sheets[0].find_all("section", "details")
+    assert kids(details) == [*[("article", "branch-more")] * n, ("section", "case-notes"), ("section", "clauses")]
+
+
+# What explains the papers (why a branch applies, what to know, where it is written) is not on page one.
+AFTER_PAGE_ONE = (
+    ("li", "condition"), ("p", "based-on"), ("section", "path"), ("section", "branch-notes"),
+    ("section", "case-notes"), ("section", "clauses"), ("li", "clause"), ("blockquote", None),
+)
+
+
+@pytest.mark.parametrize("name", sorted(FIXTURES))
+def test_page_one_holds_the_papers_to_bring_and_nothing_that_explains_them(name):
+    _, sheets = sheets_of(result_of(name))
+    for sheet in sheets:
+        (details,) = sheet.find_all("section", "details")
+        assert sum(len(docs_items(b)) for b in branches_of(sheet)) > 0
+        for tag, cls in AFTER_PAGE_ONE:
+            assert len(details.find_all(tag, cls)) == len(sheet.find_all(tag, cls)), f"{name}: <{tag}> {cls} is on page one"
+        assert any(details.find_all(tag, cls) for tag, cls in AFTER_PAGE_ONE)  # the check looked at something
+        assert details.find_all("p", "threshold") == [] and details.find_all("section", "plan-notes") == []
+
+
+def test_a_claim_on_hold_is_said_on_page_one():
+    """A court order stops the claim, so a page handed over alone must not leave it out."""
+    note = note_of("claim_on_hold", "A court order restrains the claim.")
+    _, sheets = sheets_of(with_plan(result_of("nominee_icici"), notes=[note]))
+    assert len(sheets[0].find_all("section", "details")) == 1  # the sheet does have a second part
+    (hold,) = sheets[0].find_all("li", "claim_on_hold")
+    assert not any("details" in a.classes for a in hold.ancestors())
+
+
+@pytest.mark.parametrize("lang", ["en", "hi"])
+def test_each_branch_has_a_details_part_that_repeats_its_title_without_an_id_or_a_label(lang):
+    for name in sorted(FIXTURES):
+        result = result_of(name)
+        _, sheets = sheets_of(result, lang)
+        for sheet, plan in zip(sheets, result.plans):
+            fronts, mores = branches_of(sheet), mores_of(sheet)
+            assert len(fronts) == len(mores) == len(plan.branches)
+            for front, more in zip(fronts, mores):
+                title = more.find("h3")
+                assert title.text() == front.find("h3").text()
+                assert "id" not in title.attrs and "aria-labelledby" not in more.attrs
+
+
+@pytest.mark.parametrize("lang", ["en", "hi"])
+def test_page_one_of_every_sheet_shows_the_retrieval_date_above_the_policy_notice(lang):
+    """The notice says the guidance is drawn from the documents retrieved on the date given: that date must be on the same page."""
+    result = result_of("two_banks_no_nominee")
+    _, sheets = sheets_of(result, lang)
+    assert len(sheets) == 2
+    for sheet in sheets:
+        footer = sheet.find("footer", "notice-policy")
+        assert footer.parent is sheet
+        assert footer.find_all("p")[0].text() == f"{strings.UI[lang]['retrieved']}: {result.corpus_retrieved}"
+        assert len(footer.find_all("p")) == 2
+
+
+def test_a_branch_with_no_conditions_notes_or_citations_has_no_details_part():
+    base = result_of("nominee_icici")
+    assert len(mores_of(sheets_of(base)[1][0])) == 1  # an ordinary branch has one
+    bare = base.plans[0].branches[0].model_copy(update={"conditions": [], "notes": [], "citations": []})
+    _, sheets = sheets_of(with_branch(base, bare))
+    assert len(branches_of(sheets[0])) == 1
+    assert mores_of(sheets[0]) == []
+
+
+def test_a_sheet_with_nothing_to_add_after_page_one_prints_no_details_section():
+    """An empty section that starts a new page would print a blank page."""
+    base = result_of("nominee_icici")
+    assert len(sheets_of(base)[1][0].find_all("section", "details")) == 1  # an ordinary sheet has one
+    _, sheets = sheets_of(with_plan(base, threshold=None, branches=[], notes=[]))
+    assert kids(sheets[0]) == [("h2", None), ("footer", "notice-policy")]
 
 
 @pytest.mark.parametrize("name", sorted(FIXTURES))
@@ -444,18 +528,19 @@ def test_every_statement_has_markers_for_the_clauses_behind_it_and_only_those():
             if plan.threshold:
                 assert behind(sheet.find("p", "threshold"), sheet) == ids_of(plan.threshold.citations)
             check_notes(sheet, listed_notes(sheet, "plan-notes"), plan.notes)
-            for el, branch in zip(branches_of(sheet), plan.branches):
-                based_on = el.find("p", "based-on")
+            assert len(branches_of(sheet)) == len(mores_of(sheet)) == len(plan.branches)
+            for el, more, branch in zip(branches_of(sheet), mores_of(sheet), plan.branches):
+                based_on = more.find("p", "based-on")
                 assert based_on.text().startswith("Based on:")
                 assert behind(based_on, sheet) == ids_of(branch.citations)
-                for li, cond in zip(el.find_all("li", "condition"), branch.conditions):
+                for li, cond in zip(more.find_all("li", "condition"), branch.conditions):
                     assert behind(li, sheet) == ids_of(cond.citations)
                 for li, entry in zip(docs_items(el), branch.checklist):
                     check_item(sheet, li, entry)
                 for pkg, items in zip(el.find_all("li", "package"), branch.alternatives):
                     for li, entry in zip(pkg.find_all("li", "item"), items):
                         check_item(sheet, li, entry)
-                check_notes(sheet, listed_notes(el, "branch-notes"), branch.notes)
+                check_notes(sheet, listed_notes(more, "branch-notes"), branch.notes)
 
 
 def test_clause_numbers_run_from_one_in_reading_order_and_start_again_on_every_sheet():
@@ -578,14 +663,14 @@ def test_a_statement_that_cites_one_clause_twice_prints_its_number_once():
     cond = branch.conditions[0]
     twice = cond.model_copy(update={"citations": [cond.citations[0]] * 2})
     _, sheets = sheets_of(with_branch(base, branch.model_copy(update={"conditions": [twice, *branch.conditions[1:]]})))
-    assert len(numbers_in(branches_of(sheets[0])[0].find_all("li", "condition")[0])) == 1
+    assert len(numbers_in(mores_of(sheets[0])[0].find_all("li", "condition")[0])) == 1
 
 
 def test_a_branch_with_no_citations_prints_no_based_on_line():
     base = result_of("nominee_icici")
     branch = base.plans[0].branches[0].model_copy(update={"citations": []})
     _, sheets = sheets_of(with_branch(base, branch))
-    assert branches_of(sheets[0])[0].find_all("p", "based-on") == []
+    assert sheets[0].find_all("p", "based-on") == []
 
 
 def test_clause_text_is_escaped_whatever_the_corpus_holds(monkeypatch):

@@ -7,7 +7,7 @@ Each extra exports a `router` (a FastAPI `APIRouter`) and a `FLAG` (the environm
 | Flag | Feature | State |
 |---|---|---|
 | `FEATURE_VOICE` | Voice input: a short recording becomes text the user can correct before it is used | Back end and browser control done and tested against a fake transcriber. The live speech-to-text client is tested against a stand-in server on this machine and has made two real calls, a silent one-second clip (HTTP 200, an empty transcript) and, on 1 Dec 2026, one English sentence read aloud by the author (HTTP 200, the words came back as read); nothing live is switched on without the owner's key and go-ahead (see "Live speech-to-text") |
-| `FEATURE_COUNTER_SHEET` | Counter sheet: a printable document of the claim route for one case, one sheet per account, to hand over at the bank counter | Done and tested, including in a real browser. Accepted as built at 2 to 5 A4 pages per account (see "Page count"). When core passes it the daily read of the source files, each clause also says the day its file was last checked (see "Checked lines") |
+| `FEATURE_COUNTER_SHEET` | Counter sheet: a printable document of the claim route for one case, one sheet per account, to hand over at the bank counter | Done and tested, including in a real browser. Page one of each account stands alone (the route, the papers to bring with a box to tick for each, the form numbers); the reasons and the quoted clauses follow on a page of their own, 2 to 5 A4 pages per account in all (see "Page count"). When core passes it the daily read of the source files, each clause also says the day its file was last checked (see "Checked lines") |
 | `FEATURE_WHATIF` | What-if panel: flip one answer of a case and see which routes and documents would be added or dropped | Done and tested, including in a real browser. It has no route of its own: the page asks the app's own routing for each changed case (see "What-if panel"). Not yet mounted in the main page |
 | `FEATURE_GATHER` | Gathering list: every document the whole plan asks for, listed once, with the name and form each bank uses for it | Done and tested, including in a real browser. It has no route of its own: it reads the result the page already has (see "Gathering list"). Not yet mounted in the main page |
 
@@ -25,7 +25,7 @@ Run it from the repository root. It serves on `127.0.0.1:8765`, prints the four 
 
 ## Counter sheet
 
-`POST /api/sheet` takes a case and a language and answers with one printable HTML page: one section per account, each with the decision path (every condition, `met` or `unknown`), every branch of the plan, the document checklist, the threshold in the engine's own words, the plan and case notes, the cited clauses with their "as of" dates (the passage text is the document's own, never reworded), and the "bank's current policy governs" notice as a footer. No script runs on the page and no markup comes from the data: every string a person reads goes through `html.escape`.
+`POST /api/sheet` takes a case and a language and answers with one printable HTML page: one section per account. Page one of an account is what the family takes to the counter: the threshold in the engine's own words, the account's own notes (a claim on hold, no route found, how the limit was compared), every branch of the plan with its document checklist (a box to tick for each paper, the form numbers, the "any one of these" lines and the options), and, as a footer, the date the source documents were retrieved and the "bank's current policy governs" notice. The details follow on a page of their own, and only when an account has any: for each branch, the sources it is based on, the decision path (every condition, `met` or `unknown`) and its notes, then the notes for the whole claim and the cited clauses with their "as of" dates (the passage text is the document's own, never reworded). The source numbers beside the papers on page one are the numbers of those clauses. No script runs on the page and no markup comes from the data: every string a person reads goes through `html.escape`.
 
 ### Endpoint
 
@@ -89,15 +89,17 @@ The lines come from `status()`, the daily read's answer, that core passes to `bu
 
 ### Page count
 
-Accepted as built. Measured by the browser's own print-to-PDF on A4, on Windows 11 with Edge (Segoe UI and Nirmala UI), the same on every run:
+Accepted as built. Measured by the browser's own print-to-PDF on A4, on Windows 11 with Edge (Segoe UI and Nirmala UI), the same on every run. Page one of an account stands alone and its details start a page of their own, so a person who wants only the papers to bring prints only page one (the browser's print dialog lets them choose the pages; the sheet has no button for it):
 
-| Sample case | Account sheets | English pages | Hindi pages |
-|---|---|---|---|
-| `two_banks_no_nominee` | 2 | 8 | 8 |
-| `nominee_icici` | 1 | 2 | 2 |
-| `icici_term_deposit_on_threshold` | 1 | 4 | 5 |
+| Sample case | Account sheets | English pages | Hindi pages | Page one of every account together, in both languages |
+|---|---|---|---|---|
+| `two_banks_no_nominee` | 2 | 7 | 6 | 2 |
+| `nominee_icici` | 1 | 3 | 2 | 1 |
+| `icici_term_deposit_on_threshold` | 1 | 5 | 5 | 2 |
 
-That is 2 to 5 pages per account sheet. With every clause carrying the longest checked line (the not-found line, the only one that is bold and boxed) the counts are 8 and 8, 2 and 2, 5 and 5: only the English sheet of the last case grows, from 4 to 5 pages, so it is still 2 to 5 per account sheet. About half of each sheet is the cited clauses' own words, printed in full so the person at the counter can point at them. Each account sheet starts on a new page (pinned by the stylesheet test and by a browser check). The page count depends on the fonts and the browser, so the browser test only guards against a sheet that has run away (at most 7 pages per account sheet); it does not promise the numbers above. It runs twice: on plain sheets and on sheets with every clause carrying the longest checked line. The length is accepted. If it is ever cut, the options are a smaller-type clause appendix or citation pointers with no passage text.
+Page one is one page for each account, except for `icici_term_deposit_on_threshold`, the densest sample (two routes of 7 and 4 papers and two long notes, exactly at the bank's limit), where it is two.
+
+With its details that is 2 to 5 pages per account sheet. With every clause carrying the longest checked line (the not-found line, the only one that is bold and boxed) the counts are 8 and 8, 3 and 3, 5 and 5: the checked lines sit under the clauses, on the details pages, so page one does not change. The details pages are the cited clauses' own words, printed in full so the person at the counter can point at them, with the reasons each route applies. Each account sheet starts on a new page, and so do its details (pinned by the stylesheet test and by a browser check). The page count depends on the fonts and the browser, so the browser test only guards against a sheet that has run away (at most 8 pages per account sheet, and at most 2 for page one of an account); it does not promise the numbers above. It runs twice: on plain sheets and on sheets with every clause carrying the longest checked line. The length of the details is accepted. If it is ever cut, the options are a smaller-type clause appendix or citation pointers with no passage text.
 
 ### Languages
 
@@ -144,8 +146,8 @@ Honest framing: the escaping, vocabulary, `lang` and structure tests were writte
 
 ### Known limits
 
-- The sheet is 2 to 5 A4 pages per account sheet; the length is accepted (see "Page count" above).
-- The print look was not inspected by eye: no PDF viewer was available. What is checked is that the stylesheet applies, the fonts are embedded (Nirmala UI for Devanagari on this machine) and the page counts above. Layout at other fonts or browsers is untested.
+- Page one of an account is one A4 page, or two for the densest sample; with its details an account sheet is 2 to 5 pages, and the length is accepted (see "Page count" above). Page one fits only on this machine's fonts: the Hindi pages of the two-account sample come close to the foot of the page, so a wider font may push the footer onto a second page.
+- Page one of every sample sheet, in English and Hindi, and part of the details of two of them were looked at in images rendered from the browser's PDF, not on paper and not in a PDF viewer. Otherwise what is checked is that the stylesheet applies, the fonts are embedded (Nirmala UI for Devanagari on this machine) and the page counts above. Layout at other fonts or browsers is untested.
 - The checked lines print only for a file with a check on record: the by-hand days for the ICICI files and the RBI page always, the SBI and HDFC days only while the app's daily read runs (off unless the host sets `OLOSTEP_DAILY_READ=1` and a key). A reading older than three days is dropped, so a sheet made after that has no line for that file. A line shows the day only, as `yyyy-mm-dd`. They were looked at in a screen capture in English and Hindi, not on paper.
 - There is no print button: the person uses the browser's own print.
 - `GET /api/sheet/style.css` has no per-client limit.
@@ -163,7 +165,7 @@ Honest framing: the escaping, vocabulary, `lang` and structure tests were writte
 | `counter_sheet/config.py` | Reads and validates the settings |
 | `counter_sheet/__init__.py` | `build(environ, route_fn, no_route, status)` and the exported (empty) `router` |
 | `stamps.py` (in `extras/`, shared) | The four checked lines in English and Hindi and the choice among them: the twin of `stampFor` in `static/sources.js` |
-| `static/extras/counter_sheet/sheet.css` | Print stylesheet (A4, 15 mm margins, one account per page, no split blocks) |
+| `static/extras/counter_sheet/sheet.css` | Print stylesheet (A4, 10 mm top and bottom and 12 mm side margins, one account per page with its details on a page of their own, no split blocks) |
 | `static/extras/counter_sheet/counter-sheet-link.js`, `.css` | The `<counter-sheet-link>` element |
 | `static/extras/counter_sheet/demo.html`, `.js`, `.css` | The standalone demo page |
 
