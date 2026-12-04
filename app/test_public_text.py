@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {".git", ".venv", "node_modules", "__pycache__", ".pytest_cache"}
 SUFFIXES = {".md", ".py", ".js", ".mjs", ".html", ".json", ".txt", ".toml", ".yml", ".yaml", ".cfg", ".css", ".svg", ".example"}
-# The model the app itself runs on is listed by name (the hackathon wants every model listed). That says what the app uses, not how it was made.
+# The model the app itself runs on is listed by name, as is every library and service it uses. That says what the app uses, not how it was made.
 RUNTIME_MODEL = re.compile(r"Claude Haiku 4\.5|claude-haiku-4-5[-\w.:%]*", re.I)
 MADE_WITH = re.compile(r"claude|AI coding|coding assistant|AI assistant|AI-assisted", re.I)
 # GitHub turns a plain address in a page into a link. The author has not cleared linking to these sites (their terms on copying were

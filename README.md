@@ -2,7 +2,7 @@
 
 *After the loss of a loved one, navigating their finances can be challenging. Get a clear, cited, bank-by-bank plan to claim their savings and deposits.*
 
-> **Draft.** The live link and the demo video are filled in at submission.
+> **Draft.** The live link and the demo video are added when they are ready.
 
 **When someone dies, tell it which banks held their savings or deposits. It shows, bank by bank, which claim route applies and which documents to bring, with every line tied to an RBI or bank document. Where those documents are silent, it says so instead of guessing.**
 
@@ -172,7 +172,7 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-One command runs everything: the Python tests, the page's Node tests and a run of the page in a real headless browser. The Node and browser tests skip themselves when Node or Edge/Chrome is not installed. No test calls a live model. On 3 Dec 2026, 3,384 tests passed in about 4.5 minutes on the author's machine (Windows 11, Python 3.11.9); the run in the real browser is one of them and plays 279 scenes. A run in a clean copy (a fresh clone of the committed files, no `.env`, a new virtual environment with only the listed requirements) was done on 1 Dec 2026, before the letter reader was added, and passed all 3,023 tests of that day in about 3 minutes; it is to be repeated before the submission.
+One command runs everything: the Python tests, the page's Node tests and a run of the page in a real headless browser. The Node and browser tests skip themselves when Node or Edge/Chrome is not installed. No test calls a live model. On 3 Dec 2026, 3,384 tests passed in about 4.5 minutes on the author's machine (Windows 11, Python 3.11.9); the run in the real browser is one of them and plays 279 scenes. A run in a clean copy (a fresh clone of the committed files, no `.env`, a new virtual environment with only the listed requirements) was done on 1 Dec 2026, before the letter reader was added, and passed all 3,023 tests of that day in about 3 minutes; it is to be repeated before the live link is published.
 
 `eval/` holds 79 hand-written cases (23 for reading text, 28 for questions, 28 for the input checks) and ten pass bars a model has to clear, for example: reading gets at least 95% of fields right in each language, a question the documents do not cover is never answered, and there are no errors. `python -m eval.run --oracle` and `--null` check the harness itself and call no model. `python -m eval.run --model haiku --split decide --repeats 3` runs a real model through the gateway (it needs the gateway settings in `.env` and spends from that key's budget). The results are in [Choosing the model](#choosing-the-model). `eval/letters.py` does the same for the letter reader: 30 invented letters with 106 asks and nine proposed bars (`python -m eval.letters --oracle` and `--null` call no model; the live run is `python -m eval.letters --model haiku --split decide --repeats 3`). Its results are in [Reading a bank's letter](#reading-a-banks-letter).
 

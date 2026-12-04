@@ -22,13 +22,13 @@ For the person who puts the app on a host (the author, on deploy day), or anyone
 - The user warrants that their content "will not violate any law or infringe any rights of any third party, including but not limited to any Intellectual Property Rights and privacy rights". That touches the quoted extracts (READINESS, extracts bullet).
 - The new-service form, as the owner saw it on 1 Dec 2026, offered a Docker build of this repository's `Dockerfile` together with the Free plan, and a Singapore region. *Unverified* until its last button is pressed: whether that asks for a card (if it does, stop); and whether a free-plan build and start succeed for real.
 
-A sleep or restart starts the in-memory allowances and the voice ledger's running total again, so the real hard stop for the model is the gateway's monthly cap, not the app's counters. For voice there is no hard stop outside the app unless the speech account has no payment card (step 7 below). Open the site once before a demo or the finals.
+A sleep or restart starts the in-memory allowances and the voice ledger's running total again, so the real hard stop for the model is the gateway's monthly cap, not the app's counters. For voice there is no hard stop outside the app unless the speech account has no payment card (step 7 below). Open the site once before a demo.
 
 **Hugging Face Spaces is not a fallback.** Its overview page (huggingface.co/docs/hub/spaces-overview, read on 2 Dec 2026) says: "Gradio and Docker Spaces run on compute and require a paid plan to create: PRO for personal accounts, Team or Enterprise for organizations." Only Static Spaces are free, and this app needs a running server, so a Space would break the rule that hosting is completely free.
 
 Left out, as I knew them (*unverified*): Fly.io and Railway (paid), Vercel and Netlify (no long-lived process, so the allowances cannot work), PythonAnywhere's free tier (WSGI only, and outgoing connections only to an allow-list), Google Cloud Run and Oracle's free server (a card at sign-up; the second also means running a server).
 
-**If the sign-up asks for a card, stop, and ship without a live link.** The rule is completely free, and a live link is optional for the submission (what it requires is the public repository with its README and setup steps, and the demo video). The README then says there is no live link.
+**If the sign-up asks for a card, stop, and ship without a live link.** The rule is completely free, and a live link is optional: the public repository with its README and setup steps, and the demo video, stand without it. The README then says there is no live link.
 
 ## Tested on the laptop (28 Nov 2026, run again 1 Dec 2026)
 
@@ -42,7 +42,7 @@ Names only; the values go in the host's secret settings, never into a file in th
 |---|---|
 | `LLM_API_URL`, `LLM_API_KEY` | The address and the **public** gateway key (cap 10,000). Without them the model is off and the rest works. These are the only names read: a setting with another name (for example `MODEL_API_KEY`) is ignored and the model stays off. |
 | `MODEL_TRUSTED_PROXY_HOPS` | Start with `1`; step 5 below decides. Voice and the case copilot follow it. |
-| `MODEL_PER_DAY` | `60` (the default is 100). The public key allows 3,000 gateway requests a month, about 111 a day over the 27 days from 5 Dec to 31 Dec. A reading or a question costs 1 request when the model's first reply is usable and up to 4 when it is not or the gateway is busy; a copilot question costs 1 to 4, and 8 at the worst. Keep about 400 requests back for the deploy-day checks and the recording; 60 a day at an average of 1.5 requests is 90 a day, 2,430 in 27 days, and the 19 Dec finals get a full day's allowance. The averages are assumptions, not measurements. |
+| `MODEL_PER_DAY` | `60` (the default is 100). The public key allows 3,000 gateway requests a month, about 111 a day over the 27 days from 5 Dec to 31 Dec. A reading or a question costs 1 request when the model's first reply is usable and up to 4 when it is not or the gateway is busy; a copilot question costs 1 to 4, and 8 at the worst. Keep about 400 requests back for the deploy-day checks and the recording; 60 a day at an average of 1.5 requests is 90 a day, 2,430 in 27 days, and a day with a live demo gets a full day's allowance. The averages are assumptions, not measurements. |
 | `MODEL_PER_IP_PER_DAY`, `MODEL_PER_IP_PER_MIN` | Leave the defaults (30 and 8). **On a recording day only,** set `MODEL_PER_IP_PER_DAY` and `MODEL_PER_DAY` to `300`, because one phone makes far more than 30 calls in a day of takes (those calls come out of the reserve above); put both back afterwards. Saving a changed setting restarts the service and starts the in-memory counts again (*unverified* until done). |
 | `FEATURE_VOICE`, `FEATURE_COPILOT`, and the other `FEATURE_*` | `1` for each extra the author chooses to show. |
 | `SPEECH_API_URL`, `SPEECH_MODEL`, `SPEECH_API_KEY` | Voice only. |
@@ -99,7 +99,7 @@ A visitor's browser holds a copy of the page's own files, made by the worker at 
 
 ## Changing the app after it is live
 
-Auto-deploy is off, so a push to GitHub changes nothing on the host by itself. To publish a change: whole suite green, push to `main`, then open the service in Render's dashboard and use Manual Deploy (the latest commit, or an older one to roll back; the menu's names are as I remember them, *unverified*). A deploy replaces the one instance, so the in-memory allowances and the voice ledger's total start again, and a visitor's browser takes the new files on its next visit (see above). Whether the submission's rules let a team push fixes between the deadline and the finals has not been asked (*unverified*).
+Auto-deploy is off, so a push to GitHub changes nothing on the host by itself. To publish a change: whole suite green, push to `main`, then open the service in Render's dashboard and use Manual Deploy (the latest commit, or an older one to roll back; the menu's names are as I remember them, *unverified*). A deploy replaces the one instance, so the in-memory allowances and the voice ledger's total start again, and a visitor's browser takes the new files on its next visit (see above).
 
 ## Shutdown, 31 Dec 2026
 
