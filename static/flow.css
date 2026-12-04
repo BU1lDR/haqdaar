@@ -17,6 +17,11 @@
 .choices button { display: flex; align-items: center; gap: 1rem; width: 100%; min-height: 4.5rem; padding: .5rem 1rem; border-color: var(--line); color: var(--ink); font-size: 1.2rem; font-weight: 600; text-align: left; }
 .choices button span { flex: 1; min-width: 0; }
 #flow-unsure { border-style: dashed; }
+/* The next question slides in from the side over a moment when an answer is pressed (flowMoved in app.js adds .flow-in to that screen and to no other: the first question, one reached by Back and one
+   drawn again for a new language are just there). It moves by the page's own side margin, so it never sticks out past the edge of the screen. A reader who asked for less motion has none of it. */
+@keyframes flow-slide { from { opacity: 0; transform: translateX(1rem); } }
+.flow-in { animation: flow-slide .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { .flow-in { animation: none; } }
 .choices button[aria-pressed="true"] { border-color: var(--blue); background: #e6f0fa; box-shadow: inset 0 0 0 2px var(--blue); }
 .choices button[aria-pressed="true"]::after { content: ""; flex: none; width: .6rem; height: 1.2rem; margin: 0 .5rem 0 0; border: solid var(--blue); border-width: 0 .3rem .3rem 0; transform: translateY(-.15rem) rotate(45deg); }
 .choices button:not([aria-disabled="true"]):not(:disabled):active { background: #cfe0f3; color: var(--ink); }

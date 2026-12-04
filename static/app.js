@@ -81,10 +81,13 @@ async function startPictures() {
   flowMoved();
 }
 
-// Draws the screen, puts its top just under the bar (the same place on every screen) and the reader at its question.
-function flowMoved() {
+// Draws the screen, puts its top just under the bar (the same place on every screen) and the reader at its question. slide: the screen is the next question, the answer to a tap, so it slides in over
+// a moment (flow.css, and not for a reader who asked for less motion); the first question, one reached by Back and one drawn again for a new language are just there.
+function flowMoved(slide = false) {
   draw();
-  document.getElementById('flow').scrollIntoView({ block: 'start' });
+  const screen = document.getElementById('flow');
+  if (slide) screen.classList.add('flow-in');
+  screen.scrollIntoView({ block: 'start' });
   document.getElementById('flow-h').focus({ preventScroll: true });
 }
 
@@ -188,7 +191,6 @@ async function sendChat() {
   chatView.patch(chat, state.lang);
   if (question === null) { // nothing written: said here, and nothing is asked, as the server counts every request against the allowance, a refused one too
     document.getElementById('chat-error-h').focus();
-    buzz(WRONG);
     return;
   }
   const res = await post(fetch, '/api/ask', { question });
@@ -197,7 +199,7 @@ async function sendChat() {
   stampAnswers();
   if (!chat.open) return; // the reader went back meanwhile: the answer is in the log when they come again
   document.getElementById(res.ok ? `chat-a-${chat.log.length}-h` : 'chat-error-h').focus();
-  buzz(res.ok ? ARRIVED : WRONG);
+  buzz();
 }
 
 // "Letter": a bank's letter read for what it asks the family for, on a page of its own like the chat (letter-view.js, fetched only now, with its style sheet). The page behind it is not drawn while it
@@ -240,7 +242,6 @@ async function sendLetter() {
   letterView.patch(letter, { lang: state.lang, docInfo: state.docInfo });
   if (body === null) { // no bank or nothing written: said here, and nothing is sent, as the server counts every request against the allowance, a refused one too
     document.getElementById('letter-error-h').focus();
-    buzz(WRONG);
     return;
   }
   const res = await post(fetch, '/api/decode', body);
@@ -249,7 +250,7 @@ async function sendLetter() {
   stampAnswers();
   if (!letter.open) return; // the reader went back meanwhile: the reading is on the page when they come again
   document.getElementById(res.ok ? 'letter-result-h' : 'letter-error-h').focus();
-  buzz(res.ok ? ARRIVED : WRONG);
+  buzz();
 }
 
 function drawOutcome() {
@@ -406,17 +407,15 @@ function takeCard() {
   state.evidence = Object.fromEntries(Object.entries(state.evidence).filter(([pointer]) => !changed.has(pointer))); // a new object: the old one is the example's
 }
 
-// A phone buzzes when what the reader asked for has come (one short pulse) and when the page has to say something is wrong (three): feedback for a reader who does not
-// read the message at once. A browser with no way to buzz (an iPhone, a computer) does nothing, and there is no sound.
-const ARRIVED = [60];
-const WRONG = [80, 60, 80, 60, 80];
-const buzz = (pattern) => navigator.vibrate?.(pattern);
+// A phone buzzes once, briefly, when a wait ends, whether what the reader asked for has come or has failed: feedback for a reader who is looking away (the screen says which). What the page says
+// on the spot, with no wait to end (a box with nothing written, a tick not given, an amount that is not a number), buzzes nothing, and there is no pattern of several buzzes: to a reader who is
+// already anxious it feels like an alarm, and the screen says what went wrong anyway. A browser with no way to buzz (an iPhone, a computer) does nothing, and there is no sound.
+const buzz = () => navigator.vibrate?.([60]);
 
 // A press that would send words to the AI service before the box under their notice is ticked sends nothing and changes nothing (consent.js): the box says why and takes the focus, and the phone
-// buzzes as for any refusal. What was written stays where it is.
+// buzzes nothing (the page answers on the spot, with no wait to end). What was written stays where it is.
 function unagreed(where) {
   needed(where, state.lang);
-  buzz(WRONG);
 }
 
 // The page's code runs on while the chat or the letter page is open: a reading, plan or answer that comes back meanwhile is kept in state, not drawn over it, and no buzz for what is not on the screen.
@@ -424,12 +423,13 @@ const inChat = () => state.chat?.open === true;
 const inLetter = () => state.letter?.open === true;
 const covered = () => inChat() || inLetter();
 
-function show(problem) {
+// What went wrong is said where the plan would go. The phone buzzes when a wait ended in it (waited); what the page says on the spot (an amount that is not a number) buzzes nothing.
+function show(problem, waited = true) {
   Object.assign(state, { problem, result: null });
   if (covered()) return;
   drawOutcome();
   document.getElementById('problem-h').focus();
-  buzz(WRONG);
+  if (waited) buzz();
 }
 
 // The words go to the server to be read into a draft of the card; the server decides what it will read and what it could not match. A text it
@@ -452,7 +452,7 @@ async function read() {
   if (covered()) return;
   draw();
   document.getElementById('card-h').focus();
-  buzz(ARRIVED);
+  buzz();
 }
 
 // A box over the page: it is a dialog, so the browser holds the page still behind it, keeps Tab inside it and lets Escape close it. When it closes the reader is put back
@@ -674,7 +674,7 @@ async function ask() {
   drawAnswer();
   if (covered()) return;
   document.getElementById('answer-h')?.focus();
-  buzz(res.ok ? ARRIVED : WRONG);
+  buzz();
 }
 
 // The card goes to the server as a draft, comes back as a case, and the case is routed; the server decides each step. Amounts the card
@@ -683,7 +683,7 @@ async function submit(e) {
   e.preventDefault();
   if (state.working) return;
   const { draft, errors } = buildDraft(valuesFromFormData(new FormData(e.target)));
-  if (errors) return show({ slug: 'amounts', amounts: errors });
+  if (errors) return show({ slug: 'amounts', amounts: errors }, false);
   return askPlan(draft);
 }
 
@@ -705,7 +705,7 @@ async function askPlan(draft, again = false) {
     const fold = document.getElementById('answers');
     if (fold) fold.open = false; // the card folds to its line, so the plan starts at the top
     goToStep('result-h');
-    if (!again) buzz(ARRIVED);
+    if (!again) buzz();
   } finally {
     if (mine === run) {
       state.working = false;
@@ -761,7 +761,7 @@ function draw() {
 
   if (inChat()) fill(document.getElementById('main'), chatView.view(state.chat, { lang, voice: features.voice, send: sendChat, back: goBack, heard: heardInChat }));
   else if (inLetter()) fill(document.getElementById('main'), letterView.view(state.letter, { lang, docInfo: state.docInfo, send: sendLetter, back: goBack }));
-  else if (state.flow) fill(document.getElementById('main'), flowView.view(state.flow, { lang, moved: flowMoved, finished: endPictures, back: goBack }));
+  else if (state.flow) fill(document.getElementById('main'), flowView.view(state.flow, { lang, moved: () => flowMoved(true), finished: endPictures, back: goBack }));
   else fill(document.getElementById('main'),
     !state.values && (state.typing ? typingScreen(lang, features, situation) : firstScreen(lang, features)),
     state.values && h('section', { 'aria-labelledby': 'card-h' },

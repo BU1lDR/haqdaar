@@ -90,7 +90,17 @@ const HELPERS = () => {
   });
   return { shown, label, rgb, over, ratio, behind, opacity, tabStops };
 };
-const useHelpers = (page) => page.eval(`window.a11y = (${HELPERS})()`);
+// What is still moving on a finite course (the next question sliding in, a tick's pop) is let finish before a page is judged: contrast and places are the page's at rest, not in the middle of an entrance
+// (the text of a question that is sliding in is, for a moment, nearly clear). Not waited for: what never ends (the ring on a button that waits) and what moves on a pseudo-element (the band's fade at the top, which
+// every page has for its first second: it is no text and nothing the audits judge, and waiting for it made each scene about 0.8 s slower); and nothing waits over 2 s.
+const atRest = (page) => page.eval(() => Promise.race([
+  Promise.all(document.getAnimations().filter((a) => !a.effect?.pseudoElement && a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))),
+  new Promise((done) => setTimeout(done, 2000)),
+]).then(() => true));
+const useHelpers = async (page) => {
+  await atRest(page);
+  await page.eval(`window.a11y = (${HELPERS})()`);
+};
 
 const NAMED = new Set(['button', 'link', 'textbox', 'combobox', 'checkbox', 'radio', 'searchbox', 'spinbutton', 'switch', 'slider', 'menuitem', 'tab', 'listbox']);
 
@@ -3472,7 +3482,7 @@ scene('the count is in the reader\'s language, and a new language keeps what is 
 });
 
 // ---- clear feedback (row 6 of the brief for readers who read little): a control shows at once that it is pressed, a button that is waiting for the server shows a ring beside
-// its words, and a phone buzzes when what was asked for has come, or when the page has to say something is wrong. No sound, anywhere.
+// its words, and a phone buzzes once, briefly, when a wait ends. No sound, anywhere.
 const lookOf = (page, selector) => page.eval((s) => {
   const style = getComputedStyle(document.querySelector(s));
   return { background: style.backgroundColor, color: style.color, border: style.borderTopColor };
@@ -3654,6 +3664,31 @@ scene('the drawing in the band stands still for a reader who asked for less moti
   assert.ok(drawn - empty < 8, `the band is ${empty} px high with nothing in it and ${drawn} px with its words, so the page does not jump when it is drawn`);
 });
 
+// The part of the bar that fills (::-webkit-progress-value) is the browser's own: a page cannot read its computed style (getComputedStyle with that pseudo-element gives the progress element's own style), so
+// this reads what the style sheets declare for it: the last rule of that selector that applies now (a rule in a media block counts only while the media matches). That it is drawn moving is for the eye, on the phone.
+const declared = (page, selector, property) => page.eval((s, p) => {
+  let value = null;
+  const walk = (rules) => {
+    for (const rule of rules) {
+      if (rule.media) { if (matchMedia(rule.media.mediaText).matches) walk(rule.cssRules); } else if (rule.selectorText?.split(',').map((x) => x.trim()).includes(s)) value = rule.style.getPropertyValue(p) || value;
+    }
+  };
+  for (const sheet of document.styleSheets) walk(sheet.cssRules);
+  return value;
+}, selector, property);
+
+scene('the bar of documents ready fills over a moment when a document is ticked, and jumps for a reader who asked for less motion', async (page) => {
+  await planFor(page);
+  const FILLS = '.ready progress::-webkit-progress-value';
+  const fills = async () => [await declared(page, FILLS, 'transition-property'), await declared(page, FILLS, 'transition-duration')];
+  assert.equal(await page.eval(() => document.querySelectorAll('#result .ready progress').length > 0), true, 'the plan has its bars');
+  assert.equal(await declared(page, FILLS, 'background'), 'var(--navy)', 'the part that fills is the page\'s navy (so what is read below is the right rule)');
+  assert.deepEqual(await fills(), ['width', '0.2s'], 'it fills over a fifth of a second when its value changes');
+  await page.media({ 'prefers-reduced-motion': 'reduce' });
+  assert.deepEqual(await fills(), ['none', '0s'], 'for a reader who asked for less motion it jumps');
+  await page.media({ 'prefers-reduced-motion': 'no-preference' });
+});
+
 scene('a box that is ticked pops, and stays still for a reader who asked for less motion', async (page) => {
   await planFor(page);
   const pops = () => page.eval(() => getComputedStyle(document.querySelector('#result label.tick input')).animationName);
@@ -3674,17 +3709,15 @@ const listenForBuzz = (page) => page.eval(() => { window.buzzed = []; navigator.
 const buzzes = (page) => page.eval(() => window.buzzed.splice(0));
 const buzzesIn = (pattern) => pattern.filter((_, i) => i % 2 === 0).length;
 const lasts = (pattern) => pattern.reduce((sum, ms) => sum + ms, 0);
-// What each kind is: one short buzz when what was asked for has come, three when the page has to say something is wrong.
+// The one kind of buzz: a single short one when a wait ends, whether what was asked for has come or has failed (the reader may be looking away; the screen says which). What the page says on the spot,
+// with no wait to end (a box with nothing written, a tick not given, an amount that is not a number), buzzes nothing. There is no pattern of several buzzes: to a reader who is already anxious it feels
+// like an alarm, and the screen says what went wrong anyway.
 const buzzedOnce = (list, what) => {
   assert.equal(list.length, 1, `${what}: one buzz is asked for (${JSON.stringify(list)})`);
   assert.deepEqual([buzzesIn(list[0]), lasts(list[0]) <= 100], [1, true], `${what}: one buzz of 100 ms or less (${JSON.stringify(list[0])})`);
 };
-const buzzedThrice = (list, what) => {
-  assert.equal(list.length, 1, `${what}: one pattern of buzzes is asked for (${JSON.stringify(list)})`);
-  assert.deepEqual([buzzesIn(list[0]), lasts(list[0]) <= 600], [3, true], `${what}: three buzzes, 600 ms or less in all (${JSON.stringify(list[0])})`);
-};
 
-scene('a phone buzzes once, briefly, when the plan comes, and three times when the card cannot be sent; what the reader does on their own buzzes nothing', async (page) => {
+scene('a phone buzzes once, briefly, when the plan comes; what the reader does on their own, and what the page says on the spot with no wait to end, buzzes nothing', async (page) => {
   await listenForBuzz(page);
   await exampleCard(page);
   await page.choose('#lang', 'hi');
@@ -3697,7 +3730,7 @@ scene('a phone buzzes once, briefly, when the plan comes, and three times when t
   await page.fill(low, 'abc');
   await page.click('#submit');
   await page.until('the message', () => document.getElementById('problem') !== null);
-  buzzedThrice(await buzzes(page), 'an amount that is not a number');
+  assert.deepEqual(await buzzes(page), [], 'an amount that is not a number is said on the spot, with no wait to end: no buzz');
 
   await page.fill(low, was);
   await page.click('#submit');
@@ -3711,7 +3744,7 @@ scene('a phone buzzes once, briefly, when the plan comes, and three times when t
 scene('a phone buzzes when a case the engine does not cover is said so, and not once more when the page is drawn again in another language', async (page) => {
   await listenForBuzz(page);
   await submitUncovered(page);
-  buzzedThrice(await buzzes(page), 'a case that is not covered');
+  buzzedOnce(await buzzes(page), 'a case that is not covered');
   await page.choose('#lang', 'hi');
   assert.deepEqual(await buzzes(page), [], 'drawing the same message in Hindi buzzes nothing');
 }, REFUSED);
@@ -3723,14 +3756,14 @@ scene('a phone buzzes once when the words have been read into a card', async (pa
   buzzedOnce(await buzzes(page), 'the card read from the words');
 });
 
-scene('a phone buzzes three times when the words could not be read', async (page) => {
+scene('a phone buzzes once when the words could not be read', async (page) => {
   await listenForBuzz(page);
   await readThe(page, TEXTS.unusable);
   await theMessage(page);
-  buzzedThrice(await buzzes(page), 'words that could not be read');
+  buzzedOnce(await buzzes(page), 'words that could not be read');
 }, { allow: ['status of 502 (Bad Gateway)'] }); // the words that cannot be read come back as a 502, which the browser logs
 
-scene('a phone buzzes once when an answer comes, also when the documents do not answer, and three times when the question could not be looked up', async (page) => {
+scene('a phone buzzes once when an answer comes, also when the documents do not answer, and also when the question could not be looked up', async (page) => {
   await listenForBuzz(page);
   await askThe(page, ASK.found);
   await theAnswer(page);
@@ -3740,7 +3773,7 @@ scene('a phone buzzes once when an answer comes, also when the documents do not 
   buzzedOnce(await buzzes(page), 'the documents do not answer');
   await askThe(page, ASK.unusable);
   await page.until('the message', () => document.getElementById('answer')?.classList.contains('error'));
-  buzzedThrice(await buzzes(page), 'a question that could not be looked up');
+  buzzedOnce(await buzzes(page), 'a question that could not be looked up');
 }, { allow: ['status of 502 (Bad Gateway)'] });
 
 scene('a browser with no way to buzz is let be: the page works as it did', async (page) => {
@@ -4108,6 +4141,52 @@ const smallCase = () => {
   Object.assign(want.accounts[0], { bank: 'sbi', kind: 'savings', holders: 'single', nominee: 'no' });
   return want;
 };
+
+// ---- motion that answers a tap (static/flow.css): the next picture question slides in over a moment when an answer is pressed. Only a move forward from one question to the next is the answer to a tap: the
+// first question, a question reached by Back and a question drawn again for a new language are just there, and so is the card at the end. A reader who asked for less motion has none of it.
+const slideOf = (page) => page.eval(() => {
+  const style = getComputedStyle(document.getElementById('flow'));
+  return { name: style.animationName, ms: Math.round(parseFloat(style.animationDuration) * (style.animationDuration.endsWith('ms') ? 1 : 1000)) };
+});
+const hasKeyframes = (page, name) => page.eval((n) => [...document.styleSheets].some((sheet) => {
+  try { return [...sheet.cssRules].some((rule) => rule.type === CSSRule.KEYFRAMES_RULE && rule.name === n); } catch { return false; }
+}), name);
+
+scene('the next question slides in over a moment when an answer is pressed; the first question, a question reached by Back and one drawn again in another language do not slide', async (page) => {
+  await startPictures(page);
+  assert.equal((await slideOf(page)).name, 'none', 'the first question is just there');
+  await pressAnswer(page, '#flow-opt-sbi');
+  const slid = await slideOf(page);
+  assert.equal(slid.name, 'flow-slide', 'the next question slides in');
+  assert.ok(slid.ms >= 150 && slid.ms <= 200, `in 150 to 200 ms (it is ${slid.ms} ms)`);
+  assert.equal(await hasKeyframes(page, 'flow-slide'), true, 'and the slide is defined, so something moves');
+  await pressAnswer(page, '#flow-back');
+  assert.equal((await slideOf(page)).name, 'none', 'Back shows the question that was left, without a slide');
+  await pressAnswer(page, '#flow-opt-sbi');
+  assert.equal((await slideOf(page)).name, 'flow-slide', 'forward again slides again');
+  await page.choose('#lang', 'hi');
+  await page.until('the page in Hindi', () => document.documentElement.lang === 'hi');
+  assert.equal((await slideOf(page)).name, 'none', 'the same question drawn again in another language does not slide');
+});
+
+scene('every question after the first slides in, whatever it asks: a choice, a list to tick, the amount and "another account"; the card at the end is not a question and does not', async (page) => {
+  await startPictures(page);
+  const seen = [];
+  await walkThrough(page, smallCase(), { each: async (at, screen) => { seen.push({ at, kind: screen.kind === 'field' ? screen.field.control : screen.kind, slide: (await slideOf(page)).name }); } });
+  assert.deepEqual([...new Set(seen.map((s) => s.kind))].sort(), ['another', 'balance', 'check', 'radio', 'select'], 'the walk went through every kind of question');
+  assert.deepEqual(seen.map((s) => s.slide), seen.map((_, i) => (i === 0 ? 'none' : 'flow-slide')), `the first question does not slide and each after it does (${JSON.stringify(seen)})`);
+  assert.equal(await page.eval(() => [document.getElementById('flow'), document.querySelector('form#card') !== null]).then(([flow, card]) => flow === null && card), true, 'the walk ended on the card');
+});
+
+scene('a reader who asked for less motion sees the next question at once, with no slide', async (page) => {
+  await page.media({ 'prefers-reduced-motion': 'reduce' });
+  await startPictures(page);
+  await pressAnswer(page, '#flow-opt-sbi');
+  assert.equal((await slideOf(page)).name, 'none', 'nothing slides');
+  await page.media({ 'prefers-reduced-motion': 'no-preference' });
+  await pressAnswer(page, '#flow-opt-savings');
+  assert.equal((await slideOf(page)).name, 'flow-slide', 'and the slide is back for a reader who did not ask');
+});
 
 for (const [what, url] of [['a model reads the words', PAGE_URL], ['no model on the server', BARE_URL]]) {
   scene(`"Answer the questions" is the big button of the first screen, the first button after the two language tiles; it opens the first question and sends nothing (${what})`, async (page) => {
@@ -5049,7 +5128,7 @@ for (const blank of ['', '   ']) {
     assert.equal(await focused(page), 'chat-error-h', 'the reader is taken to the message');
     assert.equal(await chatBusy(page), false);
     assert.deepEqual(posted(page), [], 'nothing was sent, so nothing was spent');
-    buzzedThrice(await buzzes(page), 'a box with nothing written');
+    assert.deepEqual(await buzzes(page), [], 'a box with nothing written is said on the spot, with no wait to end: no buzz');
 
     await chatAsk(page, ASK.found);
     await chatTurnsAre(page, 1);
@@ -5120,7 +5199,7 @@ scene('while a chat question is looked up the chat says so and keeps the button 
   assert.equal(await chatBox(page), '');
 });
 
-scene('the phone buzzes in the chat as it does on the page: once for an answer, also when the documents do not answer, three times when a question could not be looked up', async (page) => {
+scene('the phone buzzes in the chat as it does on the page: once for an answer, also when the documents do not answer, and also when a question could not be looked up', async (page) => {
   await listenForBuzz(page);
   await openChat(page);
   assert.deepEqual(await buzzes(page), [], 'opening the chat and writing in it buzz nothing');
@@ -5132,7 +5211,7 @@ scene('the phone buzzes in the chat as it does on the page: once for an answer, 
   buzzedOnce(await buzzes(page), 'the documents do not answer');
   await chatAsk(page, ASK.unusable);
   await chatMessageShown(page);
-  buzzedThrice(await buzzes(page), 'a question that could not be looked up');
+  buzzedOnce(await buzzes(page), 'a question that could not be looked up');
 }, { allow: ['status of 502 (Bad Gateway)'] });
 
 scene('the chat can be used with the keyboard alone: write the question, Tab goes to the box to tick and the space bar ticks it, Tab goes to the button, Enter asks it', async (page) => {
@@ -5509,7 +5588,7 @@ for (const [what, bank, words, key] of [['no bank chosen', null, LETTER.found, '
     assert.equal(await focused(page), 'letter-error-h', 'the reader is taken to the message');
     assert.equal(await letterBusy(page), false);
     assert.deepEqual(posted(page), [], 'nothing was sent, so nothing was spent');
-    buzzedThrice(await buzzes(page), what);
+    assert.deepEqual(await buzzes(page), [], `${what} is said on the spot, with no wait to end: no buzz`);
 
     await readLetter(page, LETTER.found);
     await letterShown(page);
@@ -5530,7 +5609,7 @@ scene('a letter longer than the server takes is turned back with the reason and 
   assert.deepEqual(posted(page), ['/api/decode']);
 }, REFUSED);
 
-scene('a letter the server could not read is said so under the form, what was written is kept, nothing is shown for it, the phone buzzes three times, and it can be read again', async (page) => {
+scene('a letter the server could not read is said so under the form, what was written is kept, nothing is shown for it, the phone buzzes once, and it can be read again', async (page) => {
   await listenForBuzz(page);
   await openLetter(page);
   await readLetter(page, LETTER.unusable);
@@ -5541,7 +5620,7 @@ scene('a letter the server could not read is said so under the form, what was wr
   assert.equal(await page.eval(() => document.getElementById('letter-result')), null, 'a failure is not a reading');
   assert.equal(await letterStatus(page), '', 'it no longer says it is reading');
   assert.equal(await letterBusy(page), false, 'and the button is available again');
-  buzzedThrice(await buzzes(page), 'a letter that could not be read');
+  buzzedOnce(await buzzes(page), 'a letter that could not be read');
 
   await readLetter(page, LETTER.found);
   await letterShown(page);
@@ -5836,7 +5915,7 @@ test('when the letter page\'s code does not come the reader is told the site cou
 // ---- the tick-box (static/consent.js): the notice under each box that takes words says they go to a third-party AI service, and a box under the notice asks the reader to agree to that before
 // the button sends anything. It is not ticked at any load of the page. One tick is a tick on all four forms (the words to be read, a question, the Chat, a letter), and taking it away takes it
 // from all four. A press before the tick sends nothing, changes nothing (not the words, not the card, and it comes before the question about replacing answers), says so beside the box, buzzes
-// as any refusal does and puts the reader on the box. The tick is the page's memory and goes with the page: nothing is kept in the browser, and nothing says the reader ticked it.
+// nothing (the page answers on the spot, with no wait to end) and puts the reader on the box. The tick is the page's memory and goes with the page: nothing is kept in the browser, and nothing says the reader ticked it.
 const consentIn = (page, where) => page.eval((w) => {
   const part = document.getElementById(`consent-${w}`);
   if (part === null) return null;
@@ -5868,7 +5947,7 @@ for (const form of FORMS) {
     assert.deepEqual(posted(page), [], 'nothing was sent');
     assert.equal((await consentIn(page, form.where)).status, en('consent.needed'), 'the page says why, beside the box');
     assert.equal(await focused(page), `consent-${form.where}-box`, 'and puts the reader on the box');
-    buzzedThrice(await buzzes(page), 'a press that was turned back');
+    assert.deepEqual(await buzzes(page), [], 'a press that was turned back is said on the spot, with no wait to end: no buzz');
     assert.equal(await form.kept(page), form.words, 'what was written is still in its box');
     assert.equal(await page.eval((id) => document.getElementById(id)?.getAttribute('aria-disabled') ?? null, form.send.slice(1)), null, 'the button is free');
 

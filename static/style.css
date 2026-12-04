@@ -201,11 +201,12 @@ label.tick input { width: 1.75rem; height: 1.75rem; }
 .doc-label { display: block; font-weight: 700; } /* the name we give a document stands out; the bank's own name and form follow in plainer type */
 .doc-name, .doc-form { color: var(--muted); font-size: 1rem; }
 /* How many of the documents a route takes are ticked (render.js): the words, and a bar for the eye, which a screen reader skips since the words say it all. The bar is the page's navy
-   on the tint of the documents' kind, edged in the line colour. Each engine draws a progress element with its own parts, so each gets its own rules. */
+   on the tint of the documents' kind, edged in the line colour. Each engine draws a progress element with its own parts, so each gets its own rules. It fills over a moment when a document is ticked
+   (where the browser lets a page animate that part), and jumps for a reader who asked for less motion. */
 .ready { display: flex; align-items: center; gap: .75rem; margin: .5rem 0 1rem; }
 .ready progress { flex: 1 1 auto; min-width: 5rem; max-width: 16rem; height: .75rem; border: 1px solid var(--line); border-radius: 999px; background: #e4eefa; color: var(--navy); overflow: hidden; -webkit-appearance: none; appearance: none; }
 .ready progress::-webkit-progress-bar { background: #e4eefa; }
-.ready progress::-webkit-progress-value { background: var(--navy); }
+.ready progress::-webkit-progress-value { background: var(--navy); transition: width .2s ease-out; }
 .ready progress::-moz-progress-bar { background: var(--navy); }
 .ready-text { font-weight: 700; }
 
@@ -284,4 +285,5 @@ main h3[id^="plan-"] { margin: 2rem -1rem 1rem; padding: .7rem 1rem; background-
   * { scroll-behavior: auto !important; }
   :is(#submit, #read, #ask-send)[aria-disabled="true"]::after { animation: none; } /* a reader who asked for less motion gets the ring standing still */
   .can-run main[aria-busy="true"]::before { animation: none; }
+  .ready progress::-webkit-progress-value { transition: none; } /* the bar jumps */
 }
