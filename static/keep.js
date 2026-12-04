@@ -2,7 +2,7 @@
 // reloaded (a phone does it after a trip to another app) finds its answers again, and a closed tab loses them. The words they typed, the quotes and notices read from them, a question, the Chat and
 // a letter are never put here, and the plan is not either: it is asked for again from the answers. The page reads the note back only through its own cleaners (card.js, flow.js and cleanTicks below),
 // so what is put here by hand comes back as no more than the card could hold. A browser that refuses (a blocked or a full store) just keeps nothing. Only this file may name the store (web_tests/safety.test.mjs).
-export const KEY = 'claim-navigator';
+export const KEY = 'haqdaar';
 const VERSION = 1;
 const MAX = 40000; // characters; a note as big as that is not kept
 let stopped = false; // "Start again" was pressed: the page says what it holds once more on its way out, and that must not bring the note back

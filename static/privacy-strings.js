@@ -6,11 +6,11 @@ import { STRINGS } from "./strings.js";
 // Each paragraph is a claim about the code: web_tests/strings.test.mjs pins the words it rests on, and a test elsewhere shows it.
 Object.assign(STRINGS, {
   "privacy.title": {en: "Privacy and terms", hi: "गोपनीयता और शर्तें"},
-  "privacy.home": {en: "Back to Claim Navigator", hi: "क्लेम नेविगेटर पर वापस जाएँ"},
+  "privacy.home": {en: "Back to HaqDaar", hi: "HaqDaar पर वापस जाएँ"},
   "privacy.what.heading": {en: "What this is", hi: "यह क्या है"},
   "privacy.what.body": {
-    en: "Claim Navigator is a free guide for families. It shows the claim route and the documents that SBI, HDFC Bank and ICICI Bank ask for when the holder of a savings account or deposit has died. There is no login and there are no adverts, and it takes no payment.",
-    hi: "क्लेम नेविगेटर परिवारों के लिए एक मुफ़्त मार्गदर्शिका है। यह बताती है कि बचत खाते या जमा के धारक की मृत्यु होने पर SBI, HDFC Bank और ICICI Bank में दावे का कौन-सा रास्ता है और कौन-से दस्तावेज़ माँगे जाते हैं। इसमें न लॉगिन है, न विज्ञापन, और यह कोई भुगतान नहीं लेती।",
+    en: "HaqDaar is a free guide for families. It shows the claim route and the documents that SBI, HDFC Bank and ICICI Bank ask for when the holder of a savings account or deposit has died. There is no login and there are no adverts, and it takes no payment.",
+    hi: "HaqDaar परिवारों के लिए एक मुफ़्त मार्गदर्शिका है। यह बताती है कि बचत खाते या जमा के धारक की मृत्यु होने पर SBI, HDFC Bank और ICICI Bank में दावे का कौन-सा रास्ता है और कौन-से दस्तावेज़ माँगे जाते हैं। इसमें न लॉगिन है, न विज्ञापन, और यह कोई भुगतान नहीं लेती।",
   },
   "privacy.what.operator": {
     en: "It is run by {operator}, an individual. It is planned to stay up until 31 December 2026 and may change or stop before then.",

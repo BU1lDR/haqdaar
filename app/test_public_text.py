@@ -15,6 +15,10 @@ MADE_WITH = re.compile(r"claude|AI coding|coding assistant|AI assistant|AI-assis
 OFFICIAL_SITE = re.compile(
     r"(?:https?://|www\.)(?:[\w-]+\.)*(?:sbi\.bank\.in|sbi\.co\.in|hdfc\.bank\.in|hdfcbank\.com|icici\.bank\.in|icicibank\.com|rbi\.org\.in)", re.I)
 CODE_SPAN = re.compile(r"`[^`\n]*`")
+# The project is called HaqDaar (haqdaar in lowercase where a name is a folder, a service, a cache or a key). Its first name, in Latin letters and in
+# Devanagari (written as escapes, so this file stays ASCII), is in no file.
+OLD_NAME = re.compile(r"claim[ _-]?navigator|\u0928\u0947\u0935\u093f\u0917\u0947\u091f\u0930", re.I)
+NAME = re.compile(r"haq[ _-]?daar", re.I)
 
 
 def repo_lines():
@@ -45,3 +49,14 @@ def test_no_page_makes_an_address_on_a_bank_or_rbi_site_clickable():
         elif not fenced and OFFICIAL_SITE.search(CODE_SPAN.sub("", line)):
             hits.append((path, number))
     assert hits == [], f"a clickable address on a bank's or RBI's site: {hits}"
+
+
+def test_the_projects_first_name_is_in_no_file():
+    hits = [(path, number) for path, number, line in repo_lines() if OLD_NAME.search(line)]
+    assert hits == [], f"the project's first name is still in: {hits}"
+
+
+def test_the_name_is_spelled_haqdaar_and_the_readme_opens_with_it():
+    spelled = sorted({m.group(0) for _, _, line in repo_lines() for m in NAME.finditer(line)})
+    assert set(spelled) <= {"HaqDaar", "haqdaar"}, f"the name is spelled another way: {spelled}"
+    assert (ROOT / "README.md").read_text(encoding="utf-8").splitlines()[0] == "# HaqDaar"

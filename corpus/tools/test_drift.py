@@ -1,4 +1,4 @@
-"""Tests for drift.py. Offline: every network call is a fake. Run by pytest from the claim-navigator folder."""
+"""Tests for drift.py. Offline: every network call is a fake. Run by pytest from the repo folder."""
 import hashlib
 import importlib.util
 import json

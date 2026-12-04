@@ -98,7 +98,7 @@ def test_the_real_privacy_page_is_a_shell_that_loads_its_own_script_and_says_wha
     c = TestClient(create_app(environ={}))
     page = c.get("/privacy")
     assert page.status_code == 200
-    for needle in ('<html lang="en">', "<title>Privacy and terms - Claim Navigator</title>", 'src="/static/privacy.js"', 'href="/static/style.css"',
+    for needle in ('<html lang="en">', "<title>Privacy and terms - HaqDaar</title>", 'src="/static/privacy.js"', 'href="/static/style.css"',
                    '<main id="main" tabindex="-1" aria-busy="true">', "<noscript>"):
         assert needle in page.text, needle
     assert c.get("/static/privacy.js").status_code == 200

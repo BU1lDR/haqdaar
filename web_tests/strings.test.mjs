@@ -68,11 +68,11 @@ test('a text is plain: one line, no angle brackets, no control or invisible char
   }
 });
 
-// Bank names are written the same in both languages; these are the only other Latin words a Hindi text may hold.
-const SAME = new Set(['opt.sbi', 'opt.hdfc', 'opt.icici']);
+// Bank names, and the project's own name (HaqDaar), are written the same in both languages; these are the only other Latin words a Hindi text may hold.
+const SAME = new Set(['opt.sbi', 'opt.hdfc', 'opt.icici', 'app.title']);
 // 'Either or Survivor' is the passbook's own wording (the user's review, C30): quoted, so a family can match it on the papers.
 // The privacy page names the services that read the words, hear the voice and check the banks' pages, as their owners name them; the longer names come first, so the shorter one is not taken out of them.
-const LATIN = ['Meta Model API', 'SBI', 'HDFC', 'ICICI', 'Bank', 'RBI', 'PAN', 'AI', 'Either or Survivor', 'Amazon Web Services', 'Amazon Bedrock', 'Amazon', 'Olostep'];
+const LATIN = ['Meta Model API', 'SBI', 'HDFC', 'ICICI', 'Bank', 'RBI', 'PAN', 'AI', 'Either or Survivor', 'Amazon Web Services', 'Amazon Bedrock', 'Amazon', 'Olostep', 'HaqDaar'];
 const withoutSlots = (s) => s.replace(/\{\w+\}/g, '');
 
 test('English text is Latin and Hindi text is Devanagari, apart from the few names the page keeps in Latin', () => {
@@ -370,8 +370,10 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
 // Three lines waited later on 4 Dec 2026: the fold's title and the last question, each cut down from a line the author had read (by deleting words and adding none) when the page stopped saying what it
 // does not cover, and the count of documents ready ("{n} of {total} documents ready"), new. The author read all three that day and said they are fine (not an independent review).
 // One line is new since, and waits: the title of the card once it is folded under a plan, "Your answers (change)".
-test("the lines of the page that wait for the author's review are the title of the folded card", () => {
-  assert.deepEqual([...UNREVIEWED], ['card.answers']);
+// Three more wait since 4 Dec 2026, because the name in them changed: the page's title in Hindi, the way back from the privacy page and the privacy page's first paragraph now say HaqDaar, in Latin
+// letters. The author has read the rest of those lines.
+test("the lines of the page that wait for the author's review are the title of the folded card and the three lines that hold the project's name", () => {
+  assert.deepEqual([...UNREVIEWED], ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body']);
 });
 
 // The lead-in of an account that waits on an answer (render.js) puts that answer as the card asks it, so each answer it can name has its question, in both languages.

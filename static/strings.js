@@ -10,8 +10,9 @@ export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its
 // while one waits the flag is false and "Listen" stays silent in Hindi. The page itself says nothing of the review (the user, 4 Dec 2026). When the author has seen it, take it out of the list.
 // The gathering list and the stamps on the sources keep their own UNREVIEWED (static/extras/gather/strings.js, static/sources.js), and a line of the rule engine's Hindi
 // (engine/texts.json) that waits is named in web_tests/strings.test.mjs (ENGINE_WAITING): the flag is true only when all of them are empty, and that test ties the flag to them.
-// Waiting since 4 Dec 2026: the title of the card once it is folded under a plan ("Your answers (change)"), a line the author has not seen.
-export const UNREVIEWED = ['card.answers'];
+// Waiting since 4 Dec 2026: the title of the card once it is folded under a plan ("Your answers (change)"), a line the author has not seen; and three lines whose wording changed, because the name in them is
+// now HaqDaar, in Latin letters in both languages: the title in Hindi, the way back from the privacy page and the privacy page's first paragraph.
+export const UNREVIEWED = ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body'];
 export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
@@ -19,7 +20,7 @@ export const HINDI_REVIEWED = false;
 // {name} is filled by t(); a text and its Hindi form ask for the same names.
 export const STRINGS = {
   // --- the page and what it always says ---
-  "app.title": {en: "Claim Navigator", hi: "क्लेम नेविगेटर"},
+  "app.title": {en: "HaqDaar", hi: "HaqDaar"},
   "app.purpose": {
     en: "Find out how to make a claim on a savings account or deposit after the holder has died. See which documents each bank needs.",
     hi: "बचत खाते या जमा के धारक की मृत्यु के बाद दावा कैसे करें, यह जानिए। देखिए कि हर बैंक को कौन-से दस्तावेज़ चाहिए।",

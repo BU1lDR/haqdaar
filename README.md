@@ -1,4 +1,4 @@
-# Claim Navigator
+# HaqDaar
 
 *After the loss of a loved one, navigating their finances can be challenging. Get a clear, cited, bank-by-bank plan to claim their savings and deposits.*
 
@@ -110,8 +110,8 @@ A bank's letter takes a third way: the model lists what the letter asks for, eac
 You need Python 3.11. Nothing else is required to run the app.
 
 ```bash
-git clone https://github.com/BU1lDR/claim-navigator.git
-cd claim-navigator
+git clone https://github.com/BU1lDR/haqdaar.git
+cd haqdaar
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt

@@ -1,4 +1,4 @@
-"""Self-test for uncovered.py. Run: python -I -X utf8 corpus/tools/test_uncovered.py   (from the claim-navigator folder)"""
+"""Self-test for uncovered.py. Run: python -I -X utf8 corpus/tools/test_uncovered.py   (from the repo folder)"""
 import importlib.util
 from collections import Counter
 from pathlib import Path

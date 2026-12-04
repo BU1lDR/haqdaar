@@ -1,5 +1,5 @@
 """Reading aid: the numbers (and number words and units) that a source has and no passage has. Not a proof.
-Usage: python -I -X utf8 uncovered.py <repo_dir> <report_file>      (repo_dir = the claim-navigator folder)
+Usage: python -I -X utf8 uncovered.py <repo_dir> <report_file>      (repo_dir = the repo folder)
 Reports, per PDF source, every stretch with a number that no passage covers, and whether the cutter's reading (pdftotext)
 and the crosscheck's reading (PyMuPDF) of the source hold the same digit tokens; then the numbers inside each RBI
 paragraph (264-325) that the corpus leaves out. A person reads the report: a block is fine only if it is not a rule."""

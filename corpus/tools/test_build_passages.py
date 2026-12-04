@@ -1,10 +1,10 @@
 """Self-test for the RBI extras (para 4(1) and paras 178-180) in build_passages.py.
-Run: python -I -X utf8 corpus/tools/test_build_passages.py   (from the claim-navigator folder; needs corpus/raw)
+Run: python -I -X utf8 corpus/tools/test_build_passages.py   (from the repo folder; needs corpus/raw)
 The real page lines are taken, one thing is broken at a time, and the cutter must stop with the message of the guard that covers it."""
 import importlib.util
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]  # tools -> corpus -> claim-navigator
+REPO = Path(__file__).resolve().parents[2]  # tools -> corpus -> the repo folder
 spec = importlib.util.spec_from_file_location("bp", Path(__file__).resolve().with_name("build_passages.py"))
 bp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bp)

@@ -1,5 +1,5 @@
 """Independent check of corpus/passages.json against the saved sources.
-Usage: python -I -X utf8 crosscheck.py <repo_dir>      (repo_dir = the claim-navigator folder)
+Usage: python -I -X utf8 crosscheck.py <repo_dir>      (repo_dir = the repo folder)
 
 The cutter (build_passages.py) reads the PDFs with pdftotext and the RBI web page with Python's html.parser. This script
 reads every source again with PyMuPDF instead (for the RBI page, PyMuPDF's own HTML engine), so a cutting or cleaning

@@ -1,6 +1,6 @@
 # The data contract (version 1)
 
-What goes into the claim navigator, what comes out, and three invented cases with the exact result each must give.
+What goes into HaqDaar, what comes out, and three invented cases with the exact result each must give.
 This folder holds shapes and fixtures only. No rule lives here: the rule engine (built next) decides routes and
 checklists, and everything else (screens, the sheet, the what-if toggles, the copilot) reads what it returns.
 
@@ -39,7 +39,7 @@ asks only for what is missing. Unknown fields are rejected.
 | `will`, `will_probated` | `yes`, `no`, `unknown` |
 | `dispute` | `yes`, `no`, `unknown`: a contesting claim from anyone |
 | `restraining_order` | `yes`, `no`, `unknown`: a court order restraining payment |
-| `out_of_scope` | Up to 5 of `current_account`, `locker`, `safe_custody`, `loan`, `other`: things the user mentioned that the navigator does not cover |
+| `out_of_scope` | Up to 5 of `current_account`, `locker`, `safe_custody`, `loan`, `other`: things the user mentioned that HaqDaar does not cover |
 
 Not in the contract: what the intake returns beyond a `Case` (the user's own words behind each fact, row 12) and the
 Q&A answer shape (row 5). They are defined with the intake and the Q&A, as new models beside these, which does not

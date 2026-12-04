@@ -2,7 +2,7 @@
 
 Nine slides, about five minutes if spoken. Every figure on them is this repository's own: the [README](../README.md) shows where each one comes from, and the screenshots are in [`docs/img/`](img/). The last slide says what the project does not cover, so that no slide promises more than the app does.
 
-## 1. Claim Navigator
+## 1. HaqDaar
 
 - **On the slide:** the name; the tagline from the top of the README; "A guide, not legal advice. Not affiliated with any bank or the RBI."
 - **Say:** one sentence: when someone dies, it gives the family a clear, cited plan for each bank that held their savings or deposits.

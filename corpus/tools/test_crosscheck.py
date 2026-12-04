@@ -1,4 +1,4 @@
-"""Self-test for crosscheck.py. Run: python -I -X utf8 corpus/tools/test_crosscheck.py   (from the claim-navigator folder; needs corpus/raw)
+"""Self-test for crosscheck.py. Run: python -I -X utf8 corpus/tools/test_crosscheck.py   (from the repo folder; needs corpus/raw)
 Each case takes a real passage, checks that it is accepted, then breaks it three ways and checks that each break is flagged."""
 import importlib.util
 import json
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pymupdf
 
-REPO = Path(__file__).resolve().parents[2]  # tools -> corpus -> claim-navigator
+REPO = Path(__file__).resolve().parents[2]  # tools -> corpus -> the repo folder
 spec = importlib.util.spec_from_file_location("crosscheck", Path(__file__).resolve().with_name("crosscheck.py"))
 cc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cc)

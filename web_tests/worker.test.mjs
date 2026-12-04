@@ -71,8 +71,8 @@ test('install fetches each kept address once, into a copy named for the version,
   const b = browser();
   await b.fire('install');
   assert.deepEqual(b.asked, FILES);
-  assert.deepEqual([...b.store.keys()], ['claim-navigator-v1']);
-  assert.deepEqual([...b.store.get('claim-navigator-v1').keys()], FILES);
+  assert.deepEqual([...b.store.keys()], ['haqdaar-v1']);
+  assert.deepEqual([...b.store.get('haqdaar-v1').keys()], FILES);
   assert.deepEqual(b.calls, ['skipWaiting']);
 });
 
@@ -83,10 +83,10 @@ test('install fails as a whole when one kept file cannot be fetched, so an old c
 });
 
 test('activate removes the older copies of this site and nothing else, then takes the open pages over', async () => {
-  const b = browser({ kept: { 'claim-navigator-old': {}, 'claim-navigator-v1': { '/': reply('kept') }, 'claim-navigator-': {}, 'somebody-elses-cache': {}, 'v1': {} } });
+  const b = browser({ kept: { 'haqdaar-old': {}, 'haqdaar-v1': { '/': reply('kept') }, 'haqdaar-': {}, 'somebody-elses-cache': {}, 'v1': {} } });
   await b.fire('activate');
-  assert.deepEqual([...b.store.keys()].sort(), ['claim-navigator-v1', 'somebody-elses-cache', 'v1']);
-  assert.deepEqual([...b.store.get('claim-navigator-v1').keys()], ['/']);
+  assert.deepEqual([...b.store.keys()].sort(), ['haqdaar-v1', 'somebody-elses-cache', 'v1']);
+  assert.deepEqual([...b.store.get('haqdaar-v1').keys()], ['/']);
   assert.deepEqual(b.calls, ['claim']);
 });
 
@@ -103,7 +103,7 @@ test('a kept address is answered from the copy, with no request to the network, 
 });
 
 test('a kept address that the browser has dropped from its copy is fetched from the network, and is not written back', async () => {
-  const b = browser({ kept: { 'claim-navigator-v1': {} } });
+  const b = browser({ kept: { 'haqdaar-v1': {} } });
   const answer = b.ask(`${ORIGIN}/static/app.js`);
   assert.equal((await answer).text, 'network /static/app.js');
   assert.deepEqual(b.asked, ['/static/app.js']);

@@ -30,7 +30,7 @@ The two follow-up questions, typed in Hinglish:
 |---|---|---|
 | A father dies. His savings are in three banks. Where does the family begin? | Card: a father dies, three banks |  |
 | Each bank sets its own limit. SBI: fifteen lakh. ICICI: two crore. HDFC states none. | Card: three banks, three limits (15 lakh, 15 lakh, 2 crore) |  |
-| Claim Navigator gives the family one plan, bank by bank, with every line cited. | Card: Claim Navigator |  |
+| HaqDaar gives the family one plan, bank by bank, with every line cited. | Card: HaqDaar |  |
 
 ### The family writes what happened
 
@@ -87,7 +87,7 @@ The two follow-up questions, typed in Hinglish:
 | Ten pass bars were set before any model ran. Claude Haiku 4.5 met all ten on the held-out half. | Card: checked, not just claimed (10 of 10) |  |
 | On questions the documents don't cover, it never answered, in six runs. Small test sets: a smoke check, not an accuracy claim. | The same card: 0 of 6, the caveat |  |
 | Next: the remaining joint-account cases, a larger test set, and an independent Hindi review. | Card: what's next |  |
-| Claim Navigator. The code and the setup steps are on GitHub. | Card: where to find it |  |
+| HaqDaar. The code and the setup steps are on GitHub. | Card: where to find it |  |
 
 ## Repeat it yourself
 

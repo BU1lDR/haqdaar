@@ -95,7 +95,7 @@ def test_a_value_is_never_printed_or_logged(tmp_path, capsys, caplog):
 
 
 def test_the_default_environment_is_the_process_environment(tmp_path, monkeypatch):
-    name = "CLAIM_NAVIGATOR_ENV_TEST"
+    name = "ENV_LOADER_TEST_VAR"
     monkeypatch.setenv(name, "x")
     monkeypatch.delenv(name)  # leaves it unset; the undo at the end removes it again
     assert load_env(write(tmp_path, f"{name}=from-file\n")) == [name]

@@ -4768,7 +4768,7 @@ scene('the Chat opened over a card is closed by the phone\'s Back and leaves the
 // to another app, and without the note every answer and tick would be gone; with it the page comes back to the question, the card or the plan it was on. The words the reader typed, the quotes read
 // from them, a question, the Chat, a letter and the plan itself are never put in it (the plan is asked for again from the answers), the example is nobody's case, and "Start again" takes the note
 // away. What is in it is read back through cleaners (static/card.js, flow.js and keep.js: web_tests/keep.test.mjs), so a note put there by hand comes back as no more than the card can hold.
-const NOTE = 'claim-navigator';
+const NOTE = 'haqdaar';
 const kept = (page) => page.eval((key) => ({ keys: Object.keys(sessionStorage), note: sessionStorage.getItem(key) }), NOTE);
 const noteOf = async (page) => { const { note } = await kept(page); return note === null ? null : JSON.parse(note).d; };
 // The page loaded again, as a phone's browser does after a trip to another app: the answer is a new page that has drawn itself (the old one is told apart by a mark it carries).
@@ -4789,7 +4789,7 @@ const goesAway = (page) => page.eval(() => {
 // down before the page's own scripts run (the old page, on its way out, takes its own note away, so the note cannot be put there directly).
 const plants = (page) => page.before(() => {
   const note = sessionStorage.getItem('planted-note');
-  if (note !== null) { sessionStorage.setItem('claim-navigator', note); sessionStorage.removeItem('planted-note'); }
+  if (note !== null) { sessionStorage.setItem('haqdaar', note); sessionStorage.removeItem('planted-note'); }
 });
 async function plantedAndReloaded(page, note) {
   await page.eval((n) => sessionStorage.setItem('planted-note', n), typeof note === 'string' ? note : JSON.stringify(note));
@@ -6076,7 +6076,7 @@ scene('the copilot\'s tick does not stand for the page\'s: ticked there, the box
 const listed = async (origin) => JSON.parse(/^const FILES = (.*);$/m.exec(await (await fetch(`${origin}/sw.js`)).text())[1]);
 // Waits until the worker has kept every file, removed the copies of older versions and taken over the page (it takes over last).
 const copyKept = (page) => waitFor(() => page.eval(() => navigator.serviceWorker.controller !== null), 'the browser to keep its copy', 15000);
-const VERSIONED = /^claim-navigator-[0-9a-f]{16}$/;
+const VERSIONED = /^haqdaar-[0-9a-f]{16}$/;
 const offline = (page) => page.cdp('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 const NO_CONNECTION = ['ERR_INTERNET_DISCONNECTED']; // what the browser logs for each request of the page's that the network cannot carry
 const pageReady = (page) => page.until('the page to be ready', () => { const m = document.querySelector('main'); return m !== null && !m.hasAttribute('aria-busy'); });
@@ -6167,7 +6167,7 @@ scene('the copy of an older version is removed when the new one takes over, and 
   const names = (await page.eval(() => caches.keys())).sort();
   assert.equal(names.length, 2, `the older copy is gone and the other cache is not (${names})`);
   assert.ok(VERSIONED.test(names[0]) && names[1] === 'other-thing', `what is left is this version's copy and the other cache (${names})`);
-}, { worker: true, before: () => { caches.open('claim-navigator-older'); caches.open('other-thing'); } });
+}, { worker: true, before: () => { caches.open('haqdaar-older'); caches.open('other-thing'); } });
 
 // A file changed on the server reaches a browser that holds the old copy. Opening the page is what makes the browser ask the server for the worker again, and the worker's own text changes
 // with any file it keeps, so the browser installs the new worker: it keeps the new files beside the old, and then replaces the old copy at once. The page that found the change was
