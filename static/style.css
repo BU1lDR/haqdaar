@@ -206,7 +206,7 @@ label.tick input { width: 1.75rem; height: 1.75rem; }
 #pictures .ico { width: 2.25rem; height: 2.25rem; }
 
 /* The first screen (3 Dec 2026): two big language tiles, each in its own script, the page's own one filled; "Tell us in your own words" under the big button, as wide and quieter; and
-   the fold "What this covers and how it works", which keeps the scope, how the plan is made and the example one tap away. A summary keeps its marker (no display:flex on it). */
+   the fold "How it works", which keeps how the plan is made and the example one tap away. A summary keeps its marker (no display:flex on it). */
 #tiles { display: flex; gap: .75rem; margin: 1rem 0 0; }
 #tiles button { flex: 1; font-size: 1.3rem; font-weight: 700; }
 #tiles button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }

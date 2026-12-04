@@ -335,6 +335,9 @@ function scene(name, fn, { url = PAGE_URL, allow = [], speech = [], worker = fal
 const squash = (s) => s.replace(/\s+/g, ' ').trim();
 const en = (key, vars) => t(key, 'en', vars);
 
+// What the old lines said and the page no longer says (the user, 4 Dec 2026): what it does not cover, and that its Hindi is unreviewed, in both languages. The README's Known limits and the video state the project's limits instead.
+const LIMITS_SAID = [/does not cover/i, /not been reviewed/i, /शामिल नहीं/, /जाँचा नहीं/];
+
 scene('the page opens with its language choice, its purpose, its legal notice and two ways to start', async (page) => {
   assert.equal(await page.eval(() => document.title), en('app.title'));
   assert.equal(await page.eval(() => document.documentElement.lang), 'en');
@@ -345,8 +348,8 @@ scene('the page opens with its language choice, its purpose, its legal notice an
 
   const said = squash(await page.eval(() => document.body.innerText));
   for (const key of ['start.line', 'app.notice.guide', 'app.notice.affiliation']) assert.ok(said.includes(squash(en(key))), `the page does not say ${key}`);
-  // What the first screen leaves out is one tap away: the scope and how it works are folded, and what not to type is said where the words are typed.
-  for (const key of ['app.scope', 'app.how', 'app.nosave', 'app.notice.privacy']) assert.equal(said.includes(squash(en(key))), false, `${key} is not on the first screen`);
+  // What the first screen leaves out is one tap away: how it works is folded, and what not to type is said where the words are typed.
+  for (const key of ['app.how', 'app.nosave', 'app.notice.privacy']) assert.equal(said.includes(squash(en(key))), false, `${key} is not on the first screen`);
 
   for (const key of ['flow.start', 'start.words']) assert.ok(named('button', en(key)), `the button ${key}`);
   for (const code of LANGS) assert.ok(named('button', LANG_NAMES[code]), `the tile for ${code}`);
@@ -362,7 +365,7 @@ scene('the page opens with its language choice, its purpose, its legal notice an
   assert.equal(await page.eval(() => localStorage.length + sessionStorage.length), 0, 'nothing kept in the browser');
 });
 
-// The first screen holds two doors in (the questions, the words) and a folded "What this covers and how it works", which holds the example; the box for the words is a screen of its
+// The first screen holds two doors in (the questions, the words) and a folded "How it works", which holds the example; the box for the words is a screen of its
 // own. These open what a scene needs.
 const openMore = (page) => page.eval(() => { document.getElementById('more').open = true; });
 async function example(page) {
@@ -406,8 +409,7 @@ scene('the two language tiles say which language the page is in, switch it, and 
   assert.deepEqual((await tiles()).map((tile) => tile[2]), ['true', 'false']);
 });
 
-// The first thing a reader needs, the button that starts the questions, is on the first screen of a cheap phone without scrolling, in either language
-// (Hindi has its notice that the Hindi is not reviewed above it).
+// The first thing a reader needs, the button that starts the questions, is on the first screen of a cheap phone without scrolling, in either language.
 for (const [what, url] of [['English', PAGE_URL], ['Hindi', new URL('/?lang=hi', PAGE_URL).href]]) {
   scene(`on a 360 by 740 phone, in ${what}, the button that starts the questions is on the first screen`, async (page) => {
     await page.setViewport(360, 740, true);
@@ -417,14 +419,28 @@ for (const [what, url] of [['English', PAGE_URL], ['Hindi', new URL('/?lang=hi',
   }, { url });
 }
 
-scene('"What this covers and how it works" holds the scope, how the plan is made and the example, and opens with a tap', async (page) => {
+scene('"How it works" holds how the plan is made and the example, says nothing of what the page does not cover, and opens with a tap', async (page) => {
   const seen = (selector) => page.eval((s) => document.querySelector(s).checkVisibility(), selector);
   assert.equal(await seen('#sample'), false, 'the example is out of sight while it is folded');
   await page.click('#more > summary');
   assert.equal(await page.eval(() => document.getElementById('more').open), true);
   const said = squash(await page.eval(() => document.getElementById('more').innerText));
-  for (const key of ['app.scope', 'app.how']) assert.ok(said.includes(squash(en(key))), `${key} is inside`);
+  assert.ok(said.includes(squash(en('app.how'))), 'app.how is inside');
+  assert.deepEqual(LIMITS_SAID.filter((p) => p.test(said)).map(String), [], 'and no line of what the page does not cover');
   assert.equal(await seen('#sample'), true, 'and so is the example');
+});
+
+scene('the first screen, folded and open, in English and in Hindi, states no limit of the project', async (page) => {
+  const said = async () => squash(await page.eval(() => document.body.innerText));
+  const sayings = [await said()];
+  await page.click('#more > summary');
+  sayings.push(await said());
+  await page.choose('#lang', 'hi');
+  sayings.push(await said());
+  if (!(await page.eval(() => document.getElementById('more').open))) await page.click('#more > summary');
+  sayings.push(await said());
+  assert.ok(sayings[2].includes(squash(hi('start.line'))) && sayings[3].includes(squash(hi('app.how'))), 'the Hindi page is there, with its fold open');
+  for (const text of sayings) assert.deepEqual(LIMITS_SAID.filter((p) => p.test(text)).map(String), [], 'a limit of the project is stated');
 });
 
 scene('"Tell us in your own words" opens the box on a screen of its own, with what not to type, and Back returns to the start with the words kept', async (page) => {
@@ -1328,15 +1344,15 @@ scene('of two plans asked for in a row, the one for the answers as they now stan
 // were not changed, and a plan or a message already shown all stay; a plan being asked for is not let go of, since no answer has changed.
 const page_says = async (page) => squash(await page.eval(() => document.body.innerText));
 
-// The notice that the Hindi has not been reviewed shows on a Hindi page exactly while HINDI_REVIEWED in static/strings.js is false (web_tests/strings.test.mjs pins the flag).
-scene('choosing Hindi puts the page in Hindi, with the notice about its review only while it is not reviewed; choosing English puts the English back', async (page) => {
+// The Hindi page says nothing of its own review, whatever HINDI_REVIEWED in static/strings.js says (the user, 4 Dec 2026): the flag gates "Listen" (the copilot and the voice control have flags of their own for their draft notices), not a line of the page.
+scene('choosing Hindi puts the page in Hindi, with no notice about its review; choosing English puts the English back', async (page) => {
   await page.choose('#lang', 'hi');
   assert.deepEqual(await page.eval(() => ({ html: document.documentElement.lang, title: document.title, chosen: document.getElementById('lang').value })),
     { html: 'hi', title: hi('app.title'), chosen: 'hi' }, 'the page says it is Hindi, in its title too, and the choice shows what was chosen');
   assert.ok((await page.ax()).some((n) => n.role === 'heading' && n.name === hi('app.title') && n.props.level === 1), 'the main heading is Hindi');
   const said = await page_says(page);
   const at = (s) => said.indexOf(squash(s));
-  assert.equal(at(hi('hindi.unreviewed')) >= 0, !HINDI_REVIEWED, 'the notice that the Hindi has not been reviewed shows exactly while it has not been');
+  assert.deepEqual(LIMITS_SAID.filter((p) => p.test(said)).map(String), [], 'the Hindi page states no limit of the project, and no notice about its review');
   assert.ok(at(hi('start.line')) >= 0, 'the Hindi words of the page are there');
   assert.equal(at(en('start.line')), -1, 'no English is left in the words of the page');
   assert.equal(await focused(page), 'lang', 'the reader is left on the control they used');
@@ -1346,7 +1362,7 @@ scene('choosing Hindi puts the page in Hindi, with the notice about its review o
     { html: 'en', title: en('app.title'), chosen: 'en' }, 'and back to English');
   const back = await page_says(page);
   assert.ok(back.includes(squash(en('start.line'))), 'the English words are back');
-  assert.equal(back.includes(squash(hi('hindi.unreviewed'))) || back.includes(squash(en('hindi.unreviewed'))), false, 'still with no notice about the Hindi');
+  assert.deepEqual(LIMITS_SAID.filter((p) => p.test(back)).map(String), [], 'still with no notice about the Hindi');
   assert.equal(await focused(page), 'lang', 'the reader is still on the control they used');
 });
 
@@ -2291,7 +2307,7 @@ scene('checks that come after the page was drawn again are written in the langua
   assert.equal(askedChecks(page).length, 1);
 }, { ...CHECKED, before: heldChecks });
 
-// ---- the same closed list on the first screen: "What this covers and how it works" ends, once opened, with every source the corpus has and the day it was last checked (static/sources.js standing(), asked
+// ---- the same closed list on the first screen: "How it works" ends, once opened, with every source the corpus has and the day it was last checked (static/sources.js standing(), asked
 // for when the summary is pressed, so a first visit that does not open it asks and loads nothing). The checks are FakeChecks' as above; the names are the corpus' own.
 const CORPUS = JSON.parse(readFileSync(new URL('../../corpus/passages.json', import.meta.url), 'utf8')).sources;
 const STANDS = { 'sbi-forms': ['checks.live', '2026-12-03'], 'hdfc-i-b': ['checks.live', '2026-12-02'], 'rbi-170md-web-page': ['checks.hand', '2026-12-03'] }; // any other file has no check
@@ -2304,7 +2320,7 @@ const openStanding = async (page) => {
   await page.until('the list of sources', () => document.querySelector('#more > details.checks') !== null);
 };
 
-scene('"What this covers and how it works" ends, once opened, with a closed list of every source and the day it was last checked, and no link', async (page) => {
+scene('"How it works" ends, once opened, with a closed list of every source and the day it was last checked, and no link', async (page) => {
   assert.equal(Object.keys(CORPUS).length, 15);
   await openStanding(page);
   const list = await listIn(page, '#more');
@@ -2320,7 +2336,7 @@ scene('"What this covers and how it works" ends, once opened, with a closed list
   assert.deepEqual((await listIn(page, '#more')).paragraphs, [squash(sayCheck('checks.intro', 'en')), squash(sayCheck('checks.limit', 'en'))], 'what a check is, then what it is not');
 }, CHECKED);
 
-scene('the list, its code and the ask for the checks come only when "What this covers and how it works" is pressed, and pressing it again adds nothing', async (page) => {
+scene('the list, its code and the ask for the checks come only when "How it works" is pressed, and pressing it again adds nothing', async (page) => {
   assert.deepEqual(stampsLoaded(page), [0, 0, 0], 'not on the first visit');
   await openStanding(page);
   assert.deepEqual(stampsLoaded(page), [1, 1, 1]);
@@ -2355,7 +2371,7 @@ scene('the list on the first screen and the plan that follows ask the server for
   assert.deepEqual(stampsLoaded(page), [1, 1, 1]);
 }, CHECKED);
 
-scene('with no checks on the server, pressing "What this covers and how it works" adds nothing, and asks and loads nothing', async (page) => {
+scene('with no checks on the server, pressing "How it works" adds nothing, and asks and loads nothing', async (page) => {
   await page.click('#more > summary');
   await settle();
   assert.equal(await page.eval(() => document.getElementById('more').open), true);
@@ -2363,7 +2379,7 @@ scene('with no checks on the server, pressing "What this covers and how it works
   assert.deepEqual(stampsLoaded(page), [0, 0, 0]);
 });
 
-scene('when the checks cannot be had, "What this covers and how it works" stands as it was, and pressing it again asks again', async (page) => {
+scene('when the checks cannot be had, "How it works" stands as it was, and pressing it again asks again', async (page) => {
   await page.click('#more > summary');
   await page.until('the ask to have failed', () => window.cut.settled === 1);
   assert.equal(await page.eval(() => document.querySelectorAll('details.checks').length), 0);
@@ -2446,7 +2462,7 @@ async function privacyIn(page, lang) {
     assert.ok(found >= 0, `the page does not say ${key}, or not after the text before it`);
     from = found + 1;
   }
-  assert.equal(said.includes(squash(hi('hindi.unreviewed'))) || said.includes(squash(en('hindi.unreviewed'))), lang === 'hi' && !HINDI_REVIEWED, 'the notice about the Hindi shows on the Hindi page, and only while the Hindi has not been reviewed');
+  assert.deepEqual(LIMITS_SAID.filter((p) => p.test(said)).map(String), [], 'the page states no limit of the project, and no notice about its Hindi');
   if (lang === 'hi') assert.equal(said.includes(squash(en('privacy.what.body'))), false, 'no English is left in the words of the Hindi page');
 
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('a[href^="mailto:"]')].map((a) => [a.getAttribute('href'), a.textContent, a.parentElement.textContent.replace(/\s+/g, ' ').trim()])),
@@ -2461,7 +2477,7 @@ async function privacyIn(page, lang) {
 }
 
 scene('the privacy page opens in English, says each part in its order, asks the server for nothing, and keeps nothing', (page) => privacyIn(page, 'en'), where('/privacy'));
-scene('the privacy page opens in Hindi when its address asks for it, with the notice about the Hindi only while it is not reviewed', (page) => privacyIn(page, 'hi'), where('/privacy?lang=hi'));
+scene('the privacy page opens in Hindi when its address asks for it, with no notice about the Hindi', (page) => privacyIn(page, 'hi'), where('/privacy?lang=hi'));
 scene('the privacy page opens in English when its address asks for a language the page does not have', (page) => privacyIn(page, 'en'), where('/privacy?lang=fr'));
 
 scene('the privacy page changes its language in place, leaves the reader on the control they used, and its way back follows the language', async (page) => {
@@ -4028,6 +4044,9 @@ scene('the last question is a list to tick: a press ticks, another unticks, "Nex
   await startPictures(page);
   await walkThrough(page, blankValues(), { until: '/out_of_scope' });
   assert.equal(await progressOf(page), en('flow.progress', { n: 11, total: 11 }));
+  const lastQuestion = squash(await page.eval(() => document.getElementById('main').innerText));
+  assert.ok(has(await page.ax(), 'heading', en('q.out_of_scope')), 'the question is the heading');
+  assert.deepEqual(LIMITS_SAID.filter((p) => p.test(lastQuestion)).map(String), [], 'the question asks and says no more: nothing about what this page does not cover');
   const options = ['current_account', 'locker', 'safe_custody', 'loan', 'other'];
   assert.deepEqual(await choicesOf(page), options.map((o) => [`flow-opt-${o}`, en(`opt.${o}`), 'false']), 'five to tick and none ticked; no "Not sure", as ticking nothing says it');
   for (const o of ['loan', 'locker', 'other', 'other']) await page.click(`#flow-opt-${o}`);
@@ -4135,9 +4154,10 @@ scene('switching the language in the middle keeps the question, how far the read
   assert.equal(await flowAt(page), '/accounts/0/bank');
 });
 
-scene('the Hindi page says that its Hindi is not reviewed on the questions too, for as long as that is so', async (page) => {
+scene('the Hindi page has no notice about its review on the questions either', async (page) => {
   await startPictures(page);
-  assert.equal(squash(await page.eval(() => document.getElementById('main').innerText)).includes(squash(hi('hindi.unreviewed'))), !HINDI_REVIEWED);
+  const hindiMain = squash(await page.eval(() => document.getElementById('main').innerText));
+  assert.deepEqual(LIMITS_SAID.filter((p) => p.test(hindiMain)).map(String), [], 'a limit of the project is stated on the first question');
 }, where('/?lang=hi'));
 
 scene('on a picture question Listen reads the account, the question and each answer in the voice on the device; the next question ends the reading', async (page) => {
@@ -4962,13 +4982,14 @@ scene('a question that is one long word in the chat is kept inside the screen, a
   assert.equal(await page.eval(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, 'and the page is no wider than the screen');
 });
 
-scene('choosing Hindi in the chat draws it in Hindi: its words, the question as asked, the passages stay English and marked, with a notice; the page says its Hindi is not reviewed for as long as that is so', async (page) => {
+scene('choosing Hindi in the chat draws it in Hindi: its words, the question as asked, the passages stay English and marked, with a notice; and it says nothing of the review of its Hindi', async (page) => {
   assert.ok(has(await page.ax(), 'button', hi('bar.chat')), 'the button is in Hindi');
   await openChat(page);
   const tree = await page.ax();
   assert.ok(tree.some((n) => n.role === 'heading' && n.name === hi('ask.heading') && n.props.level === 2), 'the heading is in Hindi');
   assert.ok(has(tree, 'textbox', hi('ask.label')) && has(tree, 'button', hi('ask.send')) && has(tree, 'button', hi('flow.back')), 'and so are the box and the two buttons');
-  assert.equal(squash(await page.eval(() => document.getElementById('main').innerText)).includes(squash(hi('hindi.unreviewed'))), !HINDI_REVIEWED);
+  const hindiMain = squash(await page.eval(() => document.getElementById('main').innerText));
+  assert.deepEqual(LIMITS_SAID.filter((p) => p.test(hindiMain)).map(String), [], 'the page states no limit of the project, and no notice about its Hindi');
   await chatAsk(page, ASK.found);
   await chatTurnsAre(page, 1);
   assert.deepEqual(await chatTurns(page), [turnShown(1, ASK.found, 'hi')]);
@@ -5449,13 +5470,14 @@ scene('a letter written in Hindi is read like any other: its words as written an
   assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.hindi, 'en', 'hi'));
 });
 
-scene('choosing Hindi on the letter page draws it in Hindi: its words, the banks, the documents named in Hindi, the passages stay English and marked, with a notice; the page says its Hindi is not reviewed for as long as that is so', async (page) => {
+scene('choosing Hindi on the letter page draws it in Hindi: its words, the banks, the documents named in Hindi, the passages stay English and marked, with a notice; and it says nothing of the review of its Hindi', async (page) => {
   assert.ok(has(await page.ax(), 'button', hi('bar.letter')), 'the button is in Hindi');
   await openLetter(page);
   const tree = await page.ax();
   assert.ok(tree.some((n) => n.role === 'heading' && n.name === hi('letter.heading') && n.props.level === 2), 'the heading is in Hindi');
   assert.ok(has(tree, 'group', hi('letter.bank')) && has(tree, 'textbox', hi('letter.label')) && has(tree, 'button', hi('letter.send')) && has(tree, 'button', hi('flow.back')), 'and so are the question, the box and the two buttons');
-  assert.equal(squash(await page.eval(() => document.getElementById('main').innerText)).includes(squash(hi('hindi.unreviewed'))), !HINDI_REVIEWED);
+  const hindiMain = squash(await page.eval(() => document.getElementById('main').innerText));
+  assert.deepEqual(LIMITS_SAID.filter((p) => p.test(hindiMain)).map(String), [], 'the page states no limit of the project, and no notice about its Hindi');
   await readLetter(page, LETTER.found);
   await letterShown(page);
   assert.equal(await page.eval(() => document.getElementById('letter-result-h').innerText.trim()), hi('letter.asks'));

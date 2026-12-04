@@ -49,8 +49,8 @@ def test_the_readme_quotes_the_total_row():
     assert failed == "0" or f"{failed} fail" in readme, "a failing row must be said in the README too"
 
 
-def test_the_docs_say_the_hindi_is_not_yet_reviewed_exactly_while_the_page_does():
-    """static/strings.js says whether all the Hindi has been reviewed, and the Hindi page shows a notice while it has not. The README and this file must say the same,
+def test_the_docs_say_the_hindi_is_not_yet_reviewed_exactly_while_the_flag_is_false():
+    """static/strings.js says whether all the Hindi has been reviewed (the page says nothing of it; while it is false "Listen" does not read Hindi). The README and this file must say the same,
     so the commit that sets HINDI_REVIEWED to true has to change them as well (and the one that sets it to false, add the sentence)."""
     root = Path(__file__).resolve().parent.parent
     flag = re.search(r"export const HINDI_REVIEWED = (true|false);", (root / "static" / "strings.js").read_text(encoding="utf-8")).group(1)

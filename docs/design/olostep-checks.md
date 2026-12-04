@@ -38,9 +38,9 @@ the reader is known to run words together) shows nothing from the live read, and
 2. A daily server job: for each source on an SBI or HDFC file address, ask Olostep for the file as text and look for every saved
    passage in it (the drift tool's second-reader rule, up to three readings because the conversion varies from call to call).
 3. A "where these words come from" list of all 15 sources: state, date, and what the check does and does not show. Plain words. A plan ends with the list of the files it rests on; the first
-   screen's "What this covers and how it works" ends, once it is pressed open, with the list of all 15.
+   screen's "How it works" ends, once it is pressed open, with the list of all 15.
 4. The by-hand dates for ICICI and RBI come from a small record in the repo, written only when the author really looked.
-5. No weight on a first visit beyond a few bytes: everything new loads when the first plan, or the first answer with a passage, is drawn, or when "What this covers and how it works" is pressed open.
+5. No weight on a first visit beyond a few bytes: everything new loads when the first plan, or the first answer with a passage, is drawn, or when "How it works" is pressed open.
 6. The page works with Olostep off (hand stamps only) and with the model off.
 
 ## Non-goals
@@ -111,7 +111,7 @@ day, a `p.notice.checks-warn` ("Checked <day>: some of the words this plan quote
 goes right after the account's Listen button (after its title when there is no button), so it is met before anything the plan says. It adds no ask, no style sheet and no move of the focus; its
 Hindi line (`checks.warn`) was written after the author's review of 3 Dec 2026 and read by them on 4 Dec 2026 (the `UNREVIEWED` list of `sources.js` is empty).
 
-**First screen.** The summary of "What this covers and how it works" carries an `onclick` (`listSources` in `app.js`), not a `toggle` hook, so a scene that sets `open` itself does not set it
+**First screen.** The summary of "How it works" carries an `onclick` (`listSources` in `app.js`), not a `toggle` hook, so a scene that sets `open` itself does not set it
 off. Pressed to open it (not to fold it up), and only when `/api/features` says `checks`, it imports `sources.js` and calls `standing()`. That waits for the one ask and the one style sheet, reads
 `titles` as data (`namedSources`: the object's own names, text values only), and appends the same closed list, for all 15 sources, at the end of that block. Pressed again it adds no second list.
 If the page was drawn again meanwhile (another language) the block it was for is gone and nothing is put anywhere; if the ask fails, nothing is put in, the failed ask is forgotten, and the next

@@ -276,7 +276,7 @@ async function markSources(plan) {
 
 // The same stamps under the passages an answer quotes, wherever one stands (the question box, the chat, the letter page): from the one ask the plan's stamps use. With no passage on the page nothing
 // is loaded or asked; the language is taken when the stamps are written, as the page may have been drawn again meanwhile.
-// "What this covers and how it works" ends with the list of every source and the day it was last checked, put there when the summary is pressed to open it (not before: a first visit that does not open
+// "How it works" ends with the list of every source and the day it was last checked, put there when the summary is pressed to open it (not before: a first visit that does not open
 // it asks for nothing and loads nothing). On a server without checks, or when the checks cannot be had, it stays as it was.
 async function listSources(e) {
   const host = e.currentTarget.parentElement;
@@ -752,12 +752,10 @@ function draw() {
     features.decode && !state.flow && h('button', { type: 'button', id: 'bar-letter', onclick: openLetter }, icon('nav.letter'), say('bar.letter')),
     h('ol', { id: 'steps', role: 'list', 'aria-label': say('steps.label') }));
 
-  const notice = lang === 'hi' && !HINDI_REVIEWED && h('p', { class: 'notice' }, say('hindi.unreviewed'));
-  if (inChat()) fill(document.getElementById('main'), notice, chatView.view(state.chat, { lang, voice: features.voice, send: sendChat, back: goBack, heard: heardInChat }));
-  else if (inLetter()) fill(document.getElementById('main'), notice, letterView.view(state.letter, { lang, docInfo: state.docInfo, send: sendLetter, back: goBack }));
-  else if (state.flow) fill(document.getElementById('main'), notice, flowView.view(state.flow, { lang, moved: flowMoved, finished: endPictures, back: goBack }));
+  if (inChat()) fill(document.getElementById('main'), chatView.view(state.chat, { lang, voice: features.voice, send: sendChat, back: goBack, heard: heardInChat }));
+  else if (inLetter()) fill(document.getElementById('main'), letterView.view(state.letter, { lang, docInfo: state.docInfo, send: sendLetter, back: goBack }));
+  else if (state.flow) fill(document.getElementById('main'), flowView.view(state.flow, { lang, moved: flowMoved, finished: endPictures, back: goBack }));
   else fill(document.getElementById('main'),
-    notice,
     !state.values && (state.typing ? typingScreen(lang, features, situation) : firstScreen(lang, features)),
     state.values && h('section', { 'aria-labelledby': 'card-h' },
       h('h2', { id: 'card-h', class: 'step', tabindex: -1 }, icon('step.details'), say('card.heading')),
@@ -795,7 +793,7 @@ function draw() {
 }
 
 // The first screen: the language in two big tiles, each in its own words (the pressed one is the page's), what the page is for in one line, the notice that this is a guide, and the two ways in: the
-// questions (the big button) and, when a model reads words, the words. The scope and how the plan is made are folded under "What this covers and how it works", with the example.
+// questions (the big button) and, when a model reads words, the words. How the plan is made is folded under "How it works", with the example.
 function firstScreen(lang, features) {
   const say = (key) => t(key, lang);
   return [
@@ -807,7 +805,6 @@ function firstScreen(lang, features) {
     features.intake && h('button', { type: 'button', id: 'words', onclick: () => press('words') }, say('start.words')),
     h('details', { id: 'more' },
       h('summary', { onclick: listSources }, say('start.more')),
-      h('p', null, say('app.scope')),
       h('p', null, say('app.how')),
       h('button', { type: 'button', id: 'sample', onclick: () => press('sample') }, say('intake.sample')))];
 }

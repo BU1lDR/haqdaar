@@ -118,7 +118,7 @@ export async function mark(root, lang) {
   root.append(closedList(checks, [...titles], lang));
 }
 
-// The same list for every source the server names, for the first screen's "What this covers and how it works" (app.js asks when it is pressed open): a plan's list names only the files that plan rests on.
+// The same list for every source the server names, for the first screen's "How it works" (app.js asks when it is pressed open): a plan's list names only the files that plan rests on.
 // Put at the end of `host` once; a page drawn again meanwhile (another language) has dropped `host`, so nothing is put into a page nobody sees. Without names, or without checks, nothing is put in.
 export async function standing(host, langNow) {
   const [checks] = await Promise.all([ask(), sheet()]);

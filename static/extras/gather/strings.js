@@ -6,8 +6,8 @@
 // what-if panel's tables, so a value the contract adds fails there instead of showing up here as a bare key.
 // Plain text only: the list puts every word on the page with textContent, never as markup.
 
-// The lines whose Hindi has not been reviewed yet (none now). The page shows its notice that Hindi is unreviewed, and keeps Listen off for
-// Hindi, until this list (and the page's own, and the rule engine's lines named in web_tests/strings.test.mjs) is empty; that test ties the page's flag to them.
+// The lines whose Hindi has not been reviewed yet (none now). The page keeps Listen off for
+// Hindi until this list (and the page's own, and the rule engine's lines named in web_tests/strings.test.mjs) is empty; that test ties the page's flag to them.
 export const UNREVIEWED = [];
 
 export const TEXT = {

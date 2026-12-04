@@ -5,13 +5,14 @@
 export const LANGS = ["en", "hi"];
 export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its own script, so a Hindi reader finds it
 
-// The author, who reads Hindi, has read every Hindi line below: all of it on 28 Nov 2026 and, for the lines added since, on 30 Nov, 3 Dec and (the last 31, six of them changed) 4 Dec 2026
+// The author, who reads Hindi, has read every Hindi line below but those in UNREVIEWED: all of it on 28 Nov 2026 and, for the lines added since, on 30 Nov, 3 Dec and (the last 31, six of them changed) 4 Dec 2026
 // (not an independent review, and a language review does not check a bank's rule). A Hindi line added or changed without that review goes in UNREVIEWED:
-// while one waits the flag is false, the page says so, and "Listen" stays silent in Hindi. When the author has seen it, take it out of the list.
+// while one waits the flag is false and "Listen" stays silent in Hindi. The page itself says nothing of the review (the user, 4 Dec 2026). When the author has seen it, take it out of the list.
 // The gathering list and the stamps on the sources keep their own UNREVIEWED (static/extras/gather/strings.js, static/sources.js), and a line of the rule engine's Hindi
 // (engine/texts.json) that waits is named in web_tests/strings.test.mjs (ENGINE_WAITING): the flag is true only when all of them are empty, and that test ties the flag to them.
-export const UNREVIEWED = [];
-export const HINDI_REVIEWED = true;
+// Waiting since 4 Dec 2026: the fold's title and the last question, each cut down from a line the author read, by deleting words and adding none, and not seen as they are now.
+export const UNREVIEWED = ['start.more', 'q.out_of_scope'];
+export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
 // and nothing else (the test enforces it).
@@ -22,10 +23,6 @@ export const STRINGS = {
   "app.purpose": {
     en: "Find out how to make a claim on a savings account or deposit after the holder has died. See which documents each bank needs.",
     hi: "बचत खाते या जमा के धारक की मृत्यु के बाद दावा कैसे करें, यह जानिए। देखिए कि हर बैंक को कौन-से दस्तावेज़ चाहिए।",
-  },
-  "app.scope": {
-    en: "Covers savings accounts and deposits at SBI, HDFC Bank and ICICI Bank. It does not cover lockers, loans, insurance or other assets.",
-    hi: "यह पेज SBI, HDFC Bank और ICICI Bank के बचत खातों और जमा को शामिल करता है। लॉकर, ऋण, बीमा या दूसरी संपत्तियाँ इसमें शामिल नहीं हैं।",
   },
   "app.how": {
     en: "Routes and document lists come from fixed rules based on RBI and bank documents. An AI model never decides them.",
@@ -67,10 +64,6 @@ export const STRINGS = {
     en: "Tick a document when you have it ready. The ticks stay in this tab until you close it.",
     hi: "जब कोई दस्तावेज़ आपके पास तैयार हो, तो उसे टिक करें। टिक इस टैब में तब तक रहते हैं, जब तक आप टैब बंद नहीं करते।",
   },
-  "hindi.unreviewed": {
-    en: "The Hindi text on this page has not been reviewed yet. If in doubt, read the English.",
-    hi: "इस पेज का हिंदी पाठ अभी जाँचा नहीं गया है। शंका हो तो अंग्रेज़ी देखें।",
-  },
   "hindi.fallback": {
     en: "Some of the text below is only available in English.",
     hi: "नीचे का कुछ पाठ केवल अंग्रेज़ी में उपलब्ध है।",
@@ -84,7 +77,7 @@ export const STRINGS = {
     hi: "बचत खाते या जमा के धारक की मृत्यु के बाद दावा कैसे करें, यह जानिए।",
   },
   "start.words": {en: "Tell us in your own words", hi: "अपने शब्दों में बताइए"},
-  "start.more": {en: "What this covers and how it works", hi: "इसमें क्या शामिल है और यह कैसे काम करता है"},
+  "start.more": {en: "How it works", hi: "यह कैसे काम करता है"},
 
   // --- describing the situation ---
   "intake.heading": {en: "Describe your situation", hi: "अपनी स्थिति बताइए"},
@@ -178,8 +171,8 @@ export const STRINGS = {
     hi: "क्या न्यायालय का कोई आदेश बैंक को भुगतान करने से रोकता है?",
   },
   "q.out_of_scope": {
-    en: "Did the person also have any of these at the bank? This page does not cover them.",
-    hi: "जिनका निधन हुआ है, क्या उनका बैंक में इनमें से कुछ और भी था? यह पेज इन्हें शामिल नहीं करता।",
+    en: "Did the person also have any of these at the bank?",
+    hi: "जिनका निधन हुआ है, क्या उनका बैंक में इनमें से कुछ और भी था?",
   },
   "q.bank": {en: "Bank", hi: "बैंक"},
   "q.kind": {en: "Type of account", hi: "खाते का प्रकार"},

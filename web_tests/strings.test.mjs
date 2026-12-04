@@ -138,7 +138,6 @@ const MEANING = [
   ['app.notice.privacy', [/do not type/i, /account number/i, /Aadhaar/, /PAN/, /phone/i, /do not need/i], [/न लिखें/, /खाता/, /आधार/, /PAN/, /फोन/, /ज़रूरत नहीं/]],
   ['intake.ai', ...AI_NOTICE],
   ['ask.ai', ...AI_NOTICE],
-  ['hindi.unreviewed', [/Hindi/, /has not been reviewed/], [/हिंदी/, /जाँचा नहीं/]],
   ['hindi.fallback', [/\bonly\b/], [/केवल/]],
   ['help.circles', [/press its circle/, /at the top/], [/गोल बटन/, /ऊपर/]], // the four step circles are buttons, and nothing else on the page says so
   ['app.nosave', [/stay in this tab until you close it/, /never saved in your browser/], [/इस टैब में तब तक रहते हैं/, /टैब बंद नहीं करते/, /कभी नहीं सहेजे जाते/]], // the tab keeps the answers (static/keep.js) and never the words
@@ -219,6 +218,15 @@ test('the notices and labels still say what the page rests on', () => {
     for (const [lang, pins] of [['en', en], ['hi', hi]]) lost.push(...pins.filter((p) => !kept(key, lang, p)).map((p) => `${key}.${lang} ${p}`));
   }
   assert.deepEqual(lost, [], 'a text no longer holds a word its meaning rests on: check what it says now, then change the pin');
+});
+
+// The page states no limit of the project (the user, 4 Dec 2026): not what it covers, not that its Hindi is unreviewed. The README's Known limits and the video say those. The two lines that stay
+// were cut down from lines the author had read, by deleting a sentence or a clause and adding no word, so each is pinned whole.
+test('the page states no limit of the project: no scope line, no notice about its Hindi, and the two lines cut down say only their question', () => {
+  for (const key of ['app.scope', 'hindi.unreviewed']) assert.equal(has(key), false, `${key} is gone`);
+  const said = (key) => [STRINGS[key].en, nfc(STRINGS[key].hi)];
+  assert.deepEqual(said('start.more'), ['How it works', 'यह कैसे काम करता है']);
+  assert.deepEqual(said('q.out_of_scope'), ['Did the person also have any of these at the bank?', 'जिनका निधन हुआ है, क्या उनका बैंक में इनमें से कुछ और भी था?']);
 });
 
 test('a text that quotes a label quotes it as the page shows it', () => {
@@ -327,8 +335,8 @@ test('every route, document need, condition status, limit basis, note group and 
 // --- the Hindi ----------------------------------------------------------------------------------------------------------------
 
 // The author, who reads Hindi, went through every line on 28 Nov 2026, the lines added since for the low-literacy polish on 30 Nov 2026 and the 46 lines written from 1 to 3 Dec 2026
-// on 3 Dec 2026, and the last 31 (six of them changed) on 4 Dec 2026 (not an independent review). When no line waits, the page shows no "not reviewed" notice and "Listen" may read its Hindi. A Hindi line added or changed without that review goes on the UNREVIEWED list, which
-// keeps the flag false (the page then says so, and "Listen" stays silent in Hindi) until the author has seen the line and the list is emptied.
+// on 3 Dec 2026, and the last 31 (six of them changed) on 4 Dec 2026 (not an independent review). When no line waits, "Listen" may read its Hindi (the page shows no notice about its Hindi either way: the user, 4 Dec 2026). A Hindi line added or changed without that review goes on the UNREVIEWED list, which
+// keeps the flag false ("Listen" then stays silent in Hindi) until the author has seen the line and the list is emptied.
 // The gathering list and the stamps on the sources (static/sources.js) keep their own tables and their own lists of lines that wait; the flag is the page's, so it waits for all three.
 // The rule engine's own Hindi (engine/texts.json) has no such list, so a line of it that waits is named here. None has waited since 4 Dec 2026, when the author read the 13 written on 2 Dec 2026
 // (the will routes and the route for a surviving holder of a joint account). A line of it shows inside a plan, so the flag waits for it too.
@@ -349,8 +357,9 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
 // The author reviewed the 46 lines written from 1 to 3 Dec 2026 on 3 Dec 2026 (33 here, 3 in the gathering list, 10 in the stamps on the sources) and changed four. The 31 lines written on 3 Dec 2026 after
 // that review (the limit sentences, the first screen, the privacy page's sentence on Listen, the lines on what the tab keeps, the lead-in; 15 here, one in the stamps, two in the copilot, 13 of the engine's)
 // were reviewed on 4 Dec 2026, and six of them changed. A Hindi line added or changed later goes on its list and into this test, and the flag stays false until the author has seen it.
-test("no line of the page waits for the author's review", () => {
-  assert.deepEqual([...UNREVIEWED], []);
+// Two lines wait since 4 Dec 2026, when the page stopped saying what it does not cover: the fold's title and the last question, each cut down from a line the author read, by deleting words and adding none.
+test("the lines of the page that wait for the author's review are the two cut down on 4 Dec 2026", () => {
+  assert.deepEqual([...UNREVIEWED], ['start.more', 'q.out_of_scope']);
 });
 
 // The lead-in of an account that waits on an answer (render.js) puts that answer as the card asks it, so each answer it can name has its question, in both languages.
