@@ -12,7 +12,8 @@ export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its
 // (engine/texts.json) that waits is named in web_tests/strings.test.mjs (ENGINE_WAITING): the flag is true only when all of them are empty, and that test ties the flag to them.
 // Waiting since 4 Dec 2026: the title of the card once it is folded under a plan ("Your answers (change)"), a line the author has not seen; and three lines whose wording changed, because the name in them is
 // now HaqDaar, in Latin letters in both languages: the title in Hindi, the way back from the privacy page and the privacy page's first paragraph.
-export const UNREVIEWED = ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body'];
+// Waiting since 5 Dec 2026: the words "lakh" and "crore", which the page puts after an amount it says back under the boxes (words the author has read in longer lines).
+export const UNREVIEWED = ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body', 'amount.lakh', 'amount.crore'];
 export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
@@ -344,6 +345,8 @@ export const STRINGS = {
     en: "“At most” must not be less than “At least”.",
     hi: "“अधिक से अधिक” राशि “कम से कम” राशि से कम नहीं होनी चाहिए।",
   },
+  "amount.lakh": {en: "lakh", hi: "लाख"},
+  "amount.crore": {en: "crore", hi: "करोड़"},
   "error.reason": {en: "Reason, in English:", hi: "कारण, अंग्रेज़ी में:"},
   "error.not_covered": {en: "This situation is not covered yet.", hi: "यह स्थिति अभी शामिल नहीं है।"},
   "error.invalid_request": {

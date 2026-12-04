@@ -60,6 +60,17 @@ export function parseRupees(text) {
   return n > TOP ? {error: "too_big"} : {value: n};
 }
 
+// What the page says back under an amount as it is typed, so that a long run of digits is read as the person means it: the rupees in Indian grouping and, when the amount is a
+// whole number of lakh (or of crore) to two decimals, the same in those words. Never rounded: anything else is the rupees alone. Nothing for a box the card cannot read.
+// `say` gives the word for "amount.lakh" or "amount.crore" in the page's language.
+const INDIAN = new Intl.NumberFormat("en-IN", {maximumFractionDigits: 2});
+export function echoRupees(text, say) {
+  const {value: n} = parseRupees(text);
+  if (n == null) return "";
+  const [per, unit] = n >= 1e7 && n % 1e5 === 0 ? [1e7, "crore"] : n >= 1e5 && n % 1e3 === 0 ? [1e5, "lakh"] : [0];
+  return `₹${INDIAN.format(n)}` + (per ? ` = ${INDIAN.format(n / per)} ${say(`amount.${unit}`)}` : "");
+}
+
 // --- from the card to a draft -----------------------------------------------------------------------------------------------
 
 export const shown = (f, answers) =>

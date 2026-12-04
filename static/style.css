@@ -161,6 +161,7 @@ input[type="radio"], input[type="checkbox"] { width: 1.5rem; height: 1.5rem; mar
 .consent .working { min-height: 0; } /* the line is for the message of a press turned back; empty, it keeps no line */
 .pair { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .pair label { margin-top: .5rem; font-weight: 400; }
+.echo { min-height: 1.5rem; margin: .25rem 0 0; } /* the line keeps its place when it fills, so nothing under it jumps */
 input[type="text"] { width: 12rem; max-width: 100%; min-height: 3.25rem; }
 .quote { color: var(--muted); font-size: 1rem; margin: .25rem 0 0; }
 .quote q { color: var(--ink); }

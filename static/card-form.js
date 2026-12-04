@@ -1,7 +1,7 @@
 // The details card: one form, built from the answers it starts with. A control's name is its JSON pointer (see card.js), so what
 // a browser sends for the form is what valuesFromFormData reads back. Quotes are the person's own words behind an answer; one
 // goes away as soon as its answer is changed, because the words no longer back what the card says.
-import { ACCOUNT_FIELDS, CASE_FIELDS, valuesFromFormData } from './card.js';
+import { ACCOUNT_FIELDS, CASE_FIELDS, echoRupees, valuesFromFormData } from './card.js';
 import { h } from './dom.js';
 import { t } from './strings.js';
 
@@ -38,9 +38,14 @@ export function cardForm({ values, evidence, lang, onsubmit, oninput, onclear })
 
   const amount = (base, account) => {
     const pointer = `${base}/balance`;
-    const box = (end, text) => h('div', null,
-      h('label', { for: `${pointer}/${end}` }, say(text)),
-      h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', id: `${pointer}/${end}`, name: `${pointer}/${end}`, value: account[end], 'aria-describedby': `${pointer}/hint` }));
+    const box = (end, text) => {
+      const echo = h('p', { id: `${pointer}/${end}/echo`, class: 'hint echo' }, echoRupees(account[end], say)); // the amount said back, as it is typed
+      return h('div', null,
+        h('label', { for: `${pointer}/${end}` }, say(text)),
+        h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', id: `${pointer}/${end}`, name: `${pointer}/${end}`, value: account[end], 'aria-describedby': `${pointer}/hint ${pointer}/${end}/echo`,
+          oninput: (e) => { echo.textContent = echoRupees(e.target.value, say); } }),
+        echo);
+    };
     return h('fieldset', { class: 'q', id: pointer, tabindex: -1 },
       h('legend', null, say('card.balance')),
       h('p', { id: `${pointer}/hint`, class: 'hint' }, say('card.balance.hint')),

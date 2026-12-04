@@ -372,8 +372,11 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
 // One line is new since, and waits: the title of the card once it is folded under a plan, "Your answers (change)".
 // Three more wait since 4 Dec 2026, because the name in them changed: the page's title in Hindi, the way back from the privacy page and the privacy page's first paragraph now say HaqDaar, in Latin
 // letters. The author has read the rest of those lines.
-test("the lines of the page that wait for the author's review are the title of the folded card and the three lines that hold the project's name", () => {
-  assert.deepEqual([...UNREVIEWED], ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body']);
+// Two more wait since 5 Dec 2026: the words "lakh" and "crore", which the page puts after an amount it says back under the boxes (static/card.js, echoRupees). Each is a word the author has
+// read in the engine's longer lines.
+test("the lines of the page that wait for the author's review are the title of the folded card, the three lines that hold the project's name and the two words an amount is said back in", () => {
+  assert.deepEqual([...UNREVIEWED], ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body', 'amount.lakh', 'amount.crore']);
+  need(['amount.lakh', 'amount.crore'], 'the units an amount is said back in');
 });
 
 // The lead-in of an account that waits on an answer (render.js) puts that answer as the card asks it, so each answer it can name has its question, in both languages.

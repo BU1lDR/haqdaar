@@ -1,7 +1,7 @@
 // The picture questions as the page draws them: the details card's questions one to a screen (the screens and their order are flow.js), each with a picture, the question in its
 // own words, and an answer to press for each choice, "Not sure" last. An answer is recorded where the card holds it and the page goes on; after the last question the answers are
 // the card, for the reader to check before any plan. Nothing is sent from here. The page loads this file only when the reader asks for the questions (app.js).
-import { blankValues, buildDraft } from './card.js';
+import { blankValues, buildDraft, echoRupees } from './card.js';
 import { h } from './dom.js';
 import { answer, screens } from './flow.js';
 import { picture } from './pictures.js';
@@ -96,10 +96,14 @@ export function view(flow, { lang, moved, finished, back }) {
   const amount = () => {
     const a = flow.values.accounts[s.account];
     const typed = flow.typed ?? { low: a.low, high: a.high };
-    const box = (end, key) => h('div', null,
-      h('label', { for: `${s.id}/${end}` }, say(key)),
-      h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', id: `${s.id}/${end}`, value: typed[end], 'aria-describedby': 'flow-hint flow-error',
-        oninput: () => { flow.typed = typedNow(); }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); next(); } } }));
+    const box = (end, key) => {
+      const echo = h('p', { id: `${s.id}/${end}/echo`, class: 'hint echo' }, echoRupees(typed[end], say)); // the amount said back, as it is typed
+      return h('div', null,
+        h('label', { for: `${s.id}/${end}` }, say(key)),
+        h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', id: `${s.id}/${end}`, value: typed[end], 'aria-describedby': `flow-hint ${s.id}/${end}/echo flow-error`,
+          oninput: (e) => { flow.typed = typedNow(); echo.textContent = echoRupees(e.target.value, say); }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); next(); } } }),
+        echo);
+    };
     return [h('p', { id: 'flow-hint', class: 'hint' }, say('card.balance.hint')),
       h('div', { class: 'pair' }, box('low', 'card.balance.from'), box('high', 'card.balance.to')),
       h('p', { id: 'flow-error', class: 'flow-error', role: 'alert' })];

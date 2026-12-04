@@ -4328,6 +4328,49 @@ scene('the amount is asked in the card\'s own two boxes; an amount that is wrong
   assert.deepEqual(await boxes(), ['', ''], '"Not sure" leaves both empty');
 });
 
+// ---- an amount said back under its box as it is typed (static/card.js, echoRupees): Indian grouping, and lakh or crore when the amount is a whole number of them.
+const echoesOf = (page, ids) => page.eval((list) => list.map((id) => document.getElementById(`${id}/echo`)?.textContent ?? null), ids);
+const describedBy = (page, id) => page.eval((i) => document.getElementById(i).getAttribute('aria-describedby').split(' '), id);
+
+scene('an amount typed in the picture questions is said back under its box as it is typed, and is there on the way back', async (page) => {
+  await startPictures(page);
+  await walkThrough(page, smallCase(), { until: '/accounts/0/balance' });
+  const ids = ['low', 'high'].map((end) => `/accounts/0/balance/${end}`);
+  assert.deepEqual(await echoesOf(page, ids), ['', ''], 'a line under each box, empty until something is typed');
+  for (const id of ids) assert.ok((await describedBy(page, id)).includes(`${id}/echo`), `${id} names its line`);
+  await page.fill(byId(ids[0]), '1500000');
+  await page.fill(byId(ids[1]), '2,00,00,000');
+  assert.deepEqual(await echoesOf(page, ids), [`₹15,00,000 = 15 ${en('amount.lakh')}`, `₹2,00,00,000 = 2 ${en('amount.crore')}`], 'the amount in lakh and in crore');
+  await page.fill(byId(ids[0]), '85000');
+  assert.equal((await echoesOf(page, ids))[0], '₹85,000', 'the rupees only, when it is not a whole number of lakh');
+  await page.fill(byId(ids[0]), 'lots');
+  assert.equal((await echoesOf(page, ids))[0], '', 'nothing for what the card would refuse');
+  await page.fill(byId(ids[0]), '1500000');
+  await pressAnswer(page, '#flow-next');
+  await pressAnswer(page, '#flow-back');
+  assert.deepEqual(await echoesOf(page, ids), [`₹15,00,000 = 15 ${en('amount.lakh')}`, `₹2,00,00,000 = 2 ${en('amount.crore')}`], 'what was typed is said back again on the way back');
+});
+
+scene('in Hindi an amount is said back with the Hindi words for lakh and crore', async (page) => {
+  await startPictures(page);
+  await walkThrough(page, smallCase(), { until: '/accounts/0/balance' });
+  const ids = ['low', 'high'].map((end) => `/accounts/0/balance/${end}`);
+  await page.fill(byId(ids[0]), '1500000');
+  await page.fill(byId(ids[1]), '20000000');
+  assert.deepEqual(await echoesOf(page, ids), [`₹15,00,000 = 15 ${hi('amount.lakh')}`, `₹2,00,00,000 = 2 ${hi('amount.crore')}`]);
+}, where('/?lang=hi'));
+
+scene('the details card says an amount back under its box too, as it is typed', async (page) => {
+  await exampleCard(page);
+  const ids = ['low', 'high'].map((end) => `/accounts/0/balance/${end}`);
+  assert.deepEqual(await echoesOf(page, ids), ['', ''], 'the example gives no amount (zero and no ceiling show as empty boxes), so nothing is said');
+  for (const id of ids) assert.ok((await describedBy(page, id)).includes(`${id}/echo`), `${id} names its line`);
+  await page.fill(byId(ids[0]), '2000000');
+  assert.equal((await echoesOf(page, ids))[0], `₹20,00,000 = 20 ${en('amount.lakh')}`);
+  await page.fill(byId(ids[0]), '');
+  assert.equal((await echoesOf(page, ids))[0], '', 'a box emptied says nothing');
+});
+
 scene('the last question is a list to tick: a press ticks, another unticks, "Next" ends the questions; "Not sure" all the way gives a card with nothing answered but the ticks', async (page) => {
   await startPictures(page);
   await walkThrough(page, blankValues(), { until: '/out_of_scope' });

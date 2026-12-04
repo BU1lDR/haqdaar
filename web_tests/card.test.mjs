@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 import {
   ACCOUNT_FIELDS, CASE_FIELDS, MAX_ACCOUNTS, SAMPLE,
-  addAccount, blankAccount, blankValues, buildDraft, cleanAmount, cleanValues, draftToValues, dropAccount, parseRupees, shown, valuesFromFormData,
+  addAccount, blankAccount, blankValues, buildDraft, cleanAmount, cleanValues, draftToValues, dropAccount, echoRupees, parseRupees, shown, valuesFromFormData,
 } from '../static/card.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
@@ -97,6 +97,32 @@ test('an amount over the contract\'s limit is refused, however many digits it ha
   assert.deepEqual(parseRupees(String(top + 1)), { error: 'too_big' });
   assert.deepEqual(parseRupees('9'.repeat(40)), { error: 'too_big' });
   assert.deepEqual(parseRupees('9'.repeat(400)), { error: 'too_big' });
+});
+
+// What the page says back under an amount as it is typed (echoRupees, 5 Dec 2026), so that a long run of digits is read as the person means it: the rupees in Indian grouping, and in lakh or crore
+// when the amount comes to a whole number of them to two decimals (never rounded). Nothing when the box holds nothing the card can read.
+const SAY = (key) => ({ 'amount.lakh': 'LAKH', 'amount.crore': 'CRORE' })[key];
+
+test('an amount is said back in Indian grouping, and in lakh or crore when it comes to a whole number of them to two decimals', () => {
+  const said = {
+    '1500000': '₹15,00,000 = 15 LAKH', '15,00,000': '₹15,00,000 = 15 LAKH', '1,500,000': '₹15,00,000 = 15 LAKH', '१५,००,०००': '₹15,00,000 = 15 LAKH',
+    '150000': '₹1,50,000 = 1.5 LAKH', '100000': '₹1,00,000 = 1 LAKH', '1234000': '₹12,34,000 = 12.34 LAKH', '10050000': '₹1,00,50,000 = 100.5 LAKH',
+    '20000000': '₹2,00,00,000 = 2 CRORE', '21500000': '₹2,15,00,000 = 2.15 CRORE', '1000000000000': '₹10,00,00,00,00,000 = 1,00,000 CRORE',
+    '99999': '₹99,999', '85000': '₹85,000', '500': '₹500', '0': '₹0', '100001': '₹1,00,001', '1234567': '₹12,34,567', '10050123': '₹1,00,50,123',
+  };
+  for (const [text, line] of Object.entries(said)) assert.equal(echoRupees(text, SAY), line, text);
+});
+
+test('nothing is said back for a blank amount, or for one the card would refuse', () => {
+  const say = () => assert.fail('a line was asked for where nothing is said');
+  for (const text of ['', ' ', 'lots', '1,5', '15,00', '1.5', '₹5', '-5', '15 lakh', '9'.repeat(40), '1000000000001']) assert.equal(echoRupees(text, say), '', JSON.stringify(text));
+});
+
+test('the first figure said back is the amount the card would send, however it was written', () => {
+  for (const text of ['0', '5', '99,999', '1,00,000', '12,34,567', '१५,००,०००', '1,000,000,000,000']) {
+    const first = echoRupees(text, SAY).slice(1).split(' ')[0].replaceAll(',', '');
+    assert.equal(Number(first), parseRupees(text).value, text);
+  }
 });
 
 // --- from the form to a draft -----------------------------------------------------------------------------------------------
