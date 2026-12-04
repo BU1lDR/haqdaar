@@ -340,7 +340,7 @@ test('every route, document need, condition status, limit basis, note group and 
 // --- the Hindi ----------------------------------------------------------------------------------------------------------------
 
 // The author, who reads Hindi, went through every line on 28 Nov 2026, the lines added since for the low-literacy polish on 30 Nov 2026 and the 46 lines written from 1 to 3 Dec 2026
-// on 3 Dec 2026, and the last 31 (six of them changed) on 4 Dec 2026 (not an independent review). When no line waits, "Listen" may read its Hindi (the page shows no notice about its Hindi either way: the user, 4 Dec 2026). A Hindi line added or changed without that review goes on the UNREVIEWED list, which
+// on 3 Dec 2026, and the last 31 (six of them changed) on 4 Dec 2026, then the three lines of that day's later slices (two cut down, one new; not an independent review). When no line waits, "Listen" may read its Hindi (the page shows no notice about its Hindi either way: the user, 4 Dec 2026). A Hindi line added or changed without that review goes on the UNREVIEWED list, which
 // keeps the flag false ("Listen" then stays silent in Hindi) until the author has seen the line and the list is emptied.
 // The gathering list and the stamps on the sources (static/sources.js) keep their own tables and their own lists of lines that wait; the flag is the page's, so it waits for all three.
 // The rule engine's own Hindi (engine/texts.json) has no such list, so a line of it that waits is named here. None has waited since 4 Dec 2026, when the author read the 13 written on 2 Dec 2026
@@ -362,10 +362,10 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
 // The author reviewed the 46 lines written from 1 to 3 Dec 2026 on 3 Dec 2026 (33 here, 3 in the gathering list, 10 in the stamps on the sources) and changed four. The 31 lines written on 3 Dec 2026 after
 // that review (the limit sentences, the first screen, the privacy page's sentence on Listen, the lines on what the tab keeps, the lead-in; 15 here, one in the stamps, two in the copilot, 13 of the engine's)
 // were reviewed on 4 Dec 2026, and six of them changed. A Hindi line added or changed later goes on its list and into this test, and the flag stays false until the author has seen it.
-// Two lines wait since 4 Dec 2026, when the page stopped saying what it does not cover: the fold's title and the last question, each cut down from a line the author read, by deleting words and adding none.
-// A third waits since the count of documents ready was added the same day: "{n} of {total} documents ready", new.
-test("the lines of the page that wait for the author's review are the two cut down on 4 Dec 2026 and the count of documents ready", () => {
-  assert.deepEqual([...UNREVIEWED], ['start.more', 'q.out_of_scope', 'ready.count']);
+// Three lines waited later on 4 Dec 2026: the fold's title and the last question, each cut down from a line the author had read (by deleting words and adding none) when the page stopped saying what it
+// does not cover, and the count of documents ready ("{n} of {total} documents ready"), new. The author read all three that day and said they are fine (not an independent review).
+test("no line of the page waits for the author's review", () => {
+  assert.deepEqual([...UNREVIEWED], []);
 });
 
 // The lead-in of an account that waits on an answer (render.js) puts that answer as the card asks it, so each answer it can name has its question, in both languages.
