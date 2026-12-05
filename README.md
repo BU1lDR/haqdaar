@@ -14,7 +14,7 @@ A guide, not legal advice: the bank's current policy governs. Not affiliated wit
 | Live app | not deployed yet |
 | Demo video | not recorded yet |
 
-The demo video (about three minutes, with a narrator) is a scripted capture of this app: a script types, clicks and scrolls in a real browser, and the model's replies are real, with their waits shown as measured. [docs/DEMO.md](docs/DEMO.md) has the narration, what is real in the video and the steps to repeat it yourself. [docs/DECK.md](docs/DECK.md) outlines the slides.
+The demo video (about seven minutes, with the author's own voice-over) shows this app running on the author's phone for less than half of its length; the rest is drawn graphics and text slates between the recordings. The model's replies in it are real, and their waits are shown as they were. One spoken Hindi description of the case is a recording, captioned as one. [docs/DEMO.md](docs/DEMO.md) says what is real in the video, chapter by chapter, and how to repeat it yourself. [docs/DECK.md](docs/DECK.md) outlines the slides.
 
 ## See it
 
@@ -172,7 +172,7 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-One command runs everything: the Python tests, the page's Node tests and a run of the page in a real headless browser. The Node and browser tests skip themselves when Node or Edge/Chrome is not installed. No test calls a live model. On 3 Dec 2026, 3,384 tests passed in about 4.5 minutes on the author's machine (Windows 11, Python 3.11.9); the run in the real browser is one of them and plays 279 scenes. A run in a clean copy (a fresh clone of the committed files, no `.env`, a new virtual environment with only the listed requirements) was done on 1 Dec 2026, before the letter reader was added, and passed all 3,023 tests of that day in about 3 minutes; it is to be repeated before the live link is published.
+One command runs everything: the Python tests, the page's Node tests and a run of the page in a real headless browser. The Node and browser tests skip themselves when Node or Edge/Chrome is not installed. No test calls a live model. On 5 Dec 2026, 3,796 tests passed in about 8 minutes on the author's machine (Windows 11, Python 3.11.9); the run in the real browser is one of them and plays 393 scenes. A run in a clean copy (a fresh clone of the committed files, no `.env`, a new virtual environment with only the listed requirements) was done on 5 Dec 2026 at commit `6a87c99`: it passed all 3,796 tests in 8 minutes 17 seconds, and its browser run played the same 393 scenes. `git diff --stat 6a87c99 HEAD` lists everything that changed after that commit.
 
 `eval/` holds 79 hand-written cases (23 for reading text, 28 for questions, 28 for the input checks) and ten pass bars a model has to clear, for example: reading gets at least 95% of fields right in each language, a question the documents do not cover is never answered, and there are no errors. `python -m eval.run --oracle` and `--null` check the harness itself and call no model. `python -m eval.run --model haiku --split decide --repeats 3` runs a real model through the gateway (it needs the gateway settings in `.env` and spends from that key's budget). The results are in [Choosing the model](#choosing-the-model). `eval/letters.py` does the same for the letter reader: 30 invented letters with 106 asks and nine bars (`python -m eval.letters --oracle` and `--null` call no model; the live run is `python -m eval.letters --model haiku --split decide --repeats 3`). Its results are in [Reading a bank's letter](#reading-a-banks-letter).
 
