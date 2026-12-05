@@ -143,6 +143,10 @@ const MEANING = [
   ['help.steps', [/three steps/, /one under the other/], [/तीन चरण/, /एक के नीचे एक/]], // Questions, Check, Plan: the question box under the plan is no step
   ['app.nosave', [/stay in this tab until you close it/, /never saved in your browser/], [/इस टैब में तब तक रहते हैं/, /टैब बंद नहीं करते/, /कभी नहीं सहेजे जाते/]], // the tab keeps the answers (static/keep.js) and never the words
   ['bar.home', [/start again/i], [/फिर से शुरू/]],
+  ['bar.label', [/^Help and steps$/], [/^मदद और चरण$/]], // the bar holds Help and the three steps: "Start again" is not in it any more
+  ['steps.intake', [/^Questions$/], [/^सवाल$/]], // the word under each step's circle, which is also its name for a screen reader
+  ['steps.card', [/^Check$/], [/^जाँच$/]],
+  ['steps.result', [/^Plan$/], [/^योजना$/]],
   ['bar.listen', [/^listen$/i], [/सुनें/]],
   ['letter.ai', ...AI_NOTICE],
   ['letter.hides', [/hides long numbers/, /PANs/, /email addresses/, /before the letter goes to the AI service/, /Names and short numbers are not hidden/], [/लंबी संख्याएँ/, /PAN/, /ईमेल पते/, /छिपा देती है/, /नाम और छोटी संख्याएँ नहीं छिपाई जातीं/]], // what intake.core.redact does and does not hide: names and short numbers stay
@@ -385,8 +389,10 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
 // read in the engine's longer lines.
 // One more waits since 5 Dec 2026: Help's count of the steps, which says "three" where it said "four" (the question box is under the plan and is no step): one word changed in a line the author had read.
 // And one more: the privacy page's sentence on what the site keeps, where "to chat" became "to ask a question" ("चैट करने" became "सवाल पूछने"), as the page has no Chat: one phrase changed in a line the author had read.
-test("the lines of the page that wait for the author's review are the title of the folded card, the three lines that hold the project's name, the two words an amount is said back in, Help's count of the steps and the privacy page's sentence on what the site keeps", () => {
-  assert.deepEqual([...UNREVIEWED], ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body', 'amount.lakh', 'amount.crore', 'help.steps', 'privacy.keeps.nothing']);
+// Four more wait since 5 Dec 2026, because the bar changed: its label (it named "Start again" and Help; it names Help and the steps) and the word under each step's circle (सवाल, जाँच, योजना: Questions, Check, Plan).
+// Each is made of words the author has read, in a combination that is new to the page.
+test("the lines of the page that wait for the author's review are the title of the folded card, the three lines that hold the project's name, the two words an amount is said back in, Help's count of the steps, the privacy page's sentence on what the site keeps, and the bar's label and the three words under the steps' circles", () => {
+  assert.deepEqual([...UNREVIEWED], ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body', 'amount.lakh', 'amount.crore', 'help.steps', 'privacy.keeps.nothing', 'bar.label', 'steps.intake', 'steps.card', 'steps.result']);
   need(['amount.lakh', 'amount.crore'], 'the units an amount is said back in');
 });
 
