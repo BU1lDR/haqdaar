@@ -1,5 +1,5 @@
-// The tick under each notice that says words go to a third-party AI service: the words to be read, a question, the Chat, a letter. Nothing is sent until it is ticked.
-// One tick is the page's, so a tick under one form is a tick under all four. It lives in this module's memory only: it is not stored, not sent and not counted, and a page
+// The tick under each notice that says words go to a third-party AI service: the words to be read and a question (a letter read in the fold under the questions goes with the tick under the question).
+// Nothing is sent until it is ticked. One tick is the page's, so a tick under one box is a tick under every other on the page. It lives in this module's memory only: it is not stored, not sent and not counted, and a page
 // loaded again starts without it. The server does not check it (docs/READINESS.md, compliance row 6).
 import { h } from './dom.js';
 import { t } from './strings.js';

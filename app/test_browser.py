@@ -97,15 +97,16 @@ def intake_client(text):
 # The questions the scenes type into the question box (they get them from ASK_TEXTS) and the passages the fake model picks for each; any other
 # question gets none. "several" has a passage whose source is dated and one whose source is not. "changed" has two passages of one file that the daily check of the sources
 # (FakeChecks) read again: one it did not find, one it could not judge. "unusable" is an id the app never offered,
-# a reply it cannot use.
+# a reply it cannot use. "declined" is a question the documents do not answer and that the scripted copilot will not run the rules for (Asks, below).
 ASK_TEXTS = {
     "found": "How many days does a bank have to settle a claim for a deceased depositor?",
     "several": "Which documents and rules apply to a claim at HDFC and ICICI?",
     "none": "Can I claim my father's mutual funds through the bank?",
+    "declined": "Is the branch open on Sundays for claims?",
     "changed": "What does HDFC take as proof of identity and address?",
     "unusable": "Kya bank papa ke dost ko paisa de sakta hai?",
 }
-ASKS = {"found": ["rbi.319"], "several": ["rbi.319", "hdfc.i-a.title", "icici.policy.10"], "changed": ["hdfc.i-b.6", "hdfc.i-b.title"], "none": [], "unusable": ["no.such.passage"]}
+ASKS = {"found": ["rbi.319"], "several": ["rbi.319", "hdfc.i-a.title", "icici.policy.10"], "changed": ["hdfc.i-b.6", "hdfc.i-b.title"], "none": [], "declined": [], "unusable": ["no.such.passage"]}
 
 
 def qa_client(question, offered):
@@ -161,9 +162,12 @@ SENTENCE = "With a dispute, both accounts wait until the dispute is settled befo
 
 
 class Asks:
-    """The copilot's model for the scenes: asked anything, it asks the rules what a dispute would change, then says one sentence about the answer."""
+    """The copilot's model for the scenes: asked anything, it asks the rules what a dispute would change, then says one sentence about the answer; asked the one question
+    in ASK_TEXTS as "declined", it answers in words and asks the rules nothing, so the route has nothing to show."""
 
     def next_turn(self, system, messages, tool_list, max_tokens):
+        if json.loads(messages[0].text)["question"] == ASK_TEXTS["declined"]:
+            return Turn(text="Nothing in the rules is changed by this.")
         if messages[-1].role == "tool":
             return Turn(text=SENTENCE)
         return Turn(tool_calls=(ToolCall("call-1", tools.TOOL_NAME, {"dispute": "yes"}),))
@@ -215,10 +219,9 @@ def test_the_page_in_a_real_browser(tmp_path):
             "EXTRAS_URL": create_app(client=intake_client, qa_client=qa_client, decode_client=decode_client, environ={**loose, **every_extra(tmp_path, "a")}, transcriber=FakeTranscriber(), copilot_model=Asks()),
             "NO_MODEL_URL": create_app(environ={**loose, **every_extra(tmp_path, "b")}, transcriber=FakeTranscriber()),
             # An allowance of one call to the model, for a minute and for a day: the second call from the scene is turned away with a 429 of each kind.
-            # The chat's and the letter's scenes have apps of their own: every scene comes from one address, so a scene that needs its first call answered cannot share an allowance.
+            # The letter's scenes have apps of their own: every scene comes from one address, so a scene that needs its first call answered cannot share an allowance.
             **{name: create_app(client=intake_client, qa_client=qa_client, decode_client=decode_client, environ={**loose, cap: "1"})
                for name, cap in [("MINUTE_CAP_URL", "MODEL_PER_IP_PER_MIN"), ("DAY_CAP_URL", "MODEL_PER_IP_PER_DAY"),
-                                 ("CHAT_MINUTE_CAP_URL", "MODEL_PER_IP_PER_MIN"), ("CHAT_DAY_CAP_URL", "MODEL_PER_IP_PER_DAY"),
                                  ("LETTER_MINUTE_CAP_URL", "MODEL_PER_IP_PER_MIN"), ("LETTER_DAY_CAP_URL", "MODEL_PER_IP_PER_DAY")]},
             "UPDATE_URL": create_app(client=intake_client, qa_client=qa_client, environ=loose, static_dir=changeable),
         }.items()}

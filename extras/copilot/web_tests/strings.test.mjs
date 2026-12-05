@@ -9,7 +9,7 @@ import * as WHATIF from '../../../static/extras/whatif/strings.js';
 import { LINES as PAGE_LINES } from '../../../static/sources.js';
 import {
   TEXT, FIELD_LABEL, VALUE_LABEL, BANK, KIND, ROUTE, NEED, DOC, ERROR, HINDI_REVIEWED,
-  say, fill, amount, valueText, failureText, draftNotice, accountName, docLine, sourceLine,
+  say, fill, amount, valueText, failureText, draftNotice, accountName, docLine, sourceLine, sourceName, sourceDate,
 } from '../../../static/extras/copilot/strings.js';
 
 const contract = (name) => JSON.parse(readFileSync(new URL(`../../../contract/${name}`, import.meta.url), 'utf8'));
@@ -259,4 +259,14 @@ test('a source is named by its title and place, with its date when it has one, a
   assert.equal(sourceLine({ ...citation, as_of: null }, 'en'), 'RBI 170MD, para 283');
   assert.equal(sourceLine({ ...citation, as_of: undefined }, 'hi'), 'RBI 170MD, para 283');
   assert.ok(!sourceLine(citation, 'en').includes('rbi.283'));
+});
+
+test('a source line has two halves: the title and place, which are the document\'s own English, and the date, which is in the language asked', () => {
+  const citation = { passage_id: 'rbi.283', source: 'rbi-170md', source_title: 'RBI 170MD', locator: 'para 283', as_of: '2026-10-01' };
+  assert.equal(sourceName(citation), 'RBI 170MD, para 283');
+  assert.equal(sourceDate(citation, 'en'), 'as of 2026-10-01');
+  assert.equal(sourceDate(citation, 'hi'), '2026-10-01 की स्थिति के अनुसार');
+  assert.equal(sourceDate({ ...citation, as_of: null }, 'en'), '');
+  assert.equal(sourceDate({ ...citation, as_of: undefined }, 'hi'), '');
+  for (const lang of ['en', 'hi']) assert.equal(sourceLine(citation, lang), `${sourceName(citation)}, ${sourceDate(citation, lang)}`, 'the two halves are the line');
 });

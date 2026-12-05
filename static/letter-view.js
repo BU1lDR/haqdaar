@@ -1,10 +1,9 @@
-// The Letter view as the page draws it: a bank's letter read for what it asks the family for (what is kept is letter.js). The reader chooses the bank, writes or pastes the part of the letter
+// The letter box as the page draws it: a bank's letter read for what it asks the family for (what is kept is letter.js). The reader chooses the bank, writes or pastes the part of the letter
 // that asks for something, and presses "Read the letter". Under the form the page lists each thing the letter asks for in the letter's own words, the document it is, and what the bank's own
-// papers and the RBI say on it in their own words (or that they do not mention it), then a draft reply to copy. The page loads this file, with its style sheet, only when the reader presses
-// "Letter" (app.js), as it does for the chat. Nothing is sent from here.
+// papers and the RBI say on it in their own words (or that they do not mention it), then a draft reply to copy. The page loads this file, with its style sheet, only when the reader first opens
+// the fold "Read a letter from the bank", under the question box (app.js). Nothing is sent from here.
 import { passage, renderAnswer } from './answer.js';
 import { ACCOUNT_FIELDS } from './card.js';
-import { consentBox } from './consent.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { MAX_LETTER } from './letter.js';
@@ -68,11 +67,11 @@ export function patch(letter, ctx, root = document) {
   $('letter-result-slot').replaceChildren(...(letter.result ? [result(letter.result, ctx)] : []));
 }
 
-// docInfo: the contract's names for the documents (the page has them from /api/doc-info). send and back are the page's: what the two buttons do.
-export function view(letter, { lang, docInfo, send, back }) {
+// docInfo: the contract's names for the documents (the page has them from /api/doc-info). send is the page's: what the button does. The form is named by the summary of the fold it is drawn in (#letter-h,
+// the page's), so it has no heading of its own, and no tick of its own either: the one under the question covers it.
+export function view(letter, { lang, docInfo, send }) {
   const say = (key) => t(key, lang);
   const el = h('section', { id: 'letter', 'aria-labelledby': 'letter-h' },
-    h('h2', { id: 'letter-h', class: 'step', tabindex: -1 }, icon('nav.letter'), say('letter.heading')),
     h('p', { id: 'letter-hint', class: 'hint' }, say('letter.hint')),
     h('fieldset', { id: 'letter-bank', onchange: (e) => { letter.bank = e.target.value; } },
       h('legend', null, say('letter.bank')),
@@ -83,16 +82,11 @@ export function view(letter, { lang, docInfo, send, back }) {
     h('textarea', { id: 'letter-input', rows: 8, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'letter-hint letter-ai letter-hides', oninput: (e) => { letter.draft = e.target.value; } }),
     h('p', { id: 'letter-ai', class: 'hint' }, say('letter.ai')),
     h('p', { id: 'letter-hides', class: 'hint' }, say('letter.hides')),
-    consentBox(lang, 'letter', 'letter-ai'),
     h('div', { class: 'actions' },
-      h('button', { type: 'button', id: 'letter-send', class: 'primary', onclick: send }, say('letter.send')),
-      h('button', { type: 'button', id: 'letter-back', onclick: back }, say('flow.back'))),
+      h('button', { type: 'button', id: 'letter-send', class: 'primary', onclick: send }, say('letter.send'))),
     h('p', { id: 'letter-status', role: 'status', class: 'working' }), // on the page empty from the start, which is what lets a screen reader announce it
     h('div', { id: 'letter-error-slot' }),
     h('div', { id: 'letter-result-slot' }));
   patch(letter, { lang, docInfo }, el);
   return el;
 }
-
-// What "Listen" reads on the letter page: its own fixed words, never a letter, a reading or what is written.
-export const lines = (lang) => ['letter.heading', 'letter.hint', 'letter.bank', 'letter.label', 'letter.ai', 'letter.hides', 'consent.label'].map((key) => t(key, lang));

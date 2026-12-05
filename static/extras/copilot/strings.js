@@ -257,6 +257,11 @@ export function docLine({ key, needs }, lang) {
   return needs.length === 0 ? name : `${name} (${needs.map((need) => say(NEED, need, lang)).join(', ')})`;
 }
 
-/** A source by its title and place, with its date when it has one. The internal passage id is never shown. */
-export const sourceLine = (citation, lang) =>
-  [citation.source_title, citation.locator, ...(citation.as_of ? [fill(TEXT.asOf[language(lang)], { date: citation.as_of })] : [])].join(', ');
+/** A source's title and place: the document's own words, in English whatever language is asked. The internal passage id is never shown. */
+export const sourceName = (citation) => [citation.source_title, citation.locator].join(', ');
+
+/** The day a source holds as of, in the language asked; empty when it has none. */
+export const sourceDate = (citation, lang) => (citation.as_of ? fill(TEXT.asOf[language(lang)], { date: citation.as_of }) : '');
+
+/** A source by its title and place, with its date when it has one. */
+export const sourceLine = (citation, lang) => [sourceName(citation), sourceDate(citation, lang)].filter(Boolean).join(', ');

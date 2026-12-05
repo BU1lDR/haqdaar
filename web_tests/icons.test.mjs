@@ -17,12 +17,14 @@ test('every kind of document the contract names has a drawing of its own', () =>
 
 test('every kind of line a plan is sorted into, and every step of the page, has a drawing', () => {
   for (const kind of KINDS) assert.ok(kind in DRAWINGS, `${kind} has no drawing`);
-  assert.deepEqual(STEPS, ['step.describe', 'step.details', 'step.plan', 'step.ask'], 'the four steps of the page, in order');
+  assert.deepEqual(STEPS, ['step.describe', 'step.details', 'step.plan'], 'the three steps of the page, in order');
   for (const step of STEPS) assert.ok(step in DRAWINGS, `${step} has no drawing`);
+  assert.ok(!('step.ask' in DRAWINGS), 'the question box is no step, so there is no drawing for it');
 });
 
-test('the buttons of the bar each have a drawing, and Listen has one for each of its two faces: a speaker and a stop; so have the buttons for the picture questions, for the chat and for the letter', () => {
-  for (const name of ['nav.home', 'nav.help', 'nav.listen', 'nav.stop', 'nav.pictures', 'nav.chat', 'nav.letter']) assert.ok(name in DRAWINGS, `${name} has no drawing`);
+test('the buttons of the bar each have a drawing, and Listen has one for each of its two faces: a speaker and a stop; so have the button for the picture questions and the fold that opens the letter box; the Chat is gone and has none', () => {
+  for (const name of ['nav.home', 'nav.help', 'nav.listen', 'nav.stop', 'nav.pictures', 'nav.letter']) assert.ok(name in DRAWINGS, `${name} has no drawing`);
+  assert.ok(!('nav.chat' in DRAWINGS), 'the page has no Chat, so no drawing for it');
 });
 
 test('no two drawings are the same, so one can be told from another at a glance', () => {

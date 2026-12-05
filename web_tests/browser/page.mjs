@@ -4,7 +4,7 @@
 // and ASK_ANSWERS (what the app answers to each of those it can answer, as its API sends it). EXTRAS_URL is the app with every extra switched on
 // (a fake voice transcriber and a scripted copilot that always asks the rules about a dispute, then says COPILOT_SENTENCE); NO_MODEL_URL is the
 // same with no model for reading words or for questions, and no copilot. MINUTE_CAP_URL and DAY_CAP_URL are PAGE_URL's app with an allowance of one call
-// to the model for each address, for a minute and for a day (CHAT_MINUTE_CAP_URL and CHAT_DAY_CAP_URL the same, for the chat's scenes; LETTER_MINUTE_CAP_URL and LETTER_DAY_CAP_URL, for the letter's). LETTER_TEXTS (as JSON) are the letters the fake letter reader has a reading for, by name, and LETTER_ANSWERS what the app answers to each of those, as its API sends it. UPDATE_URL is PAGE_URL's app serving a copy of the page's files (the folder UPDATE_DIR), which one scene changes.
+// to the model for each address, for a minute and for a day (LETTER_MINUTE_CAP_URL and LETTER_DAY_CAP_URL the same, for the letter's). LETTER_TEXTS (as JSON) are the letters the fake letter reader has a reading for, by name, and LETTER_ANSWERS what the app answers to each of those, as its API sends it. UPDATE_URL is PAGE_URL's app serving a copy of the page's files (the folder UPDATE_DIR), which one scene changes.
 // NAVIGATOR_SHOTS=<folder> saves a full-page screenshot of every scene, for looking at.
 // Not named *.test.mjs on purpose: it needs a server and a browser, so a plain `node --test` leaves it alone.
 import { after, before, test } from 'node:test';
@@ -19,15 +19,15 @@ import { answerFrom } from '../flow-walk.mjs';
 import { keysFor, planLines } from '../../static/listen.js';
 import { HINDI_REVIEWED, LANGS, LANG_NAMES, t } from '../../static/strings.js';
 import '../../static/privacy-strings.js'; // the privacy page's own sentences join the table when this is imported
-import { ERROR as COPILOT_ERROR, TEXT as COPILOT_TEXT } from '../../static/extras/copilot/strings.js';
 import { fmtDate, resultView } from '../../static/view.js';
 import { gatherList, shareText } from '../../static/extras/gather/gather.js';
 import { TEXT as GATHER_TEXT } from '../../static/extras/gather/strings.js';
+import { TEXT as COPILOT_TEXT, fill as fillCopilot, say as sayCopilot } from '../../static/extras/copilot/strings.js';
 import { drawingFor } from '../../static/icons.js';
 import { MAX_LETTER } from '../../static/letter.js';
 import { say as sayCheck } from '../../static/sources.js';
 
-const { PAGE_URL, BARE_URL, FRESH_URL, CHECKED_URL, EXTRAS_URL, NO_MODEL_URL, MINUTE_CAP_URL, DAY_CAP_URL, CHAT_MINUTE_CAP_URL, CHAT_DAY_CAP_URL, LETTER_MINUTE_CAP_URL, LETTER_DAY_CAP_URL, UPDATE_URL, UPDATE_DIR, COPILOT_SENTENCE, BROWSER, NAVIGATOR_SHOTS, READ_TEXTS, ASK_TEXTS, ASK_ANSWERS, LETTER_TEXTS, LETTER_ANSWERS } = process.env;
+const { PAGE_URL, BARE_URL, FRESH_URL, CHECKED_URL, EXTRAS_URL, NO_MODEL_URL, MINUTE_CAP_URL, DAY_CAP_URL, LETTER_MINUTE_CAP_URL, LETTER_DAY_CAP_URL, UPDATE_URL, UPDATE_DIR, COPILOT_SENTENCE, BROWSER, NAVIGATOR_SHOTS, READ_TEXTS, ASK_TEXTS, ASK_ANSWERS, LETTER_TEXTS, LETTER_ANSWERS } = process.env;
 const TEXTS = JSON.parse(READ_TEXTS);
 const ASK = JSON.parse(ASK_TEXTS);
 const ANSWERS = JSON.parse(ASK_ANSWERS);
@@ -390,7 +390,7 @@ async function words(page, text) {
   await typing(page);
   await page.fill('#situation', text);
 }
-// The phone's Back button is the browser's Back: a step for each screen the reader has been on (a question, the box for the words, the card), and it closes the Chat and the letter page. The page
+// The phone's Back button is the browser's Back: a step for each screen the reader has been on (a question, the box for the words, the card). The letter box is no screen: opening it, writing in it and closing it make no step. The page
 // does its part a moment after the press, as it does for a link, so a scene waits for the screen it should show.
 const phoneBack = (page) => page.eval(() => history.back());
 const phoneForward = (page) => page.eval(() => history.forward());
@@ -480,8 +480,8 @@ scene('with no model on the server the first screen has the questions and no way
 }, { url: BARE_URL });
 
 const has = (tree, role, name) => tree.some((n) => n.role === role && n.name === name);
-// The bar's own buttons in the order they are read, where the server answers questions and reads letters (Listen, when the browser has a voice, comes after them).
-const BAR = ['bar-home', 'bar-help', 'bar-chat', 'bar-letter'];
+// The bar's own buttons in the order they are read (Listen, when the browser has a voice, comes after them).
+const BAR = ['bar-home', 'bar-help'];
 
 scene('an example fills in the details card, says it is invented, and moves you to it', async (page) => {
   assert.equal(await page.eval(() => document.querySelector('form#card')), null, 'no details card before one of the three ways is used');
@@ -1593,11 +1593,6 @@ const quotesShown = (page) => page.eval(() => Object.fromEntries([...document.qu
 async function agree(page, where) {
   if (!(await page.eval((w) => document.getElementById(`consent-${w}-box`).checked, where))) await page.click(`#consent-${where}-box`);
 }
-// The copilot's box is its own (static/extras/copilot): the page's tick does not stand for it, nor it for the page's. Ticked once, it stays for as long as the element is on the page.
-async function agreeCopilot(page) {
-  const box = 'case-copilot input[type="checkbox"]';
-  if (!(await page.eval((b) => document.querySelector(b).checked, box))) await page.click(box);
-}
 async function readThe(page, text) {
   await typing(page);
   await agree(page, 'situation');
@@ -1777,17 +1772,17 @@ scene('"Clear everything and start again" asks first; keeping changes nothing, a
   assert.equal(await page.eval(() => location.search), '?lang=hi', 'and its address says so, as the privacy link does');
 });
 
-scene('what a reader taps is big: each button, list, box and choice is at least 52 px high and wide (the four step circles 44), and a choice that is made looks made', async (page) => {
+scene('what a reader taps is big: each button, list, box and choice is at least 52 px high and wide (the three step circles 44), and a choice that is made looks made', async (page) => {
   await exampleCard(page);
   await page.click(byId('/will/yes'));
-  // The one exception is the step circles in the bar: four of them have to fit beside Listen at 320 px (style.css), so they are 44 px, the size WCAG 2.5.5 asks for.
+  // The one exception is the step circles in the bar: three of them have to fit beside Listen at 320 px (style.css), so they are 44 px, the size WCAG 2.5.5 asks for.
   const under = (floor, within) => page.eval((floor, within) => [...document.querySelectorAll(within)].filter((el) => el.checkVisibility())
     .map((el) => [el, el.getBoundingClientRect()]).filter(([, r]) => r.width < floor || r.height < floor)
     .map(([el, r]) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''} is ${Math.round(r.width)} by ${Math.round(r.height)} px`), floor, within);
   const small = await under(52, 'button:not(#steps button), select, input[type=text], label.opt');
   assert.deepEqual(small, [], 'too small to tap with a thumb');
   assert.deepEqual(await under(44, '#steps button'), [], 'the step circles are at least 44 px');
-  assert.ok(await page.eval(() => document.querySelectorAll('#steps button').length) >= 2, 'and there are step circles to measure (the card and the question box: a step whose heading is not on the page is not a button)');
+  assert.ok(await page.eval(() => document.querySelectorAll('#steps button').length) >= 1, 'and there is a step circle to measure (the card: a step whose heading is not on the page is not a button, and the question box is no step)');
   const look = (answer) => page.eval((a) => { const s = getComputedStyle(document.getElementById(`/will/${a}`).closest('label')); return [s.borderTopWidth, s.backgroundColor]; }, answer);
   const [chosen, other] = [await look('yes'), await look('no')];
   assert.deepEqual([chosen[0], other[0]], ['2px', '2px'], 'every choice has a border all round, as a button has');
@@ -1822,7 +1817,7 @@ const theAnswer = (page) => page.until('the answer', () => document.getElementBy
 const answerShown = (page) => page.eval(() => document.getElementById('answer') !== null);
 const answerSays = (page) => page.eval(() => document.getElementById('answer').innerText.replace(/\s+/g, ' ').trim());
 const answerHeading = (page) => page.eval(() => document.getElementById('answer-h').innerText.trim());
-// `within` is where to look: the answer under the question on the page, or one answer in the chat.
+// `within` is where to look: the answer under the question on the page, or one request of a reading in the letter box.
 const passagesShown = (page, within = '#answer') => page.eval((root) => [...document.querySelectorAll(`${root} figure`)].map((f) => ({
   text: f.querySelector('blockquote').innerText.replace(/\s+/g, ' ').trim(),
   lang: f.querySelector('blockquote').lang,
@@ -2214,7 +2209,7 @@ scene('when the checks cannot be had the plan stands without them, and drawing i
   assert.equal(await listIn(page), null, 'and no list');
 }, { ...CHECKED, before: cutOff });
 
-// ---- the same stamps under the passages an answer quotes: in the question box, in the chat and on the letter page (static/answer.js gives each caption the file and the passage it is for, as render.js
+// ---- the same stamps under the passages an answer quotes: in the question box and in the letter box (static/answer.js gives each caption the file and the passage it is for, as render.js
 // gives a source line). A stamp is the last line of the caption, so it reads with the source it is about. FakeChecks as above: the RBI page checked by hand, SBI's file found again, HDFC's one passage not found.
 // What FakeChecks says of the passage a citation names, in a language ('' where it says nothing).
 const checkedLine = (c, lang) => {
@@ -2275,28 +2270,7 @@ scene('the stamps under an answer follow the language, with their days written i
   assert.equal(askedChecks(page).length, 1, 'asked once, however often the answer is drawn');
 }, CHECKED);
 
-scene('the chat stamps the passages of each answer, and the stamps of one answer are not drawn again when the next comes', async (page) => {
-  await openChat(page);
-  await chatAsk(page, ASK.found);
-  await chatTurnsAre(page, 1);
-  await page.until('the first stamp', () => document.querySelector('#chat-a-1 .stamp') !== null);
-  await chatAsk(page, ASK.several);
-  await chatTurnsAre(page, 2);
-  await page.until('the second stamp', () => document.querySelector('#chat-a-2 .stamp') !== null);
-  assert.deepEqual(await stampsUnder(page, '#chat-a-1'), stampsAre(ANSWERS.found, 'en'));
-  assert.deepEqual(await stampsUnder(page, '#chat-a-2'), stampsAre(ANSWERS.several, 'en'));
-  assert.deepEqual(await passagesShown(page, '#chat-a-2'), ANSWERS.several.passages.map((p) => stampedView(p, 'en')));
-  assert.equal(await page.eval(() => document.querySelectorAll('#chat-log .stamp').length), 2, 'one for each passage that has one: none doubled');
-  assert.equal(await focused(page), 'chat-a-2-h', 'the stamps do not take the focus from the newest answer');
-  assert.equal(askedChecks(page).length, 1);
-  await page.choose('#lang', 'hi');
-  await page.until('the Hindi stamps', () => document.querySelector('#chat-a-2 .stamp')?.textContent.includes('को'));
-  assert.deepEqual(await stampsUnder(page, '#chat-a-1'), stampsAre(ANSWERS.found, 'hi'));
-  assert.deepEqual(await stampsUnder(page, '#chat-a-2'), stampsAre(ANSWERS.several, 'hi'));
-  assert.equal(await page.eval(() => document.querySelectorAll('#chat-log .stamp').length), 2);
-}, CHECKED);
-
-scene('the letter page stamps the passages under each request, from the same checks', async (page) => {
+scene('the letter stamps the passages under each request, from the same checks', async (page) => {
   await openLetter(page);
   await readLetter(page, LETTER.found);
   await letterShown(page);
@@ -2555,23 +2529,23 @@ scene('the privacy page changes its language in place, leaves the reader on the 
   assert.equal(await focused(page), 'lang', 'and is still on it');
 }, where('/privacy'));
 
-// ---- the extras, wired into the page. The three that work from the plan sit between it and the questions; the voice control sits with the words.
+// ---- the extras, wired into the page. The two that work from the plan sit between it and the questions; the voice control sits with the words, and again with the question.
 const EXTRAS = { url: EXTRAS_URL };
-const FROM_THE_PLAN = ['counter-sheet-link', 'gather-list', 'case-copilot'];
+const FROM_THE_PLAN = ['counter-sheet-link', 'gather-list'];
 const hiddenNow = (page, tag) => page.eval((n) => document.querySelector(n)?.hidden ?? null, tag); // null: no such element on the page
 const hiddenAll = (page) => Promise.all(FROM_THE_PLAN.map((tag) => hiddenNow(page, tag)));
-const copilotNotice = (page) => page.eval(() => document.querySelector('case-copilot p[id$="-ai"]').textContent); // where the question goes
 const follows = (page, first, second) => page.eval((a, b) => Boolean(document.querySelector(a).compareDocumentPosition(document.querySelector(b)) & Node.DOCUMENT_POSITION_FOLLOWING), first, second);
 const caseFor = async (draft) => (await fetch(new URL('/api/case', PAGE_URL), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(buildDraft(draftToValues(draft)).draft) })).json();
 const hear = (page, text) => page.eval((s) => document.querySelector('voice-input').dispatchEvent(new CustomEvent('voice-transcript', { detail: { text: s }, bubbles: true, composed: true })), text);
 const boxHolds = (page) => page.eval(() => document.getElementById('situation').value);
 
-scene('with the extras on, the counter sheet link, the gathering list and the copilot wait, hidden, for a plan, then sit between it and the questions', async (page) => {
-  assert.deepEqual(await hiddenAll(page), [true, true, true], 'no plan yet: there is nothing to make a sheet or a list from');
+scene('with the extras on, the counter sheet link and the gathering list wait, hidden, for a plan, then sit between it and the questions; the copilot has no panel between them', async (page) => {
+  assert.deepEqual(await hiddenAll(page), [true, true], 'no plan yet: there is nothing to make a sheet or a list from');
   await planFor(page);
-  assert.deepEqual(await hiddenAll(page), [false, false, false], 'a plan: all three show');
+  assert.deepEqual(await hiddenAll(page), [false, false], 'a plan: both show');
   assert.ok(await follows(page, '#outcome', 'counter-sheet-link') && await follows(page, 'counter-sheet-link', 'gather-list')
-    && await follows(page, 'gather-list', 'case-copilot') && await follows(page, 'case-copilot', '#ask-h'), 'after the plan and before the questions, in that order');
+    && await follows(page, 'gather-list', '#ask-h'), 'after the plan and before the questions, in that order');
+  assert.equal(await page.eval(() => document.querySelector('#extras case-copilot')), null, 'the copilot has no panel of its own there: it answers in the box of questions');
 
   const form = await page.eval(() => { const f = document.querySelector('counter-sheet-link form'); return { action: new URL(f.action).pathname, method: f.method, target: f.target }; });
   assert.deepEqual(form, { action: '/api/sheet', method: 'post', target: '_blank' }, 'the link is a form that posts the case to the sheet, in a new tab');
@@ -2583,6 +2557,203 @@ scene('with the extras on, the counter sheet link, the gathering list and the co
   await page.click('gather-list button');
   assert.equal(await page.eval(() => document.querySelector('gather-list button').getAttribute('aria-expanded')), 'true');
   assert.deepEqual(await page.eval(() => { const r = document.querySelector('gather-list .gl-region'); return [r.hidden, r.innerText.trim().length > 0]; }), [false, true], 'and then says what to gather');
+}, EXTRAS);
+
+// ---- the case copilot, as the second step of the box of questions (5 Dec 2026). A question the documents do not answer, asked under a plan, is put to it; what it found is drawn under the
+// refusal (which stays, and keeps the reader's place) and says it was written automatically. COPILOT_SENTENCE is what the scripted copilot says; ASK.declined is the question it will not run the rules for.
+const copilotLine = (key, lang = 'en', values = {}) => squash(fillCopilot(sayCopilot(COPILOT_TEXT, key, lang), values));
+const turnsShown = (page) => page.eval(() => document.querySelectorAll('#reply-slot .cc-turn').length);
+const turnSays = (page) => page.eval(() => document.querySelector('#reply-slot .cc-turn')?.innerText.replace(/\s+/g, ' ').trim() ?? null);
+const theReply = (page) => page.until('the case copilot\'s reply', () => document.querySelector('#reply-slot .cc-turn') !== null);
+const copilotAsked = (page) => page.until('the case copilot to have been asked', () => performance.getEntriesByType('resource').some((r) => r.name.endsWith('/api/copilot')));
+const noCopilotCall = (page) => !posted(page).includes('/api/copilot');
+
+scene('the case copilot: a question the documents do not answer, asked under a plan, is put to it; the refusal stays, and what it found is drawn under it, said to be written automatically', async (page) => {
+  await planFor(page);
+  await askThe(page, ASK.none);
+  await theReply(page);
+  assert.deepEqual(posted(page).slice(-2), ['/api/ask', '/api/copilot'], 'the documents were asked first, then the copilot');
+  assert.equal(await answerHeading(page), en('ask.none'), 'the refusal is still there');
+  assert.equal(await answerSays(page), squash(en('ask.none')), 'and says what it said, and only that');
+  assert.ok(await follows(page, '#answer-slot', '#reply-slot'), 'the reply is under it');
+  const said = await turnSays(page);
+  for (const part of [COPILOT_SENTENCE, copilotLine('automated'), copilotLine('youAsked'), ASK.none, copilotLine('scenario', 'en', { n: 1 })])
+    assert.ok(said.includes(squash(part)), `the reply has: ${part}`);
+  assert.equal(await asking(page), copilotLine('answered'), 'the line under the button says where the reply is');
+  assert.equal(await focused(page), 'answer-h', 'the reader is where the refusal took them: the reply comes under it and moves nobody');
+  assert.equal(await askBusy(page), false, 'and the button is free again');
+}, EXTRAS);
+
+scene('the case copilot: while it looks, the refusal is already on the page, the line under the button says so, and pressing the button again sends nothing more', async (page) => {
+  await planFor(page);
+  await holdRequests(page);
+  await askThe(page, ASK.none);
+  await page.until('the question', () => window.held.length === 1);
+  await letGo(page);
+  await theAnswer(page);
+  await page.until('the case copilot\'s request', () => window.held.length === 1);
+  assert.equal(await answerHeading(page), en('ask.none'), 'the refusal is on the page while the copilot looks');
+  assert.equal(await asking(page), copilotLine('waiting'), 'and the line under the button says the rules are being checked');
+  assert.equal(await askBusy(page), true, 'the button waits');
+  assert.equal(await turnsShown(page), 0);
+  await page.click('#ask-send');
+  await settle();
+  assert.equal(await heldNow(page), 1, 'pressing it again sent nothing more');
+  await letGo(page);
+  await theReply(page);
+  assert.equal(await asking(page), copilotLine('answered'));
+  assert.equal(await askBusy(page), false);
+}, EXTRAS);
+
+scene('the case copilot: a question the documents answer is not put to it', async (page) => {
+  await planFor(page);
+  await askThe(page, ASK.found);
+  await theAnswer(page);
+  await settle();
+  assert.ok(noCopilotCall(page), 'only the documents were asked');
+  assert.equal(await turnsShown(page), 0);
+  assert.equal(await asking(page), '');
+}, EXTRAS);
+
+scene('the case copilot: with no plan yet there is no case to ask it about, so the refusal stands alone', async (page) => {
+  await askThe(page, ASK.none);
+  await theAnswer(page);
+  await settle();
+  assert.ok(noCopilotCall(page), 'only the documents were asked');
+  assert.equal(await turnsShown(page), 0);
+  assert.equal(await asking(page), '');
+  assert.equal(await answerSays(page), squash(en('ask.none')));
+}, EXTRAS);
+
+scene('the case copilot: what goes to it is the question, the language, the case that was routed and no history', async (page) => {
+  await page.eval(() => {
+    const real = window.fetch.bind(window);
+    window.sent = [];
+    window.fetch = (url, init) => { if (init?.method === 'POST') window.sent.push([String(url), init.body]); return real(url, init); };
+  });
+  await planFor(page);
+  await askThe(page, ASK.none);
+  await theReply(page);
+  const bodies = await page.eval(() => window.sent.filter(([url]) => new URL(url, location.href).pathname === '/api/copilot').map(([, body]) => JSON.parse(body)));
+  assert.equal(bodies.length, 1, 'one request');
+  assert.deepEqual(Object.keys(bodies[0]).sort(), ['case', 'history', 'lang', 'question']);
+  assert.deepEqual(bodies[0], { case: await caseFor(SAMPLE.draft), question: ASK.none, lang: 'en', history: [] });
+}, EXTRAS);
+
+scene('the case copilot: its reply is taken away when an answer on the card is changed (the plan it was about is gone), and the documents\' answer stays', async (page) => {
+  await planFor(page);
+  await askThe(page, ASK.none);
+  await theReply(page);
+  await openAnswers(page);
+  await page.click(byId('/will/yes'));
+  assert.equal(await planShown(page), false, 'the plan is gone');
+  assert.equal(await turnsShown(page), 0, 'and so is what the copilot said about it');
+  assert.equal(await answerHeading(page), en('ask.none'), 'the documents\' answer does not depend on the card: it stays');
+  assert.equal(await asking(page), '', 'the line under the button is empty');
+}, EXTRAS);
+
+scene('the case copilot: a reply that comes after an answer on the card was changed is not drawn', async (page) => {
+  await planFor(page);
+  await holdRequests(page);
+  await askThe(page, ASK.none);
+  await page.until('the question', () => window.held.length === 1);
+  await letGo(page);
+  await page.until('the case copilot\'s request', () => window.held.length === 1);
+  await openAnswers(page);
+  await page.click(byId('/will/yes'));
+  assert.equal(await asking(page), '', 'the plan is gone, and the line under the button no longer says the rules are checked');
+  assert.equal(await askBusy(page), false);
+  await letGo(page);
+  await settle();
+  assert.equal(await turnsShown(page), 0, 'the reply, when it arrives, is not drawn');
+  assert.equal(await asking(page), '');
+}, EXTRAS);
+
+scene('the case copilot: a reply goes with the refusal it stands under when the question is changed', async (page) => {
+  await planFor(page);
+  await askThe(page, ASK.none);
+  await theReply(page);
+  await page.fill('#question', `${ASK.none} Please.`);
+  assert.equal(await answerShown(page), false, 'the refusal is gone');
+  assert.equal(await turnsShown(page), 0, 'and the reply with it');
+  assert.equal(await asking(page), '');
+}, EXTRAS);
+
+scene('the case copilot: choosing Hindi draws its reply again in Hindi, and the line under the button too', async (page) => {
+  await planFor(page);
+  await askThe(page, ASK.none);
+  await theReply(page);
+  await page.choose('#lang', 'hi');
+  const said = await turnSays(page);
+  for (const part of [COPILOT_SENTENCE, copilotLine('automated', 'hi'), copilotLine('youAsked', 'hi'), ASK.none, copilotLine('scenario', 'hi', { n: 1 })])
+    assert.ok(said.includes(squash(part)), `the reply has: ${part}`);
+  assert.equal(await asking(page), copilotLine('answered', 'hi'));
+}, EXTRAS);
+
+scene('the case copilot: on a 320 and a 360 px phone its reply fits: the page does not go sideways and no part of the reply sticks out of the screen', async (page) => {
+  await planFor(page);
+  await askThe(page, ASK.none);
+  await theReply(page);
+  for (const width of [320, 360]) {
+    await page.setViewport(width, 740, true);
+    const seen = await page.eval(() => ({
+      wider: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      sticking: [...document.querySelectorAll('#reply-slot *')].filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5).map((e) => e.localName),
+    }));
+    assert.deepEqual(seen, { wider: false, sticking: [] }, `at ${width} px`);
+  }
+}, EXTRAS);
+
+scene('the case copilot: where the page has it, the notice under the question says that the answers about the case go to the AI service too, in both languages', async (page) => {
+  const notice = () => page.eval(() => document.getElementById('question-ai').innerText.replace(/\s+/g, ' ').trim());
+  assert.equal(await notice(), squash(`${en('ask.ai')} ${copilotLine('ai')}`));
+  await page.choose('#lang', 'hi');
+  assert.equal(await notice(), squash(`${hi('ask.ai')} ${copilotLine('ai', 'hi')}`));
+  assert.equal(await page.eval(() => document.getElementById('question').getAttribute('aria-describedby')), 'question-hint question-ai', 'still tied to the box');
+}, EXTRAS);
+
+// What the reader sees when the copilot has nothing to show, or cannot be reached: the refusal as it was, the line under the button empty, the button free.
+const refusalStands = async (page) => {
+  await theAnswer(page);
+  await settle();
+  assert.equal(await turnsShown(page), 0, 'no reply is drawn');
+  assert.equal(await answerSays(page), squash(en('ask.none')), 'the refusal stands, as it was');
+  assert.equal(await asking(page), '', 'the line under the button is empty');
+  assert.equal(await askBusy(page), false, 'and the button is free');
+  assert.equal(await focused(page), 'answer-h', 'and the reader is where the refusal took them');
+};
+
+scene('the case copilot: when it has nothing to show for the question, the plain refusal stands alone', async (page) => {
+  await planFor(page);
+  await askThe(page, ASK.declined);
+  await copilotAsked(page);
+  await refusalStands(page);
+}, EXTRAS);
+
+scene('the case copilot: when the server refuses it, the plain refusal stands alone', async (page) => {
+  await planFor(page);
+  await page.eval(() => {
+    const real = window.fetch.bind(window);
+    window.refused = 0;
+    window.fetch = (url, init) => String(url).endsWith('/api/copilot')
+      ? (window.refused++, Promise.resolve(new Response('{"error":{"code":"rate_limited","message":"m"}}', { status: 429, headers: { 'content-type': 'application/json', 'retry-after': '5' } })))
+      : real(url, init);
+  });
+  await askThe(page, ASK.none);
+  await page.until('the refusal to have been given', () => window.refused === 1);
+  await refusalStands(page);
+}, EXTRAS);
+
+scene('the case copilot: when it cannot be reached, the plain refusal stands alone', async (page) => {
+  await planFor(page);
+  await page.eval(() => {
+    const real = window.fetch.bind(window);
+    window.dropped = 0;
+    window.fetch = (url, init) => String(url).endsWith('/api/copilot') ? (window.dropped++, Promise.reject(new TypeError('Failed to fetch'))) : real(url, init);
+  });
+  await askThe(page, ASK.none);
+  await page.until('the request to have been dropped', () => window.dropped === 1);
+  await refusalStands(page);
 }, EXTRAS);
 
 // The drawings are the page's own (icons.js), handed to the gathering list; how big they are, and which words go with them, is the list's own style sheet.
@@ -2675,64 +2846,48 @@ scene('the gathering list can be shared as plain text from the page, in the lang
   assert.equal(failed.status, a.failed.hi);
 }, EXTRAS);
 
-scene('changing an answer takes the plan away from the counter sheet link, the gathering list and the copilot, and they hide; the next plan brings them back', async (page) => {
+scene('changing an answer takes the plan away from the counter sheet link and the gathering list, and they hide; the next plan brings them back', async (page) => {
   const held = () => page.eval(() => [document.querySelector('counter-sheet-link').case, document.querySelector('counter-sheet-link').result,
-    document.querySelector('gather-list').result, document.querySelector('case-copilot').case]);
+    document.querySelector('gather-list').result]);
   await planFor(page);
   await openAnswers(page);
   await page.click(byId('/will/yes'));
-  assert.deepEqual(await hiddenAll(page), [true, true, true]);
-  assert.deepEqual(await held(), [null, null, null, null], 'none of them keeps the old case or plan');
+  assert.deepEqual(await hiddenAll(page), [true, true]);
+  assert.deepEqual(await held(), [null, null, null], 'neither keeps the old case or plan');
 
   await page.click(byId('/will/no')); // the answer put back, and the plan asked for again
   await page.click('#submit');
   await page.until('the plan', () => document.querySelector('#result') !== null);
-  assert.deepEqual(await hiddenAll(page), [false, false, false], 'the next plan brings them back');
+  assert.deepEqual(await hiddenAll(page), [false, false], 'the next plan brings them back');
 }, EXTRAS);
 
-scene('a case the engine does not cover leaves no sheet link, list or copilot under its message', async (page) => {
+scene('a case the engine does not cover leaves no sheet link or list under its message', async (page) => {
   await submitUncovered(page);
-  assert.deepEqual(await hiddenAll(page), [true, true, true]);
+  assert.deepEqual(await hiddenAll(page), [true, true]);
 }, { ...EXTRAS, ...REFUSED });
 
-scene('the copilot on the page asks the rules about the person\'s own case, and shows what its answer changed', async (page) => {
-  await planFor(page);
-  assert.equal(await copilotNotice(page), COPILOT_TEXT.ai.en, 'before anything is asked, the panel says the question goes to a third-party AI service');
-  await page.fill('case-copilot textarea', 'What if someone disputes the claim?');
-  await agreeCopilot(page);
-  await page.click('case-copilot button');
-  await page.until('the reply', () => document.querySelector('case-copilot .cc-turn') !== null);
-  const said = squash(await page.eval(() => document.querySelector('case-copilot .cc-turns').innerText));
-  assert.ok(said.includes('Was: No. Now: Yes.'), 'the rules were asked about this case, where nobody disputes the claim');
-  assert.ok(said.includes(squash(COPILOT_SENTENCE)), 'and the model\'s sentence is shown');
-  assert.ok(posted(page).includes('/api/copilot'));
-}, EXTRAS);
-
-scene('choosing Hindi gives every extra the page\'s language and takes nothing from them; the copilot is not started over', async (page) => {
+scene('choosing Hindi gives every extra the page\'s language and takes nothing from them', async (page) => {
   const langs = () => page.eval((tags) => tags.map((n) => document.querySelector(n).lang), FROM_THE_PLAN);
   await planFor(page);
-  await page.fill('case-copilot textarea', 'What if someone disputes the claim?');
-  assert.deepEqual(await langs(), ['en', 'en', 'en']);
+  assert.deepEqual(await langs(), ['en', 'en']);
 
   await page.choose('#lang', 'hi');
-  assert.deepEqual(await langs(), ['hi', 'hi', 'hi']);
-  assert.equal(await copilotNotice(page), COPILOT_TEXT.ai.hi, 'and the copilot\'s notice about the AI service is in Hindi too');
-  assert.deepEqual(await hiddenAll(page), [false, false, false], 'the plan is still there, so are they');
+  assert.deepEqual(await langs(), ['hi', 'hi']);
+  assert.deepEqual(await hiddenAll(page), [false, false], 'the plan is still there, so are they');
   assert.equal(await page.eval(() => document.querySelector('counter-sheet-link').case !== null), true, 'with the case');
-  assert.equal(await page.eval(() => document.querySelector('case-copilot textarea').value), 'What if someone disputes the claim?', 'and what was being written to the copilot');
 
   await page.choose('#lang', 'en');
-  assert.deepEqual(await langs(), ['en', 'en', 'en']);
+  assert.deepEqual(await langs(), ['en', 'en']);
 }, EXTRAS);
 
-scene('choosing Hindi gives the voice control the page\'s language, and English gives it back', async (page) => {
-  const lang = () => page.eval(() => document.querySelector('voice-input').lang);
+scene('choosing Hindi gives each voice control, the words\' and the question\'s, the page\'s language, and English gives it back', async (page) => {
+  const langs = () => page.eval(() => [...document.querySelectorAll('voice-input')].map((v) => v.lang));
   await typing(page);
-  assert.equal(await lang(), 'en');
+  assert.deepEqual(await langs(), ['en', 'en']);
   await page.choose('#lang', 'hi');
-  assert.equal(await lang(), 'hi');
+  assert.deepEqual(await langs(), ['hi', 'hi']);
   await page.choose('#lang', 'en');
-  assert.equal(await lang(), 'en');
+  assert.deepEqual(await langs(), ['en', 'en']);
 }, EXTRAS);
 
 scene('words the voice control hears go into the box after what is there, are kept across a language switch, and are read only when Read is pressed', async (page) => {
@@ -2760,8 +2915,40 @@ scene('words the voice control hears go into the box after what is there, are ke
   assert.deepEqual(posted(page), ['/api/intake'], 'the words went to be read, once');
 }, EXTRAS);
 
+// The microphone beside the question (`voice-input#ask-voice`, in the section of questions) is the same control as the one for the words. What it hears goes into the question box as typing does: after
+// what is there, with a single space between (a question is a line, not paragraphs), the reader is taken to the box to check it, an answer on the page is taken away, and nothing is sent until Ask is pressed.
+const hearAsk = (page, text) => page.eval((s) => document.getElementById('ask-voice').dispatchEvent(new CustomEvent('voice-transcript', { detail: { text: s }, bubbles: true, composed: true })), text);
+
+scene('words the question\'s microphone hears go into the question box after what is there, with a single space, are kept across a language switch, and are sent only when Ask is pressed', async (page) => {
+  assert.equal(await page.eval(() => document.getElementById('ask-h').parentElement.contains(document.getElementById('ask-voice'))), true, 'the voice control is in the section of questions');
+  assert.equal(await page.eval(() => document.getElementById('ask-voice').localName), 'voice-input', 'and it is the same control as the one for the words');
+  await hearAsk(page, ASK.found);
+  assert.equal(await questionIn(page), ASK.found);
+  assert.equal(await focused(page), 'question', 'the reader is taken to the box to check what was heard');
+  assert.deepEqual(posted(page), [], 'nothing is sent until they press Ask');
+
+  await page.fill('#question', 'What does the bank need');
+  await hearAsk(page, 'for a nominee');
+  assert.equal(await questionIn(page), 'What does the bank need for a nominee', 'after what was there, with a single space');
+  await hearAsk(page, '   ');
+  assert.equal(await questionIn(page), 'What does the bank need for a nominee', 'a transcript with nothing in it changes nothing');
+  await page.choose('#lang', 'hi');
+  assert.equal(await questionIn(page), 'What does the bank need for a nominee', 'and the page keeps them when it is drawn again');
+  assert.equal(await page.eval(() => document.getElementById('ask-voice').lang), 'hi', 'with the microphone in the language of the page');
+  assert.deepEqual(posted(page), [], 'nothing was sent');
+}, EXTRAS);
+
+scene('words the question\'s microphone hears after an answer is on the page take that answer away, as typing in the box does, and the next question is sent as it stands', async (page) => {
+  await askThe(page, ASK.found);
+  await theAnswer(page);
+  await hearAsk(page, 'and for a joint account');
+  assert.equal(await answerShown(page), false, 'an answer is only for the question it was found for');
+  assert.equal(await questionIn(page), `${ASK.found} and for a joint account`, 'the question is the old one with what was heard after it');
+  assert.deepEqual(posted(page), ['/api/ask'], 'only the first question was sent');
+}, EXTRAS);
+
 scene('with no extra switched on, the page has none of them and asks for none of their files', async (page) => {
-  assert.equal(await page.eval((tags) => tags.some((n) => document.querySelector(n) !== null), [...FROM_THE_PLAN, 'voice-input', 'what-if-panel']), false);
+  assert.equal(await page.eval((tags) => tags.some((n) => document.querySelector(n) !== null), [...FROM_THE_PLAN, 'case-copilot', 'voice-input', 'what-if-panel']), false);
   await planFor(page);
   assert.deepEqual(page.requests().filter((r) => new URL(r.url).pathname.startsWith('/static/extras/')), []);
 });
@@ -2808,10 +2995,6 @@ scene('with Tab alone, the privacy page is reached in order, with the place show
 scene('with Tab alone, the page with every extra on is reached in order, with the place shown', async (page) => {
   assert.deepEqual(await keyboard(page), [], NO_MOUSE);
   await planFor(page);
-  await page.fill('case-copilot textarea', 'What if someone disputes the claim?');
-  await agreeCopilot(page);
-  await page.click('case-copilot button');
-  await page.until('the reply', () => document.querySelector('case-copilot .cc-turn') !== null);
   await page.click('gather-list button');
   assert.deepEqual(await keyboard(page), [], NO_MOUSE);
 }, EXTRAS);
@@ -2819,12 +3002,12 @@ scene('with Tab alone, the page with every extra on is reached in order, with th
 scene('what a reader taps is big in the extras too: each of their buttons is at least 52 px high and wide', async (page) => {
   await planFor(page);
   await page.click('gather-list button'); // open, so what is inside it shows
-  const small = await page.eval(() => [...document.querySelectorAll('voice-input, counter-sheet-link, gather-list, case-copilot')]
+  const small = await page.eval(() => [...document.querySelectorAll('voice-input, counter-sheet-link, gather-list')]
     .flatMap((box) => [...box.querySelectorAll('button, [role=button], select, input[type=text]')].filter((el) => el.checkVisibility()).map((el) => [box.localName, el, el.getBoundingClientRect()]))
     .filter(([, , r]) => r.width < 52 || r.height < 52)
     .map(([box, el, r]) => `${box}: ${el.tagName.toLowerCase()}${el.className ? `.${String(el.className).split(' ')[0]}` : ''} is ${Math.round(r.width)} by ${Math.round(r.height)} px`));
   assert.deepEqual(small, [], 'too small to tap with a thumb');
-  assert.ok(await page.eval(() => document.querySelectorAll('voice-input button, counter-sheet-link button, gather-list button, case-copilot button').length) >= 4, 'the scene found the buttons it is about');
+  assert.ok(await page.eval(() => document.querySelectorAll('voice-input button, counter-sheet-link button, gather-list button').length) >= 4, 'the scene found the buttons it is about');
 }, EXTRAS);
 
 // ---- drawings and colours (icons.js): a reader who reads little tells one document, one kind of line and one step from another by a drawing and a colour; the
@@ -2904,9 +3087,9 @@ scene('each kind of line in a plan has a drawing, its words and a colour of its 
 });
 
 for (const lang of ['en', 'hi']) {
-  scene(`the four steps of the page each have a drawing beside their heading (${lang})`, async (page) => {
+  scene(`the three steps of the page each have a drawing beside their heading, and the questions after them have none (${lang})`, async (page) => {
     const say = (key) => t(key, lang);
-    // The headings as the reader meets them: the screen for the words has the first step's and the last, the card and the plan (after the example) the two between.
+    // The headings as the reader meets them: the screen for the words has the first step's and the questions', the card and the plan (after the example) the two between.
     const look = (ids) => page.eval((list) => list.map((id) => {
       const el = document.getElementById(id);
       const svg = el.querySelector(':scope > svg.ico');
@@ -2923,10 +3106,12 @@ for (const lang of ['en', 'hi']) {
     await planFor(page);
     const [card, plan] = await look(['card-h', 'result-h']);
     await named(['card.heading', 'result.heading']);
-    const heads = [intake, card, plan, ask];
-    assert.deepEqual(heads.map((x) => x.icon), ['step.describe', 'step.details', 'step.plan', 'step.ask'], 'the steps, in order, each with its drawing');
-    assert.deepEqual(heads.map((x) => x.said), ['intake.heading', 'card.heading', 'result.heading', 'ask.heading'].map(say), 'the words of each heading are what they were');
+    const heads = [intake, card, plan];
+    assert.deepEqual(heads.map((x) => x.icon), ['step.describe', 'step.details', 'step.plan'], 'the steps, in order, each with its drawing');
+    assert.deepEqual(heads.map((x) => x.said), ['intake.heading', 'card.heading', 'result.heading'].map(say), 'the words of each heading are what they were');
     assert.ok(heads.every((x) => x.first && x.hidden === 'true'), 'the drawing comes first and a screen reader leaves it out');
+    assert.deepEqual([ask.icon, ask.said, await page.eval(() => document.getElementById('ask-h').classList.contains('step'))], [undefined, say('ask.heading'), false],
+      'the questions are not a step: their heading has no drawing and is not set as a step\'s is');
   }, where(`/?lang=${lang}`));
 }
 
@@ -3008,13 +3193,13 @@ scene('a first visit does not fetch the privacy page\'s own sentences; the priva
   assert.equal(asked(), 1, 'the privacy page fetches its sentences once');
 }, { url: PAGE_URL });
 
-// ---- the bar: "Start again", "Help", "Chat" and "Letter" (the last two where the server answers questions and reads letters), in reach from every part of the page (row 10 of the brief for readers who read little).
+// ---- the bar: "Start again" and "Help", in reach from every part of the page (row 10 of the brief for readers who read little).
 // It is a strip under the heading, a button for each, each a drawing and its words. In a window tall enough to spare the room it stays at the top as the page is scrolled,
 // and the page leaves room for it, so what Tab or a link takes the reader to is never under it.
-const STEP_WORDS = ['intake.heading', 'card.heading', 'result.heading', 'ask.heading'];
+const STEP_WORDS = ['intake.heading', 'card.heading', 'result.heading'];
 
 for (const lang of ['en', 'hi']) {
-  scene(`the bar is on the page from the first moment: "Start again", "Help", "Chat" and "Letter", each a button with a drawing and its words (${lang})`, async (page) => {
+  scene(`the bar is on the page from the first moment: "Start again" and "Help", each a button with a drawing and its words (${lang})`, async (page) => {
     const say = (key) => t(key, lang);
     const bar = await page.eval(() => {
       const nav = document.getElementById('bar');
@@ -3028,12 +3213,10 @@ for (const lang of ['en', 'hi']) {
       buttons: [
         { id: 'bar-home', said: say('bar.home'), icon: 'nav.home', first: true, hidden: 'true' },
         { id: 'bar-help', said: say('bar.help'), icon: 'nav.help', first: true, hidden: 'true' },
-        { id: 'bar-chat', said: say('bar.chat'), icon: 'nav.chat', first: true, hidden: 'true' },
-        { id: 'bar-letter', said: say('bar.letter'), icon: 'nav.letter', first: true, hidden: 'true' },
       ],
-    }, 'a strip of its own between the heading and the page, four buttons, the drawing first and hidden from a screen reader');
+    }, 'a strip of its own between the heading and the page, two buttons, the drawing first and hidden from a screen reader');
     const tree = await page.ax();
-    assert.ok(has(tree, 'button', say('bar.home')) && has(tree, 'button', say('bar.help')) && has(tree, 'button', say('bar.chat')) && has(tree, 'button', say('bar.letter')), 'a screen reader finds each by its words');
+    assert.ok(has(tree, 'button', say('bar.home')) && has(tree, 'button', say('bar.help')), 'a screen reader finds each by its words');
     assert.ok(tree.some((n) => n.role === 'navigation' && n.name === say('bar.label')), 'in a landmark of its own');
   }, where(`/?lang=${lang}`));
 }
@@ -3101,8 +3284,8 @@ for (const lang of ['en', 'hi']) {
     assert.equal(box.named, say('help.title'), 'named by its heading');
     for (const key of ['app.purpose', 'help.steps', 'help.circles', 'app.nosave', 'app.notice.privacy']) assert.ok(box.said.includes(squash(say(key))), `it says ${key}`);
     assert.ok(box.said.includes(squash(say('help.again', { button: say('bar.home') }))), 'and says what "Start again" does, naming the button as the bar shows it');
-    assert.deepEqual(box.steps, STEP_WORDS.map((k) => say(k)), 'the four steps, in order, named as their headings are');
-    assert.deepEqual(box.drawn, ['step.describe', 'step.details', 'step.plan', 'step.ask'], 'each with its drawing');
+    assert.deepEqual(box.steps, STEP_WORDS.map((k) => say(k)), 'the three steps, in order, named as their headings are');
+    assert.deepEqual(box.drawn, ['step.describe', 'step.details', 'step.plan'], 'each with its drawing');
     assert.deepEqual([box.goes, box.buttons], [0, ['help-close']], 'it sends the reader nowhere: no link, no box to fill in, one button to close it');
     assert.doesNotMatch(box.said, /\d{3,}/, 'no number to call: the page knows no helpline');
     assert.equal(box.focus, 'help-h', 'reading starts at its heading');
@@ -3165,22 +3348,22 @@ scene('the bar is rebuilt in the new language when the language changes, and the
   await words(page, 'my father died');
   await page.choose('#lang', 'hi');
   await page.until('the page in Hindi', () => document.documentElement.lang === 'hi');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#bar > button')].map((b) => b.textContent.trim())), [hi('bar.home'), hi('bar.help'), hi('bar.chat'), hi('bar.letter')]);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#bar > button')].map((b) => b.textContent.trim())), [hi('bar.home'), hi('bar.help')]);
   assert.equal(await page.eval(() => document.getElementById('situation').value), 'my father died');
 });
 
-// ---- where the reader is, and what they have ready (row 13 of the brief for readers who read little): the four steps as drawings in the bar, the reader's step marked,
+// ---- where the reader is, and what they have ready (row 13 of the brief for readers who read little): the three steps as drawings in the bar, the reader's step marked,
 // and a box to tick beside each document of a plan. The ticks are the reader's own note: nothing is sent, the example's are kept in the page's memory only, and a reader's own are kept in the tab until it is closed (the scenes on what the tab keeps).
 // A step that is on the page is a button that takes the reader to its heading (row 7: the way back to an earlier step, and on to a later one); a step that is not is only a drawing.
-const STEP_ICONS = ['step.describe', 'step.details', 'step.plan', 'step.ask'];
-const STEP_HEADS = ['intake-h', 'card-h', 'result-h', 'ask-h'];
-// The four dots as the page shows them: the state of each (done, now or next), with a star on the one the page calls the current step.
+const STEP_ICONS = ['step.describe', 'step.details', 'step.plan'];
+const STEP_HEADS = ['intake-h', 'card-h', 'result-h'];
+// The three dots as the page shows them: the state of each (done, now or next), with a star on the one the page calls the current step.
 const dots = (page) => page.eval(() => [...document.querySelectorAll('#steps > li')].map((li) => `${li.dataset.state}${li.querySelector('[aria-current="step"]') !== null ? '*' : ''}`));
-// What each of the four is: a BUTTON (its step is on the page) or a SPAN (it is not).
+// What each of the three is: a BUTTON (its step is on the page) or a SPAN (it is not).
 const dotKinds = (page) => page.eval(() => [...document.querySelectorAll('#steps > li')].map((li) => li.firstElementChild.tagName));
 
 for (const lang of ['en', 'hi']) {
-  scene(`the bar shows the four steps as drawings in order, each named for a screen reader, and the first is the reader's step on a new page (${lang})`, async (page) => {
+  scene(`the bar shows the three steps as drawings in order, each named for a screen reader, and the first is the reader's step on a new page (${lang})`, async (page) => {
     const say = (key) => t(key, lang);
     const box = await page.eval(() => {
       const list = document.getElementById('steps');
@@ -3192,29 +3375,29 @@ for (const lang of ['en', 'hi']) {
         })),
       };
     });
-    const kinds = ['SPAN', 'SPAN', 'SPAN', 'BUTTON']; // only the box for a question is on the first screen: the words, the card and the plan are not
+    const kinds = ['SPAN', 'SPAN', 'SPAN']; // none is on the first screen: the words, the card and the plan are not
     assert.deepEqual(box, {
       tag: 'OL', role: 'list', inBar: 'bar', label: say('steps.label'),
       dots: STEP_ICONS.map((icon, i) => ({ tag: 'LI', part: kinds[i], icon, hidden: 'true', name: say(STEP_WORDS[i]), words: '' })),
-    }, 'a list of four in the bar, each a drawing the reader\'s screen reader leaves out, named as the step\'s heading is');
-    assert.deepEqual(await dots(page), ['now*', 'next', 'next', 'next'], 'the first step is the reader\'s, and the page says so to a screen reader as well');
+    }, 'a list of three in the bar, each a drawing the reader\'s screen reader leaves out, named as the step\'s heading is');
+    assert.deepEqual(await dots(page), ['now*', 'next', 'next'], 'the first step is the reader\'s, and the page says so to a screen reader as well');
     const tree = await page.ax();
-    const roles = ['image', 'image', 'image', 'button']; // the browser's name for role="img" is "image"
+    const roles = ['image', 'image', 'image']; // the browser's name for role="img" is "image"
     STEP_WORDS.forEach((key, i) => assert.ok(has(tree, roles[i], say(key)), `a screen reader finds the step "${say(key)}" as a ${roles[i]} of that name`));
-    assert.equal(tree.filter((n) => ['button', 'image'].includes(n.role) && STEP_WORDS.some((key) => n.name === say(key))).length, 4, 'and each once: the drawing inside is left out');
+    assert.equal(tree.filter((n) => ['button', 'image'].includes(n.role) && STEP_WORDS.some((key) => n.name === say(key))).length, 3, 'and each once: the drawing inside is left out');
   }, where(`/?lang=${lang}`));
 }
 
 scene('a step that is on the page is a button that takes the reader to its heading, below the bar, and changes nothing else', async (page) => {
-  assert.deepEqual(await dotKinds(page), ['SPAN', 'SPAN', 'SPAN', 'BUTTON'], 'the box for a question is there from the start; the words, the card and the plan are not');
+  assert.deepEqual(await dotKinds(page), ['SPAN', 'SPAN', 'SPAN'], 'on the first screen the words, the card and the plan are not on the page');
   await planFor(page);
-  assert.deepEqual(await dotKinds(page), ['SPAN', 'BUTTON', 'BUTTON', 'BUTTON'], 'with a plan, the card, the plan and the question box are on the page; the screen for the words is not');
+  assert.deepEqual(await dotKinds(page), ['SPAN', 'BUTTON', 'BUTTON'], 'with a plan, the card and the plan are on the page; the screen for the words is not');
   await page.fill('#question', 'my father died');
   const before = await dots(page);
   const sent = page.requests().length;
   const small = await page.eval(() => [...document.querySelectorAll('#steps button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length);
   assert.equal(small, 0, 'each is a target of 44 px or more');
-  for (const i of [3, 2, 1]) { // down to the question box, up to the plan, up to the card
+  for (const i of [2, 1]) { // down to the plan, up to the card
     await page.click(`#steps > li:nth-child(${i + 1}) > button`);
     assert.equal(await focused(page), STEP_HEADS[i], 'the reader is on the heading of the step');
     const where = await page.eval((id) => { const r = document.getElementById(id).getBoundingClientRect(); return { gap: r.top - document.getElementById('bar').getBoundingClientRect().bottom, seen: r.bottom <= innerHeight }; }, STEP_HEADS[i]);
@@ -3226,53 +3409,51 @@ scene('a step that is on the page is a button that takes the reader to its headi
 });
 
 scene('the step buttons work from the keyboard, in the order of the steps, after the buttons of the bar', async (page) => {
-  await typing(page); // the screen for the words has the first step's heading and the last, the two that are buttons
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#bar button')].map((b) => b.id || b.getAttribute('aria-label'))), [...BAR, en('intake.heading'), en('ask.heading')], 'the bar in reading order');
-  await page.focus('#steps > li:nth-child(4) > button');
+  await planFor(page); // a plan has the card's heading and the plan's, the two steps that are buttons
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#bar button')].map((b) => b.id || b.getAttribute('aria-label'))), [...BAR, en('card.heading'), en('result.heading')], 'the bar in reading order');
+  await page.focus('#steps > li:nth-child(3) > button');
   await page.key('Enter');
-  assert.equal(await focused(page), 'ask-h');
-  await page.focus('#steps > li:nth-child(1) > button');
+  assert.equal(await focused(page), 'result-h');
+  await page.focus('#steps > li:nth-child(2) > button');
   await page.key(' ');
-  assert.equal(await focused(page), 'intake-h');
+  assert.equal(await focused(page), 'card-h');
 });
 
-scene('the reader\'s step moves as the page does: the card, the plan, a question about the plan, and back when an answer is changed', async (page) => {
+scene('the reader\'s step moves as the page does: the card, the plan, and back when an answer is changed; a question moves nothing', async (page) => {
   await page.fill('#question', 'what is a nominee?');
-  assert.deepEqual(await dots(page), ['now*', 'next', 'next', 'next'], 'a question written before there is a plan does not move the reader on');
+  assert.deepEqual(await dots(page), ['now*', 'next', 'next'], 'a question written before there is a plan does not move the reader on');
   await page.fill('#question', '');
   await exampleCard(page);
-  assert.deepEqual(await dots(page), ['done', 'now*', 'next', 'next'], 'the card is in front of the reader: describing is done, checking is now');
+  assert.deepEqual(await dots(page), ['done', 'now*', 'next'], 'the card is in front of the reader: describing is done, checking is now');
   await page.click('#submit');
   await page.until('the plan', () => document.querySelector('#result') !== null);
-  assert.deepEqual(await dots(page), ['done', 'done', 'now*', 'next'], 'with the plan, checking is done too');
+  assert.deepEqual(await dots(page), ['done', 'done', 'now*'], 'with the plan, checking is done too');
   await page.fill('#question', 'what is a nominee?');
-  assert.deepEqual(await dots(page), ['done', 'done', 'done', 'now*'], 'a question about the plan is the last step');
-  await page.fill('#question', '');
-  assert.deepEqual(await dots(page), ['done', 'done', 'now*', 'next'], 'with no question, the plan is the step again');
-  await page.fill('#question', 'what is a nominee?');
+  assert.deepEqual(await dots(page), ['done', 'done', 'now*'], 'a question about the plan is no step of its own: the plan is still the reader\'s step');
   await openAnswers(page);
   await page.click(byId('/will/yes'));
   assert.equal(await planShown(page), false);
-  assert.deepEqual(await dots(page), ['done', 'now*', 'next', 'next'], 'an answer changed takes the plan away, and the reader is back at checking, question or none');
+  assert.deepEqual(await dots(page), ['done', 'now*', 'next'], 'an answer changed takes the plan away, and the reader is back at checking, question or none');
 });
 
 scene('the steps are drawn again in the new language and keep the reader\'s step', async (page) => {
   await planFor(page);
   await page.choose('#lang', 'hi');
   await page.until('the page in Hindi', () => document.documentElement.lang === 'hi');
-  assert.deepEqual(await dots(page), ['done', 'done', 'now*', 'next']);
+  assert.deepEqual(await dots(page), ['done', 'done', 'now*']);
   assert.deepEqual(await page.eval(() => [document.getElementById('steps').getAttribute('aria-label'), ...[...document.querySelectorAll('#steps > li > *')].map((s) => s.getAttribute('aria-label'))]),
     [hi('steps.label'), ...STEP_WORDS.map((k) => hi(k))], 'named in Hindi, the buttons as well as the drawings');
 });
 
-// The bar is a strip of the buttons and, in a narrow window, the steps under them; what Tab or a link takes the reader to is clear of all of it.
+// The bar is a strip of the buttons and the steps (taller in a narrow window, where each button has its drawing over its words); what Tab or a link takes the reader to is clear of all of it.
 for (const lang of ['en', 'hi']) {
   scene(`in the narrowest window the bar is taller, and what the reader is taken to is still not under it (${lang})`, async (page) => {
+    const wide = await page.eval(() => Math.round(document.getElementById('bar').getBoundingClientRect().height)); // the bar in the window the scene starts in
     await page.setViewport(320, 640, true);
     await planFor(page);
     await openAnswers(page); // the button the reader tabs back to is in the card, which a plan folds
     const bar = await page.eval(() => Math.round(document.getElementById('bar').getBoundingClientRect().height));
-    assert.ok(bar > 90, `the steps wrap under the buttons (the bar is ${bar} px high)`);
+    assert.ok(bar > wide, `the drawings go over the words, so the bar is taller than in a wide window (${bar} px against ${wide})`);
     assert.equal(await page.eval(() => getComputedStyle(document.getElementById('bar')).position), 'sticky');
     const gaps = await clearOfBar(page);
     assert.equal(gaps.on, 'submit');
@@ -3883,7 +4064,7 @@ scene('voices that come after the page is drawn add the button in place, touchin
   await page.eval((ids) => { window.mine = ids.map((id) => document.getElementById(id)); }, BAR);
   await page.eval((voices) => window.speech.arrive(voices), [EN_VOICE]);
   assert.deepEqual(await barButtons(page), [...BAR, 'bar-listen']);
-  assert.equal(await page.eval((ids) => ids.map((id, i) => document.getElementById(id) === window.mine[i]).join(), BAR), 'true,true,true,true', 'the four buttons are the same buttons');
+  assert.equal(await page.eval((ids) => ids.map((id, i) => document.getElementById(id) === window.mine[i]).join(), BAR), 'true,true', 'the two buttons are the same buttons');
   assert.deepEqual(await page.eval(() => [document.activeElement.id, document.getElementById('situation').value]), ['situation', 'my father died'], 'the reader is where they were, and what they wrote is there');
   await page.eval((voices) => window.speech.arrive(voices), [EN_VOICE]); // a browser may say it again
   assert.deepEqual(await barButtons(page), [...BAR, 'bar-listen'], 'one button, not two');
@@ -4066,8 +4247,8 @@ scene('at 320 px the bar holds with the Listen button, in each of its two faces'
 }, { speech: [EN_VOICE] });
 
 // The bar at its tallest: 320 px wide (the narrowest screen), 360 px (the commonest) and 430 px (the widest phones), with the steps as targets of 44 px, and with Listen when the browser has a voice.
-// Under 33 rem each button puts its drawing over its words (static/style.css), so "Start again", "Help", "Chat" and "Letter" share the first row; the steps, with Listen when it does not fit the first,
-// are the second and never a row of their own. A jump to a step leaves its heading clear of the bar whatever height the bar has (the page tells the style sheet how tall it is: static/app.js, keepClearOfBar).
+// Under 33 rem each button puts its drawing over its words (static/style.css), so "Start again" and "Help" share the first row; the steps, with Listen when it does not fit the first,
+// are on it too, or on a second, and never a row of their own. A jump to a step leaves its heading clear of the bar whatever height the bar has (the page tells the style sheet how tall it is: static/app.js, keepClearOfBar).
 for (const width of [320, 360, 430]) {
   for (const lang of ['en', 'hi']) {
     for (const speech of [null, [lang === 'en' ? EN_VOICE : HI_VOICE]]) {
@@ -4077,9 +4258,9 @@ for (const width of [320, 360, 430]) {
         // A row is where the middles are: the steps are centred against the taller Listen button beside them, so their tops differ from its.
         const laid = await page.eval(() => [...document.querySelectorAll('#bar > button, #steps > li')].map((el) => { const r = el.getBoundingClientRect(); return [el.id || el.tagName, Math.round(r.left), Math.round(r.width), Math.round(r.top + r.height / 2)]; }));
         const first = Math.min(...laid.map((box) => box[3]));
-        assert.deepEqual(laid.filter((box) => box[3] === first).map((box) => box[0]).slice(0, BAR.length), BAR, `the four buttons share the first row: ${JSON.stringify(laid)}`);
-        assert.equal(new Set(laid.map((box) => box[3])).size, 2, `and the steps (with Listen, when it does not fit the first row) are the second: ${JSON.stringify(laid)}`);
-        for (const i of [3, 2, 1]) {
+        assert.deepEqual(laid.filter((box) => box[3] === first).map((box) => box[0]).slice(0, BAR.length), BAR, `the two buttons share the first row: ${JSON.stringify(laid)}`);
+        assert.ok(new Set(laid.map((box) => box[3])).size <= 2, `and the steps (with Listen, when it does not fit the first row) are on it or the second: ${JSON.stringify(laid)}`);
+        for (const i of [2, 1]) {
           await page.click(`#steps > li:nth-child(${i + 1}) > button`);
           const gap = await page.eval((id) => Math.round(document.getElementById(id).getBoundingClientRect().top - document.getElementById('bar').getBoundingClientRect().bottom), STEP_HEADS[i]);
           assert.ok(gap >= 0, `the heading "${STEP_HEADS[i]}" starts ${-gap} px under the bar`);
@@ -4639,7 +4820,7 @@ scene('the picture questions are loaded when they are asked for, so a visit that
 });
 
 // ---- the phone's Back button: one step for each screen, as on any page of the web. The page draws its screens itself, so it makes the steps itself (static/app.js); the cases are the ways a reader
-// meets a screen: by a question, by the words, by the example, and the Chat and the letter page over any of them.
+// meets a screen: by a question, by the words, by the example. The letter box is none of them.
 scene('the phone\'s Back button goes to the question before, one press for each, and from the first question to the first screen; the answers given are as they were and nothing is sent', async (page) => {
   const before = await steps(page);
   await startPictures(page);
@@ -4788,33 +4969,21 @@ scene('"Start again" with nothing to lose, on the first question or on the box f
   assert.equal(await steps(page), typingAt, 'and none from the box for the words');
 });
 
-for (const [what, open, button] of [['the Chat', openChat, 'bar-chat'], ['the letter page', openLetter, 'bar-letter']]) {
-  scene(`the phone's Back button closes ${what} and gives the page back as it was, the reader on the button they pressed; Back again goes on from there`, async (page) => {
-    await words(page, 'my father died');
-    await open(page);
-    await phoneBack(page);
-    await page.until('the page', () => document.getElementById('chat') === null && document.getElementById('letter') === null && document.getElementById('situation') !== null);
-    assert.equal(await page.eval(() => document.getElementById('situation').value), 'my father died', 'what they wrote is still there');
-    assert.equal(await focused(page), button, 'the reader is back on the button they pressed');
-    await phoneBack(page);
-    await firstScreenAgain(page);
-  });
-}
-
-scene('the Chat opened over a card is closed by the phone\'s Back and leaves the card on the page; Back again goes to the first screen', async (page) => {
-  await example(page);
-  await theCard(page);
-  await openChat(page);
-  await phoneBack(page);
-  await page.until('the card', () => document.getElementById('chat') === null && document.querySelector('form#card') !== null);
-  assert.equal(await focused(page), 'bar-chat');
+scene('opening the letter box is no step of the phone\'s Back, and what was written in it stays: Back goes to the screen before, and the box is as it was left', async (page) => {
+  await words(page, 'my father died');
+  const before = await steps(page);
+  await openLetter(page);
+  await page.fill('#letter-input', 'half written');
+  assert.equal(await steps(page), before, 'opening the box and writing in it made no step');
   await phoneBack(page);
   await firstScreenAgain(page);
+  assert.equal(await letterIsOpen(page), true, 'the box is as it was left');
+  assert.equal(await letterBox(page), 'half written', 'with what was written in it');
 });
 
 // ---- what the tab keeps until it is closed (static/keep.js): the reader's answers to the questions and their ticks, as one note under one key. A phone's browser often loads a tab again after a trip
 // to another app, and without the note every answer and tick would be gone; with it the page comes back to the question, the card or the plan it was on. The words the reader typed, the quotes read
-// from them, a question, the Chat, a letter and the plan itself are never put in it (the plan is asked for again from the answers), the example is nobody's case, and "Start again" takes the note
+// from them, a question, a letter and the plan itself are never put in it (the plan is asked for again from the answers), the example is nobody's case, and "Start again" takes the note
 // away. What is in it is read back through cleaners (static/card.js, flow.js and keep.js: web_tests/keep.test.mjs), so a note put there by hand comes back as no more than the card can hold.
 const NOTE = 'haqdaar';
 const kept = (page) => page.eval((key) => ({ keys: Object.keys(sessionStorage), note: sessionStorage.getItem(key) }), NOTE);
@@ -5054,481 +5223,37 @@ for (const [what, ahead] of [
   }, { before: ahead });
 }
 
-for (const [what, open] of [['the Chat', openChat], ['the letter page', openLetter]]) {
-  scene(`what was changed on the card is still there after ${what} was opened over it and closed`, async (page) => {
-    await exampleCard(page);
-    await page.choose(byId('/accounts/0/bank'), 'icici');
-    const before = await answersOn(page);
-    await open(page);
-    await phoneBack(page);
-    await theCard(page);
-    assert.deepEqual(await answersOn(page), before, 'the card as it was left');
-  });
-}
-
-// ---- the Chat view: the same questions about the documents as "Ask about the documents", on a page of its own, each kept with its answer, one under the other. A button in the bar opens it
-// (when the server can answer questions, and not over the picture questions); "Back" closes it. static/chat.js is its data (web_tests/chat.test.mjs), static/chat-view.js what is drawn: the page
-// loads both, and the style sheet, only when the reader asks, as it does for the picture questions. A question goes to /api/ask as on the page and counts against the same allowance.
-const CHAT_FILES = ['chat-view.js', 'chat.css', 'chat.js'];
-const chatFetched = (page) => page.requests().map((r) => new URL(r.url).pathname.split('/').pop()).filter((file) => CHAT_FILES.includes(file)).sort();
-async function openChat(page) {
-  await page.click('#bar-chat');
-  await page.until('the chat', () => document.getElementById('chat') !== null);
-}
-async function chatAsk(page, question) {
-  await agree(page, 'chat');
-  await page.fill('#chat-input', question);
-  await page.click('#chat-send');
-}
-// A finger on a control where it stands. page.click first scrolls the control to the middle of the window, which moves a page held at some place (the bar sticks to the top as the
-// page is scrolled, so the middle of the window is a long way from it), and a finger does not do that.
-async function tap(page, selector) {
-  const at = await page.eval((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, selector);
-  await page.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', ...at });
-  await page.cdp('Input.dispatchMouseEvent', { type: 'mousePressed', ...at, button: 'left', clickCount: 1 });
-  await page.cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...at, button: 'left', clickCount: 1 });
-}
-// The place the chat keeps for saying it is looking (null: no such place, '': it is there and empty), the button, the box, and the log as a reader meets it.
-const chatStatus = (page) => page.eval(() => { const el = document.getElementById('chat-status'); return el === null ? null : el.innerText.trim(); });
-const chatBusy = (page) => page.eval(() => document.getElementById('chat-send').getAttribute('aria-disabled') === 'true');
-const chatBox = (page) => page.eval(() => document.getElementById('chat-input').value);
-const chatTurns = (page) => page.eval(() => [...document.querySelectorAll('#chat-log > .turn')].map((turn) => ({
-  question: turn.querySelector('.you q')?.textContent ?? null,
-  you: turn.querySelector('.you')?.textContent.replace(/\s+/g, ' ').trim(),
-  answer: turn.querySelector('section')?.id ?? null,
-  heading: turn.querySelector('section h3')?.innerText.trim() ?? null,
-})));
-const chatTurnsAre = (page, n) => page.until('the answer', (count) => document.querySelectorAll('#chat-log > .turn').length === count, n);
-// A turn as it should read: the question as asked, under the page's own label for it, and the answer's heading (the answers are numbered in the order asked).
-const turnShown = (n, question, lang, key = 'ask.found') => ({ question, you: squash(`${t('ask.label', lang)} ${question}`), answer: `chat-a-${n}`, heading: t(key, lang) });
-// The message under the log (a failure or a refusal, never an answer): null when there is none.
-const chatMessage = (page) => page.eval(() => { const el = document.getElementById('chat-error'); return el === null ? null : el.innerText.replace(/\s+/g, ' ').trim(); });
-const chatMessageShown = (page) => page.until('the message', () => document.getElementById('chat-error') !== null);
-const chatSays = (page, id) => page.eval((root) => document.getElementById(root).innerText.replace(/\s+/g, ' ').trim(), id);
-
-for (const [what, url] of [['no model at all', BARE_URL], ['the extras on but no model', NO_MODEL_URL]]) {
-  scene(`with ${what} the bar has no chat button, and nothing of the chat is asked for`, async (page) => {
-    assert.deepEqual(await barButtons(page), ['bar-home', 'bar-help']);
-    assert.equal(await page.eval(() => document.getElementById('bar-chat')), null);
-    assert.deepEqual(chatFetched(page), []);
-  }, { url });
-}
-
-scene('the chat comes only when it is asked for: nothing of it before the button is pressed, then its code, its words and its style, the style in before the chat is drawn', async (page) => {
-  assert.deepEqual(chatFetched(page), [], 'nothing of it before the reader asks');
-  await openChat(page);
-  assert.deepEqual(chatFetched(page), CHAT_FILES);
-  assert.equal(await page.eval(() => getComputedStyle(document.getElementById('chat-log')).display), 'flex', 'its style sheet is in, so the chat is never seen bare');
-});
-
-scene('the chat is a page of its own: its heading, one box named by its label with what the answer will be and where the question goes, a button to ask and one to go back; the page behind it is not drawn', async (page) => {
-  await openChat(page);
-  const tree = await page.ax();
-  assert.ok(tree.some((n) => n.role === 'heading' && n.name === en('ask.heading') && n.props.level === 2), 'it has a level-2 heading');
-  assert.ok(has(tree, 'region', en('ask.heading')), 'and is a region named by it');
-  assert.ok(has(tree, 'textbox', en('ask.label')), 'the box for the question, named by its label');
-  assert.ok(has(tree, 'button', en('ask.send')) && has(tree, 'button', en('flow.back')), 'the button that asks, and the one that goes back');
-  assert.deepEqual(await page.eval(() => document.getElementById('chat-input').getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).innerText.trim())),
-    [en('ask.hint'), en('ask.ai')], 'what the answer will be and where the question goes are tied to the box');
-  assert.equal(await chatStatus(page), '', 'the place for the message is on the page before it is needed, so a screen reader will say what is put in it');
-  assert.deepEqual(await chatTurns(page), [], 'nothing asked yet');
-  assert.equal(await focused(page), 'chat-h', 'the reader is taken to its heading');
-  assert.deepEqual(await page.eval(() => ['situation', 'question', 'pictures', 'ask-send', 'answer'].map((id) => document.getElementById(id))), [null, null, null, null, null], 'the page behind it is not drawn');
-  assert.deepEqual(await barButtons(page), BAR, 'the bar is as it was');
-  assert.deepEqual(posted(page), [], 'nothing is sent until the button is pressed');
-});
-
-scene('a question asked in the chat is answered in the chat: the question as asked, the documents\' own words with where each comes from, the box emptied, and the reader taken to the answer', async (page) => {
-  const shown = ANSWERS.several.passages;
-  await openChat(page);
-  await chatAsk(page, ASK.several);
-  await chatTurnsAre(page, 1);
-  assert.deepEqual(await chatTurns(page), [turnShown(1, ASK.several, 'en')]);
-  assert.deepEqual(await passagesShown(page, '#chat-a-1'), shown.map((p) => passageView(p, 'en')), 'each passage as the server sent it, in its order, marked English, with its source');
-  assert.equal(await focused(page), 'chat-a-1-h', 'the reader is taken to the answer');
-  assert.equal(await chatBox(page), '', 'the box is ready for the next question');
-  assert.equal(await chatStatus(page), '', 'it no longer says it is looking');
-  assert.equal(await chatBusy(page), false, 'and the button is available again');
-  assert.equal(await chatMessage(page), null);
-  assert.equal((await chatSays(page, 'chat-a-1')).includes(squash(en('hindi.fallback'))), false, 'on the English page there is no notice about English');
-  assert.deepEqual(posted(page), ['/api/ask'], 'the server was asked the question, and nothing else');
-});
-
-scene('questions asked one after another stay in the chat, each with its own answer, in the order asked, and the reader is taken to the newest', async (page) => {
-  await openChat(page);
-  for (const [i, question] of [ASK.found, ASK.none, ASK.several].entries()) {
-    await chatAsk(page, question);
-    await chatTurnsAre(page, i + 1);
-  }
-  assert.deepEqual(await chatTurns(page), [turnShown(1, ASK.found, 'en'), turnShown(2, ASK.none, 'en', 'ask.none'), turnShown(3, ASK.several, 'en')]);
-  assert.deepEqual(await passagesShown(page, '#chat-a-1'), ANSWERS.found.passages.map((p) => passageView(p, 'en')), 'the first answer is as it was');
-  assert.deepEqual(await passagesShown(page, '#chat-a-3'), ANSWERS.several.passages.map((p) => passageView(p, 'en')));
-  assert.equal(await focused(page), 'chat-a-3-h');
-  assert.deepEqual(posted(page), ['/api/ask', '/api/ask', '/api/ask']);
-});
-
-scene('"the documents do not say" is logged in the chat as an answer, with no passage shown in their name, and is no error', async (page) => {
-  await openChat(page);
-  await chatAsk(page, ASK.none);
-  await chatTurnsAre(page, 1);
-  assert.deepEqual(await chatTurns(page), [turnShown(1, ASK.none, 'en', 'ask.none')]);
-  assert.equal(await chatSays(page, 'chat-a-1'), squash(en('ask.none')), 'it says that, and nothing else');
-  assert.deepEqual(await passagesShown(page, '#chat-a-1'), []);
-  assert.equal(await chatMessage(page), null);
-  assert.equal(await focused(page), 'chat-a-1-h');
-});
-
-scene('a question the chat could not look up is said so under the questions, what was written is kept, nothing is logged for it, and it can be asked again', async (page) => {
-  await openChat(page);
-  await chatAsk(page, ASK.unusable);
-  await chatMessageShown(page);
-  assert.equal(await chatMessage(page), squash(en('error.ask_failed')));
-  assert.equal(await focused(page), 'chat-error-h', 'the reader is taken to the message');
-  assert.equal(await chatBox(page), ASK.unusable, 'their question is still in the box');
-  assert.deepEqual(await chatTurns(page), [], 'a failure is not an answer');
-  assert.equal(await chatStatus(page), '', 'it no longer says it is looking');
-  assert.equal(await chatBusy(page), false, 'and the button is available again');
-
-  await chatAsk(page, ASK.found);
-  await chatTurnsAre(page, 1);
-  assert.equal(await chatMessage(page), null, 'the message goes when the next question is answered');
-  assert.deepEqual(await chatTurns(page), [turnShown(1, ASK.found, 'en')]);
-  assert.equal(await chatBox(page), '');
-}, { allow: ['status of 502 (Bad Gateway)'] });
-
-for (const blank of ['', '   ']) {
-  scene(`a chat box with nothing written (${JSON.stringify(blank)}) is told so at once, with the reason the page gives, and nothing is asked of the server`, async (page) => {
-    await listenForBuzz(page);
-    await openChat(page);
-    await chatAsk(page, blank);
-    await chatMessageShown(page);
-    assert.equal(await chatMessage(page), squash(`${en('error.rejected')} ${en('reject.empty')}`));
-    assert.equal(await focused(page), 'chat-error-h', 'the reader is taken to the message');
-    assert.equal(await chatBusy(page), false);
-    assert.deepEqual(posted(page), [], 'nothing was sent, so nothing was spent');
-    assert.deepEqual(await buzzes(page), [], 'a box with nothing written is said on the spot, with no wait to end: no buzz');
-
-    await chatAsk(page, ASK.found);
-    await chatTurnsAre(page, 1);
-    assert.equal(await chatMessage(page), null, 'the message goes when something is asked');
-    assert.deepEqual(posted(page), ['/api/ask']);
-  });
-}
-
-for (const [what, question, key, vars] of [
-  ['a long number', 'papa ka account 123456789012 hai, kya claim ho sakta hai?', 'reject.long_number', {}],
-  ['more than the reader takes', 'a'.repeat(MAX_TEXT + 1), 'reject.too_long', { max: MAX_TEXT }],
-]) {
-  scene(`a question the server will not take in the chat (${what}) is turned back with the reason, and what was written is kept`, async (page) => {
-    await openChat(page);
-    await chatAsk(page, question);
-    await chatMessageShown(page);
-    assert.equal(await chatMessage(page), squash(`${en('error.rejected')} ${en(key, vars)}`));
-    assert.equal(await focused(page), 'chat-error-h', 'the reader is taken to the message');
-    assert.equal(await chatBox(page), question, 'their question is still in the box');
-    assert.deepEqual(await chatTurns(page), []);
-    assert.deepEqual(posted(page), ['/api/ask']);
-  }, REFUSED);
-}
-
-for (const [what, url, key] of [['a minute', CHAT_MINUTE_CAP_URL, 'error.rate_limited'], ['a day', CHAT_DAY_CAP_URL, 'error.daily_limit']]) {
-  scene(`in the chat a question over the allowance for ${what} is turned back with the reason, in either language; the answers there and the question are kept, and it can be asked again`, async (page) => {
-    await openChat(page);
-    await chatAsk(page, ASK.found);
-    await chatTurnsAre(page, 1);
-    await chatAsk(page, ASK.none);
-    await chatMessageShown(page);
-    assert.equal(await chatMessage(page), squash(en(key)));
-    assert.equal(await focused(page), 'chat-error-h', 'the reader is taken to the message');
-    assert.equal(await chatBox(page), ASK.none, 'their question is still in the box');
-    assert.deepEqual(await chatTurns(page), [turnShown(1, ASK.found, 'en')], 'the answer from before is still there');
-
-    await page.choose('#lang', 'hi');
-    assert.equal(await chatMessage(page), squash(hi(key)), 'a switch says it in Hindi');
-    await page.choose('#lang', 'en');
-    assert.equal(await chatMessage(page), squash(en(key)), 'and back in English');
-
-    await page.click('#chat-send');
-    await page.until('the third ask', () => performance.getEntriesByType('resource').filter((r) => r.name.endsWith('/api/ask')).length === 3);
-    assert.deepEqual(posted(page), ['/api/ask', '/api/ask', '/api/ask']);
-  }, { url, ...TOO_MANY });
-}
-
-scene('while a chat question is looked up the chat says so and keeps the button where it is, the box can not be changed, and pressing the button again sends nothing more', async (page) => {
-  await openChat(page);
-  await holdRequests(page);
-  await chatAsk(page, ASK.found);
-  await page.until('the question to be sent', () => window.held.length === 1);
-  assert.equal(await chatStatus(page), en('ask.working'), 'it says it is looking');
-  assert.equal(await chatBusy(page), true, 'the button is marked as not available');
-  assert.equal(await focused(page), 'chat-send', 'and the reader is not moved off it');
-  assert.equal(await chatBox(page), ASK.found, 'the words stay in the box until the answer is in');
-  assert.equal(await page.eval(() => document.getElementById('chat-input').readOnly), true, 'and can not be changed meanwhile');
-
-  await page.click('#chat-send');
-  await settle(150);
-  assert.equal(await heldNow(page), 1, 'a second press sends nothing more');
-
-  await letGo(page);
-  await chatTurnsAre(page, 1);
-  assert.equal(await chatStatus(page), '', 'the message goes when the answer comes');
-  assert.equal(await chatBusy(page), false, 'and the button is available again');
-  assert.equal(await page.eval(() => document.getElementById('chat-input').readOnly), false);
-  assert.equal(await chatBox(page), '');
-});
-
-scene('the phone buzzes in the chat as it does on the page: once for an answer, also when the documents do not answer, and also when a question could not be looked up', async (page) => {
-  await listenForBuzz(page);
-  await openChat(page);
-  assert.deepEqual(await buzzes(page), [], 'opening the chat and writing in it buzz nothing');
-  await chatAsk(page, ASK.found);
-  await chatTurnsAre(page, 1);
-  buzzedOnce(await buzzes(page), 'an answer');
-  await chatAsk(page, ASK.none);
-  await chatTurnsAre(page, 2);
-  buzzedOnce(await buzzes(page), 'the documents do not answer');
-  await chatAsk(page, ASK.unusable);
-  await chatMessageShown(page);
-  buzzedOnce(await buzzes(page), 'a question that could not be looked up');
-}, { allow: ['status of 502 (Bad Gateway)'] });
-
-scene('the chat can be used with the keyboard alone: write the question, Tab goes to the box to tick and the space bar ticks it, Tab goes to the button, Enter asks it', async (page) => {
-  await openChat(page);
-  await page.focus('#chat-input');
-  await page.type(ASK.found);
-  await page.key('Tab');
-  assert.equal(await focused(page), 'consent-chat-box', 'Tab goes from the question to the box under the notice');
-  await page.key(' ');
-  assert.equal((await consentIn(page, 'chat')).ticked, true, 'the space bar ticks it');
-  await page.key('Tab');
-  assert.equal(await focused(page), 'chat-send');
-  await page.key('Enter');
-  await chatTurnsAre(page, 1);
-  assert.equal(await focused(page), 'chat-a-1-h');
-});
-
-scene('a question that is one long word in the chat is kept inside the screen, at 320 px as well', async (page) => {
-  await page.setViewport(320, 640, true);
-  const question = 'Q'.repeat(1900);
-  await openChat(page);
-  await chatAsk(page, question);
-  await chatTurnsAre(page, 1);
-  assert.equal((await chatTurns(page))[0].question, question, 'it is logged as it was written');
-  assert.equal(await page.eval(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, 'and the page is no wider than the screen');
-});
-
-scene('choosing Hindi in the chat draws it in Hindi: its words, the question as asked, the passages stay English and marked, with a notice; and it says nothing of the review of its Hindi', async (page) => {
-  assert.ok(has(await page.ax(), 'button', hi('bar.chat')), 'the button is in Hindi');
-  await openChat(page);
-  const tree = await page.ax();
-  assert.ok(tree.some((n) => n.role === 'heading' && n.name === hi('ask.heading') && n.props.level === 2), 'the heading is in Hindi');
-  assert.ok(has(tree, 'textbox', hi('ask.label')) && has(tree, 'button', hi('ask.send')) && has(tree, 'button', hi('flow.back')), 'and so are the box and the two buttons');
-  const hindiMain = squash(await page.eval(() => document.getElementById('main').innerText));
-  assert.deepEqual(LIMITS_SAID.filter((p) => p.test(hindiMain)).map(String), [], 'the page states no limit of the project, and no notice about its Hindi');
-  await chatAsk(page, ASK.found);
-  await chatTurnsAre(page, 1);
-  assert.deepEqual(await chatTurns(page), [turnShown(1, ASK.found, 'hi')]);
-  assert.deepEqual(await passagesShown(page, '#chat-a-1'), ANSWERS.found.passages.map((p) => passageView(p, 'hi')));
-  assert.ok((await chatSays(page, 'chat-a-1')).includes(squash(hi('hindi.fallback'))), 'it says some of the text is only in English');
-}, where('/?lang=hi'));
-
-scene('switching language with the chat open draws it again in the new language and keeps the questions asked, their answers and what is half written', async (page) => {
-  await openChat(page);
-  await chatAsk(page, ASK.found);
-  await chatTurnsAre(page, 1);
-  await page.fill('#chat-input', 'half written');
-  await page.choose('#lang', 'hi');
-  assert.deepEqual(await chatTurns(page), [turnShown(1, ASK.found, 'hi')]);
-  assert.deepEqual(await passagesShown(page, '#chat-a-1'), ANSWERS.found.passages.map((p) => passageView(p, 'hi')));
-  assert.equal(await page.eval(() => document.getElementById('chat-h').innerText.trim()), hi('ask.heading'));
-  assert.equal(await chatBox(page), 'half written');
-  await page.choose('#lang', 'en');
-  assert.deepEqual(await chatTurns(page), [turnShown(1, ASK.found, 'en')]);
-  assert.deepEqual(await passagesShown(page, '#chat-a-1'), ANSWERS.found.passages.map((p) => passageView(p, 'en')));
-  assert.equal((await chatSays(page, 'chat-a-1')).includes(squash(en('hindi.fallback'))), false, 'back in English the notice goes');
-  assert.equal(await chatBox(page), 'half written');
-});
-
-scene('"Back" closes the chat and gives the page back as it was: what was written, where the reader was and the button they pressed; the chat, opened again, still has its questions and what was half written', async (page) => {
-  await words(page, 'my father died');
-  await page.eval(() => scrollTo(0, 120));
-  const was = await page.eval(() => scrollY);
-  assert.ok(was > 0, 'the page can be scrolled');
-  await tap(page, '#bar-chat');
-  await page.until('the chat', () => document.getElementById('chat') !== null);
-  await chatAsk(page, ASK.found);
-  await chatTurnsAre(page, 1);
-  await page.fill('#chat-input', 'half written');
-  await page.click('#chat-back');
-  await page.until('the page', () => document.getElementById('chat') === null && document.getElementById('situation') !== null);
-  assert.equal(await page.eval(() => document.getElementById('situation').value), 'my father died', 'what they wrote is still there');
-  assert.equal(await focused(page), 'bar-chat', 'the reader is back on the button they pressed');
-  assert.equal(await page.eval(() => scrollY), was, 'and where they were on the page');
-  assert.deepEqual(posted(page), ['/api/ask'], 'closing it sent nothing');
-
-  await openChat(page);
-  assert.deepEqual(await chatTurns(page), [turnShown(1, ASK.found, 'en')]);
-  assert.equal(await chatBox(page), 'half written');
-});
-
-scene('"Start again" in a chat with questions in it asks first, as on the page: keeping changes nothing, clearing gives the page as new and takes the questions with it', async (page) => {
-  await openChat(page);
-  await chatAsk(page, ASK.found);
-  await chatTurnsAre(page, 1);
-  await page.fill('#chat-input', 'half written');
-  await page.click('#bar-home');
-  assert.deepEqual(await asked(page), askedIn(en, 'confirm.clear', 'card.reset'), 'it asks, as it does for a page with something on it');
-  await page.click('#confirm-keep');
-  await answered(page);
-  assert.equal(await focused(page), 'bar-home', 'the reader is back on the button they pressed');
-  assert.deepEqual([await chatBox(page), (await chatTurns(page)).length], ['half written', 1], 'nothing was cleared');
-
-  await page.click('#bar-home');
-  await page.click('#confirm-yes');
-  await page.until('the page to start again', () => document.getElementById('pictures') !== null && document.getElementById('chat') === null && !document.querySelector('main').hasAttribute('aria-busy'));
-  assert.equal(await page.eval(() => location.search), '?lang=en', 'in the language it was in');
-  await openChat(page);
-  assert.deepEqual(await chatTurns(page), [], 'the questions went with the rest');
-});
-
-scene('"Start again" in a chat with nothing in it, and nothing on the page, only leaves it, to the top: there is nothing to lose, so nothing is asked', async (page) => {
-  await openChat(page);
-  await page.click('#bar-home');
-  await page.until('the page', () => document.getElementById('chat') === null);
-  assert.equal(await asked(page), null);
-  assert.deepEqual(await page.eval(() => [scrollY, document.activeElement.id]), [0, 'main'], 'at the top, on the page\'s main part');
-  assert.deepEqual(posted(page), []);
-});
-
-scene('"Help" works over the chat and puts the reader back on its button, with the question they were writing', async (page) => {
-  await openChat(page);
-  await page.fill('#chat-input', 'half written');
-  await page.click('#bar-help');
-  await page.until('the box', () => document.getElementById('help') !== null);
-  await page.click('#help-close');
-  await page.until('the box to close', () => document.getElementById('help') === null);
-  assert.equal(await focused(page), 'bar-help', 'the reader is back on the button they pressed');
-  assert.equal(await chatBox(page), 'half written');
-  assert.equal(await page.eval(() => document.getElementById('chat') !== null), true, 'the chat is still shown');
-});
-
-scene('Listen in the chat reads only its own fixed words: the heading, the label, what the answer will be, where the question goes and what the tick under it says, never a question, an answer or what is written', async (page) => {
-  await openChat(page);
-  await chatAsk(page, ASK.found);
-  await chatTurnsAre(page, 1);
-  await page.fill('#chat-input', 'SECRET-WORDS half written');
-  await page.click('#bar-listen');
-  assert.deepEqual(await readOut(page), ['ask.heading', 'ask.label', 'ask.hint', 'ask.ai', 'consent.label'].map((key) => ({ text: en(key), lang: EN_VOICE.lang, voice: EN_VOICE.name })));
-}, { speech: [EN_VOICE] });
-
-scene('over the picture questions the bar has no chat button, and leaving them brings it back', async (page) => {
-  assert.deepEqual(await barButtons(page), BAR);
-  await startPictures(page);
-  assert.deepEqual(await barButtons(page), ['bar-home', 'bar-help'], 'one view at a time');
-  await page.click('#bar-home');
-  await page.until('the page', () => document.getElementById('flow') === null);
-  assert.deepEqual(await barButtons(page), BAR);
-});
-
-// The page's code runs on while the reader is in the chat: a reading or a plan that was asked for before they opened it comes back to a page that is not showing. It must not draw over the chat,
-// move the reader off the box they are writing in, buzz, or fail; what came back is on the page when they go back.
-scene('words read while the chat is open leave the chat as it is, and the card is on the page when the reader goes back', async (page) => {
-  await listenForBuzz(page);
-  await holdRequests(page);
-  await readThe(page, TEXTS.found);
-  await page.until('the words to be sent', () => window.held.length === 1);
-  await openChat(page);
-  await page.fill('#chat-input', 'half written');
-  await letGo(page);
-  await settle();
-  assert.deepEqual(await page.eval(() => [document.getElementById('chat') !== null, document.querySelector('form#card') !== null, document.activeElement.id]), [true, false, 'chat-input'], 'the chat is shown, the card is not drawn over it, the reader is where they were');
-  assert.equal(await chatBox(page), 'half written');
-  assert.deepEqual(await buzzes(page), [], 'nothing buzzes for what is not on the screen');
-  await page.click('#chat-back');
-  await theCard(page);
-});
-
-scene('a plan worked out while the chat is open leaves the chat as it is, and the plan is on the page when the reader goes back', async (page) => {
+scene('what was changed on the card is still there after the letter box under it was opened and closed', async (page) => {
   await exampleCard(page);
-  await holdRequests(page);
-  await page.click('#submit');
-  await page.until('the first step to be asked', () => window.held.length === 1);
-  await openChat(page);
-  await page.fill('#chat-input', 'half written');
-  await letGo(page);
-  await page.until('the second step to be asked', () => window.held.length === 1);
-  await letGo(page);
-  await settle();
-  assert.deepEqual(await page.eval(() => [document.getElementById('chat') !== null, document.querySelector('#result') !== null, document.activeElement.id]), [true, false, 'chat-input']);
-  assert.equal(await chatBox(page), 'half written');
-  await page.click('#chat-back');
-  await page.until('the plan', () => document.querySelector('#result') !== null);
+  await page.choose(byId('/accounts/0/bank'), 'icici');
+  const before = await answersOn(page);
+  await openLetter(page);
+  await closeLetter(page);
+  assert.deepEqual(await answersOn(page), before, 'the card as it was left');
 });
 
-scene('words that could not be read while the chat is open leave the chat as it is, and the message is on the page when the reader goes back', async (page) => {
-  await holdRequests(page);
-  await readThe(page, TEXTS.unusable);
-  await page.until('the words to be sent', () => window.held.length === 1);
-  await openChat(page);
-  await letGo(page);
-  await settle();
-  assert.deepEqual(await page.eval(() => [document.getElementById('chat') !== null, document.getElementById('problem') !== null]), [true, false]);
-  await page.click('#chat-back');
-  await theMessage(page);
-  assert.equal(await problemSays(page), squash(en('error.intake_failed')));
-}, { allow: ['status of 502 (Bad Gateway)'] });
-
-scene('with voice on the chat has its own microphone: what is heard is added to what is written, the reader is on the box, and nothing is asked until they press the button', async (page) => {
-  await openChat(page);
-  await page.until('the voice control to have its answer', () => [...document.querySelectorAll('voice-input')].every((v) => v.dataset.phase !== 'checking'));
-  assert.equal(await page.eval(() => document.querySelectorAll('voice-input').length), 1, 'one microphone, the chat\'s own');
-  await page.fill('#chat-input', 'What does the bank need');
-  await hear(page, 'for a nominee');
-  assert.equal(await chatBox(page), 'What does the bank need for a nominee');
-  assert.equal(await focused(page), 'chat-input');
-  await hear(page, '   ');
-  assert.equal(await chatBox(page), 'What does the bank need for a nominee', 'a silence changes nothing');
-  assert.deepEqual(posted(page), [], 'the reader looks at the words, and asks');
-}, EXTRAS);
-
-// What a reader on a poor connection meets: the chat's code does not come. Blocking its address stands in for that, so this is not a scene (a scene is held to a page that has no failed load).
-test('when the chat\'s code does not come the reader is told the site could not be reached, taken to the message, and what they wrote is kept', async () => {
-  const page = await browser.newPage();
-  try {
-    await page.before(fakeSpeech, []);
-    await page.before(noWorkers);
-    await page.goto(PAGE_URL);
-    await pageReady(page);
-    await page.cdp('Network.setBlockedURLs', { urls: ['*/static/chat-view.js'] });
-    await words(page, 'my father died');
-    await page.click('#bar-chat');
-    await page.until('the message', () => document.getElementById('problem') !== null);
-    assert.equal(await problemSays(page), en('error.network'), 'it says the site could not be reached, and nothing more');
-    assert.equal(await focused(page), 'problem-h', 'the reader is taken to the message');
-    assert.equal(await page.eval(() => document.getElementById('situation').value), 'my father died', 'their words are still in the box');
-    assert.equal(await page.eval(() => document.getElementById('chat')), null, 'no half a chat');
-    assert.deepEqual(page.problems({ allow: ['ERR_BLOCKED_BY_CLIENT', 'request failed:  inspector'] }), [], 'the browser complained of nothing but the file that was blocked');
-  } finally {
-    await page.close();
-  }
-});
-
-// ---- the Letter view: a bank's letter read for what it asks the family for, on a page of its own like the chat. The reader chooses the bank, writes or pastes the letter and presses the button; the page
-// shows each thing the letter asks for in the letter's own words, the document it is and what the bank's papers and the RBI say on it in their own words (or that they do not mention it), then a
-// draft reply to copy. A button in the bar opens it (when the server can read letters, and not over the picture questions); "Back" closes it. static/letter.js is its data
-// (web_tests/letter.test.mjs), static/letter-view.js what is drawn: the page loads both, and the style sheet, only when the reader asks. A letter goes to /api/decode and counts against the same allowance.
+// ---- the letter box: a bank's letter read for what it asks the family for, in a fold of its own at the end of the page, under the questions (a button with a drawing and the words "Read a letter from the
+// bank" opens it). The reader chooses the bank, writes or pastes the letter and presses the button; the box shows each thing the letter asks for in the letter's own words, the document it is and what
+// the bank's papers and the RBI say on it in their own words (or that they do not mention it), then a draft reply to copy. The page's one tick, under the question, stands for the letter as for the
+// question. static/letter.js is its data (web_tests/letter.test.mjs), static/letter-view.js what is drawn: the page loads both, and the style sheet, only when the reader opens the box. A letter goes to
+// /api/decode and counts against the same allowance.
 const LETTER = JSON.parse(LETTER_TEXTS);
 const LETTERS = JSON.parse(LETTER_ANSWERS);
 const LETTER_FILES = ['letter-view.js', 'letter.css', 'letter.js'];
 const letterFetched = (page) => page.requests().map((r) => new URL(r.url).pathname.split('/').pop()).filter((file) => LETTER_FILES.includes(file)).sort();
 async function openLetter(page) {
-  await page.click('#bar-letter');
-  await page.until('the letter page', () => document.getElementById('letter') !== null);
+  await page.click('#letter-h');
+  await page.until('the letter box', () => document.getElementById('letter-box').open && document.getElementById('letter') !== null);
 }
-// The reader's part: the bank chosen (null: none), the words written, the button pressed.
+async function closeLetter(page) {
+  await page.click('#letter-h');
+  await page.until('the letter box to close', () => !document.getElementById('letter-box').open);
+}
+const letterIsOpen = (page) => page.eval(() => document.getElementById('letter-box').open);
+// The reader's part: the bank chosen (null: none), the page's tick given, the words written, the button pressed.
 async function readLetter(page, words, bank = 'sbi') {
   if (bank !== null) await page.click(`#letter-bank input[value=${bank}]`);
-  await agree(page, 'letter');
+  await agree(page, 'question');
   await page.fill('#letter-input', words);
   await page.click('#letter-send');
 }
@@ -5540,7 +5265,7 @@ const letterBank = (page) => page.eval(() => document.querySelector('#letter-ban
 const letterMessage = (page) => page.eval(() => { const el = document.getElementById('letter-error'); return el === null ? null : el.innerText.replace(/\s+/g, ' ').trim(); });
 const letterMessageShown = (page) => page.until('the message', () => document.getElementById('letter-error') !== null);
 const letterShown = (page) => page.until('the reading', () => document.getElementById('letter-result') !== null);
-const letterSays = chatSays; // what a part of the page says, in one line: the same helper, for the ids of the letter
+const letterSays = (page, id) => page.eval((root) => document.getElementById(root).innerText.replace(/\s+/g, ' ').trim(), id); // what a part of the page says, in one line
 // What the reading shows, a request at a time as a reader meets it: the letter's own words (and the language they are marked as), the document named, its drawing, how many passages stand under it,
 // and the line that says the documents do not mention it.
 const requestsShown = (page) => page.eval(() => [...document.querySelectorAll('#letter-requests > li')].map((li) => ({
@@ -5565,36 +5290,46 @@ const requestsAre = (answer, lang, quoteLang) => answer.requests.map((r) => requ
 const replyShown = (page) => page.eval(() => { const el = document.getElementById('letter-reply'); return el === null ? null : { text: el.value, lang: el.lang, readOnly: el.readOnly }; });
 
 for (const [what, url] of [['no model at all', BARE_URL], ['the extras on but no model', NO_MODEL_URL]]) {
-  scene(`with ${what} the bar has no letter button, and nothing of the letter page is asked for`, async (page) => {
-    assert.deepEqual(await barButtons(page), ['bar-home', 'bar-help']);
-    assert.equal(await page.eval(() => document.getElementById('bar-letter')), null);
+  scene(`with ${what} the page has no letter box, and nothing of its code is asked for`, async (page) => {
+    assert.equal(await page.eval(() => document.getElementById('letter-box')), null);
+    assert.deepEqual(await barButtons(page), BAR, 'the bar is as it is');
     assert.deepEqual(letterFetched(page), []);
   }, { url });
 }
 
-scene('the letter page comes only when it is asked for: nothing of it before the button is pressed, then its code, its words and its style, the style in before the page is drawn', async (page) => {
+scene('the letter box comes only when it is asked for: closed, with nothing of its code before the reader opens it, then its code, its words and its style, the style in before the form is drawn', async (page) => {
+  assert.equal(await letterIsOpen(page), false, 'the box is closed');
+  assert.equal(await page.eval(() => document.getElementById('letter')), null, 'with no form in it');
   assert.deepEqual(letterFetched(page), [], 'nothing of it before the reader asks');
   await openLetter(page);
   assert.deepEqual(letterFetched(page), LETTER_FILES);
-  assert.equal(await page.eval(() => getComputedStyle(document.getElementById('letter')).display), 'flex', 'its style sheet is in, so the page is never seen bare');
+  assert.equal(await page.eval(() => getComputedStyle(document.getElementById('letter')).display), 'flex', 'its style sheet is in, so the form is never seen bare');
 });
 
-scene('the letter page is a page of its own: its heading, the banks to choose from (none chosen for the reader), one box named by its label with what it does, where the letter goes and what is hidden first, a button to read and one to go back; the page behind it is not drawn', async (page) => {
+scene('the letter box is a fold under the questions, named by its words, with its drawing first; open, it holds a form with the banks to choose from (none chosen for the reader), one box named by its label with what it does, where the letter goes and what is hidden first, and a button to read; it has no heading, no way back and no tick of its own, and the page around it stays', async (page) => {
+  assert.ok((await page.ax()).some((n) => n.name === en('letter.heading')), 'the fold is named by its words before it is opened');
+  assert.deepEqual(await page.eval(() => {
+    const summary = document.getElementById('letter-h');
+    const drawing = summary.firstElementChild;
+    return [summary.tagName, summary.closest('details').id, drawing.tagName.toLowerCase(), drawing.dataset.icon, drawing.getAttribute('aria-hidden')];
+  }), ['SUMMARY', 'letter-box', 'svg', 'nav.letter', 'true'], 'a button of the fold, its drawing first and hidden from a screen reader');
   await openLetter(page);
   const tree = await page.ax();
-  assert.ok(tree.some((n) => n.role === 'heading' && n.name === en('letter.heading') && n.props.level === 2), 'it has a level-2 heading');
-  assert.ok(has(tree, 'region', en('letter.heading')), 'and is a region named by it');
+  assert.ok(has(tree, 'region', en('letter.heading')), 'the form is a region named by the words of the button');
   assert.ok(has(tree, 'group', en('letter.bank')), 'the banks are a group named by the question');
   assert.deepEqual(['opt.sbi', 'opt.hdfc', 'opt.icici'].map((key) => has(tree, 'radio', en(key))), [true, true, true], 'a radio button for each bank, named by it');
   assert.ok(has(tree, 'textbox', en('letter.label')), 'the box for the letter, named by its label');
-  assert.ok(has(tree, 'button', en('letter.send')) && has(tree, 'button', en('flow.back')), 'the button that reads, and the one that goes back');
+  assert.ok(has(tree, 'button', en('letter.send')), 'the button that reads');
   assert.deepEqual(await page.eval(() => document.getElementById('letter-input').getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).innerText.trim())),
     [en('letter.hint'), en('letter.ai'), en('letter.hides')], 'what is done, where the letter goes and what is hidden first are tied to the box');
   assert.equal(await letterStatus(page), '', 'the place for the message is on the page before it is needed, so a screen reader will say what is put in it');
   assert.equal(await letterBank(page), null, 'the reader chooses the bank: none is chosen for them');
   assert.equal(await letterBox(page), '');
-  assert.equal(await focused(page), 'letter-h', 'the reader is taken to its heading');
-  assert.deepEqual(await page.eval(() => ['situation', 'question', 'pictures', 'ask-send', 'answer', 'chat'].map((id) => document.getElementById(id))), [null, null, null, null, null, null], 'the page behind it is not drawn');
+  assert.equal(await focused(page), 'letter-h', 'the reader stays on the button that opened it');
+  assert.deepEqual(await page.eval(() => ['letter-back', 'consent-letter', 'consent-letter-box'].map((id) => document.getElementById(id))), [null, null, null], 'it has no way back and no tick of its own');
+  assert.equal(await page.eval(() => document.querySelector('#letter h2')), null, 'and no heading: the words on the button are its title');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.consent')].map((c) => c.id)), ['consent-question'], 'the page has one tick, under the question');
+  assert.equal(await page.eval(() => document.getElementById('pictures') !== null && document.getElementById('question') !== null), true, 'the page around the box is still there');
   assert.deepEqual(await barButtons(page), BAR, 'the bar is as it was');
   assert.deepEqual(posted(page), [], 'nothing is sent until the button is pressed');
 });
@@ -5605,7 +5340,7 @@ scene('a letter read: what it asks for in its own words, the document each is, w
   await letterShown(page);
   assert.equal(await page.eval(() => document.getElementById('letter-result-h').innerText.trim()), en('letter.asks'));
   assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.found, 'en'));
-  LETTERS.found.requests.forEach(async () => {}); // (the passages of each request are checked below, one request at a time)
+  // The passages of each request, one request at a time:
   for (const [i, r] of LETTERS.found.requests.entries()) {
     assert.deepEqual(await passagesShown(page, `#letter-requests > li:nth-child(${i + 1})`), r.passages.map((p) => passageView(p, 'en')), `request ${i + 1}: each passage as the server sent it, in its order, marked English, with its source`);
   }
@@ -5706,14 +5441,14 @@ scene('a letter the server could not read is said so under the form, what was wr
   assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.found, 'en'));
 }, { allow: ['status of 502 (Bad Gateway)'] });
 
-scene('the phone buzzes on the letter page once when a reading comes, and opening the page or choosing a bank buzzes nothing', async (page) => {
+scene('the phone buzzes once when a reading of a letter comes, and opening the box or choosing a bank buzzes nothing', async (page) => {
   await listenForBuzz(page);
   await openLetter(page);
   await page.click('#letter-bank input[value=hdfc]');
   await page.fill('#letter-input', LETTER.found);
-  assert.deepEqual(await buzzes(page), [], 'opening the page, choosing a bank and writing buzz nothing');
+  assert.deepEqual(await buzzes(page), [], 'opening the box, choosing a bank and writing buzz nothing');
   await page.click('#letter-bank input[value=sbi]');
-  await agree(page, 'letter');
+  await agree(page, 'question');
   assert.deepEqual(await buzzes(page), [], 'ticking the box buzzes nothing either');
   await page.click('#letter-send');
   await letterShown(page);
@@ -5766,9 +5501,13 @@ scene('while a letter is read the page says so and keeps the button where it is,
   assert.deepEqual(await page.eval(() => [document.getElementById('letter-input').readOnly, document.getElementById('letter-bank').disabled]), [false, false]);
 });
 
-scene('the letter page can be used with the keyboard alone: the bank with the arrow keys, the letter written, Tab to the box to tick and the space bar, Tab to the button, Enter reads it', async (page) => {
-  await openLetter(page);
-  await page.focus('#letter-bank input[value=sbi]');
+scene('the letter box can be used with the keyboard alone: Enter opens it, the bank with the arrow keys, the letter written, Enter on the button before the tick leads to the page\'s tick, the space bar ticks it, Enter on the button reads the letter', async (page) => {
+  await page.focus('#letter-h');
+  await page.key('Enter');
+  await page.until('the letter box', () => document.getElementById('letter') !== null);
+  assert.equal(await focused(page), 'letter-h', 'the reader stays on the button that opened it');
+  await page.key('Tab');
+  assert.equal(await focused(page), 'letter-bank-sbi', 'Tab goes into the box, to the banks');
   await page.key(' ');
   assert.equal(await letterBank(page), 'sbi', 'the space bar chooses the bank');
   await page.key('ArrowDown');
@@ -5778,18 +5517,25 @@ scene('the letter page can be used with the keyboard alone: the bank with the ar
   assert.equal(await focused(page), 'letter-input', 'Tab leaves the banks for the box');
   await page.type(LETTER.found);
   await page.key('Tab');
-  assert.equal(await focused(page), 'consent-letter-box', 'Tab goes from the letter to the box under the notice');
-  await page.key(' ');
-  assert.equal((await consentIn(page, 'letter')).ticked, true, 'the space bar ticks it');
-  await page.key('Tab');
   assert.equal(await focused(page), 'letter-send');
+  await page.key('Enter');
+  assert.equal(await focused(page), 'consent-question-box', 'before the tick the button leads the reader to the tick, which is under the question');
+  assert.deepEqual(posted(page), [], 'and sends nothing');
+  await page.key(' ');
+  assert.equal((await consentIn(page, 'question')).ticked, true, 'the space bar ticks it');
+  const way = [];
+  while (way.at(-1) !== 'letter-send' && way.length < 8) {
+    await page.key('Tab');
+    way.push(await focused(page));
+  }
+  assert.deepEqual(way, ['ask-send', 'letter-h', 'letter-bank-sbi', 'letter-input', 'letter-send'], 'Tab goes on in the order of the page, back to the button');
   await page.key('Enter');
   await letterShown(page);
   assert.equal(await focused(page), 'letter-result-h');
   assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.found, 'en'));
 });
 
-scene('a request that is one long word is kept inside the screen on the letter page, at 320 px as well, and the letter is shown as it was written', async (page) => {
+scene('a request that is one long word is kept inside the screen in the letter box, at 320 px as well, and the letter is shown as it was written', async (page) => {
   await page.setViewport(320, 640, true);
   await openLetter(page);
   await readLetter(page, LETTER.word);
@@ -5805,12 +5551,11 @@ scene('a letter written in Hindi is read like any other: its words as written an
   assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.hindi, 'en', 'hi'));
 });
 
-scene('choosing Hindi on the letter page draws it in Hindi: its words, the banks, the documents named in Hindi, the passages stay English and marked, with a notice; and it says nothing of the review of its Hindi', async (page) => {
-  assert.ok(has(await page.ax(), 'button', hi('bar.letter')), 'the button is in Hindi');
+scene('choosing Hindi draws the letter box in Hindi: its button, its words, the banks, the documents named in Hindi, the passages stay English and marked, with a notice; and it says nothing of the review of its Hindi', async (page) => {
+  assert.ok((await page.ax()).some((n) => n.name === hi('letter.heading')), 'the button of the fold is in Hindi');
   await openLetter(page);
   const tree = await page.ax();
-  assert.ok(tree.some((n) => n.role === 'heading' && n.name === hi('letter.heading') && n.props.level === 2), 'the heading is in Hindi');
-  assert.ok(has(tree, 'group', hi('letter.bank')) && has(tree, 'textbox', hi('letter.label')) && has(tree, 'button', hi('letter.send')) && has(tree, 'button', hi('flow.back')), 'and so are the question, the box and the two buttons');
+  assert.ok(has(tree, 'region', hi('letter.heading')) && has(tree, 'group', hi('letter.bank')) && has(tree, 'textbox', hi('letter.label')) && has(tree, 'button', hi('letter.send')), 'and so are the form, the question, the box and the button');
   const hindiMain = squash(await page.eval(() => document.getElementById('main').innerText));
   assert.deepEqual(LIMITS_SAID.filter((p) => p.test(hindiMain)).map(String), [], 'the page states no limit of the project, and no notice about its Hindi');
   await readLetter(page, LETTER.found);
@@ -5823,12 +5568,13 @@ scene('choosing Hindi on the letter page draws it in Hindi: its words, the banks
   assert.equal(await page.eval(() => document.getElementById('letter-reply').getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).innerText.trim()).join()), hi('letter.reply.hint'));
 }, where('/?lang=hi'));
 
-scene('switching language with the letter page open draws it again in the new language and keeps the bank, the letter, the reading and what is changed in the box', async (page) => {
+scene('switching language with the letter box open draws it again in the new language, keeps it open, and keeps the bank, the letter, the reading and what is changed in the box', async (page) => {
   await openLetter(page);
   await readLetter(page, LETTER.found);
   await letterShown(page);
   await page.fill('#letter-input', `${LETTER.found} More words.`);
   await page.choose('#lang', 'hi');
+  assert.equal(await letterIsOpen(page), true, 'the box is still open');
   assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.found, 'hi'));
   assert.deepEqual(await passagesShown(page, '#letter-requests > li:nth-child(2)'), LETTERS.found.requests[1].passages.map((p) => passageView(p, 'hi')));
   assert.equal(await page.eval(() => document.getElementById('letter-h').innerText.trim()), hi('letter.heading'));
@@ -5840,21 +5586,15 @@ scene('switching language with the letter page open draws it again in the new la
   assert.equal(await letterBox(page), `${LETTER.found} More words.`);
 });
 
-scene('"Back" closes the letter page and gives the page back as it was: what was written, where the reader was and the button they pressed; the letter page, opened again, still has the bank, the words and the reading', async (page) => {
+scene('closing the letter box keeps everything: the bank, the words and the reading stay for when it is opened again, the reader is on the button they pressed, and closing sends nothing', async (page) => {
   await words(page, 'my father died');
-  await page.eval(() => scrollTo(0, 120));
-  const was = await page.eval(() => scrollY);
-  assert.ok(was > 0, 'the page can be scrolled');
-  await tap(page, '#bar-letter');
-  await page.until('the letter page', () => document.getElementById('letter') !== null);
+  await openLetter(page);
   await readLetter(page, LETTER.found);
   await letterShown(page);
   await page.fill('#letter-input', `${LETTER.found} More words.`);
-  await page.click('#letter-back');
-  await page.until('the page', () => document.getElementById('letter') === null && document.getElementById('situation') !== null);
-  assert.equal(await page.eval(() => document.getElementById('situation').value), 'my father died', 'what they wrote is still there');
-  assert.equal(await focused(page), 'bar-letter', 'the reader is back on the button they pressed');
-  assert.equal(await page.eval(() => scrollY), was, 'and where they were on the page');
+  await closeLetter(page);
+  assert.equal(await focused(page), 'letter-h', 'the reader is on the button they pressed');
+  assert.equal(await page.eval(() => document.getElementById('situation').value), 'my father died', 'what they wrote above is still there');
   assert.deepEqual(posted(page), ['/api/decode'], 'closing it sent nothing');
 
   await openLetter(page);
@@ -5863,27 +5603,7 @@ scene('"Back" closes the letter page and gives the page back as it was: what was
   assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.found, 'en'), 'the reading is still there');
 });
 
-scene('the chat and the letter page are never shown together: opening one closes the other, each keeps what was written in it, and "Back" gives the page', async (page) => {
-  await openChat(page);
-  await page.fill('#chat-input', 'half written');
-  await page.click('#bar-letter');
-  await page.until('the letter page', () => document.getElementById('letter') !== null);
-  assert.equal(await page.eval(() => document.getElementById('chat')), null, 'the chat is not drawn over it');
-  assert.equal(await focused(page), 'letter-h');
-  await page.fill('#letter-input', 'a letter half written');
-  await page.click('#bar-chat');
-  await page.until('the chat', () => document.getElementById('chat') !== null);
-  assert.equal(await page.eval(() => document.getElementById('letter')), null, 'the letter page is not drawn over it');
-  assert.equal(await chatBox(page), 'half written');
-  await page.click('#bar-letter');
-  await page.until('the letter page', () => document.getElementById('letter') !== null);
-  assert.equal(await letterBox(page), 'a letter half written');
-  await page.click('#letter-back');
-  await page.until('the page', () => document.getElementById('letter') === null && document.getElementById('chat') === null && document.getElementById('pictures') !== null);
-  assert.equal(await focused(page), 'bar-letter');
-});
-
-scene('"Start again" over a letter page with words in it asks first, as on the page: keeping changes nothing, clearing gives the page as new and takes the letter and the reading with it', async (page) => {
+scene('"Start again" with a letter in the box asks first, as on the page: keeping changes nothing, clearing gives the page as new and takes the letter and the reading with it', async (page) => {
   await openLetter(page);
   await readLetter(page, LETTER.found);
   await letterShown(page);
@@ -5896,23 +5616,25 @@ scene('"Start again" over a letter page with words in it asks first, as on the p
 
   await page.click('#bar-home');
   await page.click('#confirm-yes');
-  await page.until('the page to start again', () => document.getElementById('pictures') !== null && document.getElementById('letter') === null && !document.querySelector('main').hasAttribute('aria-busy'));
+  await page.until('the page to start again', () => document.getElementById('pictures') !== null && document.getElementById('letter-box') !== null && !document.getElementById('letter-box').open && !document.querySelector('main').hasAttribute('aria-busy'));
   assert.equal(await page.eval(() => location.search), '?lang=en', 'in the language it was in');
   await openLetter(page);
   assert.deepEqual([await letterBox(page), await letterBank(page), await page.eval(() => document.getElementById('letter-result'))], ['', null, null], 'the letter went with the rest');
 });
 
-scene('"Start again" over a letter page with nothing written in it, only a bank chosen, only leaves it, to the top: there is nothing to lose, so nothing is asked', async (page) => {
+scene('"Start again" with nothing written in the letter box, only a bank chosen, only closes it and goes to the top: there is nothing to lose, so nothing is asked, and the bank is forgotten with the box', async (page) => {
   await openLetter(page);
   await page.click('#letter-bank input[value=hdfc]');
   await page.click('#bar-home');
-  await page.until('the page', () => document.getElementById('letter') === null);
+  await page.until('the box to close', () => !document.getElementById('letter-box').open);
   assert.equal(await asked(page), null);
   assert.deepEqual(await page.eval(() => [scrollY, document.activeElement.id]), [0, 'main'], 'at the top, on the page\'s main part');
   assert.deepEqual(posted(page), []);
+  await openLetter(page);
+  assert.equal(await letterBank(page), null, 'the bank went with the box');
 });
 
-scene('"Help" works over the letter page and puts the reader back on its button, with the letter they were writing', async (page) => {
+scene('"Help" works with the letter box open and puts the reader back on its button, with the letter they were writing', async (page) => {
   await openLetter(page);
   await page.fill('#letter-input', 'half written');
   await page.click('#bar-help');
@@ -5921,55 +5643,54 @@ scene('"Help" works over the letter page and puts the reader back on its button,
   await page.until('the box to close', () => document.getElementById('help') === null);
   assert.equal(await focused(page), 'bar-help', 'the reader is back on the button they pressed');
   assert.equal(await letterBox(page), 'half written');
-  assert.equal(await page.eval(() => document.getElementById('letter') !== null), true, 'the letter page is still shown');
+  assert.equal(await letterIsOpen(page), true, 'the letter box is still open');
 });
 
-scene('Listen on the letter page reads only its own fixed words: the heading, what it does, the question about the bank, the label, where the letter goes, what is hidden and what the tick under it says, never a letter, a reading or what is written', async (page) => {
+scene('Listen reads the page as it does without the letter box: its fixed words only, never the box, a letter, a reading or what is written in it', async (page) => {
   await openLetter(page);
   await readLetter(page, LETTER.found);
   await letterShown(page);
   await page.fill('#letter-input', 'SECRET-WORDS half written');
   await page.click('#bar-listen');
-  assert.deepEqual(await readOut(page), ['letter.heading', 'letter.hint', 'letter.bank', 'letter.label', 'letter.ai', 'letter.hides', 'consent.label'].map((key) => ({ text: en(key), lang: EN_VOICE.lang, voice: EN_VOICE.name })));
+  assert.deepEqual(await readOut(page), WORDS('en', EN_VOICE));
 }, { speech: [EN_VOICE] });
 
-scene('a reading that comes back after the reader went back to the page is on the letter page when they return, and nothing is drawn over the page meanwhile', async (page) => {
+scene('a reading that comes back after the reader closed the box is kept quietly and is there when they open it again: nothing buzzes, and nothing on the page moves meanwhile', async (page) => {
   await listenForBuzz(page);
   await openLetter(page);
   await holdRequests(page);
   await readLetter(page, LETTER.found);
   await page.until('the letter to be sent', () => window.held.length === 1);
-  await page.click('#letter-back');
-  await page.until('the page', () => document.getElementById('letter') === null && document.getElementById('pictures') !== null);
+  await closeLetter(page);
   await letGo(page);
   await settle();
-  assert.deepEqual(await page.eval(() => [document.getElementById('letter'), document.getElementById('letter-result'), document.activeElement.id]), [null, null, 'bar-letter'], 'the page is as the reader left it, and they are where they were');
+  assert.deepEqual(await page.eval(() => [document.getElementById('letter-box').open, document.activeElement.id]), [false, 'letter-h'], 'the box is closed, and the reader is where they were');
+  assert.deepEqual(await buzzes(page), [], 'a reading nobody is looking at buzzes nothing');
   await openLetter(page);
   assert.deepEqual(await requestsShown(page), requestsAre(LETTERS.found, 'en'), 'the reading is there');
   assert.equal(await letterStatus(page), '');
   assert.equal(await letterBusy(page), false);
 });
 
-scene('over the picture questions the bar has no letter button, and leaving them brings it back', async (page) => {
-  assert.deepEqual(await barButtons(page), BAR);
+scene('over the picture questions there is no letter box, and leaving them brings it back', async (page) => {
+  assert.equal(await page.eval(() => document.getElementById('letter-box') !== null), true);
   await startPictures(page);
-  assert.equal(await page.eval(() => document.getElementById('bar-letter')), null, 'one view at a time');
+  assert.equal(await page.eval(() => document.getElementById('letter-box')), null, 'one view at a time');
   await page.click('#bar-home');
   await page.until('the page', () => document.getElementById('flow') === null);
-  assert.deepEqual(await barButtons(page), BAR);
+  assert.equal(await page.eval(() => document.getElementById('letter-box') !== null), true);
 });
 
-scene('the letter page has no microphone, even where the chat has one: what is read of a letter is what was written, not what was heard', async (page) => {
-  await openChat(page);
+scene('the letter box has no microphone, even where the box for a question has one: what is read of a letter is what was written, not what was heard', async (page) => {
   await page.until('the voice control to have its answer', () => [...document.querySelectorAll('voice-input')].every((v) => v.dataset.phase !== 'checking'));
-  assert.equal(await page.eval(() => document.querySelectorAll('voice-input').length), 1, 'the chat has its microphone');
-  await page.click('#bar-letter');
-  await page.until('the letter page', () => document.getElementById('letter') !== null);
-  assert.equal(await page.eval(() => document.querySelectorAll('voice-input').length), 0);
+  assert.equal(await page.eval(() => document.querySelectorAll('voice-input').length), 1, 'the question has its microphone');
+  await openLetter(page);
+  assert.equal(await page.eval(() => document.querySelectorAll('voice-input').length), 1, 'and opening the letter box adds none');
+  assert.equal(await page.eval(() => document.getElementById('letter-box').querySelector('voice-input')), null);
 }, EXTRAS);
 
-// What a reader on a poor connection meets: the letter page's code does not come. Blocking its address stands in for that, so this is not a scene (a scene is held to a page that has no failed load).
-test('when the letter page\'s code does not come the reader is told the site could not be reached, taken to the message, and what they wrote is kept', async () => {
+// What a reader on a poor connection meets: the letter box's code does not come. Blocking its address stands in for that, so this is not a scene (a scene is held to a page that has no failed load).
+test('when the letter box\'s code does not come the reader is told the site could not be reached, taken to the message, and what they wrote is kept', async () => {
   const page = await browser.newPage();
   try {
     await page.before(fakeSpeech, []);
@@ -5978,12 +5699,13 @@ test('when the letter page\'s code does not come the reader is told the site cou
     await pageReady(page);
     await page.cdp('Network.setBlockedURLs', { urls: ['*/static/letter-view.js'] });
     await words(page, 'my father died');
-    await page.click('#bar-letter');
+    await page.click('#letter-h');
     await page.until('the message', () => document.getElementById('problem') !== null);
     assert.equal(await problemSays(page), en('error.network'), 'it says the site could not be reached, and nothing more');
     assert.equal(await focused(page), 'problem-h', 'the reader is taken to the message');
     assert.equal(await page.eval(() => document.getElementById('situation').value), 'my father died', 'their words are still in the box');
-    assert.equal(await page.eval(() => document.getElementById('letter')), null, 'no half a page');
+    assert.equal(await page.eval(() => document.getElementById('letter')), null, 'no half a form');
+    assert.equal(await letterIsOpen(page), false, 'and the box stays closed');
     assert.deepEqual(page.problems({ allow: ['ERR_BLOCKED_BY_CLIENT', 'request failed:  inspector'] }), [], 'the browser complained of nothing but the file that was blocked');
   } finally {
     await page.close();
@@ -5991,8 +5713,8 @@ test('when the letter page\'s code does not come the reader is told the site cou
 });
 
 // ---- the tick-box (static/consent.js): the notice under each box that takes words says they go to a third-party AI service, and a box under the notice asks the reader to agree to that before
-// the button sends anything. It is not ticked at any load of the page. One tick is a tick on all four forms (the words to be read, a question, the Chat, a letter), and taking it away takes it
-// from all four. A press before the tick sends nothing, changes nothing (not the words, not the card, and it comes before the question about replacing answers), says so beside the box, buzzes
+// the button sends anything. It is not ticked at any load of the page. One tick is a tick on every form of the page (the words to be read, a question, a letter: the letter box has no box of its own and
+// uses the one under the question), and taking it away takes it from all of them. A press before the tick sends nothing, changes nothing (not the words, not the card, and it comes before the question about replacing answers), says so beside the box, buzzes
 // nothing (the page answers on the spot, with no wait to end) and puts the reader on the box. The tick is the page's memory and goes with the page: nothing is kept in the browser, and nothing says the reader ticked it.
 const consentIn = (page, where) => page.eval((w) => {
   const part = document.getElementById(`consent-${w}`);
@@ -6006,10 +5728,6 @@ const FORMS = [
     open: typing, write: (page, words) => page.fill('#situation', words), kept: (page) => page.eval(() => document.getElementById('situation').value), arrived: theCard },
   { where: 'question', notice: 'question-ai', follows: 'question-ai', what: 'a question', words: ASK.found, send: '#ask-send', posts: ['/api/ask'],
     open: async () => {}, write: (page, words) => page.fill('#question', words), kept: questionIn, arrived: theAnswer },
-  { where: 'chat', notice: 'chat-ai', follows: 'chat-ai', what: 'a question in the Chat', words: ASK.found, send: '#chat-send', posts: ['/api/ask'],
-    open: openChat, write: (page, words) => page.fill('#chat-input', words), kept: chatBox, arrived: (page) => chatTurnsAre(page, 1) },
-  { where: 'letter', notice: 'letter-ai', follows: 'letter-hides', what: 'a letter', words: LETTER.found, send: '#letter-send', posts: ['/api/decode'],
-    open: openLetter, write: async (page, words) => { await page.click('#letter-bank input[value=sbi]'); await page.fill('#letter-input', words); }, kept: letterBox, arrived: letterShown },
 ];
 
 for (const form of FORMS) {
@@ -6038,29 +5756,55 @@ for (const form of FORMS) {
   });
 }
 
-scene('one tick covers the page: the tick under the words to be read is the tick under the question, taking it away takes it from both, and the Chat and the letter page open with it as it is', async (page) => {
+scene('a letter pressed before the tick sends nothing, says so beside the page\'s box under the question, puts the reader on it and keeps the bank, the words and the open box; after the tick the press sends', async (page) => {
+  await openLetter(page);
+  await page.click('#letter-bank input[value=sbi]'); // the bank the scenes' fake reader has passages for
+  await page.fill('#letter-input', LETTER.found);
+  await listenForBuzz(page);
+  await page.click('#letter-send');
+  assert.deepEqual(posted(page), [], 'nothing was sent');
+  assert.equal((await consentIn(page, 'question')).status, en('consent.needed'), 'the page says why, beside its box under the question');
+  assert.equal(await focused(page), 'consent-question-box', 'and puts the reader on the box');
+  assert.deepEqual(await buzzes(page), [], 'a press that was turned back is said on the spot, with no wait to end: no buzz');
+  assert.deepEqual([await letterIsOpen(page), await letterBank(page), await letterBox(page)], [true, 'sbi', LETTER.found], 'the box is open, with the bank and the words as they were');
+  assert.equal(await page.eval(() => document.getElementById('letter-send').getAttribute('aria-disabled')), null, 'the button is free');
+
+  await page.click(tickOf('question'));
+  assert.deepEqual([(await consentIn(page, 'question')).ticked, (await consentIn(page, 'question')).status], [true, ''], 'ticking takes the message away');
+  assert.deepEqual(posted(page), [], 'and sends nothing by itself');
+  await page.click('#letter-send');
+  await letterShown(page);
+  assert.deepEqual(posted(page), ['/api/decode'], 'the press after the tick sent it');
+});
+
+scene('one tick covers the page: the tick under the words to be read is the tick under the question, taking it away takes it from both, and the letter box has none of its own and goes with it', async (page) => {
   await typing(page);
   assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [false, false], 'neither is ticked at the start');
   await page.click(tickOf('situation'));
   assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [true, true], 'one tick is on both');
-  await openChat(page);
-  assert.equal((await consentIn(page, 'chat')).ticked, true, 'the Chat opens with the tick the page has');
-  await page.click(tickOf('chat'));
-  await page.click('#chat-back');
-  await page.until('the page', () => document.getElementById('chat') === null);
-  assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [false, false], 'taken away in the Chat, it is gone from the page');
   await openLetter(page);
-  assert.equal((await consentIn(page, 'letter')).ticked, false, 'the letter page opens without it');
-  await page.click(tickOf('letter'));
-  await page.click('#letter-back');
-  await page.until('the page', () => document.getElementById('letter') === null);
-  assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [true, true], 'given on the letter page, it is on the page');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.consent')].map((c) => c.id)), ['consent-situation', 'consent-question'], 'the letter box brings no tick of its own');
+  await page.click('#letter-bank input[value=sbi]');
+  await page.fill('#letter-input', LETTER.found);
+  await page.click('#letter-send');
+  await letterShown(page);
+  assert.deepEqual(posted(page), ['/api/decode'], 'the tick given under the words to be read stands for the letter');
+
   await page.click(tickOf('question'));
+  assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [false, false], 'taken away under the question, it is gone from both');
+  await page.click('#letter-send');
+  assert.equal(await focused(page), 'consent-question-box', 'a press on the letter then leads to the box under the question');
+  assert.equal((await consentIn(page, 'question')).status, en('consent.needed'));
   await page.fill('#situation', TEXTS.found);
   await page.click('#read');
-  assert.deepEqual(posted(page), [], 'taken away under the question, a press under the words to be read sends nothing');
-  assert.equal((await consentIn(page, 'situation')).status, en('consent.needed'), 'and says why there');
+  assert.equal((await consentIn(page, 'situation')).status, en('consent.needed'), 'and a press under the words to be read says why there');
+  assert.deepEqual(posted(page), ['/api/decode'], 'and nothing more was sent');
 });
+
+scene('on a screen with the plan the page has one tick, under the question, and nothing else on it asks for one', async (page) => {
+  await planFor(page);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.consent')].map((c) => c.id)), ['consent-question']);
+}, EXTRAS);
 
 scene('the tick is in the language of the page, and a switch of language keeps it', async (page) => {
   await typing(page);
@@ -6086,37 +5830,6 @@ scene('the tick is the page\'s memory only: nothing is kept in the browser, and 
   await typing(page);
   assert.deepEqual([(await consentIn(page, 'situation')).ticked, (await consentIn(page, 'question')).ticked], [false, false], 'the page loaded again starts as it did the first time');
 });
-
-// The copilot (static/extras/copilot) has a box of its own under its own notice. The example needs no tick: the engine reads nothing the person wrote, so a plan can be on the page with no box ticked.
-const copilotSays = (page) => page.eval(() => document.querySelector('case-copilot').innerText.replace(/\s+/g, ' ').trim());
-const COPILOT_QUESTION = 'What if someone disputes the claim?';
-
-scene('the page\'s tick does not stand for the copilot\'s: ticked on the page, a question to the copilot sends nothing, says why beside its box, puts the reader on it and keeps the question; ticked there, it goes', async (page) => {
-  await planFor(page);
-  await page.fill('case-copilot textarea', COPILOT_QUESTION);
-  await page.click(tickOf('question'));
-  await page.click('case-copilot button');
-  assert.deepEqual(posted(page).filter((p) => p === '/api/copilot'), [], 'nothing was sent');
-  assert.ok((await copilotSays(page)).includes(squash(COPILOT_ERROR.consent.en)), 'the panel says why');
-  assert.equal(await page.eval(() => document.activeElement === document.querySelector('case-copilot input[type="checkbox"]')), true, 'and puts the reader on its box');
-  assert.equal(await page.eval(() => document.querySelector('case-copilot textarea').value), COPILOT_QUESTION, 'the question is kept');
-  await agreeCopilot(page);
-  assert.equal((await copilotSays(page)).includes(squash(COPILOT_ERROR.consent.en)), false, 'ticking takes the message away');
-  assert.deepEqual(posted(page).filter((p) => p === '/api/copilot'), [], 'and sends nothing by itself');
-  await page.click('case-copilot button');
-  await page.until('the reply', () => document.querySelector('case-copilot .cc-turn') !== null);
-  assert.deepEqual(posted(page).filter((p) => p === '/api/copilot'), ['/api/copilot'], 'the press after its own tick sent it');
-}, EXTRAS);
-
-scene('the copilot\'s tick does not stand for the page\'s: ticked there, the box of the page is as it was, and the question to be looked up is not sent', async (page) => {
-  await planFor(page);
-  await agreeCopilot(page);
-  assert.equal((await consentIn(page, 'question')).ticked, false, 'the page\'s box is not ticked by it');
-  await page.fill('#question', ASK.found);
-  await page.click('#ask-send');
-  assert.deepEqual(posted(page).filter((p) => p === '/api/ask'), [], 'a press under the question sends nothing');
-  assert.equal((await consentIn(page, 'question')).status, en('consent.needed'), 'and says why there');
-}, EXTRAS);
 
 // ---- the copy the browser keeps of the page's own files (static/floor.js asks for it once the page has loaded, app/sw.js is the worker that keeps it), so that the page opens when the
 // connection has dropped. It holds the page's code, wording and styles, and nothing of the case. These scenes are the only ones whose browser has workers (`worker` in scene()).

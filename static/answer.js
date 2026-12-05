@@ -8,7 +8,7 @@ import { t } from './strings.js';
 import { fmtDate } from './view.js';
 
 /** One passage as the documents word it, and under it where it comes from (a date only where there is one): `{citation, text}` as the server sends it.
- * The question box, the chat and the letter page all show a passage this way. The caption names the file and the passage it is for, so that the daily check
+ * The question box and the letter box both show a passage this way. The caption names the file and the passage it is for, so that the daily check
  * of the sources can put its stamp there (sources.js, as it does for a source line of a plan). */
 export const passage = ({ citation: c, text }, lang) => h('figure', { class: 'passage' },
   h('blockquote', { lang: 'en' }, text),
@@ -16,8 +16,8 @@ export const passage = ({ citation: c, text }, lang) => h('figure', { class: 'pa
     c.as_of && ` (${t('dated.as_of', lang, { date: fmtDate(c.as_of, lang) })})`));
 
 /** res: what api.js gave for /api/ask, either {ok: true, data: {passages}} or a refusal. The heading is what the reader is taken to.
- * id: the section's id (its heading's is `${id}-h`): the page has one answer, "answer"; the chat has one for each question.
- * max: the longest text the server takes where this refusal came from (a refusal for length says it): a question's, unless the letter page asks. */
+ * id: the section's id (its heading's is `${id}-h`): the page has one answer, "answer"; the letter box has "letter-error" for a refusal.
+ * max: the longest text the server takes where this refusal came from (a refusal for length says it): a question's, unless the letter box asks. */
 export function renderAnswer(res, lang, id = 'answer', max = MAX_TEXT) {
   const say = (key, vars) => t(key, lang, vars);
   if (!res.ok) {

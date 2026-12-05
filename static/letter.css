@@ -1,9 +1,9 @@
-/* The Letter view (static/letter-view.js). The page loads this sheet only when the reader opens the letter page; the rules of style.css (the boxes, the choices, the buttons, the passages, the messages) cover the rest. */
+/* The letter box (static/letter-view.js). The page loads this sheet only when the reader first opens the fold "Read a letter from the bank"; the rules of style.css (the boxes, the choices, the buttons, the passages, the messages) cover the rest. */
 #letter { display: flex; flex-direction: column; margin-top: 1rem; }
 #letter-bank { margin-top: .5rem; }
 #letter-bank > legend { margin-bottom: .5rem; }
 
-/* What the letter asks for, a thing at a time: the letter's own words in a block like the questions of the chat, the document it is, then the documents' own words or the line that they say nothing. */
+/* What the letter asks for, a thing at a time: the letter's own words in a block with a bar in the page's blue, the document it is, then the documents' own words or the line that they say nothing. */
 #letter-requests { list-style: none; margin: 1rem 0; padding: 0; display: flex; flex-direction: column; gap: 1.5rem; }
 #letter-requests > li { min-width: 0; }
 #letter-requests .says { margin: 0; padding: .5rem 1rem; background: #eaf1f9; border-left: 4px solid var(--blue); overflow-wrap: anywhere; }

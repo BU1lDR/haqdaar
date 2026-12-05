@@ -160,3 +160,23 @@ export const view = (state) => ({
   turns: state.turns,
   failed: state.failed,
 });
+
+// For a host that has a box of its own, a tick of its own and a request of its own (the page's box of questions): one question put through this same reducer, so that what is sent and what
+// is shown are what the panel's would be. Gives the turn the panel would show, or null when nothing was asked (no tick, no case, no question, a question too long) or there is nothing to show
+// (the rules could not answer, the server refused, a body of another shape, a send that failed). `send(body)` gives { status, body, retryAfter }; the host keeps the time it waits.
+export async function askForPage({ case: theCase, question: text, lang, agreed }, send) {
+  let { state } = step(init(), { type: 'case', case: theCase });
+  let effects = [];
+  for (const input of [{ type: 'lang', lang }, { type: 'agree', value: agreed === true }, { type: 'draft', text }, { type: 'ask' }]) ({ state, effects } = step(state, input));
+  const request = effects.find((e) => e.type === 'request');
+  if (!request) return null;
+  let answer;
+  try {
+    answer = await send(request.body);
+  } catch {
+    return null;
+  }
+  ({ state } = step(state, { type: 'reply', token: request.token, ...answer }));
+  const turn = view(state).turns[0];
+  return turn?.answered ? turn : null;
+}

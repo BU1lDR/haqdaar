@@ -34,7 +34,7 @@ the reader is known to run words together) shows nothing from the live read, and
 
 ## Goals
 
-1. A stamp per source line in a plan and per passage an answer quotes (question box, chat, letter page): found again (live), looked at by hand, or reads differently. Nothing otherwise. An account that has a "reads differently" line also says so at its top, because its stamps sit at the foot of the plan. The counter sheet carries the same stamp under each clause it quotes.
+1. A stamp per source line in a plan and per passage an answer quotes (question box, letter box): found again (live), looked at by hand, or reads differently. Nothing otherwise. An account that has a "reads differently" line also says so at its top, because its stamps sit at the foot of the plan. The counter sheet carries the same stamp under each clause it quotes.
 2. A daily server job: for each source on an SBI or HDFC file address, ask Olostep for the file as text and look for every saved
    passage in it (the drift tool's second-reader rule, up to three readings because the conversion varies from call to call).
 3. A "where these words come from" list of all 15 sources: state, date, and what the check does and does not show. Plain words. A plan ends with the list of the files it rests on; the first
@@ -119,7 +119,7 @@ press asks again. A first visit that does not open the block asks for nothing an
 
 **Answers.** `answer.js` gives the caption of each passage `data-source` and `data-passage`, and the same stamp goes into the caption as its
 last line (a `figcaption` is the first or last child of its `figure`, so it cannot go after it). `app.js` `stampAnswers()` runs when the
-question box's answer is drawn and after the chat's and the letter page's answer is added; it loads and asks for nothing until a passage is
+question box's answer is drawn and after the letter box's answer is added; it loads and asks for nothing until a passage is
 on the page, shares the one ask of `/api/checks` with the plan, and takes the language when the stamp is written, because the page may be
 drawn again while the checks come. A caption that has its stamp is left as it is.
 

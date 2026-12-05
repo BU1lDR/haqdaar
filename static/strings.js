@@ -12,8 +12,10 @@ export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its
 // (engine/texts.json) that waits is named in web_tests/strings.test.mjs (ENGINE_WAITING): the flag is true only when all of them are empty, and that test ties the flag to them.
 // Waiting since 4 Dec 2026: the title of the card once it is folded under a plan ("Your answers (change)"), a line the author has not seen; and three lines whose wording changed, because the name in them is
 // now HaqDaar, in Latin letters in both languages: the title in Hindi, the way back from the privacy page and the privacy page's first paragraph.
-// Waiting since 5 Dec 2026: the words "lakh" and "crore", which the page puts after an amount it says back under the boxes (words the author has read in longer lines).
-export const UNREVIEWED = ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body', 'amount.lakh', 'amount.crore'];
+// Waiting since 5 Dec 2026: the words "lakh" and "crore", which the page puts after an amount it says back under the boxes (words the author has read in longer lines), and Help's count of the
+// steps, "three" ("तीन") where the line the author had read said "four": the question box moved under the plan and is no step; and the privacy page's sentence on what the site keeps, where "to chat" ("चैट करने")
+// became "to ask a question" ("सवाल पूछने"): the page has no Chat.
+export const UNREVIEWED = ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body', 'amount.lakh', 'amount.crore', 'help.steps', 'privacy.keeps.nothing'];
 export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
@@ -54,10 +56,8 @@ export const STRINGS = {
   "bar.help": {en: "Help", hi: "मदद"},
   "bar.listen": {en: "Listen", hi: "सुनें"},
   "bar.stop": {en: "Stop", hi: "रोकें"},
-  "bar.chat": {en: "Chat", hi: "चैट"},
-  "bar.letter": {en: "Letter", hi: "पत्र"},
   "help.title": {en: "Help", hi: "मदद"},
-  "help.steps": {en: "The page has four steps, one under the other:", hi: "इस पेज में चार चरण हैं, एक के नीचे एक:"},
+  "help.steps": {en: "The page has three steps, one under the other:", hi: "इस पेज में तीन चरण हैं, एक के नीचे एक:"},
   "help.circles": {en: "To go to a step, press its circle at the top.", hi: "किसी चरण पर जाने के लिए ऊपर उसका गोल बटन दबाएँ।"},
   "help.again": {en: "To clear everything and begin again, press “{button}”.", hi: "सब कुछ मिटाकर फिर से शुरू करने के लिए “{button}” दबाएँ।"},
   "help.close": {en: "Close", hi: "बंद करें"},

@@ -5,8 +5,8 @@
 //
 // Use: set `case` to the case object. Set `lang` to "en" or "hi". The element stays hidden until it has a case.
 // Optional attribute: timeout-ms, how long to wait for an answer (kept below the server's own 40 seconds).
-import { init, step, view, MAX_QUESTION } from './controller.js';
-import { TEXT, FIELD_LABEL, ROUTE, say, fill, valueText, failureText, draftNotice, accountName, docLine, sourceLine } from './strings.js';
+import { init, step, view, askForPage, MAX_QUESTION } from './controller.js';
+import { TEXT, FIELD_LABEL, ROUTE, say, fill, valueText, failureText, draftNotice, accountName, docLine, sourceLine, sourceName, sourceDate } from './strings.js';
 
 const PATH = '/api/copilot';
 // The server gives up on its model after 40 seconds. The page gives up first, and says so.
@@ -30,6 +30,13 @@ const put = (node, text) => {
 // Counted as the server counts: code points, not UTF-16 units.
 const tooLong = (draft) => [...draft.trim()].length > MAX_QUESTION;
 const changed = (entry) => entry.routes.added.length + entry.routes.removed.length + entry.docs.added.length + entry.docs.removed.length > 0;
+
+// The person's question and the model's summary are in whatever language they were written, which may not be the panel's own: Devanagari is marked as Hindi and anything else as English,
+// so that a screen reader gives each in its own voice.
+const written = (text) => (/\p{Script=Devanagari}/u.test(text) ? 'hi' : 'en');
+
+// A source: the document's own title and place are English, so they say so; the date after them is in the language asked.
+const sourceItem = (citation, lang) => el('li', {}, el('span', { lang: 'en', text: sourceName(citation) }), ...(citation.as_of ? [`, ${sourceDate(citation, lang)}`] : []));
 
 function statusLine(v) {
   if (v.busy) return say(TEXT, 'waiting', v.lang);
@@ -69,7 +76,7 @@ function scenarioBlock(scenario, n, lang) {
       now: valueText(f.fact, f.to, lang),
     });
   const moved = accounts.filter(changed);
-  const sources = [...new Set(scenario.citations.map((c) => sourceLine(c, lang)))];
+  const sources = [...new Map(scenario.citations.map((c) => [sourceLine(c, lang), c])).values()];
   return el(
     'section',
     { class: 'cc-scenario' },
@@ -78,7 +85,7 @@ function scenarioBlock(scenario, n, lang) {
     el('ul', {}, ...scenario.assumed.map((f) => el('li', { text: factLine(f) }))),
     el('h5', { text: say(TEXT, 'changesTitle', lang) }),
     moved.length === 0 ? el('p', { text: say(TEXT, 'nothingChanged', lang) }) : el('ul', {}, ...moved.map((entry) => accountBlock(entry, lang))),
-    ...(sources.length === 0 ? [] : [el('h5', { text: say(TEXT, 'sourcesTitle', lang) }), el('ul', {}, ...sources.map((line) => el('li', { text: line })))]),
+    ...(sources.length === 0 ? [] : [el('h5', { text: say(TEXT, 'sourcesTitle', lang) }), el('ul', {}, ...sources.map((c) => sourceItem(c, lang)))]),
   );
 }
 
@@ -97,10 +104,10 @@ function freshnessBlock(items, lang) {
 
 // One question and its reply. The summary comes last, after what the rules found, with the note that it was written automatically.
 function turnBlock(turn, lang) {
-  const summary = turn.explanation === null ? [] : [el('p', { text: turn.explanation }), el('p', { class: 'cc-note', text: say(TEXT, 'automated', lang) })];
+  const summary = turn.explanation === null ? [] : [el('p', { lang: written(turn.explanation), text: turn.explanation }), el('p', { class: 'cc-note', text: say(TEXT, 'automated', lang) })];
   const days = turn.freshness.length === 0 ? [] : [freshnessBlock(turn.freshness, lang)];
   const reply = turn.answered ? [...turn.scenarios.map((s, i) => scenarioBlock(s, i + 1, lang)), ...days, ...summary] : [el('p', { text: say(TEXT, 'notAnswered', lang) })];
-  return el('li', { class: 'cc-turn' }, el('h3', { text: say(TEXT, 'youAsked', lang) }), el('p', { text: turn.question }), ...reply);
+  return el('li', { class: 'cc-turn' }, el('h3', { text: say(TEXT, 'youAsked', lang) }), el('p', { lang: written(turn.question), text: turn.question }), ...reply);
 }
 
 class CaseCopilot extends HTMLElement {
@@ -253,3 +260,7 @@ class CaseCopilot extends HTMLElement {
 }
 
 if (!customElements.get('case-copilot')) customElements.define('case-copilot', CaseCopilot);
+
+// What the page's box of questions (static/app.js) takes from this panel: the same one question through the same reducer (ask), the same drawing of a turn (turnBlock), the same words (line) and
+// the same wait (waitMs). The page has its own box, its own tick and its own request, so nothing here asks the server for it.
+export const forPage = { ask: askForPage, turnBlock, line: (key, lang) => say(TEXT, key, lang), waitMs: WAIT_MS };

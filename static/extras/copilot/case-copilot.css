@@ -1,6 +1,8 @@
 /* <case-copilot>. Every colour is a solid hex value, so the contrast of each pair can be measured (and is, in a test): text on
    its background at least 4.5 to 1, the focus ring, the border and the primary button at least 3 to 1 against what is behind them. */
-case-copilot {
+/* The seven colours are the element's, and the list of turns has them too: the page's box of questions draws a reply of the copilot's under its own answer, outside the element. */
+case-copilot,
+.cc-turns {
   --cc-bg: #ffffff;
   --cc-text: #1a1a1a;
   --cc-border: #757575;
@@ -8,6 +10,9 @@ case-copilot {
   --cc-primary-bg: #0b5cad;
   --cc-primary-text: #ffffff;
   --cc-focus: #b45309;
+}
+
+case-copilot {
   display: block;
   box-sizing: border-box;
   padding: 1rem;
@@ -80,5 +85,7 @@ case-copilot [role="status"]:not(:empty) { margin-bottom: 0.75rem; }
 .cc-label { margin: 0 0 0.25rem; font-weight: 700; }
 
 .cc-turns { margin: 0; padding: 0; list-style: none; }
+/* In the page's box of questions the reply is set in the page's own type; only the space round its headings is the panel's (the page's own sit far apart). */
+.cc-turns h3, .cc-turns h4, .cc-turns h5 { margin: 0 0 0.25rem; }
 .cc-turn { margin: 0 0 1rem; padding: 0.75rem 0 0; border-top: 1px solid var(--cc-border); }
 .cc-scenario { margin: 0 0 0.75rem; }

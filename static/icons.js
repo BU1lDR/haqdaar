@@ -39,25 +39,23 @@ export const DRAWINGS = {
   'status.met': ['M4 12.5l5 5L20 6.5'],
   'status.unknown': ['M9 9a3 3 0 1 1 4.5 2.6c-1 0.6-1.5 1.2-1.5 2.4', 'M12 17.5h0.01'],
 
-  // The four steps of the page, in the order a reader takes them: describe, check, the plan, ask.
+  // The three steps of the page, in the order a reader takes them: describe, check, the plan. (A question is no step: the box for it is under the plan.)
   'step.describe': ['M16 4l4 4-9 9-7 3 3-7z', 'M13 7l4 4', 'M13.5 20.5h7'],
   'step.details': ['M4 6.5l1.8 1.8 3.2-3.6M12 7h8', 'M4 12.5l1.8 1.8 3.2-3.6M12 13h8', 'M4 18.5l1.8 1.8 3.2-3.6M12 19h8'],
   'step.plan': ['M3.7 19.5a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0z', 'M7.3 19.5H13a3.5 3.5 0 0 0 3.5-3.5v-1', 'M16.5 15c0 0-5-4.2-5-8a5 5 0 0 1 10 0c0 3.8-5 8-5 8z', 'M16.5 5.2a1.8 1.8 0 1 0 0 3.6a1.8 1.8 0 1 0 0-3.6z'],
-  'step.ask': ['M4 4h16v12h-8l-4 4v-4H4z', 'M10 8.5a2 2 0 1 1 3 1.7c-0.7 0.4-1 0.8-1 1.6', 'M12 14h0.01'],
 
   // The buttons of the bar at the top: a house (back to the start), the plain mark for help (a question mark in a ring), and the two faces of Listen:
   // a speaker with its sound, and a square for stop. The button that starts the picture questions is a picture too: a frame with a hill and a sun.
-  // The Chat button is a speech bubble with three dots (the step of asking, above, is the one with a question mark).
+  // The letter is an envelope, on the fold that opens the box for it.
   'nav.home': ['M3 11.5L12 4l9 7.5', 'M5.5 10v10.5h13V10', 'M10 20.5v-5.5h4v5.5'],
   'nav.help': ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-0.8 0.5-1.1 1-1.1 1.8', 'M12 17h0.01'],
   'nav.listen': ['M4 9.5h3.5L12 5.5v13l-4.5-4H4z', 'M15.5 9.2a4 4 0 0 1 0 5.6', 'M18.2 6.5a8 8 0 0 1 0 11'],
   'nav.stop': ['M7 7h10v10H7z'],
   'nav.pictures': ['M3.5 5.5h17v13h-17z', 'M3.5 16l5-5 4 4 3-3 5 5', 'M14.5 9.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0z'],
-  'nav.chat': ['M4 4h16v12h-3v4l-4-4H4z', 'M8.5 10h0.01', 'M12 10h0.01', 'M15.5 10h0.01'],
   'nav.letter': ['M3.5 6h17v12h-17z', 'M3.5 7l8.5 6.5L20.5 7'], // an envelope
 };
 
-export const STEPS = ['step.describe', 'step.details', 'step.plan', 'step.ask'];
+export const STEPS = ['step.describe', 'step.details', 'step.plan'];
 
 // What to draw for a name: the drawing of that name, or the plain sheet. Own properties only: a name from the contract is never looked up on the object itself.
 export function drawingFor(name) {
