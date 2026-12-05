@@ -98,11 +98,11 @@ Take them from the frozen app, after the last change to the page, with the demo 
 | `shots/s11-phone.png` | 11 | A plan on a phone, portrait, about 9:20. A real phone capture. |
 | `shots/qr-live.png` | 13 | A QR code of the live address, square, 600 x 600. |
 
-No QR generator is part of this repository. Make each code from the final address with any tool, and scan it once with a phone before it goes on a slide.
+No QR generator is part of this repository. `shots/qr-live.png` was made from the live address (byte mode, error level M, black on white) with a small maker kept outside the repository, and a separate checker read the picture back to the same address. That shows the picture is consistent, not that a phone reads it: scan it once with a phone before it goes on a slide. Make `shots/qr-video.png` from the video address, with the same maker or any tool, and scan it the same way.
 
 ## The three addresses
 
-Slides 5 and 13 show {{VIDEO_URL}}, {{LIVE_URL}} and {{REPO_URL}} as marked placeholders. Replace each in `docs/deck/index.html` with the address written without `https://`: the deck test refuses any web address in the page, so the deck stays one self-contained file. Nothing on the page is a link.
+Slide 13 shows the live address (`haqdaar-p56n.onrender.com`) and the address of the code (`github.com/BU1lDR/haqdaar`), each written without `https://`: the deck test refuses any web address in the page, so the deck stays one self-contained file. Nothing on the page is a link. The video's address is still the marked placeholder {{VIDEO_URL}} on slides 5 and 13: once the video is uploaded, replace both with its address written the same way.
 
 ## Exporting the PDF
 
@@ -119,6 +119,6 @@ The command returns before the file is complete; wait a few seconds. Then `pytho
 1. The page's weight test holds the two ceilings on slide 11 (69 KB and 117 KB), so a green run means they hold. If a commit after `2b32b44` changed the page's files, measure the weights again (see slide 11's note) and set the slide and the note to the new figures, together; if a ceiling was raised, set the slide and the README row together too. The timings are those of 1 Dec 2026: they change only if the README row changes.
 2. Check slide 3's three sentences against the plan the frozen app gives for the demo case.
 3. Take the screenshots above.
-4. Fill in the three addresses and make the two QR codes.
+4. Fill in the video's address and make its QR code (the live and code addresses and `shots/qr-live.png` are in).
 5. Export the PDF.
 6. Run `DECK_FINAL=1 python -m pytest -q docs/deck/test_deck.py`. In this mode a placeholder, a missing screenshot or a missing PDF fails the run.
