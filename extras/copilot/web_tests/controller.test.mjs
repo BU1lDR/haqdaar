@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { init, step, view, CODES, MAX_QUESTION, MAX_HISTORY } from '../../../static/extras/copilot/controller.js';
+import { init, step, view, askForPage, CODES, MAX_QUESTION, MAX_HISTORY } from '../../../static/extras/copilot/controller.js';
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`../../../contract/fixtures/${name}.case.json`, import.meta.url), 'utf8'));
 const CASE = fixture('two_banks_no_nominee');
@@ -407,4 +407,54 @@ test('input that is not an input changes nothing and never throws', () => {
     assert.deepEqual(next.effects, []);
   }
   assert.doesNotThrow(() => view(init()));
+});
+
+// ---- askForPage: one question for a host that has its own box, its own tick and its own request (the page's box of questions, 5 Dec 2026)
+const ONE = (more = {}) => ({ case: CASE, question: 'What if there is a Will?', lang: 'en', agreed: true, ...more });
+// A host's send: it records what it was given and answers with `reply`, as { status, body, retryAfter }.
+const sending = (reply) => {
+  const sent = [];
+  return { sent, send: async (body) => { sent.push(body); return reply; } };
+};
+
+test('one question is sent once, exactly as the panel would send it, and the answer comes back as the turn the panel would show', async () => {
+  const { sent, send } = sending({ status: 200, body: ANSWER, retryAfter: null });
+  const turn = await askForPage(ONE(), send);
+  assert.deepEqual(sent, [{ case: CASE, question: 'What if there is a Will?', lang: 'en', history: [] }]);
+  assert.deepEqual(turn, { question: 'What if there is a Will?', answered: true, scenarios: [RECORD], freshness: [], explanation: 'A Will adds a route.' });
+});
+
+test('the language the host is in goes with the question, and so does only the case it gave, copied', async () => {
+  const given = structuredClone(CASE);
+  const { sent, send } = sending({ status: 200, body: ANSWER });
+  await askForPage(ONE({ case: given, lang: 'hi' }), send);
+  given.will = 'yes';
+  assert.equal(sent[0].lang, 'hi');
+  assert.deepEqual(sent[0].case, CASE, 'the host changing its own object afterwards changes nothing that was sent');
+});
+
+test('an answer that is only the list of days the sources were last checked is a turn too', async () => {
+  const turn = await askForPage(ONE(), sending({ status: 200, body: LISTED }).send);
+  assert.deepEqual([turn.answered, turn.scenarios, turn.freshness.length, turn.explanation], [true, [], 2, null]);
+});
+
+test('nothing is sent without the host\'s tick (only a real true counts), without a case, or for a question that is empty or longer than the server takes', async () => {
+  for (const bad of [{ agreed: false }, { agreed: 'yes' }, { agreed: undefined }, { case: null }, { case: 7 }, { question: '   ' }, { question: 'a'.repeat(MAX_QUESTION + 1) }]) {
+    const { sent, send } = sending({ status: 200, body: ANSWER });
+    assert.equal(await askForPage(ONE(bad), send), null, JSON.stringify(Object.keys(bad)));
+    assert.deepEqual(sent, [], `nothing was sent for ${JSON.stringify(Object.keys(bad))}`);
+  }
+  const { sent, send } = sending({ status: 200, body: ANSWER });
+  assert.notEqual(await askForPage(ONE({ question: 'a'.repeat(MAX_QUESTION) }), send), null, 'a question of exactly the longest length goes');
+  assert.equal(sent.length, 1);
+});
+
+test('a question the rules could not answer, a refusal, a body of another shape, a failed send and a send that throws all come back as no turn', async () => {
+  const replies = [
+    { status: 200, body: NO_ANSWER }, { status: 429, body: failure('rate_limited'), retryAfter: 5 }, { status: 502, body: failure('copilot_failed') },
+    { status: 422, body: failure('personal_data') }, { status: 200, body: { answered: true } }, { status: 200, body: null }, { status: 0, body: null },
+  ];
+  for (const reply of replies) assert.equal(await askForPage(ONE(), sending(reply).send), null, JSON.stringify(reply));
+  assert.equal(await askForPage(ONE(), async () => { throw new Error('no network'); }), null);
+  assert.equal(await askForPage(ONE(), () => undefined), null, 'a send that gives nothing back');
 });

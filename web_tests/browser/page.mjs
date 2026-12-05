@@ -22,6 +22,7 @@ import '../../static/privacy-strings.js'; // the privacy page's own sentences jo
 import { fmtDate, resultView } from '../../static/view.js';
 import { gatherList, shareText } from '../../static/extras/gather/gather.js';
 import { TEXT as GATHER_TEXT } from '../../static/extras/gather/strings.js';
+import { TEXT as COPILOT_TEXT, fill as fillCopilot, say as sayCopilot } from '../../static/extras/copilot/strings.js';
 import { drawingFor } from '../../static/icons.js';
 import { MAX_LETTER } from '../../static/letter.js';
 import { say as sayCheck } from '../../static/sources.js';
@@ -2556,6 +2557,203 @@ scene('with the extras on, the counter sheet link and the gathering list wait, h
   await page.click('gather-list button');
   assert.equal(await page.eval(() => document.querySelector('gather-list button').getAttribute('aria-expanded')), 'true');
   assert.deepEqual(await page.eval(() => { const r = document.querySelector('gather-list .gl-region'); return [r.hidden, r.innerText.trim().length > 0]; }), [false, true], 'and then says what to gather');
+}, EXTRAS);
+
+// ---- the case copilot, as the second step of the box of questions (5 Dec 2026). A question the documents do not answer, asked under a plan, is put to it; what it found is drawn under the
+// refusal (which stays, and keeps the reader's place) and says it was written automatically. COPILOT_SENTENCE is what the scripted copilot says; ASK.declined is the question it will not run the rules for.
+const copilotLine = (key, lang = 'en', values = {}) => squash(fillCopilot(sayCopilot(COPILOT_TEXT, key, lang), values));
+const turnsShown = (page) => page.eval(() => document.querySelectorAll('#reply-slot .cc-turn').length);
+const turnSays = (page) => page.eval(() => document.querySelector('#reply-slot .cc-turn')?.innerText.replace(/\s+/g, ' ').trim() ?? null);
+const theReply = (page) => page.until('the case copilot\'s reply', () => document.querySelector('#reply-slot .cc-turn') !== null);
+const copilotAsked = (page) => page.until('the case copilot to have been asked', () => performance.getEntriesByType('resource').some((r) => r.name.endsWith('/api/copilot')));
+const noCopilotCall = (page) => !posted(page).includes('/api/copilot');
+
+scene('the case copilot: a question the documents do not answer, asked under a plan, is put to it; the refusal stays, and what it found is drawn under it, said to be written automatically', async (page) => {
+  await planFor(page);
+  await askThe(page, ASK.none);
+  await theReply(page);
+  assert.deepEqual(posted(page).slice(-2), ['/api/ask', '/api/copilot'], 'the documents were asked first, then the copilot');
+  assert.equal(await answerHeading(page), en('ask.none'), 'the refusal is still there');
+  assert.equal(await answerSays(page), squash(en('ask.none')), 'and says what it said, and only that');
+  assert.ok(await follows(page, '#answer-slot', '#reply-slot'), 'the reply is under it');
+  const said = await turnSays(page);
+  for (const part of [COPILOT_SENTENCE, copilotLine('automated'), copilotLine('youAsked'), ASK.none, copilotLine('scenario', 'en', { n: 1 })])
+    assert.ok(said.includes(squash(part)), `the reply has: ${part}`);
+  assert.equal(await asking(page), copilotLine('answered'), 'the line under the button says where the reply is');
+  assert.equal(await focused(page), 'answer-h', 'the reader is where the refusal took them: the reply comes under it and moves nobody');
+  assert.equal(await askBusy(page), false, 'and the button is free again');
+}, EXTRAS);
+
+scene('the case copilot: while it looks, the refusal is already on the page, the line under the button says so, and pressing the button again sends nothing more', async (page) => {
+  await planFor(page);
+  await holdRequests(page);
+  await askThe(page, ASK.none);
+  await page.until('the question', () => window.held.length === 1);
+  await letGo(page);
+  await theAnswer(page);
+  await page.until('the case copilot\'s request', () => window.held.length === 1);
+  assert.equal(await answerHeading(page), en('ask.none'), 'the refusal is on the page while the copilot looks');
+  assert.equal(await asking(page), copilotLine('waiting'), 'and the line under the button says the rules are being checked');
+  assert.equal(await askBusy(page), true, 'the button waits');
+  assert.equal(await turnsShown(page), 0);
+  await page.click('#ask-send');
+  await settle();
+  assert.equal(await heldNow(page), 1, 'pressing it again sent nothing more');
+  await letGo(page);
+  await theReply(page);
+  assert.equal(await asking(page), copilotLine('answered'));
+  assert.equal(await askBusy(page), false);
+}, EXTRAS);
+
+scene('the case copilot: a question the documents answer is not put to it', async (page) => {
+  await planFor(page);
+  await askThe(page, ASK.found);
+  await theAnswer(page);
+  await settle();
+  assert.ok(noCopilotCall(page), 'only the documents were asked');
+  assert.equal(await turnsShown(page), 0);
+  assert.equal(await asking(page), '');
+}, EXTRAS);
+
+scene('the case copilot: with no plan yet there is no case to ask it about, so the refusal stands alone', async (page) => {
+  await askThe(page, ASK.none);
+  await theAnswer(page);
+  await settle();
+  assert.ok(noCopilotCall(page), 'only the documents were asked');
+  assert.equal(await turnsShown(page), 0);
+  assert.equal(await asking(page), '');
+  assert.equal(await answerSays(page), squash(en('ask.none')));
+}, EXTRAS);
+
+scene('the case copilot: what goes to it is the question, the language, the case that was routed and no history', async (page) => {
+  await page.eval(() => {
+    const real = window.fetch.bind(window);
+    window.sent = [];
+    window.fetch = (url, init) => { if (init?.method === 'POST') window.sent.push([String(url), init.body]); return real(url, init); };
+  });
+  await planFor(page);
+  await askThe(page, ASK.none);
+  await theReply(page);
+  const bodies = await page.eval(() => window.sent.filter(([url]) => new URL(url, location.href).pathname === '/api/copilot').map(([, body]) => JSON.parse(body)));
+  assert.equal(bodies.length, 1, 'one request');
+  assert.deepEqual(Object.keys(bodies[0]).sort(), ['case', 'history', 'lang', 'question']);
+  assert.deepEqual(bodies[0], { case: await caseFor(SAMPLE.draft), question: ASK.none, lang: 'en', history: [] });
+}, EXTRAS);
+
+scene('the case copilot: its reply is taken away when an answer on the card is changed (the plan it was about is gone), and the documents\' answer stays', async (page) => {
+  await planFor(page);
+  await askThe(page, ASK.none);
+  await theReply(page);
+  await openAnswers(page);
+  await page.click(byId('/will/yes'));
+  assert.equal(await planShown(page), false, 'the plan is gone');
+  assert.equal(await turnsShown(page), 0, 'and so is what the copilot said about it');
+  assert.equal(await answerHeading(page), en('ask.none'), 'the documents\' answer does not depend on the card: it stays');
+  assert.equal(await asking(page), '', 'the line under the button is empty');
+}, EXTRAS);
+
+scene('the case copilot: a reply that comes after an answer on the card was changed is not drawn', async (page) => {
+  await planFor(page);
+  await holdRequests(page);
+  await askThe(page, ASK.none);
+  await page.until('the question', () => window.held.length === 1);
+  await letGo(page);
+  await page.until('the case copilot\'s request', () => window.held.length === 1);
+  await openAnswers(page);
+  await page.click(byId('/will/yes'));
+  assert.equal(await asking(page), '', 'the plan is gone, and the line under the button no longer says the rules are checked');
+  assert.equal(await askBusy(page), false);
+  await letGo(page);
+  await settle();
+  assert.equal(await turnsShown(page), 0, 'the reply, when it arrives, is not drawn');
+  assert.equal(await asking(page), '');
+}, EXTRAS);
+
+scene('the case copilot: a reply goes with the refusal it stands under when the question is changed', async (page) => {
+  await planFor(page);
+  await askThe(page, ASK.none);
+  await theReply(page);
+  await page.fill('#question', `${ASK.none} Please.`);
+  assert.equal(await answerShown(page), false, 'the refusal is gone');
+  assert.equal(await turnsShown(page), 0, 'and the reply with it');
+  assert.equal(await asking(page), '');
+}, EXTRAS);
+
+scene('the case copilot: choosing Hindi draws its reply again in Hindi, and the line under the button too', async (page) => {
+  await planFor(page);
+  await askThe(page, ASK.none);
+  await theReply(page);
+  await page.choose('#lang', 'hi');
+  const said = await turnSays(page);
+  for (const part of [COPILOT_SENTENCE, copilotLine('automated', 'hi'), copilotLine('youAsked', 'hi'), ASK.none, copilotLine('scenario', 'hi', { n: 1 })])
+    assert.ok(said.includes(squash(part)), `the reply has: ${part}`);
+  assert.equal(await asking(page), copilotLine('answered', 'hi'));
+}, EXTRAS);
+
+scene('the case copilot: on a 320 and a 360 px phone its reply fits: the page does not go sideways and no part of the reply sticks out of the screen', async (page) => {
+  await planFor(page);
+  await askThe(page, ASK.none);
+  await theReply(page);
+  for (const width of [320, 360]) {
+    await page.setViewport(width, 740, true);
+    const seen = await page.eval(() => ({
+      wider: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      sticking: [...document.querySelectorAll('#reply-slot *')].filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5).map((e) => e.localName),
+    }));
+    assert.deepEqual(seen, { wider: false, sticking: [] }, `at ${width} px`);
+  }
+}, EXTRAS);
+
+scene('the case copilot: where the page has it, the notice under the question says that the answers about the case go to the AI service too, in both languages', async (page) => {
+  const notice = () => page.eval(() => document.getElementById('question-ai').innerText.replace(/\s+/g, ' ').trim());
+  assert.equal(await notice(), squash(`${en('ask.ai')} ${copilotLine('ai')}`));
+  await page.choose('#lang', 'hi');
+  assert.equal(await notice(), squash(`${hi('ask.ai')} ${copilotLine('ai', 'hi')}`));
+  assert.equal(await page.eval(() => document.getElementById('question').getAttribute('aria-describedby')), 'question-hint question-ai', 'still tied to the box');
+}, EXTRAS);
+
+// What the reader sees when the copilot has nothing to show, or cannot be reached: the refusal as it was, the line under the button empty, the button free.
+const refusalStands = async (page) => {
+  await theAnswer(page);
+  await settle();
+  assert.equal(await turnsShown(page), 0, 'no reply is drawn');
+  assert.equal(await answerSays(page), squash(en('ask.none')), 'the refusal stands, as it was');
+  assert.equal(await asking(page), '', 'the line under the button is empty');
+  assert.equal(await askBusy(page), false, 'and the button is free');
+  assert.equal(await focused(page), 'answer-h', 'and the reader is where the refusal took them');
+};
+
+scene('the case copilot: when it has nothing to show for the question, the plain refusal stands alone', async (page) => {
+  await planFor(page);
+  await askThe(page, ASK.declined);
+  await copilotAsked(page);
+  await refusalStands(page);
+}, EXTRAS);
+
+scene('the case copilot: when the server refuses it, the plain refusal stands alone', async (page) => {
+  await planFor(page);
+  await page.eval(() => {
+    const real = window.fetch.bind(window);
+    window.refused = 0;
+    window.fetch = (url, init) => String(url).endsWith('/api/copilot')
+      ? (window.refused++, Promise.resolve(new Response('{"error":{"code":"rate_limited","message":"m"}}', { status: 429, headers: { 'content-type': 'application/json', 'retry-after': '5' } })))
+      : real(url, init);
+  });
+  await askThe(page, ASK.none);
+  await page.until('the refusal to have been given', () => window.refused === 1);
+  await refusalStands(page);
+}, EXTRAS);
+
+scene('the case copilot: when it cannot be reached, the plain refusal stands alone', async (page) => {
+  await planFor(page);
+  await page.eval(() => {
+    const real = window.fetch.bind(window);
+    window.dropped = 0;
+    window.fetch = (url, init) => String(url).endsWith('/api/copilot') ? (window.dropped++, Promise.reject(new TypeError('Failed to fetch'))) : real(url, init);
+  });
+  await askThe(page, ASK.none);
+  await page.until('the request to have been dropped', () => window.dropped === 1);
+  await refusalStands(page);
 }, EXTRAS);
 
 // The drawings are the page's own (icons.js), handed to the gathering list; how big they are, and which words go with them, is the list's own style sheet.

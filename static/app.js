@@ -27,9 +27,11 @@ import { resultView } from './view.js';
 // ticked is the reader's own note of the documents they have ready ("account id/document key", see render.js). It is never sent; it is kept in the tab until the tab is closed (keep.js),
 // kept through a language switch and a changed answer, and emptied when the card is filled in anew.
 // flow is the picture questions (flow-view.js) while they are answered, null otherwise; the page shows them in place of the rest, and the answers become the card (values) after the last.
+// copilot: what the case copilot (extras/copilot) was asked for a question the documents did not answer, under a plan: { plan, turn }, plan being the result it was asked under and turn null while it looks
+// and what it gave after; null when it was not asked or its reply was let go of (a new question, or a plan that went).
 // letter: the letter box's data (letter.js), null until the fold under the questions is first opened; while letter.open the box is open there. It is no screen of its own: the page around it is drawn as it is.
 const state = { lang: startLang(location.search), features: {}, docInfo: {}, text: '', values: null, evidence: {}, notices: [], sample: false, result: null, case: null, problem: null, working: false, reading: false,
-  question: '', answer: null, asking: false, typing: false, offline: false, ticked: new Set(), flow: null, letter: null,
+  question: '', answer: null, asking: false, copilot: null, typing: false, offline: false, ticked: new Set(), flow: null, letter: null,
   fresh: null }; // fresh: what the server's page watch said about each bank (GET /api/freshness, asked once at boot), null while unanswered or when there is no watch
 
 // The extras on the page (see extras.js). The two that work from the plan, the counter sheet link and the gathering list, are made once and moved with the page each time it is drawn, so what they hold
@@ -41,6 +43,8 @@ let extras = {};
 let run = 0;
 // The same for the question box: the times a question was sent and the times it was changed.
 let askRun = 0;
+// What the page takes from the case copilot's file (case-copilot.js, forPage): null while the page has none, because the extra is off or would not load.
+let copilotPage = null;
 
 function useSample() {
   run++;
@@ -216,6 +220,7 @@ function drawOutcome() {
     if (!state.result) fold.open = true; // and a card with no plan is open: the reader is back at it
   }
   if (state.result) markSources(shown);
+  drawReply(); // a reply of the copilot's goes with the plan it was asked under
   drawSteps();
   syncExtras();
   syncListen(); // the buttons in the plan and on a question, and the bar's, as the browser's voices allow
@@ -581,40 +586,76 @@ async function startAgain(e) {
   location.assign(`${location.pathname}?lang=${state.lang}`);
 }
 
-// While a question is looked up the page says so, and the button asks for nothing more: marked busy, not disabled, like the others, so it keeps the
-// focus the press gave it. The line is a status region that is on the page empty from the start, which is what lets a screen reader announce it.
-// What the server last answered is drawn in the slot under it, in the page's language.
-function drawAnswer() {
+// While a question is looked up, or while the case copilot is asked about it, the page says so and the button asks for nothing more: marked busy, not disabled, like the others, so it keeps the
+// focus the press gave it. The line is a status region that is on the page empty from the start, which is what lets a screen reader announce it; once the copilot's reply is under the answer it says where.
+const looking = () => state.copilot !== null && state.copilot.turn === null;
+function drawAsking() {
   const button = document.getElementById('ask-send');
-  if (state.asking) button?.setAttribute('aria-disabled', 'true');
+  if (state.asking || looking()) button?.setAttribute('aria-disabled', 'true');
   else button?.removeAttribute('aria-disabled');
   const line = document.getElementById('asking');
-  if (line) line.textContent = state.asking ? t('ask.working', state.lang) : '';
-  document.getElementById('answer-slot')?.replaceChildren(...(state.answer ? [renderAnswer(state.answer, state.lang)] : []));
-  stampAnswers(); // every drawing of the page ends here, so the letter box's answers drawn again (another language) are stamped too
+  if (line) line.textContent = state.asking ? t('ask.working', state.lang) : looking() ? copilotPage.line('waiting', state.lang) : state.copilot ? copilotPage.line('answered', state.lang) : '';
 }
 
-// An answer is only for the question it was found for, so changing the question takes it away, and lets go of one still being looked up.
+// What the server last answered is drawn in the slot under the question, in the page's language.
+function drawAnswer() {
+  document.getElementById('answer-slot')?.replaceChildren(...(state.answer ? [renderAnswer(state.answer, state.lang)] : []));
+  stampAnswers(); // every drawing of the page ends here, so the letter box's answers drawn again (another language) are stamped too
+  drawReply();
+}
+
+// What the case copilot gave is drawn in the slot under that, as its own panel draws a turn, in the page's language. It is for the plan it was asked under: a plan that goes or is made anew
+// (every such change ends in drawOutcome) takes the reply away, and a reply still being waited for is let go of: what comes back is not drawn.
+function drawReply() {
+  if (state.copilot && state.copilot.plan !== state.result) state.copilot = null;
+  const turn = state.copilot?.turn ?? null;
+  document.getElementById('reply-slot')?.replaceChildren(...(turn ? [h('ol', { class: 'cc-turns' }, copilotPage.turnBlock(turn, state.lang))] : []));
+  drawAsking();
+}
+
+// An answer is only for the question it was found for, so changing the question takes it away, and lets go of one still being looked up (and of the copilot's reply, or its wait).
 function forgetAnswer() {
   askRun++;
-  Object.assign(state, { asking: false, answer: null });
+  Object.assign(state, { asking: false, answer: null, copilot: null });
   drawAnswer();
 }
 
 // The question goes to the server, which picks the passages of the documents that match it; the page shows them as the documents word them, or says
-// that the documents do not say, or says what went wrong. The question stays in its box either way. Pressing again while it is looked up sends nothing more.
+// that the documents do not say, or says what went wrong. The question stays in its box either way. Pressing again while it is looked up, or while the copilot is asked, sends nothing more.
 async function ask() {
-  if (state.asking) return;
+  if (state.asking || looking()) return;
   if (!agreed()) return unagreed('question');
   const mine = ++askRun;
-  Object.assign(state, { asking: true, answer: null });
+  const question = state.question;
+  Object.assign(state, { asking: true, answer: null, copilot: null });
   drawAnswer();
-  const res = await post(fetch, '/api/ask', { question: state.question });
+  const res = await post(fetch, '/api/ask', { question });
   if (mine !== askRun) return;
   Object.assign(state, { asking: false, answer: res });
   drawAnswer();
   document.getElementById('answer-h')?.focus();
   buzz();
+  if (copilotPage && state.result && res.ok && res.data.passages.length === 0) await askCopilot(question);
+}
+
+// A question the documents do not answer, asked under a plan, goes on to the case copilot (extras/copilot): it picks the answers on the card that the question is about, the rules work out what
+// would change, and it says so in a few words. The refusal stays on the page, and so does the reader's place; the reply comes under it, and every failure (no tick any more, nothing to show, the server
+// refusing, no answer in time) leaves the refusal as it was. The tick is the reader's one: it is read again here, and the case goes with the question and nothing else.
+async function askCopilot(question) {
+  const mine = (state.copilot = { plan: state.result, turn: null });
+  drawReply();
+  const send = async (body) => {
+    const res = await post(fetch, '/api/copilot', body, copilotPage.waitMs);
+    return { status: res.ok ? 200 : res.status ?? 0, body: res.ok ? res.data : null };
+  };
+  let turn = null;
+  try {
+    turn = await copilotPage.ask({ case: state.case, question, lang: state.lang, agreed: agreed() }, send);
+  } catch { /* the refusal stands; a button left busy would be worse than a reply left out */ }
+  if (state.copilot !== mine) return; // the question or the plan changed meanwhile
+  if (turn) mine.turn = turn;
+  else state.copilot = null;
+  drawReply();
 }
 
 // The card goes to the server as a draft, comes back as a case, and the case is routed; the server decides each step. Amounts the card
@@ -719,12 +760,13 @@ function draw() {
         ? [h('label', { for: 'question' }, say('ask.label')),
           h('p', { id: 'question-hint', class: 'hint' }, say('ask.hint')),
           question,
-          h('p', { id: 'question-ai', class: 'hint' }, say('ask.ai')),
+          h('p', { id: 'question-ai', class: 'hint' }, say('ask.ai'), copilotPage && ` ${copilotPage.line('ai', lang)}`), // with the copilot on the page, what else goes with a question is said here too
           consentBox(lang, 'question', 'question-ai'),
           features.voice && h('voice-input', { id: 'ask-voice', lang, 'onvoice-transcript': heardInQuestion }),
           h('div', { class: 'actions' }, h('button', { type: 'button', id: 'ask-send', class: 'primary', onclick: ask }, say('ask.send'))),
           h('p', { id: 'asking', role: 'status', class: 'working' }),
           h('div', { id: 'answer-slot' }),
+          h('div', { id: 'reply-slot' }),
           features.decode && letterBox(lang)]
         : h('p', null, switchedOff('error.ask_unavailable'))));
   drawOutcome();
@@ -824,6 +866,7 @@ async function restore() {
 async function boot() {
   const [features, docInfo] = await Promise.all([get(fetch, '/api/features'), get(fetch, '/api/doc-info')]);
   if (features.ok) state.features = await loadExtras(features.data);
+  if (state.features.copilot) copilotPage = await import('/static/extras/copilot/case-copilot.js').then((m) => m.forPage ?? null, () => null); // the file loadExtras has just fetched: no second request
   state.offline = !features.ok && features.slug === 'network';
   if (docInfo.ok) state.docInfo = docInfo.data;
   // The page watch (app/watch.py) takes a few seconds when the server has to ask for a fresh reading, so it is asked for once now, and not waited for: a plan is not held up by it.

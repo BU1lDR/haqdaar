@@ -215,6 +215,9 @@ const focusQuestion = () => page.eval("document.querySelector('case-copilot text
 const clickStartAgain = () => page.eval("document.querySelectorAll('case-copilot button')[1].click()");
 
 const view = () => page.eval('__view()');
+// The person's question and the model's summary, each with the language it is marked as; and the documents' own titles in the lists of sources, which are marked as English.
+const marks = () => page.eval("[...document.querySelectorAll('case-copilot .cc-turn > p:not(.cc-note)')].map((p) => [p.textContent, p.getAttribute('lang')])");
+const titles = () => page.eval("[...document.querySelectorAll('case-copilot .cc-scenario li > span[lang=en]')].map((s) => s.textContent)");
 const only = (now, expected) => Object.fromEntries(Object.keys(expected).map((k) => [k, now[k]]));
 
 // Waits until the named parts of the page equal what is expected; on a timeout, fails with a readable difference.
@@ -389,6 +392,10 @@ test("a question about a will gets the stand-in's answer in full; a second quest
     turns: [WILL_TURN],
     headings: ['h2 Ask about your case', 'h3 You asked', 'h4 Change 1', 'h5 Answers changed for this question', 'h5 What changed', 'h5 Sources'],
   });
+  assert.deepEqual((await marks()).map(([, lang]) => lang), ['en', 'en'], 'the question and the summary are marked as the English they are written in');
+  assert.equal((await marks())[0][0], Q_WILL);
+  assert.equal((await titles()).length, 5, 'each of the five sources has its title marked as English');
+  assert.equal((await titles())[0], RBI.replace(', as of 2026-10-01', ''), 'the mark is on the title and the place, and the date after it is left to the page');
   assert.equal(await readable(20), true);
 
   const second = await ask(Q_OTHER);
@@ -557,6 +564,8 @@ test('Hindi: the same panel with the tick box in Hindi and no draft notice (the 
   assert.deepEqual(JSON.parse(held.body), { case: CASE, question: Q_HINDI, lang: 'hi', history: [] });
   await held.release();
   await waitFor(async () => (await view()).turns.length === 1, 'the Hindi reply to be shown');
+  assert.deepEqual((await marks())[0], [Q_HINDI, 'hi'], 'a question written in Hindi is marked as Hindi');
+  assert.ok((await titles()).length > 0 && (await titles()).every((title) => /^[\x20-\x7e]+$/.test(title)), 'the titles of the sources are the documents\' own English');
   const lines = (await view()).turns[0];
   for (const expected of [
     'आपने पूछा',
