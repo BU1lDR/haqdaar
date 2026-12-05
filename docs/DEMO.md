@@ -1,6 +1,6 @@
 # The demo
 
-A video of about three minutes follows one invented family's case through the app, from the first sentence they write to a cited refusal. This page says what it shows, what is real in it, and how to repeat every step yourself. The narration below is the script the narrator reads; the picture is timed to the narrator's voice recording.
+A video of about seven minutes follows one invented family's case through the app, from the first sentence they write to a cited refusal. This page says what it shows, what is real in it, and how to repeat every step yourself. The narration below is the script the narrator reads; the picture is timed to the narrator's voice recording.
 
 ## What is real
 
