@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  ACCOUNT_FIELDS, CASE_FIELDS, MAX_ACCOUNTS, SAMPLE,
-  addAccount, blankAccount, blankValues, buildDraft, cleanAmount, cleanValues, draftToValues, dropAccount, echoRupees, parseRupees, shown, valuesFromFormData,
+  ACCOUNT_FIELDS, CASE_FIELDS, LIMITS, MAX_ACCOUNTS, SAMPLE,
+  addAccount, blankAccount, blankValues, buildDraft, cleanAmount, cleanValues, draftToValues, dropAccount, echoRupees, inWords, parseRupees, shown, sides, valuesFromFormData,
 } from '../static/card.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
@@ -122,6 +122,31 @@ test('the first figure said back is the amount the card would send, however it w
   for (const text of ['0', '5', '99,999', '1,00,000', '12,34,567', '१५,००,०००', '1,000,000,000,000']) {
     const first = echoRupees(text, SAY).slice(1).split(' ')[0].replaceAll(',', '');
     assert.equal(Number(first), parseRupees(text).value, text);
+  }
+});
+
+// What the two answers about a bank's limit put in the boxes (LIMITS and sides, 5 Dec 2026). The rules draw a limit for each bank (engine/data.py; engine/test_limits.py pins this table to it), and the sources count exactly
+// the limit as a boundary that none of them settles, so "less than" and "more than" stop a rupee short of it, and an amount that is exactly the limit is for the boxes.
+test('the page knows the limit of each bank it offers, and says it in the words a family uses', () => {
+  assert.deepEqual(Object.keys(LIMITS), ACCOUNT_FIELDS.find((f) => f.key === 'bank').options);
+  assert.deepEqual(Object.values(LIMITS).map((limit) => inWords(limit, SAY)), ['₹15 LAKH', '₹15 LAKH', '₹2 CRORE']);
+});
+
+test('a limit is said as lakh or crore when it comes to a whole number of them, and as the rupees when it does not', () => {
+  const said = { 1500000: '₹15 LAKH', 150000: '₹1.5 LAKH', 20000000: '₹2 CRORE', 21500000: '₹2.15 CRORE', 99999: '₹99,999', 1234567: '₹12,34,567', 10050123: '₹1,00,50,123' };
+  for (const [n, line] of Object.entries(said)) assert.equal(inWords(Number(n), SAY), line, n);
+});
+
+test('"less than" and "more than" a limit stop one rupee short of it, so that exactly the limit is left to the boxes', () => {
+  assert.deepEqual(sides(1500000), { less: { low: '', high: '1499999' }, more: { low: '1500001', high: '' } });
+  assert.deepEqual(sides(20000000), { less: { low: '', high: '19999999' }, more: { low: '20000001', high: '' } });
+});
+
+test('what each answer puts in the boxes is an amount the card accepts, and it reaches the draft as a ceiling or as a floor', () => {
+  for (const limit of Object.values(LIMITS)) {
+    const { less, more } = sides(limit);
+    assert.deepEqual(balance(less.low, less.high), { low: 0, high: limit - 1 });
+    assert.deepEqual(balance(more.low, more.high), { low: limit + 1, high: null });
   }
 });
 

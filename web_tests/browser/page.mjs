@@ -4401,8 +4401,9 @@ async function give(page, screen, given) {
   return page.click(given === '' || given === 'unknown' ? '#flow-unsure' : `#flow-opt-${given}`);
 }
 // Answers every question as `want` (the card's values) has it, stopping at the question `until` (or when the questions end in the card). Gives the values the answers make
-// by flow.js, which is how the walk knows what the page should ask next: a question that is not the one it works out fails the scene. `each` is run on every screen first.
-async function walkThrough(page, want, { until = null, each = null } = {}) {
+// by flow.js, which is how the walk knows what the page should ask next: a question that is not the one it works out fails the scene. `each` is run on every screen first. `gives` is a way of its own
+// to answer a question (by its id: a function of the page, the screen and what `want` says), for an answer that is pressed where `want` holds the figures the press puts.
+async function walkThrough(page, want, { until = null, each = null, gives = {} } = {}) {
   let values = blankValues();
   for (;;) {
     const at = await flowAt(page);
@@ -4411,7 +4412,7 @@ async function walkThrough(page, want, { until = null, each = null } = {}) {
     assert.ok(screen, `the page asks ${at}, which is not among the questions for the answers given so far`);
     if (each) await each(at, screen);
     const given = answerFrom(want, screen);
-    await give(page, screen, given);
+    await (gives[at] ?? give)(page, screen, given);
     values = answer(values, screen, given);
     await movedFrom(page, at);
   }
@@ -4582,7 +4583,8 @@ scene('the amount is asked in the card\'s own two boxes; an amount that is wrong
   assert.ok(tree.some((n) => n.role === 'heading' && n.name === en('card.balance') && n.props.level === 2), 'the question is the heading');
   for (const key of ['card.balance.from', 'card.balance.to']) assert.ok(has(tree, 'textbox', en(key)), `a box named ${key}`);
   assert.ok(squash(await page.eval(() => document.getElementById('flow').innerText)).includes(squash(en('card.balance.hint'))), 'says what to do when the amount is not known');
-  assert.deepEqual(await choicesOf(page), [['flow-unsure', en('opt.unknown'), null]]);
+  const limit = `₹15 ${en('amount.lakh')}`;
+  assert.deepEqual(await choicesOf(page), [['flow-opt-less', en('amount.less', { limit }), null], ['flow-opt-more', en('amount.more', { limit }), null], ['flow-unsure', en('opt.unknown'), null]], 'the limit of the bank, and "Not sure"');
 
   await page.fill(byId(low), 'lots');
   await page.click('#flow-next');
@@ -4647,6 +4649,95 @@ scene('the details card says an amount back under its box too, as it is typed', 
   await page.fill(byId(ids[0]), '');
   assert.equal((await echoesOf(page, ids))[0], '', 'a box emptied says nothing');
 });
+
+// ---- the amount asked as a limit (static/card.js: LIMITS and sides; static/flow-view.js; 5 Dec 2026): each bank draws a limit, so the page first asks whether the account holds less than it or more, with "Not sure" as
+// before, and the exact amount is for the card's own two boxes, in a group of its own under the answers. An answer puts a figure a rupee short of the limit in the boxes (exactly the limit is for the boxes).
+const BALANCE = '/accounts/0/balance';
+const LIMIT_OF = { sbi: (say) => `₹15 ${say('amount.lakh')}`, hdfc: (say) => `₹15 ${say('amount.lakh')}`, icici: (say) => `₹2 ${say('amount.crore')}` };
+const LIMIT_N = { sbi: 1500000, hdfc: 1500000, icici: 20000000 };
+const amountBoxes = (page) => page.eval(() => ['low', 'high'].map((end) => document.getElementById(`/accounts/0/balance/${end}`).value));
+// The first account is at `bank` ('' = not known); the page is on its amount.
+async function amountAt(page, bank) {
+  await startPictures(page);
+  const want = smallCase();
+  want.accounts[0].bank = bank;
+  await walkThrough(page, want, { until: BALANCE });
+}
+// Where the group of the exact amount stands on the screen: its heading, its boxes, whether the line for what is wrong is in it, and whether it is under the answers and above Back and Next.
+const exactAmountGroup = (page) => page.eval(() => {
+  const g = document.querySelector('#flow fieldset');
+  const after = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  return g && { heading: g.querySelector('legend').textContent, boxes: [...g.querySelectorAll('input')].map((i) => i.id), error: g.contains(document.getElementById('flow-error')),
+    under: after(document.querySelector('#flow .choices'), g), above: after(g, document.querySelector('#flow .actions')) };
+});
+
+for (const bank of ['sbi', 'hdfc', 'icici']) {
+  scene(`the amount at ${bank} is asked as less than or more than the bank's limit, with "Not sure", and the exact amount is a group of its own under them; each answer puts a figure a rupee short of the limit in the boxes`, async (page) => {
+    await amountAt(page, bank);
+    const limit = LIMIT_OF[bank](en);
+    assert.deepEqual(await choicesOf(page), [['flow-opt-less', en('amount.less', { limit }), null], ['flow-opt-more', en('amount.more', { limit }), null], ['flow-unsure', en('opt.unknown'), null]]);
+    assert.deepEqual(await exactAmountGroup(page), { heading: en('amount.know'), boxes: [`${BALANCE}/low`, `${BALANCE}/high`], error: true, under: true, above: true });
+    assert.ok(has(await page.ax(), 'group', en('amount.know')), 'a screen reader hears the group by its heading');
+    await pressAnswer(page, '#flow-opt-less');
+    await pressAnswer(page, '#flow-back');
+    assert.deepEqual([await marks(page), await amountBoxes(page)], [['true', 'false', 'false'], ['', String(LIMIT_N[bank] - 1)]], 'less than: a ceiling a rupee under the limit, and the answer is marked');
+    await pressAnswer(page, '#flow-opt-more');
+    await pressAnswer(page, '#flow-back');
+    assert.deepEqual([await marks(page), await amountBoxes(page)], [['false', 'true', 'false'], [String(LIMIT_N[bank] + 1), '']], 'more than: a floor a rupee over it, and the answer is marked');
+  });
+}
+
+scene('"Not sure" and an amount typed in the boxes stay as they are on the way back; an amount that is exactly the limit is neither answer', async (page) => {
+  await amountAt(page, 'sbi');
+  await pressAnswer(page, '#flow-unsure');
+  await pressAnswer(page, '#flow-back');
+  assert.deepEqual([await marks(page), await amountBoxes(page)], [['false', 'false', 'true'], ['', '']], '"Not sure" is marked and leaves both boxes empty');
+  await page.fill(byId(`${BALANCE}/low`), '15,00,000');
+  await page.fill(byId(`${BALANCE}/high`), '15,00,000');
+  await pressAnswer(page, '#flow-next');
+  await pressAnswer(page, '#flow-back');
+  assert.deepEqual([await marks(page), await amountBoxes(page)], [['false', 'false', 'false'], ['15,00,000', '15,00,000']], 'exactly the limit, as it was written, and none of the answers marked');
+});
+
+for (const [pressed, boxes] of [['less', ['', '1499999']], ['more', ['1500001', '']]]) {
+  scene(`after "${pressed === 'less' ? 'Less' : 'More'} than" the limit the card at the end holds that figure in its two boxes`, async (page) => {
+    await startPictures(page);
+    const want = smallCase();
+    Object.assign(want.accounts[0], { low: boxes[0], high: boxes[1] });
+    await walkThrough(page, want, { gives: { [BALANCE]: (p) => p.click(`#flow-opt-${pressed}`) } });
+    await theCard(page);
+    assert.deepEqual(await amountBoxes(page), boxes);
+  });
+}
+
+scene('when the bank is not known there is no limit to ask about: "Not sure" and the exact amount are what the amount question has', async (page) => {
+  await amountAt(page, '');
+  assert.deepEqual(await choicesOf(page), [['flow-unsure', en('opt.unknown'), null]]);
+  assert.equal((await exactAmountGroup(page)).heading, en('amount.know'), 'the exact amount is still a group of its own');
+});
+
+scene('on the Hindi page the amount question asks about the limit in Hindi, with the units in Hindi', async (page) => {
+  await amountAt(page, 'icici');
+  const limit = LIMIT_OF.icici(hi);
+  assert.deepEqual(await choicesOf(page), [['flow-opt-less', hi('amount.less', { limit }), null], ['flow-opt-more', hi('amount.more', { limit }), null], ['flow-unsure', hi('opt.unknown'), null]]);
+  assert.ok(has(await page.ax(), 'group', hi('amount.know')), 'and the group of the exact amount has its heading in Hindi');
+}, where('/?lang=hi'));
+
+scene('on the amount question Listen reads the account, the question, the answers about the limit and "Not sure", then the exact amount heading, what helps and its two boxes, in the order they stand', async (page) => {
+  await amountAt(page, 'icici');
+  const limit = LIMIT_OF.icici(en);
+  const said = [['card.account', { n: 1 }], ['card.balance'], ['amount.less', { limit }], ['amount.more', { limit }], ['opt.unknown'], ['amount.know'], ['card.balance.hint'], ['card.balance.from'], ['card.balance.to']].map(([key, vars]) => en(key, vars));
+  await page.click('#bar-listen');
+  assert.deepEqual(await readOut(page), LINES(said, EN_VOICE));
+}, { speech: [EN_VOICE] });
+
+scene('at 320 px in Hindi, the longest of the words, the amount question fits the screen and holds up for a reader with no mouse, no sight or poor sight', async (page) => {
+  await page.setViewport(320, 640, true);
+  await amountAt(page, 'icici');
+  assert.deepEqual(await faults(page), []);
+  assert.deepEqual(await reflow(page), []);
+  assert.deepEqual(await keyboard(page), []);
+}, where('/?lang=hi'));
 
 scene('the last question is a list to tick: a press ticks, another unticks, "Next" ends the questions; "Not sure" all the way gives a card with nothing answered but the ticks', async (page) => {
   await startPictures(page);

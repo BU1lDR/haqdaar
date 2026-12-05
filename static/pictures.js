@@ -39,6 +39,8 @@ export const DRAWINGS = {
   tick: [['solid', circle(24, 24, 19)], ['line', 'M14 25L21 32L34 17']],
   cross: [['solid', circle(24, 24, 19)], ['line', 'M16 16L32 32M32 16L16 32']],
   question: [['solid', circle(24, 24, 19)], ['line', 'M17.5 19a6.5 6.5 0 0 1 13 0c0 4-6.5 5-6.5 10M24 35.5V36']],
+  down: [['solid', circle(24, 24, 19)], ['line', 'M24 14V34M16 27L24 35L32 27']],
+  up: [['solid', circle(24, 24, 19)], ['line', 'M24 34V14M16 21L24 13L32 21']],
 };
 
 // Which drawing goes with which words: the question's own words (q.<key>, and the amount's and "another account"'s) and each answer (opt.<value>).
@@ -52,7 +54,7 @@ export const PICTURE_OF = {
   'q.claimant_role': 'person', 'opt.nominee': 'nominee', 'opt.surviving_holder': 'survivor', 'opt.legal_heir': 'family',
   'q.will': 'will', 'q.will_probated': 'sealed', 'q.dispute': 'gavel', 'q.restraining_order': 'stop',
   'q.out_of_scope': 'box', 'opt.current_account': 'cheque', 'opt.locker': 'key', 'opt.safe_custody': 'safe', 'opt.loan': 'loan', 'opt.other': 'dots',
-  'opt.yes': 'tick', 'opt.no': 'cross', 'opt.unknown': 'question',
+  'opt.yes': 'tick', 'opt.no': 'cross', 'opt.unknown': 'question', 'amount.less': 'down', 'amount.more': 'up',
 };
 
 // The picture for these words, as an element (h() makes HTML only, so this is built in the SVG namespace).

@@ -1,7 +1,7 @@
 // The picture questions as the page draws them: the details card's questions one to a screen (the screens and their order are flow.js), each with a picture, the question in its
 // own words, and an answer to press for each choice, "Not sure" last. An answer is recorded where the card holds it and the page goes on; after the last question the answers are
 // the card, for the reader to check before any plan. Nothing is sent from here. The page loads this file only when the reader asks for the questions (app.js).
-import { blankValues, buildDraft, echoRupees } from './card.js';
+import { LIMITS, blankValues, buildDraft, echoRupees, inWords, sides } from './card.js';
 import { h } from './dom.js';
 import { answer, screens } from './flow.js';
 import { picture } from './pictures.js';
@@ -35,16 +35,25 @@ const asksBranch = (s) => s.kind === 'field' && ASK_THE_BRANCH.includes(s.field.
 const held = (flow, s) => (s.kind === 'another' ? flow.values.accounts.length > s.account + 1
   : (s.account === undefined ? flow.values : flow.values.accounts[s.account])[s.field.key]);
 const isList = (s) => s.kind === 'field' && s.field.control === 'check';
-// The answers to press, as [name, what the screen takes]; "Not sure" is not among them (the amount has only that, a list of ticks has none).
-const choices = (s) => (s.kind === 'another' ? [['yes', true], ['no', false]]
-  : s.kind === 'balance' ? [] : s.field.options.filter((o) => o !== 'unknown').map((o) => [o, o]));
+// The limit of the bank this account is at (card.js: LIMITS), for the amount; nothing where the bank is not known.
+const limitOf = (flow, s) => (s.kind === 'balance' ? LIMITS[flow.values.accounts[s.account].bank] : undefined);
+// The answers to press, as [name, what the screen takes]; "Not sure" is not among them (a list of ticks has none). On the amount they are "less" and "more", each with the figures it puts in the two boxes,
+// where the limit of the bank is known.
+const choices = (s, limit) => (s.kind === 'another' ? [['yes', true], ['no', false]]
+  : s.kind === 'balance' ? (limit ? Object.entries(sides(limit)) : []) : s.field.options.filter((o) => o !== 'unknown').map((o) => [o, o]));
 const hasUnsure = (s) => s.kind === 'balance' || (s.kind === 'field' && !isList(s));
+// The words of an answer, and so its picture: the amount's own ("amount.less", "amount.more") or the card's ("opt.sbi", "opt.unknown").
+const answerKey = (name) => (name === 'less' || name === 'more' ? `amount.${name}` : `opt.${name === 'unsure' ? 'unknown' : name}`);
 
 // Whether an answer is marked as the one given: null (no mark) while the question is not answered, and always a mark on a list to tick.
 function pressed(flow, s, name) {
   if (isList(s)) return String(held(flow, s).includes(name));
   if (!flow.answered[s.id]) return null;
-  if (s.kind === 'balance') return String(flow.values.accounts[s.account].low === '' && flow.values.accounts[s.account].high === '');
+  if (s.kind === 'balance') {
+    const {low, high} = flow.values.accounts[s.account];
+    const given = name === 'unsure' ? {low: '', high: ''} : sides(limitOf(flow, s))[name];
+    return String(low === given.low && high === given.high);
+  }
   const now = held(flow, s);
   if (s.kind === 'another') return String(now === (name === 'yes'));
   return String(name === 'unsure' ? now === '' || now === 'unknown' : now === name);
@@ -67,9 +76,10 @@ export function view(flow, { lang, moved, finished, back }) {
   const { list, i, screen: s } = here(flow);
   const go = (value) => forward(flow, s, value, { moved, finished });
 
+  const limit = limitOf(flow, s);
   const pick = (name, press) => {
-    const key = `opt.${name === 'unsure' ? 'unknown' : name}`;
-    return h('button', { type: 'button', id: name === 'unsure' ? 'flow-unsure' : `flow-opt-${name}`, 'aria-pressed': pressed(flow, s, name), onclick: press }, picture(key), h('span', null, say(key)));
+    const key = answerKey(name);
+    return h('button', { type: 'button', id: name === 'unsure' ? 'flow-unsure' : `flow-opt-${name}`, 'aria-pressed': pressed(flow, s, name), onclick: press }, picture(key), h('span', null, say(key, { limit: limit && inWords(limit, say) })));
   };
   // A list is ticked and unticked where it stands, so that the reader keeps their place; the ticks are kept in the card's order of options.
   const tick = (name) => (e) => {
@@ -79,7 +89,7 @@ export function view(flow, { lang, moved, finished, back }) {
     e.currentTarget.setAttribute('aria-pressed', String(ticked.has(name)));
   };
 
-  // The amount: the card's own two boxes, left as typed. One that the card would not send is said in the card's own words, and the reader stays on the box that is wrong.
+  // The exact amount: a group of its own under the answers, with the card's own two boxes, left as typed. One that the card would not send is said in the card's own words, and the reader stays on the box that is wrong.
   const typedNow = () => ({ low: document.getElementById(`${s.id}/low`).value, high: document.getElementById(`${s.id}/high`).value });
   const next = () => {
     if (!isList(s)) {
@@ -104,9 +114,10 @@ export function view(flow, { lang, moved, finished, back }) {
           oninput: (e) => { flow.typed = typedNow(); echo.textContent = echoRupees(e.target.value, say); }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); next(); } } }),
         echo);
     };
-    return [h('p', { id: 'flow-hint', class: 'hint' }, say('card.balance.hint')),
+    return h('fieldset', { class: 'flow-know' }, h('legend', null, say('amount.know')),
+      h('p', { id: 'flow-hint', class: 'hint' }, say('card.balance.hint')),
       h('div', { class: 'pair' }, box('low', 'card.balance.from'), box('high', 'card.balance.to')),
-      h('p', { id: 'flow-error', class: 'flow-error', role: 'alert' })];
+      h('p', { id: 'flow-error', class: 'flow-error', role: 'alert' }));
   };
 
   return h('section', { id: 'flow', 'data-screen': s.id, 'aria-labelledby': 'flow-h' },
@@ -116,21 +127,23 @@ export function view(flow, { lang, moved, finished, back }) {
     s.account !== undefined && h('p', { id: 'flow-account', class: 'flow-account' }, say('card.account', { n: s.account + 1 })),
     h('div', { class: 'flow-ask' }, picture(askKey(s)), h('h2', { id: 'flow-h', tabindex: -1 }, say(askKey(s)))),
     asksBranch(s) && h('p', { id: 'flow-branch', class: 'hint' }, say('open.ask')),
-    s.kind === 'balance' && amount(),
     h('div', { class: 'choices' },
-      choices(s).map(([name, value]) => pick(name, isList(s) ? tick(name) : () => go(value))),
+      choices(s, limit).map(([name, value]) => pick(name, isList(s) ? tick(name) : () => go(value))),
       hasUnsure(s) && pick('unsure', () => go(null))),
+    s.kind === 'balance' && amount(),
     h('div', { class: 'actions' },
       i > 0 && h('button', { type: 'button', id: 'flow-back', onclick: back }, say('flow.back')),
       (isList(s) || s.kind === 'balance') && h('button', { type: 'button', id: 'flow-next', class: 'primary', onclick: next }, say('flow.next'))));
 }
 
-// What Listen reads on this screen, in the order it stands: the account, the question, where to ask, what helps with the amount, and each answer. Not how far the reader is.
+// What Listen reads on this screen, in the order it stands: the account, the question, where to ask, each answer, and on the amount the heading of the exact amount, what helps with it and its two boxes.
+// Not how far the reader is.
 export function lines(flow, lang) {
   const say = (key, vars) => t(key, lang, vars);
   const { screen: s } = here(flow);
+  const limit = limitOf(flow, s);
   return [s.account !== undefined && say('card.account', { n: s.account + 1 }), say(askKey(s)),
     asksBranch(s) && say('open.ask'),
-    s.kind === 'balance' && ['card.balance.hint', 'card.balance.from', 'card.balance.to'].map((key) => say(key)),
-    choices(s).map(([name]) => say(`opt.${name}`)), hasUnsure(s) && say('opt.unknown')].flat(2).filter(Boolean);
+    choices(s, limit).map(([name]) => say(answerKey(name), { limit: limit && inWords(limit, say) })), hasUnsure(s) && say('opt.unknown'),
+    s.kind === 'balance' && ['amount.know', 'card.balance.hint', 'card.balance.from', 'card.balance.to'].map((key) => say(key))].flat(2).filter(Boolean);
 }
