@@ -316,6 +316,21 @@ def test_the_second_try_failing_too_ends_the_call_and_does_not_switch_anything_o
     assert g.latched is None
 
 
+def test_a_503_for_an_unreachable_budget_ledger_is_asked_once_more_and_switches_nothing_off(make_stub):
+    # the gateway's own reply when it cannot read its budget table (its admin, 6 Dec 2026): 503, this header, and no model was called
+    ledger = {"x-proxy-error": "BUDGET_STORE_UNAVAILABLE"}
+    stub, clock = make_stub(fail(503, "{}", **ledger), fail(503, "{}", **ledger), ok()), Clock()
+    g = gate(stub, clock)
+    with pytest.raises(GatewayError) as caught:
+        ask(g)
+    assert (caught.value.kind, caught.value.status) == ("server", 503)
+    assert len(stub.requests) == 2  # the one more try
+    assert clock.sleeps == [2.0]
+    assert g.latched is None
+    assert "BUDGET_STORE" not in str(caught.value) + repr(caught.value)
+    assert ask(g).text == "hello"  # the next call goes out as usual
+
+
 def test_no_second_try_when_the_wait_would_run_past_the_calls_deadline(make_stub):
     stub, clock = make_stub(fail(500)), Clock()
     with pytest.raises(GatewayError):

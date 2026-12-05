@@ -4,8 +4,9 @@ Standard library only. ASCII only.
 An error carries a kind (and the HTTP status when a reply came) and nothing else: never the key, the address, a request
 or a reply, so nothing here can leak one into a log line, a traceback or a response. Kinds, with what is done about each:
 
-  retried once   server (any 5xx but 504, after 2 s), busy (429 "Too Many Requests", after 2 s),
-                 throttled (429 ThrottlingException, after 2 to 5 s)
+  retried once   server (any 5xx but 504, after 2 s; this includes the gateway's own 503 with the header
+                 x-proxy-error: BUDGET_STORE_UNAVAILABLE, sent when it cannot read its budget table, with no model called),
+                 busy (429 "Too Many Requests", after 2 s), throttled (429 ThrottlingException, after 2 to 5 s)
   switches off   quota, monthly, forbidden, ended: asked about once, then every call refuses at once until a restart
   not retried    timeout (504 or the call's own deadline), too_large, bad_request, model_not_allowed, bad_path, rejected,
                  bad_reply (not a Converse reply), network (no reply at all)
