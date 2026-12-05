@@ -19,9 +19,9 @@ Every figure and quoted sentence on a slide comes from a file in this repository
 - **On the slide:** three doors, one per bank. Each shows the route the engine chooses, the bank's limit and where this family's money sits against it, drawn to scale for that bank. SBI: ₹15,00,000, the bank's own figure; ₹20 lakh is above it. HDFC Bank: ₹15,00,000, not stated by the bank (the RBI's lowest limit); ₹8 lakh is within it. ICICI Bank: ₹2,00,00,000, the bank's own figure; ₹30 lakh is within it. Each door's sentence is the page's own.
 - **Say:** the same family, the same kind of claim, three rulebooks. At SBI the money is above the limit, so one process applies; at HDFC Bank and ICICI Bank it is within, so the simpler one does. HDFC Bank states no figure, so the app shows the RBI's lowest limit and says to check with the bank. Fixed rules decide this, not a model.
 
-## 4. Describe. Check. Plan. Ask.
+## 4. Describe. Check. Plan. Then ask.
 
-- **On the slide:** four screenshots in a row, each captioned. **Describe**: write what happened, in English, Hindi or Hinglish. **Check**: each fact the model read sits beside the words you wrote, and you correct it. **Plan**: one plan for each bank, every line with its source. **Ask**: follow-ups are answered in the document's own words.
+- **On the slide:** four screenshots in a row, each captioned; the page has three steps and the question box sits under the plan, so the lede says "Three steps" and the fourth caption says "Under the plan". **Describe**: write what happened, in English, Hindi or Hinglish. **Check**: each fact the model read sits beside the words you wrote, and you correct it. **Plan**: one plan for each bank, every line with its source. **Ask**: under the plan, follow-ups are answered in the document's own words.
 - **Say:** the text does not settle everything. The person answers the rest: who is claiming, and whether a court order stops payment. Then the plan.
 
 ## 5. Watch it work.
