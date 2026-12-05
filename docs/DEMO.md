@@ -70,7 +70,7 @@ On screen: The phone: the plan, one section for each bank. A source mark is tapp
 |---|---|
 | C4-1 | Now the plan. One section for each bank. |
 | C4-2 | The route can differ from one bank to the next, because the limit for the simpler route is not the same everywhere. The screen shows each limit and where it comes from. |
-| C4-3 | Every document on the list carries a number. Tap it, and I land on the bank's own words, or the RBI's. Not my summary. Their text. |
+| C4-3 | Every document on the list carries a number. Tap it, and I land on its source: which document, which part of it, and when it was checked. |
 | C4-4 | As I collect each document, I tick it off. |
 
 ### C5 Ask, and be refused
