@@ -9,7 +9,7 @@ import { has } from '../static/strings.js';
 
 // Every text a picture question shows a picture with: the question's own words, and each answer ("Not sure" is an answer too).
 const needed = () => {
-  const keys = new Set(['card.balance', 'flow.another', 'opt.yes', 'opt.no', 'opt.unknown']);
+  const keys = new Set(['card.balance', 'flow.another', 'opt.yes', 'opt.no', 'opt.unknown', 'amount.less', 'amount.more']);
   for (const f of [...ACCOUNT_FIELDS, ...CASE_FIELDS]) {
     keys.add(`q.${f.key}`);
     for (const o of f.options) keys.add(`opt.${o}`);

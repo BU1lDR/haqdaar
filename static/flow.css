@@ -17,6 +17,9 @@
 .choices button { display: flex; align-items: center; gap: 1rem; width: 100%; min-height: 4.5rem; padding: .5rem 1rem; border-color: var(--line); color: var(--ink); font-size: 1.2rem; font-weight: 600; text-align: left; }
 .choices button span { flex: 1; min-width: 0; }
 #flow-unsure { border-style: dashed; }
+/* The exact amount, on the amount question: a group of its own under the answers (flow-view.js) with its heading, what helps, the card's two boxes and what is wrong with them. */
+.flow-know { margin: 1.5rem 0 .5rem; }
+.flow-know legend { margin-bottom: .25rem; font: 700 1.15rem/1.3 var(--serif); }
 /* The next question slides in from the side over a moment when an answer is pressed (flowMoved in app.js adds .flow-in to that screen and to no other: the first question, one reached by Back and one
    drawn again for a new language are just there). It moves by the page's own side margin, so it never sticks out past the edge of the screen. A reader who asked for less motion has none of it. */
 @keyframes flow-slide { from { opacity: 0; transform: translateX(1rem); } }

@@ -64,11 +64,23 @@ export function parseRupees(text) {
 // whole number of lakh (or of crore) to two decimals, the same in those words. Never rounded: anything else is the rupees alone. Nothing for a box the card cannot read.
 // `say` gives the word for "amount.lakh" or "amount.crore" in the page's language.
 const INDIAN = new Intl.NumberFormat("en-IN", {maximumFractionDigits: 2});
+const split = (n) => (n >= 1e7 && n % 1e5 === 0 ? [1e7, "crore"] : n >= 1e5 && n % 1e3 === 0 ? [1e5, "lakh"] : [0]);
 export function echoRupees(text, say) {
   const {value: n} = parseRupees(text);
   if (n == null) return "";
-  const [per, unit] = n >= 1e7 && n % 1e5 === 0 ? [1e7, "crore"] : n >= 1e5 && n % 1e3 === 0 ? [1e5, "lakh"] : [0];
+  const [per, unit] = split(n);
   return `₹${INDIAN.format(n)}` + (per ? ` = ${INDIAN.format(n / per)} ${say(`amount.${unit}`)}` : "");
+}
+
+// The limit each bank draws between the two ways to claim as a legal heir, in rupees (engine/data.py; engine/test_limits.py holds this table to it). The flow asks whether an account holds less than
+// its bank's limit or more (static/flow-view.js), and each answer puts a figure a rupee short of the limit in the two boxes: a ceiling under it, or a floor over it. Exactly the limit is in neither
+// answer, because the sources count it as a boundary none of them settles: an amount that is exactly the limit is for the boxes.
+export const LIMITS = {sbi: 1500000, hdfc: 1500000, icici: 20000000};
+export const sides = (limit) => ({less: {low: "", high: String(limit - 1)}, more: {low: String(limit + 1), high: ""}});
+// A limit in the words a family uses: "₹15 lakh", "₹2 crore", or the rupees when it is not a whole number of either. `say` is as for echoRupees.
+export function inWords(n, say) {
+  const [per, unit] = split(n);
+  return per ? `₹${INDIAN.format(n / per)} ${say(`amount.${unit}`)}` : `₹${INDIAN.format(n)}`;
 }
 
 // --- from the card to a draft -----------------------------------------------------------------------------------------------
