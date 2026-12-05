@@ -127,7 +127,7 @@ def read_passages(scrape, url, passages, *, readings=READINGS, budget=PER_RUN):
 
 # ---- the transport ---------------------------------------------------------------------------------------------------------
 
-def olostep_scrape(key, *, host=HOST, port=443, tls=True, timeout=60):
+def olostep_scrape(key, *, host=HOST, port=443, tls=True, timeout=180):  # a file took 46 to 63 s on 5 Dec 2026: 60 cut some off
     """scrape(url) is {"markdown": the file as text, "credits": what the read cost}. Only an https address on a live host goes (a
     ValueError before any request otherwise); a reply from Olostep's cache is an error, because it may be older than today."""
     def scrape(url):

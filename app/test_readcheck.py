@@ -593,6 +593,13 @@ def test_a_scrape_that_is_too_slow_is_a_timeout(stub):
     assert e.value.kind == "timeout"
 
 
+def test_a_scrape_waits_longer_than_olostep_took_on_the_live_files():
+    # 5 Dec 2026: through Olostep one SBI file took 63 s and one HDFC file 51 s (the same files timed out at 60 s in the host's log:
+    # "daily read: no verdict for sbi-forms: first_read timeout"), so the plan page got no reading for them.
+    import inspect
+    assert inspect.signature(readcheck.olostep_scrape).parameters["timeout"].default >= 150
+
+
 def test_the_credit_count_is_one_get_with_the_key_and_the_number_in_the_reply(stub):
     s = stub({BALANCE: (200, json.dumps({"credits": 4695, "allow_usage": True, "breakdown": []}).encode())})
     assert balance(s)() == 4695
