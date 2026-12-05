@@ -18,7 +18,7 @@ export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its
 // Waiting since 5 Dec 2026 as well (the bar is one slim row): its label, "Help and steps" ("मदद और चरण"), and the word under each step's circle, "Questions", "Check" and "Plan" ("सवाल", "जाँच", "योजना"): words the author
 // has read in other lines, put together in a way that is new.
 // Waiting since 5 Dec 2026 as well (the amount's question): the two answers about a bank's limit, "Less than {limit}" and "More than {limit}" ("{limit} से कम", "{limit} से अधिक"; the page puts the limit in, as "₹15 लाख"),
-// and the heading over the two boxes, "I know the exact amount" ("मुझे ठीक-ठीक राशि पता है"): "से कम" and "अधिक" are words the author has read in other lines, put together in a way that is new.
+// and the heading over the two boxes, "I know the exact amount" ("मुझे सही रकम पता है।", the author's own wording of 5 Dec 2026): "से कम" and "अधिक" are words the author has read in other lines, put together in a way that is new.
 export const UNREVIEWED = ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body', 'amount.lakh', 'amount.crore', 'help.steps', 'privacy.keeps.nothing', 'bar.label', 'steps.intake', 'steps.card', 'steps.result', 'amount.less', 'amount.more', 'amount.know'];
 export const HINDI_REVIEWED = false;
 
@@ -356,7 +356,7 @@ export const STRINGS = {
   "amount.crore": {en: "crore", hi: "करोड़"},
   "amount.less": {en: "Less than {limit}", hi: "{limit} से कम"},
   "amount.more": {en: "More than {limit}", hi: "{limit} से अधिक"},
-  "amount.know": {en: "I know the exact amount", hi: "मुझे ठीक-ठीक राशि पता है"},
+  "amount.know": {en: "I know the exact amount", hi: "मुझे सही रकम पता है।"},
   "error.reason": {en: "Reason, in English:", hi: "कारण, अंग्रेज़ी में:"},
   "error.not_covered": {en: "This situation is not covered yet.", hi: "यह स्थिति अभी शामिल नहीं है।"},
   "error.invalid_request": {

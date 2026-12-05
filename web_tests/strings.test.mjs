@@ -149,7 +149,7 @@ const MEANING = [
   ['steps.result', [/^Plan$/], [/^योजना$/]],
   ['amount.less', [/^Less than \{limit\}$/], [/^\{limit\} से कम$/]], // the two answers about a bank's limit: the page puts the limit in ("₹15 lakh"), and neither answer holds the limit itself
   ['amount.more', [/^More than \{limit\}$/], [/^\{limit\} से अधिक$/]],
-  ['amount.know', [/^I know the exact amount$/], [/^मुझे ठीक-ठीक राशि पता है$/]], // the heading over the two boxes
+  ['amount.know', [/^I know the exact amount$/], [/^मुझे सही रकम पता है।$/]], // the heading over the two boxes (the author's own wording, with the full stop)
   ['bar.listen', [/^listen$/i], [/सुनें/]],
   ['letter.ai', ...AI_NOTICE],
   ['letter.hides', [/hides long numbers/, /PANs/, /email addresses/, /before the letter goes to the AI service/, /Names and short numbers are not hidden/], [/लंबी संख्याएँ/, /PAN/, /ईमेल पते/, /छिपा देती है/, /नाम और छोटी संख्याएँ नहीं छिपाई जातीं/]], // what intake.core.redact does and does not hide: names and short numbers stay
@@ -395,7 +395,7 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
 // Four more wait since 5 Dec 2026, because the bar changed: its label (it named "Start again" and Help; it names Help and the steps) and the word under each step's circle (सवाल, जाँच, योजना: Questions, Check, Plan).
 // Each is made of words the author has read, in a combination that is new to the page.
 // Three more wait since 5 Dec 2026, because the amount's question changed: the two answers about a bank's limit ("{limit} से कम" and "{limit} से अधिक": Less than and More than, the limit put in as "₹15 लाख") and the heading
-// over the two boxes ("मुझे ठीक-ठीक राशि पता है": I know the exact amount). "अधिक" is the word of the author's own "अधिक से अधिक"; the rest are words and phrases the author has read, in combinations that are new.
+// over the two boxes ("मुझे सही रकम पता है।": I know the exact amount, the author's own wording of 5 Dec 2026). "अधिक" is the word of the author's own "अधिक से अधिक"; the rest are words and phrases the author has read, in combinations that are new.
 test("the lines of the page that wait for the author's review are the title of the folded card, the three lines that hold the project's name, the two words an amount is said back in, Help's count of the steps, the privacy page's sentence on what the site keeps, and the bar's label and the three words under the steps' circles, and the three lines of the amount's question", () => {
   assert.deepEqual([...UNREVIEWED], ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body', 'amount.lakh', 'amount.crore', 'help.steps', 'privacy.keeps.nothing', 'bar.label', 'steps.intake', 'steps.card', 'steps.result', 'amount.less', 'amount.more', 'amount.know']);
   need(['amount.lakh', 'amount.crore'], 'the units an amount is said back in');
