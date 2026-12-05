@@ -64,7 +64,7 @@ On screen: The phone: the first sentence typed, and the notice the page shows be
 
 ### C4 Three banks
 
-On screen: The phone: the plan, one section for each bank. A source mark is tapped and lands on the bank's own words. Documents are ticked off.
+On screen: The phone: the plan, one section for each bank. A source mark is tapped and the page jumps to its entry in the Sources list, which names the document, the paragraph and the date it was retrieved. Documents are ticked off.
 
 | Line | Narration |
 |---|---|
@@ -198,7 +198,7 @@ On the page (the live link in the README, or start it locally as the README says
 1. **Taps only (chapter 2).** On the first screen press **Answer the questions** and answer one question at a time. Where you do not know an answer, tap **Not sure**: the page never makes you guess. At the end press **Show my claim plan**. No model is used on this route.
 2. **Your own words (chapter 3).** On the first screen press **Tell us in your own words**, paste the case text above into the box, tick the box under the notice that the words go to a third-party AI service, and press **Fill in the details from my text**. A card shows each detail it found, with **You wrote:** and the words you wrote beside it. This step needs the model; if the host has it switched off, use step 1.
 3. Answer what the card marks **Needs an answer**: who is claiming (**A legal heir**) and whether a court order stops the bank from paying (**No**).
-4. Press **Show my claim plan** (chapter 4). There is one plan for each bank: SBI, HDFC and ICICI. SBI states a limit of ₹15 lakh and ICICI one of ₹2 crore; HDFC states none, so the page says the limit is not stated by the bank, gives the RBI's ₹15 lakh as the lowest it can be, and tells you to check with the bank. Tap a small source number next to a document: the page jumps to the bank's own words.
+4. Press **Show my claim plan** (chapter 4). There is one plan for each bank: SBI, HDFC and ICICI. SBI states a limit of ₹15 lakh and ICICI one of ₹2 crore; HDFC states none, so the page says the limit is not stated by the bank, gives the RBI's ₹15 lakh as the lowest it can be, and tells you to check with the bank. Tap a small source number next to a document: the page jumps to its entry in the Sources list, which names the document, the paragraph and the date it was retrieved.
 5. Under **Ask about the documents** (chapter 5), type the first question and press **Find the passage**. The answer is the documents' own passages, each with its source; one of them is the RBI's, paragraph 319, fifteen calendar days.
 6. Type the second question. The page says that the documents held here do not answer it and sends you to the bank branch.
 7. Press **Open the claim checklist for the bank counter** (chapter 6). A printable page opens in a new tab: two to five A4 pages for each account.

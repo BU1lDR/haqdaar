@@ -36,7 +36,7 @@ Every figure and quoted sentence on a slide comes from a file in this repository
 
 ## 7. No source, no answer.
 
-- **On the slide:** two screenshots. A plan line with its source mark, which jumps to the document's own words. And the question "Kya mujhe inheritance tax dena padega?" with the page's answer: "The documents held here do not answer this. Ask the bank branch."
+- **On the slide:** two screenshots. A plan line with its source mark, which jumps to its entry in the Sources list. And the question "Kya mujhe inheritance tax dena padega?" with the page's answer: "The documents held here do not answer this. Ask the bank branch."
 - **Say:** every line in a plan can be traced to a passage. Where the documents are silent, the page says so and sends the person to the branch. With the live app up, type the question instead of showing the screenshot.
 
 ## 8. Try to break it.
@@ -56,7 +56,7 @@ Every figure and quoted sentence on a slide comes from a file in this repository
 
 ## 11. Built for the phone in the family's hand.
 
-- **On the slide:** a phone capture of a plan; a first visit held to 69 KB by a test, 117 KB with every extra switched on, and what it came to when measured on 5 Dec 2026 (about 56 KB, and under 98 KB with every extra on); timings from 1 Dec 2026 in a desktop Edge slowed with DevTools' own settings (about 1.1 s, 3.2 s and 11 s); single-tap choices and large buttons; "Listen" reads a screen with the browser's own voice; and "Not tried with real users or a screen reader."
+- **On the slide:** a plan on a phone, from a screen recording; a first visit held to 69 KB by a test, 117 KB with every extra switched on, and what it came to when measured on 5 Dec 2026 (about 56 KB, and under 98 KB with every extra on); timings from 1 Dec 2026 in a desktop Edge slowed with DevTools' own settings (about 1.1 s, 3.2 s and 11 s); single-tap choices and large buttons; "Listen" reads a screen with the browser's own voice; and "Not tried with real users or a screen reader."
 - **Say:** the timings are of a slowed desktop browser, not of a phone, and of 1 Dec 2026, before later changes to the page; say so. The weights are what the weight test in `web_tests/browser/page.mjs` adds up (the bytes of every answer the page receives, headers included).
 - **The weights of 5 Dec 2026**, measured on the files of commit `2b32b44` in a headless browser with the page's own counting: 56,408 bytes in 22 requests for a first visit, and 97,879 bytes in 40 requests with every extra on (one more run counted 97,435 bytes in 39 requests: a request more or fewer moves the sum by a few hundred bytes). The test prints its sum only when it fails; to read it, set the ceiling to 1 in a scratch copy of the test and read the failure message. A commit that changes the page's files makes these figures old: measure again, and change the slide and this note together.
 
@@ -95,7 +95,7 @@ Take them from the frozen app, after the last change to the page, with the demo 
 | `shots/s07-plan-line.png` | 7 | One plan line with its source mark, and the matching entry in the Sources list. Desktop window. |
 | `shots/s07-refusal.png` | 7 | The question box after the inheritance-tax question, showing the refusal sentence. Desktop window. |
 | `shots/s10-stamp.png` | 10 | A plan's source line with its retrieved date and a check stamp, or the "How these sources are checked" list. Desktop window. |
-| `shots/s11-phone.png` | 11 | A plan on a phone, portrait, about 9:20. A real phone capture. |
+| `shots/s11-phone.png` | 11 | A plan on a phone, portrait, about 9:20. From a screen recording. |
 | `shots/qr-live.png` | 13 | A QR code of the live address, square, 600 x 600. |
 
 No QR generator is part of this repository. `shots/qr-live.png` was made from the live address (byte mode, error level M, black on white) with a small maker kept outside the repository, and a separate checker read the picture back to the same address. That shows the picture is consistent, not that a phone reads it: scan it once with a phone before it goes on a slide. Make `shots/qr-video.png` from the video address, with the same maker or any tool, and scan it the same way.
