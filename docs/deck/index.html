@@ -122,7 +122,7 @@ h2{font-size:30px;line-height:1.15;font-weight:700;color:var(--navy)}
 
 /* 9 scoreboard */
 .s9 .ledger{font-size:17px;margin-top:12px}
-.s9 .ledger td,.s9 .ledger th{padding:4px 12px 4px 0}
+.s9 .ledger td,.s9 .ledger th{padding:3px 12px 3px 0}
 .s9 .notes{font-size:16px;color:var(--muted);margin-top:8px}
 
 /* 10 dates */
@@ -372,8 +372,8 @@ html.js.grid .slide.on{outline:10px solid var(--gold)}
       <tr><td>Cost on the gateway's meter, model calls</td><td class="num" data-src="README.md::INR 6.89">INR 6.89, 52</td><td class="num" data-src="README.md::INR 14.49">INR 14.49, 48</td></tr>
     </tbody>
   </table>
-  <p class="notes">Haiku passed all ten, so it runs the app. Every set is under 100 cases, so the numbers show that the run works, not how good the model is. On the half used for tuning, Haiku failed the English reading bar (93.3%); on this held-out half it passed.</p>
-  <footer class="foot"><span class="src" data-section="Choosing the model">Source: README, “Choosing the model”: first 62 cases, three runs each, temperature 0.</span><span class="no"></span></footer>
+  <p class="notes">Haiku passed all ten, so it runs the app. Every set is under 100 cases, so the numbers show that the run works, not how good the model is. On the half used for tuning, Haiku failed the English reading bar (93.3%); on this held-out half it passed.</p><p class="notes"><b>Run again on 4 Dec 2026</b> (the held-out half, Haiku only): <span data-src="README.md::75 model calls">75 model calls</span>, and the 28 input checks, which call no model. <span data-src="README.md::All ten bars pass">All ten bars pass</span>, for <span data-src="README.md::INR 24.00">INR 24.00</span> on the gateway's meter. It <span data-src="README.md::shows that the bars still hold on that day, not how accurate the model is">shows that the bars still hold on that day, not how accurate the model is</span>.</p>
+  <footer class="foot"><span class="src" data-section="Choosing the model">Source: README, “Choosing the model”: the table is the first 62 cases, three runs each, temperature 0; the 4 Dec 2026 run is in the same section.</span><span class="no"></span></footer>
 </section>
 
 <!-- 10 -->

@@ -118,7 +118,7 @@ On screen: A wall of tiles, one for each of these test cases, turning from red t
 
 ### C9 The scoreboard
 
-On screen: Ten lanes, one for each pass bar. The results and the cost are on screen.
+On screen: Ten lanes, one for each pass bar, filled from the README's table (Haiku 0 of 10 bars failed, Nova 2 Lite 5 of 10). For C9-6 the run of 4 Dec 2026 is on screen in the README's own words: 75 model calls, all ten bars pass, INR 24.00 on the gateway's meter, and that this "shows that the bars still hold on that day, not how accurate the model is".
 
 | Line | Narration |
 |---|---|

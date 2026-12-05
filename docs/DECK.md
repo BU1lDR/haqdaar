@@ -46,8 +46,8 @@ Every figure and quoted sentence on a slide comes from a file in this repository
 
 ## 9. The scoreboard.
 
-- **On the slide:** ten pass bars, set before any real model ran, for Amazon Nova 2 Lite and Claude Haiku 4.5 on the same cases and prompts, held-out half. Nova failed five bars, Haiku none. The last row is what each cost on the gateway's meter, with the number of model calls. A note: Haiku passed all ten, so it runs the app; every set is under 100 cases; Haiku failed the English reading bar on the half used for tuning (93.3%) and passed it on the held-out half.
-- **Say:** same cases, same prompts, bars written first. Then the honest part: these numbers show that the run works, not how good the model is.
+- **On the slide:** ten pass bars, set before any real model ran, for Amazon Nova 2 Lite and Claude Haiku 4.5 on the same cases and prompts, held-out half. Nova failed five bars, Haiku none. The last row is what each cost on the gateway's meter, with the number of model calls. A note: Haiku passed all ten, so it runs the app; every set is under 100 cases; Haiku failed the English reading bar on the half used for tuning (93.3%) and passed it on the held-out half. A second note, under it: on 4 Dec 2026 the held-out half was run again, Haiku only, 75 model calls and the 28 input checks (which call no model); all ten bars pass, at INR 24.00 on the gateway's meter; it shows that the bars still hold on that day, not how accurate the model is.
+- **Say:** same cases, same prompts, bars written first. Then the honest part: these numbers show that the run works, not how good the model is. The run of 4 Dec is the one the video's cost line comes from: 75 calls, about twenty-four rupees.
 
 ## 10. Every source has a date.
 
