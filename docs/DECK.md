@@ -19,9 +19,9 @@ Every figure and quoted sentence on a slide comes from a file in this repository
 - **On the slide:** three doors, one per bank. Each shows the route the engine chooses, the bank's limit and where this family's money sits against it, drawn to scale for that bank. SBI: ₹15,00,000, the bank's own figure; ₹20 lakh is above it. HDFC Bank: ₹15,00,000, not stated by the bank (the RBI's lowest limit); ₹8 lakh is within it. ICICI Bank: ₹2,00,00,000, the bank's own figure; ₹30 lakh is within it. Each door's sentence is the page's own.
 - **Say:** the same family, the same kind of claim, three rulebooks. At SBI the money is above the limit, so one process applies; at HDFC Bank and ICICI Bank it is within, so the simpler one does. HDFC Bank states no figure, so the app shows the RBI's lowest limit and says to check with the bank. Fixed rules decide this, not a model.
 
-## 4. Describe. Check. Plan. Then ask.
+## 4. Questions. Check. Plan. Then ask.
 
-- **On the slide:** four screenshots in a row, each captioned; the page has three steps and the question box sits under the plan, so the lede says "Three steps" and the fourth caption says "Under the plan". **Describe**: write what happened, in English, Hindi or Hinglish. **Check**: each fact the model read sits beside the words you wrote, and you correct it. **Plan**: one plan for each bank, every line with its source. **Ask**: under the plan, follow-ups are answered in the document's own words.
+- **On the slide:** four screenshots in a row, each captioned; the page has three steps, named in the bar at the top as "Questions", "Check" and "Plan", and the question box sits under the plan, so the lede says "Three steps" and the fourth caption says "Under the plan". **Questions**: tell it what happened in your own words, in English, Hindi or Hinglish, or answer the questions one at a time. **Check**: each fact the model read sits beside the words you wrote, and you correct it. **Plan**: one plan for each bank, every line with its source. **Ask**: under the plan, follow-ups are answered in the document's own words.
 - **Say:** the text does not settle everything. The person answers the rest: who is claiming, and whether a court order stops payment. Then the plan.
 
 ## 5. Watch it work.
@@ -85,7 +85,7 @@ Take them from the frozen app, after the last change to the page, with the demo 
 
 | File | Slide | What to show |
 |---|---|---|
-| `shots/s04-describe.png` | 4 | The first screen, step 1, with the Hinglish demo case typed in. Desktop window. |
+| `shots/s04-questions.png` | 4 | The first screen, step 1, with the Hinglish demo case typed in. Desktop window. |
 | `shots/s04-check.png` | 4 | The details card: each fact next to the words it was read from. Desktop window. |
 | `shots/s04-plan.png` | 4 | The top of one bank's plan: route, limit sentence, documents, sources. Desktop window. |
 | `shots/s04-ask.png` | 4 | A follow-up answered with the document's own words and its citation. Desktop window. |
