@@ -71,8 +71,8 @@ Object.assign(STRINGS, {
     hi: "कोई एक व्यक्ति सबके लिए सेवा खत्म न कर दे, इसलिए सर्वर केवल अपनी मेमोरी में गिनता है कि हर नेटवर्क पते से मॉडल कितनी बार इस्तेमाल हुआ। सर्वर के दोबारा चालू होने पर ये गिनतियाँ मिट जाती हैं।",
   },
   "privacy.keeps.host": {
-    en: "The company that hosts this site may keep ordinary logs of visits (network address, page asked for, time). This site does not control those logs.",
-    hi: "जो कंपनी इस साइट को होस्ट करती है, वह साइट पर हुई विज़िट के सामान्य लॉग रख सकती है (नेटवर्क पता, माँगा गया पेज, समय)। इन लॉग पर इस साइट का नियंत्रण नहीं है।",
+    en: "The company that hosts this site is Render, and its server is in Singapore. A second company, Cloudflare, passes each request on to that server. Everything you send to this site, including what you type, goes through both before it reaches this site's server. Either may keep ordinary logs of visits (network address, page asked for, time). This site does not control those logs, and their own terms apply.",
+    hi: "इस साइट को जो कंपनी होस्ट करती है, वह Render है, और उसका सर्वर सिंगापुर में है। एक दूसरी कंपनी, Cloudflare, हर अनुरोध को उस सर्वर तक पहुँचाती है। आप इस साइट को जो कुछ भेजते हैं, जिसमें आपका लिखा हुआ भी है, वह इस साइट के सर्वर तक पहुँचने से पहले इन दोनों से होकर जाता है। इनमें से कोई भी साइट पर हुई विज़िट के सामान्य लॉग (नेटवर्क पता, माँगा गया पेज, समय) रख सकता है। इन लॉग पर इस साइट का नियंत्रण नहीं है, और उन पर उनकी अपनी शर्तें लागू होती हैं।",
   },
   "privacy.terms.heading": {en: "Terms", hi: "शर्तें"},
   "privacy.terms.sources": {

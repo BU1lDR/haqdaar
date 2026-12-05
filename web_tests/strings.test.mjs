@@ -71,8 +71,8 @@ test('a text is plain: one line, no angle brackets, no control or invisible char
 // Bank names, and the project's own name (HaqDaar), are written the same in both languages; these are the only other Latin words a Hindi text may hold.
 const SAME = new Set(['opt.sbi', 'opt.hdfc', 'opt.icici', 'app.title']);
 // 'Either or Survivor' is the passbook's own wording (the user's review, C30): quoted, so a family can match it on the papers.
-// The privacy page names the services that read the words, hear the voice and check the banks' pages, as their owners name them; the longer names come first, so the shorter one is not taken out of them.
-const LATIN = ['Meta Model API', 'SBI', 'HDFC', 'ICICI', 'Bank', 'RBI', 'PAN', 'AI', 'Either or Survivor', 'Amazon Web Services', 'Amazon Bedrock', 'Amazon', 'Olostep', 'HaqDaar'];
+// The privacy page names the services that read the words, hear the voice and check the banks' pages, and the host and the proxy in front of it, as their owners name them; the longer names come first, so the shorter one is not taken out of them.
+const LATIN = ['Meta Model API', 'SBI', 'HDFC', 'ICICI', 'Bank', 'RBI', 'PAN', 'AI', 'Either or Survivor', 'Amazon Web Services', 'Amazon Bedrock', 'Amazon', 'Olostep', 'Cloudflare', 'Render', 'HaqDaar'];
 const withoutSlots = (s) => s.replace(/\{\w+\}/g, '');
 
 test('English text is Latin and Hindi text is Devanagari, apart from the few names the page keeps in Latin', () => {
@@ -209,7 +209,9 @@ const MEANING = [
     [/पेज की अपनी फ़ाइलों/, /मामले की कोई जानकारी नहीं होती/, /इस साइट का डेटा मिटाकर/, /सर्वर की ज़रूरत होती है/, /दोबारा ऑनलाइन होंगे/]],
   ['privacy.keeps.logs', [/never holds anything you typed/], [/आपका लिखा कुछ भी कभी नहीं/]],
   ['privacy.keeps.counts', [/in its memory only/, /lost when the server restarts/], [/केवल अपनी मेमोरी में/, /मिट जाती हैं/]],
-  ['privacy.keeps.host', [/may keep ordinary logs/, /does not control those logs/], [/लॉग रख सकती है/, /नियंत्रण नहीं है/]],
+  // The line that names the host and the proxy in front of it (the author's decision of 5 Dec 2026): both companies are named, what you send goes through both, and either may keep logs this site does not control.
+  ['privacy.keeps.host', [/is Render/, /Singapore/, /Cloudflare/, /passes each request on/, /including what you type/, /goes through both/, /Either may keep ordinary logs/, /does not control those logs/, /own terms apply/],
+    [/वह Render है/, /सिंगापुर/, /Cloudflare/, /हर अनुरोध को उस सर्वर तक पहुँचाती है/, /आपका लिखा हुआ भी है/, /इन दोनों से होकर जाता है/, /रख सकता है/, /नियंत्रण नहीं है/, /अपनी शर्तें/]],
   ['privacy.terms.sources', [/published documents/, /date each plan shows/, /Check with the branch/], [/प्रकाशित दस्तावेज़ों/, /हर योजना में दिखाई गई/, /शाखा से पूछ लें/]],
   ['privacy.terms.extracts', [/belong to their publishers/, /word for word/, /not been asked for permission/, /taken down/], [/स्वामित्व उनके संबंधित प्रकाशकों के पास है/, /शब्दशः/, /अनुमति नहीं ली गई/, /हटवाना/]],
   ['privacy.terms.access', [/cannot reach any account or move any money/, /only from the bank/, /never asks for a password, an account number or a login/],
