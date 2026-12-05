@@ -120,7 +120,7 @@ The page text for a Hindi sheet is the engine's `hi` text where it has one. Wher
 | Settings are validated; a bad one keeps the sheet off and its value is not logged | `test_config.py`, `test_init.py` |
 | The print stylesheet (page size, page break between accounts, no split blocks) | `test_css.py` |
 | The link and the demo files: no storage, no third-party address, fixed form attributes | `test_static.py` |
-| The link, the sheet and the print, in a real browser: opened from the keyboard in a new tab, no script, no request to any other address, A4 page counts, one account per page | `test_browser.py` (runs `browser_tests/browser.test.mjs`; once on plain sheets and once with every clause carrying the longest checked line) |
+| The link, the sheet and the print, in a real browser: opened from the keyboard in a new tab, no script, no request to any other address, A4 page counts, one account per page | `test_browser.py` (runs `counter_sheet/browser_tests/browser.test.mjs`; once on plain sheets and once with every clause carrying the longest checked line) |
 | The checked lines: the sheet gains only those lines, at most one per clause, last in the clause, escaped like every other string, in the right language, no third-party name; a sheet made with no status is unchanged | `test_checked.py` |
 | The choice of line (found, not found, by hand, none) for odd inputs, and that it equals the page's own over 40 asks | `extras/test_stamps.py` (with a node parity test) |
 | The daily read is asked at each sheet and not for a request turned away; a failing read gives the plain sheet and logs the type only; the real app passes its read through | `test_routes.py`, `test_init.py`, `app/test_mount.py`, `extras/test_demo_server.py` |
