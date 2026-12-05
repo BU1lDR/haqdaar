@@ -15,10 +15,10 @@ PAGES = {"index.html": "/", "privacy.html": "/privacy"}  # the two pages, at the
 
 # Set by hand: this machine's own table maps .js to application/javascript, and another host's may differ again.
 TYPES = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8",
-         "svg": "image/svg+xml"}
+         "svg": "image/svg+xml", "webp": "image/webp"}
 # Every name that can be served: lowercase, bounded, no dots but the one before the extension, no slashes but those
 # around the folder of an extra. Anything else is not looked up on disk at all.
-FILE = re.compile(r"(?:extras/(?P<extra>[a-z_]+)/)?(?P<stem>[a-z0-9-]{1,64})\.(?P<ext>html|js|css|svg)")
+FILE = re.compile(r"(?:extras/(?P<extra>[a-z_]+)/)?(?P<stem>[a-z0-9-]{1,64})\.(?P<ext>html|js|css|svg|webp)")
 
 # The comments of the page's own files are for whoever reads the repository; on the wire they were over a quarter of the page's own files (3 Dec 2026), and a phone on a slow
 # connection pays for each byte. So a script goes out without the lines that hold only a // comment, and a stylesheet without its /* */ comments; the file on disk is not touched.
@@ -145,7 +145,8 @@ def pages(static_dir, on) -> APIRouter:
         # ponytail: every kept file is read on each request (about 300 KB, a few milliseconds); a visit asks once, and a stat-based cache is more code than the cost
         root = Path(static_dir)
         found = [p.relative_to(root).as_posix() for p in (*root.glob("*"), *root.glob("extras/*/*")) if p.is_file()]
-        names = sorted((n for n in found if served(n, on)), key=lambda n: (n not in PAGES, n))
+        # The rendered pictures (art-*.webp) are asked for when a screen shows them and are never kept: kept, the worker would fetch all four at install, 29 KB a first visit does not need.
+        names = sorted((n for n in found if served(n, on) and not n.endswith(".webp")), key=lambda n: (n not in PAGES, n))
         version = hashlib.sha256()
         for n in names:
             version.update(n.encode() + b"\0" + shipped(root / n) + b"\0")

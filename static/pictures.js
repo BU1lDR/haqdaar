@@ -70,3 +70,34 @@ export function picture(key) {
   }
   return svg;
 }
+
+// The pictures made for the page (static/art-*.webp): four objects, each rendered once, with no words in them and no mark of a bank or the state. The bank, the kind of account and who is claiming each
+// show one above the question, in place of its small drawing; the fourth is the card's (app.js draws it, with this address and size written out there, so that a first visit does not fetch this file
+// for it). w and h are the size a picture is shown at; its file holds twice the pixels, for a phone that doubles them. web_tests/pictures.test.mjs holds the table to the files.
+export const ART = {
+  building: { file: 'art-building.webp', w: 201, h: 128 },
+  passbook: { file: 'art-passbook.webp', w: 227, h: 128 },
+  family: { file: 'art-family.webp', w: 264, h: 128 },
+  docs: { file: 'art-docs.webp', w: 145, h: 128 },
+};
+export const ART_OF = { 'q.bank': 'building', 'q.kind': 'passbook', 'q.claimant_role': 'family' };
+
+// The picture made for the page that goes with these words, as an element: for the eye only (no alternative text, so a screen reader has the words); null for words that have none of their own.
+// One that does not come is replaced by the words' small drawing, and the row goes back to being laid out for one.
+export function art(key) {
+  const made = ART[ART_OF[key]];
+  if (!made) return null;
+  const img = document.createElement('img');
+  for (const [attr, value] of Object.entries({ class: 'art', src: `/static/${made.file}`, width: made.w, height: made.h, alt: '', decoding: 'async' })) img.setAttribute(attr, value);
+  img.addEventListener('error', () => { img.parentElement?.classList.remove('has-art'); img.replaceWith(picture(key)); }, { once: true });
+  return img;
+}
+
+// Asks for a picture before its screen is drawn, so that it is there when the reader gets to it: the next question's while this one is read. Each file once; nothing for a name with no picture.
+const asked = new Set();
+export function ahead(name) {
+  const made = ART[name];
+  if (!made || asked.has(made.file)) return;
+  asked.add(made.file);
+  new Image().src = `/static/${made.file}`;
+}

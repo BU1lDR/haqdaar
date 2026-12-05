@@ -753,6 +753,9 @@ function draw() {
       // Under a plan the card is folded to one line, "Your answers (change)", so the plan starts at the top; with no plan the line is gone and the card is open (drawOutcome keeps the two in step).
       h('details', { id: 'answers', open: !state.result },
         h('summary', { hidden: !state.result }, say('card.answers')),
+        // The card's picture (static/art-docs.webp, no words in it): for the eye only, asked for when the open card is about to show, and gone if it does not come. Its address and size are the table's
+        // (pictures.js, ART.docs), written out here so that the first visit does not fetch the questions' file for it.
+        h('img', { class: 'art', src: '/static/art-docs.webp', width: 145, height: 128, alt: '', loading: 'lazy', decoding: 'async', onerror: (e) => e.target.remove() }),
         h('p', { class: 'hint' }, say('card.hint')),
         cardForm({ values: state.values, evidence: state.evidence, lang, onsubmit: submit, oninput: forget, onclear: startAgain })),
       h('p', { id: 'working', role: 'status', class: 'working' })),
