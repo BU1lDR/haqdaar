@@ -165,8 +165,8 @@ async function faults(page) {
     const clear = (colours, around) => colours.some((c) => c !== null && c.a > 0 && around !== null && ratio(over(c, around), around) >= 3);
     for (const el of document.querySelectorAll(`${fields}, button`)) {
       if (!shown(el) || el.matches(':disabled, [aria-disabled="true"]')) continue;
-      // A target larger than what is drawn (a step in the bar: a circle of 28 px in a box of 44) has its edge drawn by the one thing inside it, which is what the reader sees.
-      const style = getComputedStyle(el.matches('#steps button') && el.children.length === 1 && el.firstElementChild.matches('.dot') ? el.firstElementChild : el);
+      // A target larger than what is drawn (a step in the bar: a circle of 28 px, and its word under it, in a box of 44) has its edge drawn by the circle inside it, which is what the reader sees.
+      const style = getComputedStyle(el.matches('#steps button') && el.querySelector(':scope > .dot') ? el.querySelector(':scope > .dot') : el);
       const edge = parseFloat(style.borderTopWidth) >= 1 ? rgb(style.borderTopColor) : null;
       if (!clear(el.matches('button') ? [edge, rgb(style.backgroundColor)] : [edge], behind(el.parentElement))) found.push(`${label(el)}: its edge is not 3:1 against what is around it`);
     }
@@ -480,8 +480,8 @@ scene('with no model on the server the first screen has the questions and no way
 }, { url: BARE_URL });
 
 const has = (tree, role, name) => tree.some((n) => n.role === role && n.name === name);
-// The bar's own buttons in the order they are read (Listen, when the browser has a voice, comes after them).
-const BAR = ['bar-home', 'bar-help'];
+// The bar's own button, in the order the bar is read (Listen, when the browser has a voice, comes after it, and then the three steps). "Start again" is not in the bar: it is at the end of the page and in Help.
+const BAR = ['bar-help'];
 
 scene('an example fills in the details card, says it is invented, and moves you to it', async (page) => {
   assert.equal(await page.eval(() => document.querySelector('form#card')), null, 'no details card before one of the three ways is used');
@@ -3193,30 +3193,31 @@ scene('a first visit does not fetch the privacy page\'s own sentences; the priva
   assert.equal(asked(), 1, 'the privacy page fetches its sentences once');
 }, { url: PAGE_URL });
 
-// ---- the bar: "Start again" and "Help", in reach from every part of the page (row 10 of the brief for readers who read little).
-// It is a strip under the heading, a button for each, each a drawing and its words. In a window tall enough to spare the room it stays at the top as the page is scrolled,
-// and the page leaves room for it, so what Tab or a link takes the reader to is never under it.
-const STEP_WORDS = ['intake.heading', 'card.heading', 'result.heading'];
+// ---- the bar: "Help" and the three steps, in one slim row that is in reach from every part of the page (row 10 of the brief for readers who read little). "Start again" is at the end of the page and in Help.
+// It is a strip under the heading: Help is a button, a drawing and its words, and each step is a circle with its word under it (Questions, Check, Plan). A bar of two rows takes a big part of a phone screen the
+// whole time the reader scrolls, so it is one row, in a narrow window too. In a window tall enough to spare the room it stays at the top as the page is scrolled, and the page leaves room for it, so what Tab
+// or a link takes the reader to is never under it.
+const STEP_WORDS = ['intake.heading', 'card.heading', 'result.heading']; // the steps' headings, as Help lists them
+const STEP_SHORT = ['steps.intake', 'steps.card', 'steps.result']; // the word under each circle, which is also its name for a screen reader
 
 for (const lang of ['en', 'hi']) {
-  scene(`the bar is on the page from the first moment: "Start again" and "Help", each a button with a drawing and its words (${lang})`, async (page) => {
+  scene(`the bar is on the page from the first moment: "Help" is a button with a drawing and its words, and "Start again" is not in it (${lang})`, async (page) => {
     const say = (key) => t(key, lang);
     const bar = await page.eval(() => {
       const nav = document.getElementById('bar');
       return nav === null ? null : {
-        tag: nav.tagName, label: nav.getAttribute('aria-label'), after: nav.previousElementSibling?.id, before: nav.nextElementSibling?.id,
+        tag: nav.tagName, label: nav.getAttribute('aria-label'), after: nav.previousElementSibling?.id, before: nav.nextElementSibling?.id, noHome: document.getElementById('bar-home') === null,
         buttons: [...nav.querySelectorAll(':scope > button')].map((b) => ({ id: b.id, said: b.textContent.trim(), icon: b.querySelector(':scope > svg.ico')?.dataset.icon, first: b.firstElementChild?.tagName === 'svg', hidden: b.querySelector('svg')?.getAttribute('aria-hidden') })),
       };
     });
     assert.deepEqual(bar, {
-      tag: 'NAV', label: say('bar.label'), after: 'top', before: 'main',
+      tag: 'NAV', label: say('bar.label'), after: 'top', before: 'main', noHome: true,
       buttons: [
-        { id: 'bar-home', said: say('bar.home'), icon: 'nav.home', first: true, hidden: 'true' },
         { id: 'bar-help', said: say('bar.help'), icon: 'nav.help', first: true, hidden: 'true' },
       ],
-    }, 'a strip of its own between the heading and the page, two buttons, the drawing first and hidden from a screen reader');
+    }, 'a strip of its own between the heading and the page, one button of its own, the drawing first and hidden from a screen reader, and no "Start again" in it');
     const tree = await page.ax();
-    assert.ok(has(tree, 'button', say('bar.home')) && has(tree, 'button', say('bar.help')), 'a screen reader finds each by its words');
+    assert.ok(has(tree, 'button', say('bar.help')), 'a screen reader finds Help by its words');
     assert.ok(tree.some((n) => n.role === 'navigation' && n.name === say('bar.label')), 'in a landmark of its own');
   }, where(`/?lang=${lang}`));
 }
@@ -3277,16 +3278,18 @@ for (const lang of ['en', 'hi']) {
         drawn: [...el.querySelectorAll('ol > li')].map((li) => li.querySelector('svg.ico')?.dataset.icon),
         goes: el.querySelectorAll('a, input, textarea, select').length,
         buttons: [...el.querySelectorAll('button')].map((b) => b.id),
+        again: ((b) => (b === null ? null : [b.textContent.trim(), b.querySelector(':scope > svg.ico')?.dataset.icon]))(document.getElementById('help-again')),
         focus: document.activeElement.id,
       };
     });
     assert.ok(box !== null && box.modal, 'a box over the page, which the browser holds still behind it');
     assert.equal(box.named, say('help.title'), 'named by its heading');
     for (const key of ['app.purpose', 'help.steps', 'help.circles', 'app.nosave', 'app.notice.privacy']) assert.ok(box.said.includes(squash(say(key))), `it says ${key}`);
-    assert.ok(box.said.includes(squash(say('help.again', { button: say('bar.home') }))), 'and says what "Start again" does, naming the button as the bar shows it');
+    assert.ok(box.said.includes(squash(say('help.again', { button: say('bar.home') }))), 'and says what "Start again" does, naming the button as the page shows it');
     assert.deepEqual(box.steps, STEP_WORDS.map((k) => say(k)), 'the three steps, in order, named as their headings are');
     assert.deepEqual(box.drawn, ['step.describe', 'step.details', 'step.plan'], 'each with its drawing');
-    assert.deepEqual([box.goes, box.buttons], [0, ['help-close']], 'it sends the reader nowhere: no link, no box to fill in, one button to close it');
+    assert.deepEqual([box.goes, box.buttons], [0, ['help-close', 'help-again']], 'it sends the reader nowhere: no link, no box to fill in, two buttons: one to close it, one to start again');
+    assert.deepEqual(box.again, [say('bar.home'), 'nav.home'], '"Start again" is in it as at the end of the page: its words and its drawing');
     assert.doesNotMatch(box.said, /\d{3,}/, 'no number to call: the page knows no helpline');
     assert.equal(box.focus, 'help-h', 'reading starts at its heading');
     assert.deepEqual(posted(page), [], 'nothing was sent');
@@ -3303,6 +3306,38 @@ for (const lang of ['en', 'hi']) {
   }, where(`/?lang=${lang}`));
 }
 
+scene('"Start again" in Help asks first when there is something on the page, as at the end of the page: keeping closes Help and changes nothing, clearing gives the page as new', async (page) => {
+  await words(page, 'my father died');
+  await page.click('#bar-help');
+  await page.click('#help-again');
+  await page.until('the question', () => document.getElementById('confirm') !== null);
+  assert.equal(await page.eval(() => document.getElementById('help')), null, 'Help is closed, so there is one box at a time');
+  assert.deepEqual(await asked(page), askedIn(en, 'confirm.clear', 'card.reset'), 'it asks the same question');
+  assert.equal(await focused(page), 'confirm-keep', 'with the reader on the answer that loses nothing');
+  await page.click('#confirm-keep');
+  await answered(page);
+  assert.equal(await focused(page), 'bar-help', 'the reader is back on the button that opened Help');
+  assert.equal(await page.eval(() => document.getElementById('situation').value), 'my father died', 'nothing was cleared');
+
+  await page.click('#bar-help');
+  await page.click('#help-again');
+  await page.until('the question', () => document.getElementById('confirm') !== null);
+  await page.click('#confirm-yes');
+  await page.until('the page to start again', () => document.getElementById('pictures') !== null && document.getElementById('question').value === '' && document.querySelector('form#card') === null && !document.querySelector('main').hasAttribute('aria-busy'));
+  assert.equal(await page.eval(() => location.search), '?lang=en', 'in the language it was in');
+});
+
+scene('"Start again" in Help, with nothing on the page, closes Help and only takes the reader to the top: there is nothing to lose, so nothing is asked', async (page) => {
+  await page.eval(() => scrollTo(0, 400));
+  assert.ok(await page.eval(() => scrollY) > 0, 'the page can be scrolled');
+  await page.click('#bar-help');
+  await page.click('#help-again');
+  await page.until('Help to close', () => document.getElementById('help') === null);
+  assert.equal(await asked(page), null);
+  assert.deepEqual([await page.eval(() => scrollY), await focused(page)], [0, 'main'], 'at the top, on the page\'s main part');
+  assert.deepEqual(posted(page), [], 'nothing was sent');
+});
+
 scene('the open Help box holds up for a reader with no mouse, no sight or poor sight, at 320 px as well', async (page) => {
   await page.click('#bar-help');
   assert.equal(await page.eval(() => document.getElementById('help')?.open), true); // the checks that end every scene then run with the box open
@@ -3316,43 +3351,75 @@ scene('a browser without dialogs is told the same in its own box, and nothing is
   assert.equal(await page.eval(() => document.getElementById('help')), null, 'no box of the page\'s own');
 });
 
+// ---- "Start again" is a button at the end of the page, first in the footer (before its two notices), on every screen: a drawing and its words, as it was in the bar. Help has it too (the scenes of Help, above).
+const againFace = (page) => page.eval(() => {
+  const b = document.getElementById('again');
+  return b === null ? null : {
+    in: b.closest('footer')?.id, last: document.getElementById('main').nextElementSibling?.id, firstInFoot: document.getElementById('foot').firstElementChild.contains(b), inBar: document.getElementById('bar').contains(b),
+    said: b.textContent.trim(), icon: b.querySelector(':scope > svg.ico')?.dataset.icon, drawingFirst: b.firstElementChild?.tagName === 'svg', hidden: b.querySelector('svg')?.getAttribute('aria-hidden'),
+  };
+});
+const againIs = (say) => ({ in: 'foot', last: 'foot', firstInFoot: true, inBar: false, said: say('bar.home'), icon: 'nav.home', drawingFirst: true, hidden: 'true' });
+
+for (const lang of ['en', 'hi']) {
+  scene(`"Start again" is a button at the end of the page, first in the footer, a drawing and its words, and not in the bar (${lang})`, async (page) => {
+    assert.deepEqual(await againFace(page), againIs((key) => t(key, lang)));
+  }, where(`/?lang=${lang}`));
+}
+
+for (const [what, put] of [['the details card', exampleCard], ['the plan', planFor]]) {
+  scene(`"Start again" is at the end of the page on ${what} too`, async (page) => {
+    await put(page);
+    assert.deepEqual(await againFace(page), againIs(en));
+  });
+}
+
+scene('"Start again" at the end of the page works from the keyboard: Enter on it asks first', async (page) => {
+  await words(page, 'my father died');
+  await page.focus('#again');
+  assert.equal(await focused(page), 'again');
+  await page.key('Enter');
+  assert.deepEqual(await asked(page), askedIn(en, 'confirm.clear', 'card.reset'));
+});
+
 for (const [what, put] of [['words written', (page) => words(page, 'my father died')], ['a question written', (page) => page.fill('#question', 'what is a nominee?')], ['the example', exampleCard]]) {
-  scene(`"Start again" in the bar asks first when there is something on the page (${what}): keeping changes nothing, clearing gives the page as new`, async (page) => {
+  scene(`"Start again" at the end of the page asks first when there is something on the page (${what}): keeping changes nothing, clearing gives the page as new`, async (page) => {
     await put(page);
     const mine = await page.eval(() => [document.getElementById('situation')?.value ?? null, document.getElementById('question').value]);
-    await page.click('#bar-home');
+    await page.click('#again');
     assert.deepEqual(await asked(page), askedIn(en, 'confirm.clear', 'card.reset'), 'it asks, as "Clear everything and start again" does; the answer that clears says what it does');
     assert.equal(await focused(page), 'confirm-keep', 'with the reader on the answer that loses nothing');
     await page.click('#confirm-keep');
     await answered(page);
-    assert.equal(await focused(page), 'bar-home', 'the reader is back on the button they pressed');
+    assert.equal(await focused(page), 'again', 'the reader is back on the button they pressed');
     assert.deepEqual(await page.eval(() => [document.getElementById('situation')?.value ?? null, document.getElementById('question').value]), mine, 'nothing was cleared');
 
-    await page.click('#bar-home');
+    await page.click('#again');
     await page.click('#confirm-yes');
     await page.until('the page to start again', () => document.getElementById('pictures') !== null && document.getElementById('question').value === '' && document.querySelector('form#card') === null && !document.querySelector('main').hasAttribute('aria-busy'));
     assert.equal(await page.eval(() => location.search), '?lang=en', 'in the language it was in');
   });
 }
 
-scene('"Start again" in the bar, with nothing on the page, only takes the reader to the top: there is nothing to lose, so nothing is asked', async (page) => {
+scene('"Start again" at the end of the page, with nothing on the page, only takes the reader to the top: there is nothing to lose, so nothing is asked', async (page) => {
   await page.eval(() => scrollTo(0, 400));
   assert.ok(await page.eval(() => scrollY) > 0, 'the page can be scrolled');
-  await page.click('#bar-home');
+  await page.click('#again');
   assert.equal(await asked(page), null);
   assert.deepEqual([await page.eval(() => scrollY), await focused(page)], [0, 'main'], 'at the top, on the page\'s main part');
   assert.deepEqual(posted(page), [], 'nothing was sent');
 });
 
-scene('the bar is rebuilt in the new language when the language changes, and the reader keeps what they wrote', async (page) => {
+scene('the bar and the button at the end of the page are rebuilt in the new language when the language changes, and the reader keeps what they wrote', async (page) => {
   await words(page, 'my father died');
   await page.choose('#lang', 'hi');
   await page.until('the page in Hindi', () => document.documentElement.lang === 'hi');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#bar > button')].map((b) => b.textContent.trim())), [hi('bar.home'), hi('bar.help')]);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#bar > button')].map((b) => b.textContent.trim())), [hi('bar.help')]);
+  assert.equal(await page.eval(() => document.getElementById('again').textContent.trim()), hi('bar.home'), 'and the button at the end of the page');
   assert.equal(await page.eval(() => document.getElementById('situation').value), 'my father died');
 });
 
-// ---- where the reader is, and what they have ready (row 13 of the brief for readers who read little): the three steps as drawings in the bar, the reader's step marked,
+// ---- where the reader is, and what they have ready (row 13 of the brief for readers who read little): the three steps as circles in the bar, each with its word under it, the reader's step marked,
 // and a box to tick beside each document of a plan. The ticks are the reader's own note: nothing is sent, the example's are kept in the page's memory only, and a reader's own are kept in the tab until it is closed (the scenes on what the tab keeps).
 // A step that is on the page is a button that takes the reader to its heading (row 7: the way back to an earlier step, and on to a later one); a step that is not is only a drawing.
 const STEP_ICONS = ['step.describe', 'step.details', 'step.plan'];
@@ -3363,7 +3430,7 @@ const dots = (page) => page.eval(() => [...document.querySelectorAll('#steps > l
 const dotKinds = (page) => page.eval(() => [...document.querySelectorAll('#steps > li')].map((li) => li.firstElementChild.tagName));
 
 for (const lang of ['en', 'hi']) {
-  scene(`the bar shows the three steps as drawings in order, each named for a screen reader, and the first is the reader's step on a new page (${lang})`, async (page) => {
+  scene(`the bar shows the three steps as circles in order, each with its word under it, which is its name for a screen reader, and the first is the reader's step on a new page (${lang})`, async (page) => {
     const say = (key) => t(key, lang);
     const box = await page.eval(() => {
       const list = document.getElementById('steps');
@@ -3378,13 +3445,13 @@ for (const lang of ['en', 'hi']) {
     const kinds = ['SPAN', 'SPAN', 'SPAN']; // none is on the first screen: the words, the card and the plan are not
     assert.deepEqual(box, {
       tag: 'OL', role: 'list', inBar: 'bar', label: say('steps.label'),
-      dots: STEP_ICONS.map((icon, i) => ({ tag: 'LI', part: kinds[i], icon, hidden: 'true', name: say(STEP_WORDS[i]), words: '' })),
-    }, 'a list of three in the bar, each a drawing the reader\'s screen reader leaves out, named as the step\'s heading is');
+      dots: STEP_ICONS.map((icon, i) => ({ tag: 'LI', part: kinds[i], icon, hidden: 'true', name: say(STEP_SHORT[i]), words: say(STEP_SHORT[i]) })),
+    }, 'a list of three in the bar, each a circle with a drawing the reader\'s screen reader leaves out and its word under it, which is its name');
     assert.deepEqual(await dots(page), ['now*', 'next', 'next'], 'the first step is the reader\'s, and the page says so to a screen reader as well');
     const tree = await page.ax();
     const roles = ['image', 'image', 'image']; // the browser's name for role="img" is "image"
-    STEP_WORDS.forEach((key, i) => assert.ok(has(tree, roles[i], say(key)), `a screen reader finds the step "${say(key)}" as a ${roles[i]} of that name`));
-    assert.equal(tree.filter((n) => ['button', 'image'].includes(n.role) && STEP_WORDS.some((key) => n.name === say(key))).length, 3, 'and each once: the drawing inside is left out');
+    STEP_SHORT.forEach((key, i) => assert.ok(has(tree, roles[i], say(key)), `a screen reader finds the step "${say(key)}" as a ${roles[i]} of that name`));
+    assert.equal(tree.filter((n) => ['button', 'image'].includes(n.role) && STEP_SHORT.some((key) => n.name === say(key))).length, 3, 'and each once: the drawing inside is left out');
   }, where(`/?lang=${lang}`));
 }
 
@@ -3410,7 +3477,7 @@ scene('a step that is on the page is a button that takes the reader to its headi
 
 scene('the step buttons work from the keyboard, in the order of the steps, after the buttons of the bar', async (page) => {
   await planFor(page); // a plan has the card's heading and the plan's, the two steps that are buttons
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#bar button')].map((b) => b.id || b.getAttribute('aria-label'))), [...BAR, en('card.heading'), en('result.heading')], 'the bar in reading order');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#bar button')].map((b) => b.id || b.getAttribute('aria-label'))), [...BAR, en('steps.card'), en('steps.result')], 'the bar in reading order');
   await page.focus('#steps > li:nth-child(3) > button');
   await page.key('Enter');
   assert.equal(await focused(page), 'result-h');
@@ -3442,23 +3509,49 @@ scene('the steps are drawn again in the new language and keep the reader\'s step
   await page.until('the page in Hindi', () => document.documentElement.lang === 'hi');
   assert.deepEqual(await dots(page), ['done', 'done', 'now*']);
   assert.deepEqual(await page.eval(() => [document.getElementById('steps').getAttribute('aria-label'), ...[...document.querySelectorAll('#steps > li > *')].map((s) => s.getAttribute('aria-label'))]),
-    [hi('steps.label'), ...STEP_WORDS.map((k) => hi(k))], 'named in Hindi, the buttons as well as the drawings');
+    [hi('steps.label'), ...STEP_SHORT.map((k) => hi(k))], 'named in Hindi, the buttons as well as the drawings');
 });
 
-// The bar is a strip of the buttons and the steps (taller in a narrow window, where each button has its drawing over its words); what Tab or a link takes the reader to is clear of all of it.
+// The bar is a strip of Help (and Listen) and the steps, one slim row in a narrow window too; what Tab or a link takes the reader to is clear of all of it.
 for (const lang of ['en', 'hi']) {
-  scene(`in the narrowest window the bar is taller, and what the reader is taken to is still not under it (${lang})`, async (page) => {
-    const wide = await page.eval(() => Math.round(document.getElementById('bar').getBoundingClientRect().height)); // the bar in the window the scene starts in
+  scene(`in the narrowest window the bar is still one slim row, and what the reader is taken to is still not under it (${lang})`, async (page) => {
     await page.setViewport(320, 640, true);
     await planFor(page);
     await openAnswers(page); // the button the reader tabs back to is in the card, which a plan folds
     const bar = await page.eval(() => Math.round(document.getElementById('bar').getBoundingClientRect().height));
-    assert.ok(bar > wide, `the drawings go over the words, so the bar is taller than in a wide window (${bar} px against ${wide})`);
+    assert.ok(bar <= 80, `one row, not two (${bar} px)`);
     assert.equal(await page.eval(() => getComputedStyle(document.getElementById('bar')).position), 'sticky');
     const gaps = await clearOfBar(page);
     assert.equal(gaps.on, 'submit');
     assert.ok(gaps.tabbed >= 0, `the button the reader tabs to starts ${-gaps.tabbed} px under the bar (${bar} px)`);
     assert.ok(gaps.linked >= 0, `the part a link goes to starts ${-gaps.linked} px under the bar (${bar} px)`);
+  }, where(`/?lang=${lang}`));
+}
+
+// Each step is its circle with its word under it, in one target of 44 px or more: the word is centred under the circle, inside the target, and not smaller than 14 px.
+for (const lang of ['en', 'hi']) {
+  scene(`each step has its word under its circle, centred, 14 px or more, inside the one target (${lang})`, async (page) => {
+    await page.setViewport(360, 740, true);
+    await planFor(page);
+    const steps = await page.eval(() => [...document.querySelectorAll('#steps > li > *')].map((step) => {
+      const dot = step.querySelector(':scope > .dot')?.getBoundingClientRect();
+      const word = step.querySelector(':scope > .word');
+      const w = word?.getBoundingClientRect();
+      const box = step.getBoundingClientRect();
+      return dot === undefined || w === undefined ? null : {
+        under: Math.round(w.top - dot.bottom), centred: Math.abs(w.left + w.width / 2 - (dot.left + dot.width / 2)) <= 1, size: parseFloat(getComputedStyle(word).fontSize),
+        inside: w.left >= box.left - 0.5 && w.right <= box.right + 0.5 && w.bottom <= box.bottom + 0.5, target: [Math.round(box.width), Math.round(box.height)],
+      };
+    }));
+    assert.equal(steps.length, 3);
+    steps.forEach((s, i) => {
+      assert.ok(s !== null, `step ${i + 1} has a circle and a word`);
+      assert.ok(s.under >= 0, `step ${i + 1}: the word is under the circle, not beside it (${s.under} px below it)`);
+      assert.ok(s.centred, `step ${i + 1}: the word is centred under the circle`);
+      assert.ok(s.size >= 14, `step ${i + 1}: the word is ${s.size} px, under 14`);
+      assert.ok(s.inside, `step ${i + 1}: the word is inside the target`);
+      assert.ok(s.target.every((n) => n >= 44), `step ${i + 1}: the target is ${s.target} px, under 44 each way`);
+    });
   }, where(`/?lang=${lang}`));
 }
 
@@ -4064,7 +4157,7 @@ scene('voices that come after the page is drawn add the button in place, touchin
   await page.eval((ids) => { window.mine = ids.map((id) => document.getElementById(id)); }, BAR);
   await page.eval((voices) => window.speech.arrive(voices), [EN_VOICE]);
   assert.deepEqual(await barButtons(page), [...BAR, 'bar-listen']);
-  assert.equal(await page.eval((ids) => ids.map((id, i) => document.getElementById(id) === window.mine[i]).join(), BAR), 'true,true', 'the two buttons are the same buttons');
+  assert.equal(await page.eval((ids) => ids.map((id, i) => document.getElementById(id) === window.mine[i]).join(), BAR), BAR.map(() => 'true').join(), "the bar's buttons are the same buttons");
   assert.deepEqual(await page.eval(() => [document.activeElement.id, document.getElementById('situation').value]), ['situation', 'my father died'], 'the reader is where they were, and what they wrote is there');
   await page.eval((voices) => window.speech.arrive(voices), [EN_VOICE]); // a browser may say it again
   assert.deepEqual(await barButtons(page), [...BAR, 'bar-listen'], 'one button, not two');
@@ -4246,20 +4339,23 @@ scene('at 320 px the bar holds with the Listen button, in each of its two faces'
   assert.deepEqual((await fits()).wide, true, 'and no wider with Stop');
 }, { speech: [EN_VOICE] });
 
-// The bar at its tallest: 320 px wide (the narrowest screen), 360 px (the commonest) and 430 px (the widest phones), with the steps as targets of 44 px, and with Listen when the browser has a voice.
-// Under 33 rem each button puts its drawing over its words (static/style.css), so "Start again" and "Help" share the first row; the steps, with Listen when it does not fit the first,
-// are on it too, or on a second, and never a row of their own. A jump to a step leaves its heading clear of the bar whatever height the bar has (the page tells the style sheet how tall it is: static/app.js, keepClearOfBar).
+// The bar at its narrowest: 320 px wide (the narrowest screen), 360 px (the commonest) and 430 px (the widest phones), with the steps as targets of 44 px, and with Listen when the browser has a voice.
+// It is one row in each: Help and Listen put their drawing over their words under 33 rem (static/style.css), and each step puts its word under its circle, so they share a row of 80 px or less.
+// A jump to a step leaves its heading clear of the bar (the page tells the style sheet how tall it is: static/app.js, keepClearOfBar).
 for (const width of [320, 360, 430]) {
   for (const lang of ['en', 'hi']) {
     for (const speech of [null, [lang === 'en' ? EN_VOICE : HI_VOICE]]) {
-      scene(`at ${width} px the bar is two rows with the steps in them, and a jump to a step leaves its heading clear of the bar (${lang}, ${speech ? 'with a voice' : 'no voice'})`, async (page) => {
+      scene(`at ${width} px the bar is one slim row with the steps in it, and a jump to a step leaves its heading clear of the bar (${lang}, ${speech ? 'with a voice' : 'no voice'})`, async (page) => {
         await page.setViewport(width, 640, true);
         await planFor(page);
-        // A row is where the middles are: the steps are centred against the taller Listen button beside them, so their tops differ from its.
+        // A row is where the middles are: the steps are centred against the taller Help and Listen buttons beside them, so their tops differ from theirs.
         const laid = await page.eval(() => [...document.querySelectorAll('#bar > button, #steps > li')].map((el) => { const r = el.getBoundingClientRect(); return [el.id || el.tagName, Math.round(r.left), Math.round(r.width), Math.round(r.top + r.height / 2)]; }));
-        const first = Math.min(...laid.map((box) => box[3]));
-        assert.deepEqual(laid.filter((box) => box[3] === first).map((box) => box[0]).slice(0, BAR.length), BAR, `the two buttons share the first row: ${JSON.stringify(laid)}`);
-        assert.ok(new Set(laid.map((box) => box[3])).size <= 2, `and the steps (with Listen, when it does not fit the first row) are on it or the second: ${JSON.stringify(laid)}`);
+        const listens = speech !== null && (lang === 'en' || HINDI_REVIEWED); // a Hindi page is read aloud only once its lines are reviewed (static/strings.js): until then it has no Listen
+        assert.deepEqual(laid.map((box) => box[0]), [...BAR, ...(listens ? ['bar-listen'] : []), 'LI', 'LI', 'LI'], `Help, Listen when there is a voice to read the page, and the three steps, in that order: ${JSON.stringify(laid)}`);
+        const middles = laid.map((box) => box[3]);
+        assert.ok(Math.max(...middles) - Math.min(...middles) <= 4, `all of them are on one row: ${JSON.stringify(laid)}`);
+        const height = await page.eval(() => Math.round(document.getElementById('bar').getBoundingClientRect().height));
+        assert.ok(height <= 80, `a slim bar, not two rows (${height} px)`);
         for (const i of [2, 1]) {
           await page.click(`#steps > li:nth-child(${i + 1}) > button`);
           const gap = await page.eval((id) => Math.round(document.getElementById(id).getBoundingClientRect().top - document.getElementById('bar').getBoundingClientRect().bottom), STEP_HEADS[i]);
@@ -4623,9 +4719,14 @@ scene('with no model on the server the questions work as ever: a walk through th
   assert.deepEqual(posted(page), ['/api/case', '/api/route'], 'the server was asked for the case and then the route, and nothing else');
 }, { url: BARE_URL });
 
-scene('"Start again" in the bar on the first question, with nothing answered, takes the reader back to the page they began on, and asks nothing', async (page) => {
+scene('"Start again" is at the end of the page on the picture questions too', async (page) => {
   await startPictures(page);
-  await page.click('#bar-home');
+  assert.deepEqual(await againFace(page), againIs(en));
+});
+
+scene('"Start again" at the end of the page on the first question, with nothing answered, takes the reader back to the page they began on, and asks nothing', async (page) => {
+  await startPictures(page);
+  await page.click('#again');
   assert.equal(await asked(page), null);
   assert.equal(await flowAt(page), null, 'the questions are gone');
   assert.equal(await page.eval(() => ['tiles', 'pictures', 'words', 'more', 'sample'].every((id) => document.getElementById(id) !== null)), true, 'the page is as it was at the start');
@@ -4633,18 +4734,18 @@ scene('"Start again" in the bar on the first question, with nothing answered, ta
   assert.deepEqual(posted(page), []);
 });
 
-scene('"Start again" in the bar after an answer asks first: keeping stays on the same question, clearing gives the page as new', async (page) => {
+scene('"Start again" at the end of the page after an answer asks first: keeping stays on the same question, clearing gives the page as new', async (page) => {
   await startPictures(page);
   await pressAnswer(page, '#flow-opt-sbi');
-  await page.click('#bar-home');
+  await page.click('#again');
   assert.deepEqual(await asked(page), askedIn(en, 'confirm.clear', 'card.reset'));
   assert.equal(await focused(page), 'confirm-keep', 'with the reader on the answer that loses nothing');
   await page.click('#confirm-keep');
   await answered(page);
-  assert.equal(await focused(page), 'bar-home', 'the reader is back on the button they pressed');
+  assert.equal(await focused(page), 'again', 'the reader is back on the button they pressed');
   assert.equal(await flowAt(page), '/accounts/0/kind', 'on the question they were on');
 
-  await page.click('#bar-home');
+  await page.click('#again');
   await page.click('#confirm-yes');
   await page.until('the page to start again', () => document.getElementById('pictures') !== null && document.getElementById('flow') === null && !document.querySelector('main').hasAttribute('aria-busy'));
   assert.equal(await page.eval(() => location.search), '?lang=en', 'in the language it was in');
@@ -4959,12 +5060,12 @@ scene('a jump to a place on the page (a link to it) is not a screen: the Back af
 scene('"Start again" with nothing to lose, on the first question or on the box for the words, takes the reader to the first screen and makes no step', async (page) => {
   await startPictures(page);
   const before = await steps(page);
-  await page.click('#bar-home');
+  await page.click('#again');
   await firstScreenAgain(page);
   assert.equal(await steps(page), before, 'no step on the first question');
   await typing(page);
   const typingAt = await steps(page);
-  await page.click('#bar-home');
+  await page.click('#again');
   await firstScreenAgain(page);
   assert.equal(await steps(page), typingAt, 'and none from the box for the words');
 });
@@ -5171,7 +5272,7 @@ scene('"Start again" takes the note away, and a page loaded again after it is th
   await pressAnswer(page, '#flow-opt-hdfc');
   assert.deepEqual((await kept(page)).keys, [NOTE]);
   await page.eval(() => { window.oldPage = true; });
-  await page.click('#bar-home');
+  await page.click('#again');
   await page.until('the question', () => document.getElementById('confirm') !== null);
   await page.click('#confirm-yes');
   await page.until('the first screen of a new page', () => window.oldPage === undefined && document.getElementById('pictures') !== null);
@@ -5607,14 +5708,14 @@ scene('"Start again" with a letter in the box asks first, as on the page: keepin
   await openLetter(page);
   await readLetter(page, LETTER.found);
   await letterShown(page);
-  await page.click('#bar-home');
+  await page.click('#again');
   assert.deepEqual(await asked(page), askedIn(en, 'confirm.clear', 'card.reset'), 'it asks, as it does for a page with something on it');
   await page.click('#confirm-keep');
   await answered(page);
-  assert.equal(await focused(page), 'bar-home', 'the reader is back on the button they pressed');
+  assert.equal(await focused(page), 'again', 'the reader is back on the button they pressed');
   assert.deepEqual([await letterBox(page), await letterBank(page), (await requestsShown(page)).length], [LETTER.found, 'sbi', 3], 'nothing was cleared');
 
-  await page.click('#bar-home');
+  await page.click('#again');
   await page.click('#confirm-yes');
   await page.until('the page to start again', () => document.getElementById('pictures') !== null && document.getElementById('letter-box') !== null && !document.getElementById('letter-box').open && !document.querySelector('main').hasAttribute('aria-busy'));
   assert.equal(await page.eval(() => location.search), '?lang=en', 'in the language it was in');
@@ -5625,7 +5726,7 @@ scene('"Start again" with a letter in the box asks first, as on the page: keepin
 scene('"Start again" with nothing written in the letter box, only a bank chosen, only closes it and goes to the top: there is nothing to lose, so nothing is asked, and the bank is forgotten with the box', async (page) => {
   await openLetter(page);
   await page.click('#letter-bank input[value=hdfc]');
-  await page.click('#bar-home');
+  await page.click('#again');
   await page.until('the box to close', () => !document.getElementById('letter-box').open);
   assert.equal(await asked(page), null);
   assert.deepEqual(await page.eval(() => [scrollY, document.activeElement.id]), [0, 'main'], 'at the top, on the page\'s main part');
@@ -5676,7 +5777,7 @@ scene('over the picture questions there is no letter box, and leaving them bring
   assert.equal(await page.eval(() => document.getElementById('letter-box') !== null), true);
   await startPictures(page);
   assert.equal(await page.eval(() => document.getElementById('letter-box')), null, 'one view at a time');
-  await page.click('#bar-home');
+  await page.click('#again');
   await page.until('the page', () => document.getElementById('flow') === null);
   assert.equal(await page.eval(() => document.getElementById('letter-box') !== null), true);
 });

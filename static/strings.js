@@ -15,7 +15,9 @@ export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its
 // Waiting since 5 Dec 2026: the words "lakh" and "crore", which the page puts after an amount it says back under the boxes (words the author has read in longer lines), and Help's count of the
 // steps, "three" ("तीन") where the line the author had read said "four": the question box moved under the plan and is no step; and the privacy page's sentence on what the site keeps, where "to chat" ("चैट करने")
 // became "to ask a question" ("सवाल पूछने"): the page has no Chat.
-export const UNREVIEWED = ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body', 'amount.lakh', 'amount.crore', 'help.steps', 'privacy.keeps.nothing'];
+// Waiting since 5 Dec 2026 as well (the bar is one slim row): its label, "Help and steps" ("मदद और चरण"), and the word under each step's circle, "Questions", "Check" and "Plan" ("सवाल", "जाँच", "योजना"): words the author
+// has read in other lines, put together in a way that is new.
+export const UNREVIEWED = ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body', 'amount.lakh', 'amount.crore', 'help.steps', 'privacy.keeps.nothing', 'bar.label', 'steps.intake', 'steps.card', 'steps.result'];
 export const HINDI_REVIEWED = false;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
@@ -51,7 +53,7 @@ export const STRINGS = {
   "app.privacy_link": {en: "Privacy and terms (opens in a new tab)", hi: "गोपनीयता और शर्तें (नए टैब में खुलता है)"},
   "lang.label": {en: "Language", hi: "भाषा"},
   "nav.skip": {en: "Skip to the main content", hi: "मुख्य सामग्री पर जाएँ"},
-  "bar.label": {en: "Start again and help", hi: "फिर से शुरू करें और मदद"},
+  "bar.label": {en: "Help and steps", hi: "मदद और चरण"},
   "bar.home": {en: "Start again", hi: "फिर से शुरू करें"},
   "bar.help": {en: "Help", hi: "मदद"},
   "bar.listen": {en: "Listen", hi: "सुनें"},
@@ -62,6 +64,9 @@ export const STRINGS = {
   "help.again": {en: "To clear everything and begin again, press “{button}”.", hi: "सब कुछ मिटाकर फिर से शुरू करने के लिए “{button}” दबाएँ।"},
   "help.close": {en: "Close", hi: "बंद करें"},
   "steps.label": {en: "Steps", hi: "चरण"},
+  "steps.intake": {en: "Questions", hi: "सवाल"},
+  "steps.card": {en: "Check", hi: "जाँच"},
+  "steps.result": {en: "Plan", hi: "योजना"},
   "ready.count": {en: "{n} of {total} documents ready", hi: "{total} में से {n} दस्तावेज़ तैयार"},
   "ticks.hint": {
     en: "Tick a document when you have it ready. The ticks stay in this tab until you close it.",

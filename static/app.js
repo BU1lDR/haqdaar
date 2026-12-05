@@ -259,19 +259,21 @@ async function stampAnswers() {
   } catch { /* no stamps */ }
 }
 
-// Where the reader is, as the three drawings of the steps in the bar: the steps behind them are done, theirs is marked (to a screen reader as well), the rest are ahead. The words
+// Where the reader is, as the three circles of the steps in the bar, each with its word under it ("Questions", "Check", "Plan"): the steps behind them are done, theirs is marked (to a screen reader as well), the rest are ahead. The words
 // box is the first step, a card the second, a plan the third. A changed answer takes the plan away, and the reader is back at the card. A question about the documents is no step: its box is under the plan, and asking moves nobody.
-// A step whose heading is on the page is a button that takes the reader to it (back to an earlier step, or on to a later one); a step not on the page yet is only a drawing.
+// A step whose heading is on the page is a button that takes the reader to it (back to an earlier step, or on to a later one); a step not on the page yet is only a drawing. The word is also the step's name for a screen reader, so that what is read out is what is seen.
 const STEP_HEADS = ['intake-h', 'card-h', 'result-h'];
+const STEP_SHORT = ['steps.intake', 'steps.card', 'steps.result'];
 function drawSteps() {
   const now = state.result ? 2 : state.values ? 1 : 0;
   fill(document.getElementById('steps'), STEPS.map((name, i) => {
-    const named = { 'aria-label': t(STEP_HEADINGS[i], state.lang), 'aria-current': i === now && 'step' };
-    const dot = h('span', { class: 'dot' }, icon(name));
+    const word = t(STEP_SHORT[i], state.lang);
+    const named = { 'aria-label': word, 'aria-current': i === now && 'step' };
+    const circle = [h('span', { class: 'dot' }, icon(name)), h('span', { class: 'word' }, word)];
     return h('li', { 'data-state': i < now ? 'done' : i === now ? 'now' : 'next' },
       document.getElementById(STEP_HEADS[i])
-        ? h('button', { type: 'button', ...named, onclick: () => goToStep(STEP_HEADS[i]) }, dot)
-        : h('span', { class: 'part', role: 'img', ...named }, dot));
+        ? h('button', { type: 'button', ...named, onclick: () => goToStep(STEP_HEADS[i]) }, circle)
+        : h('span', { class: 'part', role: 'img', ...named }, circle));
   }));
 }
 
@@ -438,7 +440,7 @@ function sure(opener, question, yes) {
   return modal(opener, dialog).then((answer) => answer === 'yes');
 }
 
-// "Help": what the page is for and its three steps, in the page's own words, and how to begin again. It explains this page and sends the reader nowhere: the documents
+// "Help": what the page is for and its three steps, in the page's own words, and how to begin again, with the button for it ("Start again", as at the end of the page: it closes Help and then does what that one does). It explains this page and sends the reader nowhere: the documents
 // the page rests on name no helpline, so none is given. The reader starts at its heading, and closing it (button or Escape) puts them back on the button they pressed.
 // ponytail: a browser without <dialog> is told the same words in its own box.
 const STEP_HEADINGS = ['intake.heading', 'card.heading', 'result.heading'];
@@ -453,13 +455,16 @@ function help(e) {
     h('p', null, say('help.circles')),
     h('p', null, privacy),
     h('p', null, again),
-    h('div', { class: 'actions' }, h('button', { type: 'button', id: 'help-close', class: 'primary', onclick: () => dialog.close() }, say('help.close'))));
+    h('div', { class: 'actions' },
+      h('button', { type: 'button', id: 'help-close', class: 'primary', onclick: () => dialog.close() }, say('help.close')),
+      h('button', { type: 'button', id: 'help-again', onclick: () => dialog.close('again') }, icon('nav.home'), say('bar.home'))));
   if (!dialog.showModal) return alert([say('help.title'), say('app.purpose'), say('help.steps'), ...STEP_HEADINGS.map((key, i) => `${i + 1}. ${say(key)}`), say('help.circles'), privacy, again].join('\n\n'));
-  modal(e.currentTarget, dialog);
+  const opener = e.currentTarget; // the button the reader pressed: Help gives the focus back to it, and so does the question that "Start again" may ask
+  modal(opener, dialog).then((closedWith) => closedWith === 'again' && home({ currentTarget: opener }));
   document.getElementById('help-h').focus();
 }
 
-// "Start again" in the bar. A page with something on it that the reader wrote or answered asks first, as the card's own "Clear everything and start again" does (so does a letter box with a letter written or read in it);
+// "Start again", at the end of the page and in Help. A page with something on it that the reader wrote or answered asks first, as the card's own "Clear everything and start again" does (so does a letter box with a letter written or read in it);
 // a page with nothing on it has nothing to lose, so nothing is asked and the reader is only taken to the top (a letter box open with nothing in it but a bank is closed, and the bank forgotten with it).
 function home(e) {
   const answered = state.flow && Object.keys(state.flow.answered).length > 0;
@@ -728,12 +733,11 @@ function draw() {
       h('label', { for: 'lang' }, say('lang.label')),
       h('select', { id: 'lang', onchange: switchLanguage }, LANGS.map((code) => h('option', { value: code, lang: code, selected: code === lang }, LANG_NAMES[code])))));
 
-  // The bar under the heading (index.html has its place): buttons, each a drawing and its words, in reach from every part of the page (Start again and Help; Listen after those, when the browser has
-  // a voice: syncListen, at the end of drawOutcome), and the three steps as drawings (drawSteps).
+  // The bar under the heading (index.html has its place): one slim row in reach from every part of the page. Help is a button, a drawing and its word (Listen after it, when the browser has a voice: syncListen, at the end
+  // of drawOutcome), and then the three steps, each a circle with its word under it (drawSteps). "Start again" is not in it: it is the first thing in the footer, at the end of the page, and in Help.
   const bar = document.getElementById('bar');
   bar.setAttribute('aria-label', say('bar.label'));
   fill(bar,
-    h('button', { type: 'button', id: 'bar-home', onclick: home }, icon('nav.home'), say('bar.home')),
     h('button', { type: 'button', id: 'bar-help', onclick: help }, icon('nav.help'), say('bar.help')),
     h('ol', { id: 'steps', role: 'list', 'aria-label': say('steps.label') }));
 
@@ -774,8 +778,10 @@ function draw() {
   drawReading();
   drawAnswer();
 
-  // The privacy page opens in a new tab so a card being filled in is not lost; the address carries the language, which the tab's note does not.
+  // "Start again" is the first thing in the footer, on every screen: a reader who has come to the end of the page finds it there, and Help has it too. The privacy page opens in a new tab so a card being filled in is not
+  // lost; the address carries the language, which the tab's note does not.
   document.getElementById('foot').replaceChildren(
+    h('div', { class: 'actions' }, h('button', { type: 'button', id: 'again', onclick: home }, icon('nav.home'), say('bar.home'))),
     h('p', null, say('app.notice.affiliation')),
     h('p', null, h('a', { href: `/privacy?lang=${lang}`, target: '_blank', rel: 'noopener noreferrer' }, say('app.privacy_link'))));
   mark();
