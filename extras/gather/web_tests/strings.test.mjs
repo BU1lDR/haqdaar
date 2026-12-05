@@ -112,9 +112,9 @@ test('the lines the page shows on its own are the ones it needs, and no more', (
 });
 
 // The author reviewed the three lines of the switch between pictures and full text on 3 Dec 2026 and kept them as they were.
-// The three lines of the share button (the button, what the page says after a copy, and after a failure) are new on 4 Dec 2026 and wait.
-test('the lines of the list that wait for the author\'s review are the three of the share button', () => {
-  assert.deepEqual(sorted(UNREVIEWED), ['copied', 'failed', 'share']);
+// The three lines of the share button (the button, what the page says after a copy, and after a failure) are new on 4 Dec 2026; the author read them on 5 Dec 2026 (not an independent review).
+test('no line of the list waits for the author\'s review', () => {
+  assert.deepEqual(sorted(UNREVIEWED), []);
 });
 
 test('the share button says what it does, and the two lines after it say what happened and what to do', () => {

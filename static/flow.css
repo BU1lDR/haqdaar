@@ -11,6 +11,7 @@
 .flow-ask { display: flex; align-items: center; gap: 1rem; margin: .75rem 0 1rem; }
 .flow-ask .pic { width: 5rem; height: 5rem; }
 .flow-ask h2 { min-width: 0; margin: 0; font-size: 1.5rem; }
+.flow-ask.has-art { flex-direction: column; align-items: flex-start; gap: .75rem; } /* a picture made for the page (pictures.js) stands over the question, not beside it */
 .flow-error { margin: .5rem 0; }
 .flow-error:not(:empty) { background: var(--error-bg); border-left: 4px solid var(--error-ink); color: var(--error-ink); padding: .5rem 1rem; }
 .choices { display: flex; flex-direction: column; gap: .75rem; margin: 1rem 0; }

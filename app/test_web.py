@@ -23,6 +23,7 @@ SITE = {  # relative path -> content: the page, the other files a folder can hol
     "app.js": "export const hello = '" + HINDI + "';",
     "style.css": "body { color: #123; }",
     "icon.svg": "<svg xmlns='http://www.w3.org/2000/svg'/>",
+    "art-test.webp": "RIFF0000WEBPnot a picture, only bytes",  # a rendered picture: served as it is, not kept by the worker
     "notes.txt": "not a page file",
     "app.js.map": "{}",
     "data.json": "{}",
@@ -106,7 +107,7 @@ def test_the_real_privacy_page_is_a_shell_that_loads_its_own_script_and_says_wha
 
 @pytest.mark.parametrize("name, type_", [
     ("index.html", "text/html; charset=utf-8"), ("app.js", "text/javascript; charset=utf-8"),
-    ("style.css", "text/css; charset=utf-8"), ("icon.svg", "image/svg+xml"),
+    ("style.css", "text/css; charset=utf-8"), ("icon.svg", "image/svg+xml"), ("art-test.webp", "image/webp"),
     ("demos.js", "text/javascript; charset=utf-8"), ("a" * 64 + ".js", "text/javascript; charset=utf-8")])
 def test_a_file_is_served_as_it_is_with_the_type_its_extension_names_whatever_the_machine_thinks(site, name, type_):
     r = client(site).get(f"/static/{name}")
@@ -313,7 +314,7 @@ def test_the_worker_script_is_one_fixed_file_behind_a_version_and_a_list_and_the
 
 def test_the_worker_keeps_the_two_pages_and_the_files_they_use_and_nothing_else(site):
     assert worker(client(site))[1] == ["/", "/privacy", "/static/" + "a" * 64 + ".js", "/static/app.js", "/static/big.js", "/static/demos.js",
-                                       "/static/icon.svg", "/static/style.css"]  # not the notes, the map, the data, the hidden files, the demo page, the folder, the over-long name
+                                       "/static/icon.svg", "/static/style.css"]  # not the notes, the map, the data, the hidden files, the demo page, the folder, the over-long name, the rendered picture
 
 
 def test_an_extras_files_are_kept_only_while_it_is_switched_on_and_its_demo_page_never(site):
@@ -349,6 +350,28 @@ def test_every_address_the_worker_keeps_answers_200_from_the_real_folder_with_ev
     assert len(files) == len(set(files))
     for address in files:
         assert c.get(address).status_code == 200, address
+
+
+ART = ["art-building.webp", "art-docs.webp", "art-family.webp", "art-passbook.webp"]
+
+
+def test_the_four_rendered_pictures_are_real_webp_files_served_as_they_are_and_small_and_the_worker_never_keeps_them():
+    # Their own ceilings, apart from the page's: at most 10,000 bytes a file and 30,000 for the four, none on a first visit and none in the worker's list.
+    # 3 Dec 2026: owner chose 3D-rendered images over vector drawings (C5, question 1).
+    assert sorted(p.name for p in web.STATIC.glob("*.webp")) == ART
+    c = TestClient(create_app(environ=ALL_ON))
+    total = 0
+    for name in ART:
+        r = c.get(f"/static/{name}")
+        assert (r.status_code, r.headers["content-type"], r.headers["cache-control"]) == (200, "image/webp", "no-cache"), name
+        assert "content-encoding" not in r.headers, f"{name} is packed again, which saves nothing on a picture"
+        assert r.content == (web.STATIC / name).read_bytes(), name
+        assert r.content[:4] == b"RIFF" and r.content[8:12] == b"WEBP", name
+        assert len(r.content) == int.from_bytes(r.content[4:8], "little") + 8, f"{name}: the size the file states is not the size it has"
+        assert len(r.content) <= 10_000, name
+        total += len(r.content)
+    assert total <= 30_000, total
+    assert not [f for f in worker(c)[1] if f.endswith(".webp")]
 
 
 def test_the_worker_script_has_no_address_of_its_own_in_the_page_folder_and_does_not_keep_itself():

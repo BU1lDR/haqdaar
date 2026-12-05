@@ -4,7 +4,7 @@
 import { LIMITS, blankValues, buildDraft, echoRupees, inWords, sides } from './card.js';
 import { h } from './dom.js';
 import { answer, screens } from './flow.js';
-import { picture } from './pictures.js';
+import { ART_OF, ahead, art, picture } from './pictures.js';
 import { t } from './strings.js';
 import { ASK_THE_BRANCH } from './view.js';
 
@@ -120,12 +120,17 @@ export function view(flow, { lang, moved, finished, back }) {
       h('p', { id: 'flow-error', class: 'flow-error', role: 'alert' }));
   };
 
+  // The question's own picture made for the page, where it has one, stands over it in place of its small drawing; while the question is read the next one's is asked for (the card's, after the last).
+  const made = art(askKey(s));
+  const upcoming = list[i + 1];
+  ahead(upcoming ? ART_OF[askKey(upcoming)] : 'docs');
+
   return h('section', { id: 'flow', 'data-screen': s.id, 'aria-labelledby': 'flow-h' },
     h('div', { class: 'flow-top' },
       h('p', { id: 'flow-progress', class: 'flow-progress' }, say('flow.progress', { n: i + 1, total: list.length })),
       h('button', { type: 'button', id: 'flow-listen', class: 'listen', 'data-listen': 'page', hidden: true })), // Listen: the same reading as the bar's (app.js)
     s.account !== undefined && h('p', { id: 'flow-account', class: 'flow-account' }, say('card.account', { n: s.account + 1 })),
-    h('div', { class: 'flow-ask' }, picture(askKey(s)), h('h2', { id: 'flow-h', tabindex: -1 }, say(askKey(s)))),
+    h('div', { class: made ? 'flow-ask has-art' : 'flow-ask' }, made ?? picture(askKey(s)), h('h2', { id: 'flow-h', tabindex: -1 }, say(askKey(s)))),
     asksBranch(s) && h('p', { id: 'flow-branch', class: 'hint' }, say('open.ask')),
     h('div', { class: 'choices' },
       choices(s, limit).map(([name, value]) => pick(name, isList(s) ? tick(name) : () => go(value))),

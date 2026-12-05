@@ -3115,10 +3115,11 @@ for (const lang of ['en', 'hi']) {
   }, where(`/?lang=${lang}`));
 }
 
-scene('the drawings are part of the page: nothing more is fetched for them, bar the tab\'s icon and the one drawing in the band, once', async (page) => {
+scene('the drawings are part of the page: nothing more is fetched for them, bar the tab\'s icon, the one drawing in the band and the one picture on the open card, once each', async (page) => {
   await planFor(page);
   const fetched = page.requests().map((r) => new URL(r.url).pathname).filter((p) => !p.startsWith('/api/'));
-  assert.deepEqual(fetched.filter((p) => /\.(png|jpe?g|gif|webp|svg|woff2?|ttf)$/i.test(p) && !['/static/favicon.svg', '/static/hero.svg'].includes(p)), [], 'no picture or font is asked for');
+  assert.deepEqual(fetched.filter((p) => /\.(png|jpe?g|gif|webp|svg|woff2?|ttf)$/i.test(p) && !['/static/favicon.svg', '/static/hero.svg', '/static/art-docs.webp'].includes(p)), [], 'no picture or font is asked for');
+  assert.ok(fetched.filter((p) => p === '/static/art-docs.webp').length <= 1, 'the picture on the card, which is open before the plan, is asked for once at most');
   assert.ok(fetched.filter((p) => p === '/static/hero.svg').length <= 1, 'the drawing in the band is asked for once at most');
   assert.ok(await page.eval(() => document.querySelectorAll('#result svg.ico').length) > 10, 'and the plan is full of drawings all the same');
 });
@@ -4493,10 +4494,116 @@ scene('a picture question is one screen: how far the reader is, which account, t
   assert.equal(await page.eval(() => document.getElementById('flow-account')?.textContent), en('card.account', { n: 1 }), 'and which account the question is about');
   assert.deepEqual(await choicesOf(page), [['flow-opt-sbi', en('opt.sbi'), null], ['flow-opt-hdfc', en('opt.hdfc'), null], ['flow-opt-icici', en('opt.icici'), null], ['flow-unsure', en('opt.unknown'), null]]);
   assert.equal(await page.eval(() => document.getElementById('flow-back')), null, 'there is nothing to go back to');
-  // A picture is for the eye: hidden from a screen reader, which has the words. One for the question, and one first in each answer.
+  // A picture is for the eye: hidden from a screen reader, which has the words. A drawing first in each answer; the question's own is a picture made for the page (its scene says more).
   const pictures = await page.eval(() => [...document.querySelectorAll('#flow svg')].map((s) => [s.getAttribute('aria-hidden'), s.textContent, s.querySelector('title') === null, s.closest('button') === null || s.closest('button').firstElementChild === s]));
-  assert.deepEqual(pictures, Array(5).fill(['true', '', true, true]));
+  assert.deepEqual(pictures, Array(4).fill(['true', '', true, true]));
+  assert.equal(await page.eval(() => document.querySelectorAll('#flow .flow-ask img[alt=""]').length), 1, 'one picture made for the page, for the eye only, above the question');
 });
+
+// ---- the pictures made for the page (static/art-*.webp, 5 Dec 2026): four objects with no words in them. The bank, the kind of account and who is claiming each show one above the question, in place of the small
+// drawing, and the card shows one while it is open. A picture is asked for when the screen that shows it is drawn and the next screen's while this one is read, so none is waited for and a visit that does not
+// ask for the questions fetches none. The small drawing stays for the questions that have no picture of their own, and for a picture that does not come.
+const ART_FILES = ['/static/art-building.webp', '/static/art-docs.webp', '/static/art-family.webp', '/static/art-passbook.webp'];
+const artsFetched = (page) => [...new Set(page.requests().map((r) => new URL(r.url).pathname).filter((p) => p.endsWith('.webp')))].sort();
+const artOnItsWay = (page, file) => waitFor(() => artsFetched(page).includes(`/static/${file}`), `/static/${file} to be asked for`);
+// What stands at the head of the question on the screen: the picture (its address and alternative text) or the drawing.
+const artOnScreen = (page) => page.eval(() => {
+  const ask = document.querySelector('#flow .flow-ask');
+  const img = ask.querySelector('img');
+  return { src: img && new URL(img.src).pathname, alt: img && img.getAttribute('alt'), drawings: ask.querySelectorAll('svg').length, first: ask.firstElementChild.tagName.toLowerCase() };
+});
+const artIn = (page, selector) => page.until('the picture is in', (s) => { const i = document.querySelector(s); return i !== null && i.complete && i.naturalWidth > 0; }, selector);
+
+scene('the bank and the kind of account each show a picture made for the page above the question, in place of the small drawing; a question with none of its own keeps its drawing', async (page) => {
+  await startPictures(page);
+  await artIn(page, '#flow .flow-ask img');
+  assert.deepEqual(await artOnScreen(page), { src: '/static/art-building.webp', alt: '', drawings: 0, first: 'img' }, 'the bank question shows the building');
+  assert.deepEqual((await page.ax()).filter((n) => n.role === 'image' || n.role === 'img').map((n) => n.name), ['Questions', 'Check', 'Plan'], 'a screen reader has the words, not the picture: the only images it is given are the bar\'s three step marks');
+  await pressAnswer(page, '#flow-opt-sbi');
+  await artIn(page, '#flow .flow-ask img');
+  assert.deepEqual(await artOnScreen(page), { src: '/static/art-passbook.webp', alt: '', drawings: 0, first: 'img' }, 'the kind of account shows the passbook');
+  await pressAnswer(page, '#flow-opt-savings');
+  assert.deepEqual(await artOnScreen(page), { src: null, alt: null, drawings: 1, first: 'svg' }, 'who holds the account has no picture of its own, so it has its drawing');
+  assert.equal(await page.eval(() => document.querySelectorAll('#flow .choices img').length), 0, 'and no answer has a picture made for the page: they keep their drawings');
+});
+
+scene('who is claiming shows a family above the question, and the question after it is back to its drawing', async (page) => {
+  await startPictures(page);
+  await walkThrough(page, smallCase(), { until: '/claimant_role' });
+  await artIn(page, '#flow .flow-ask img');
+  assert.deepEqual(await artOnScreen(page), { src: '/static/art-family.webp', alt: '', drawings: 0, first: 'img' });
+  await pressAnswer(page, '#flow-opt-legal_heir');
+  assert.deepEqual(await artOnScreen(page), { src: null, alt: null, drawings: 1, first: 'svg' });
+});
+
+scene('no picture made for the page is asked for until the questions are; then the next one while this one is read, the card\'s while the last question is, and none twice', async (page) => {
+  assert.deepEqual(artsFetched(page), [], 'a visit that does not ask for the questions fetches none');
+  await startPictures(page);
+  await artOnItsWay(page, 'art-passbook.webp');
+  assert.deepEqual(artsFetched(page), ['/static/art-building.webp', '/static/art-passbook.webp'], 'the question on the screen and the one after');
+  const last = screens(smallCase()).at(-1).id;
+  await walkThrough(page, smallCase(), {
+    until: last,
+    each: async (at) => {
+      if (at !== '/accounts/0/another') return;
+      await artOnItsWay(page, 'art-family.webp');
+      assert.ok(!artsFetched(page).includes('/static/art-docs.webp'), 'the card\'s picture is not asked for before the last question');
+    },
+  });
+  await artOnItsWay(page, 'art-docs.webp');
+  await page.click('#flow-next');
+  await theCard(page);
+  await artIn(page, '#answers img');
+  assert.deepEqual(artsFetched(page), ART_FILES, 'the four, and no other');
+  const answered = page.responses().filter((r) => r.url.endsWith('.webp'));
+  assert.deepEqual(answered.map((r) => new URL(r.url).pathname).sort(), ART_FILES, 'each came over the network once');
+  assert.ok(answered.every((r) => r.status === 200 && r.encoding === undefined), 'whole, and not packed again');
+});
+
+scene('a picture that does not come is replaced by the question\'s small drawing, and the question is answered all the same', async (page) => {
+  await startPictures(page);
+  await artIn(page, '#flow .flow-ask img');
+  await page.eval(() => document.querySelector('#flow .flow-ask img').dispatchEvent(new Event('error')));
+  assert.deepEqual(await artOnScreen(page), { src: null, alt: null, drawings: 1, first: 'svg' });
+  assert.equal(await page.eval(() => document.querySelector('#flow .flow-ask').classList.contains('has-art')), false, 'and the row is laid out as a question with a drawing is');
+  await pressAnswer(page, '#flow-opt-sbi');
+  assert.equal(await flowAt(page), '/accounts/0/kind');
+});
+
+scene('the card shows the docs picture while it is open, from the example as from the questions, and a plan folds the card and the picture with it', async (page) => {
+  await example(page);
+  await theCard(page);
+  await artIn(page, '#answers img');
+  const look = () => page.eval(() => {
+    const i = document.querySelector('#answers img');
+    return { src: new URL(i.src).pathname, alt: i.getAttribute('alt'), lazy: i.getAttribute('loading'), shown: i.checkVisibility(), after: i.previousElementSibling.tagName.toLowerCase() };
+  });
+  assert.deepEqual(await look(), { src: '/static/art-docs.webp', alt: '', lazy: 'lazy', shown: true, after: 'summary' });
+  await page.click('#submit');
+  await page.until('the plan', () => document.querySelector('#result') !== null);
+  assert.equal((await look()).shown, false, 'the folded card holds no picture on the screen');
+});
+
+for (const [what, url] of [['English', PAGE_URL], ['Hindi', new URL('/?lang=hi', PAGE_URL).href]]) {
+  scene(`in ${what}, a picture made for the page is one height, and the first answer is still on the first screen of a 360 by 640 phone, and the widest picture fits 320 px`, async (page) => {
+    await page.setViewport(360, 640, true);
+    await startPictures(page);
+    await artIn(page, '#flow .flow-ask img');
+    const at = await page.eval(() => {
+      const img = document.querySelector('#flow .flow-ask img').getBoundingClientRect();
+      const first = document.querySelector('#flow .choices button').getBoundingClientRect();
+      const root = document.documentElement;
+      return { height: Math.round(img.height), first: Math.ceil(first.bottom), screen: innerHeight, sideways: root.scrollWidth > root.clientWidth };
+    });
+    assert.equal(at.height, 128, 'eight rem of 16 px');
+    assert.ok(at.first <= at.screen, `the first answer ends ${at.first} px down a screen ${at.screen} px high`);
+    assert.equal(at.sideways, false);
+    await walkThrough(page, smallCase(), { until: '/claimant_role' });
+    await artIn(page, '#flow .flow-ask img');
+    assert.deepEqual(await faults(page), []);
+    assert.deepEqual(await reflow(page), [], 'the family, the widest, goes down at 320 px, not sideways');
+  }, { url });
+}
 
 scene('pressing an answer records it and moves on, the reader on the new question; Back shows the answer that was given, and another press changes it', async (page) => {
   await startPictures(page);
