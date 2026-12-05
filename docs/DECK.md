@@ -26,8 +26,8 @@ Every figure and quoted sentence on a slide comes from a file in this repository
 
 ## 5. Watch it work.
 
-- **On the slide:** one frame of the demo video, its address and a QR code of it, and one sentence: it is a scripted capture of the app, a script types, clicks and scrolls in a real browser, and the model's replies are real, with their waits shown as measured.
-- **Say:** that sentence, then play the video or point at the code.
+- **On the slide:** one frame of the demo video, its address and a QR code of it, and the README's sentences about it: the video shows the app running on the author's phone for less than half of its length, the rest is drawn graphics and text slates between the recordings, and the model's replies in it are real, with their waits shown as they were. The line under the title says the video runs about seven minutes: an invented family's case, then the proof and the limits.
+- **Say:** those sentences, then play the video or point at the code.
 
 ## 6. Rules decide. The model points.
 
@@ -56,8 +56,9 @@ Every figure and quoted sentence on a slide comes from a file in this repository
 
 ## 11. Built for the phone in the family's hand.
 
-- **On the slide:** a phone capture of a plan; a first visit held to 69 KB by a test, 117 KB with every extra switched on; timings from 1 Dec 2026 in a desktop Edge slowed with DevTools' own settings (about 1.1 s, 3.2 s and 11 s); single-tap choices and large buttons; "Listen" reads a screen with the browser's own voice; and "Not tried with real users or a screen reader."
-- **Say:** the timings are of a slowed desktop browser, not of a phone; say so. The weights and timings are measured again at the freeze.
+- **On the slide:** a phone capture of a plan; a first visit held to 69 KB by a test, 117 KB with every extra switched on, and what it came to when measured on 5 Dec 2026 (about 56 KB, and under 98 KB with every extra on); timings from 1 Dec 2026 in a desktop Edge slowed with DevTools' own settings (about 1.1 s, 3.2 s and 11 s); single-tap choices and large buttons; "Listen" reads a screen with the browser's own voice; and "Not tried with real users or a screen reader."
+- **Say:** the timings are of a slowed desktop browser, not of a phone, and of 1 Dec 2026, before later changes to the page; say so. The weights are what the weight test in `web_tests/browser/page.mjs` adds up (the bytes of every answer the page receives, headers included).
+- **The weights of 5 Dec 2026**, measured on the files of commit `2b32b44` in a headless browser with the page's own counting: 56,408 bytes in 22 requests for a first visit, and 97,879 bytes in 40 requests with every extra on (one more run counted 97,435 bytes in 39 requests: a request more or fewer moves the sum by a few hundred bytes). The test prints its sum only when it fails; to read it, set the ceiling to 1 in a scratch copy of the test and read the failure message. A commit that changes the page's files makes these figures old: measure again, and change the slide and this note together.
 
 ## 12. Where it stops.
 
@@ -115,7 +116,7 @@ The command returns before the file is complete; wait a few seconds. Then `pytho
 
 ## At the freeze
 
-1. Measure the first-visit weights again and set slide 11 and the README row to the new figures, together. Repeat the timings if the page changed.
+1. The page's weight test holds the two ceilings on slide 11 (69 KB and 117 KB), so a green run means they hold. If a commit after `2b32b44` changed the page's files, measure the weights again (see slide 11's note) and set the slide and the note to the new figures, together; if a ceiling was raised, set the slide and the README row together too. The timings are those of 1 Dec 2026: they change only if the README row changes.
 2. Check slide 3's three sentences against the plan the frozen app gives for the demo case.
 3. Take the screenshots above.
 4. Fill in the three addresses and make the two QR codes.
