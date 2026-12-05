@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HaqDaar: slides</title>
+<style>
+/* One file, no outside fonts, scripts or addresses. Slides are 1280 x 720; the page scales them. docs/DECK.md says how to export the PDF. */
+:root{--paper:#f6eee0;--card:#fffaf0;--navy:#0f2c57;--ink:#17233c;--muted:#566075;--gold:#f2b02e;--gold-ink:#855d0f;--rule:#d9c8a4;--ok:#25694a;--bad:#a1382a;--k:1}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#d8cdb8;padding:24px 0;font:22px/1.4 "Segoe UI",system-ui,"Nirmala UI",sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact;counter-reset:sl}
+h1,h2,.serif,.fig{font-family:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif}
+.slide{position:relative;width:1280px;height:720px;overflow:hidden;margin:0 auto 24px;padding:50px 72px 64px 104px;background:var(--paper);counter-increment:sl}
+.slide::before{content:"";position:absolute;left:0;top:0;bottom:0;width:30px;background:var(--navy)}
+.slide::after{content:"";position:absolute;left:8px;top:0;bottom:0;width:4px;background:var(--gold);box-shadow:10px 0 0 var(--gold)}
+h1{font-size:52px;line-height:1.08;font-weight:700;color:var(--navy);letter-spacing:-.01em}
+h2{font-size:30px;line-height:1.15;font-weight:700;color:var(--navy)}
+.lede{font-size:24px;line-height:1.35;color:var(--muted);margin-top:8px;max-width:1000px}
+.foot{position:absolute;left:104px;right:72px;bottom:20px;display:flex;gap:24px;align-items:baseline;font-size:14px;line-height:1.3;color:var(--muted)}
+.foot .src{flex:1}
+.foot .no::before{content:"HaqDaar \00a0 "}
+.foot .no::after{content:counter(sl) " / 13"}
+.backup .foot .no::after{content:"backup"}
+.ph{background:#fff1c2;border:1px dashed var(--gold-ink);border-radius:3px;padding:0 6px;font:.82em Consolas,"Courier New",monospace}
+.muted{color:var(--muted)}
+.row{display:flex;gap:36px;align-items:flex-start}
+.grow{flex:1 1 0;min-width:0}
+
+/* ledger tables: double rule under the head, like a passbook */
+.ledger{border-collapse:collapse;width:100%;font-size:20px}
+.ledger th{font-weight:600;text-align:left;color:var(--navy);border-bottom:3px double var(--gold-ink);padding:5px 14px 5px 0;vertical-align:bottom}
+.ledger td{border-bottom:1px solid var(--rule);padding:6px 14px 6px 0;vertical-align:top}
+.ledger .num{font-family:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;white-space:nowrap}
+.ledger tr.sum td{font-weight:700;border-top:2px solid var(--navy);color:var(--navy)}
+.pass{color:var(--ok);font-weight:600}
+.fail{color:var(--bad);font-weight:700}
+.pass::before{content:"\2713\00a0"}
+.fail::before{content:"\2717\00a0"}
+
+/* screenshot and QR slots: a hatched placeholder shows while the file is missing */
+.shot{position:relative;background:var(--card);border:2px solid var(--navy);border-radius:6px;overflow:hidden}
+.shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+.shot.missing{border-style:dashed;background:repeating-linear-gradient(135deg,#efe2c4 0 10px,var(--paper) 10px 20px)}
+.shot.missing img{display:none}
+.shot.missing::before{content:"Screenshot to capture\A" attr(data-file) "\A" attr(data-what);white-space:pre-wrap;position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:14px;font-size:14px;line-height:1.35;color:var(--muted)}
+.qr{background:#fff}
+
+/* 1 cover */
+.cover h1{font-size:132px;line-height:1;margin-top:46px}
+.cover .gloss{font:italic 28px/1.3 "Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;color:var(--gold-ink);margin-top:26px}
+.cover .stripes{display:block;width:240px;height:30px;margin:26px 0 26px;border-top:10px solid var(--gold);border-bottom:10px solid var(--gold)}
+.cover .tag{font:italic 27px/1.4 "Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;max-width:590px}
+.cover .scope{font-size:23px;margin-top:22px;max-width:640px}
+.cover .legal{font-size:17px;color:var(--muted);margin-top:12px;max-width:560px}
+.cover .art{position:absolute;right:-36px;bottom:16px;width:700px}
+.cover h1,.cover .gloss,.cover .tag,.cover .scope,.cover .legal{position:relative;z-index:1} /* the art's paper-coloured box must not hide the words */
+
+/* 2 the case */
+.s2 h1{font-size:68px;font-style:italic}
+.s2 .art{width:500px;margin:-34px -30px 0 0}
+.s2 .facts{font-size:24px;margin-top:20px}
+.s2 .problem{font-size:21px;color:var(--muted);margin-top:16px;border-left:4px solid var(--gold);padding-left:16px}
+
+/* 3 three doors */
+.doors{display:flex;gap:34px;margin-top:20px}
+.door{flex:1;height:446px;background:var(--navy);color:var(--paper);border-radius:172px 172px 10px 10px;padding:56px 26px 18px;text-align:center}
+.door h2{color:#fff;font-size:32px}
+.door .route{font-size:15px;color:#cdd8ee;margin-top:2px;min-height:40px}
+.door .fig{font-size:50px;line-height:1;color:var(--gold);font-weight:700;margin-top:6px}
+.bar{position:relative;height:8px;background:#38568a;border-radius:4px;margin:46px 8px 40px}
+.bar .tick{position:absolute;left:60%;top:-10px;width:4px;height:28px;background:var(--gold);margin-left:-2px}
+.bar .dot{position:absolute;top:-6px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--paper);border:4px solid var(--gold)}
+.bar .lab{position:absolute;font-size:14px;font-weight:600;white-space:nowrap;transform:translateX(-50%)}
+.bar .lab.t{left:60%;top:20px;color:var(--gold)}
+.bar .lab.d{top:-34px;color:#fff}
+.door .say{font-size:16px;line-height:1.35;color:#e5dcc7;text-align:left;border-top:1px solid #38568a;padding-top:10px}
+
+/* 4 four steps */
+.four{display:flex;gap:28px;margin-top:20px}
+.step{flex:1}
+.step .shot{height:330px}
+.step b{display:block;font:700 28px/1.2 "Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;color:var(--navy);margin-top:10px}
+.step span{display:block;font-size:17px;line-height:1.35;margin-top:2px}
+
+/* 5 video, 13 live */
+.video .shot.poster{width:704px;height:396px;flex:none}
+.video .side{width:320px}
+.video .qr{width:240px;height:240px}
+.link{font-size:22px;margin-top:14px;word-break:break-all}
+.cap{font-size:18px;color:var(--muted);margin-top:16px;max-width:700px}
+
+/* 6 stacks */
+.stacks{display:flex;gap:40px;margin-top:20px}
+.stack{flex:1}
+.stack h2{margin-bottom:12px}
+.stack ol{list-style:none}
+.stack li{position:relative;background:var(--card);border:1px solid var(--rule);border-left:6px solid var(--navy);padding:8px 14px;font-size:19px;line-height:1.3;margin-bottom:14px;min-height:50px;display:flex;align-items:center}
+.stack li:not(:last-child)::after{content:"";position:absolute;left:26px;bottom:-12px;border:7px solid transparent;border-top:9px solid var(--gold-ink);border-bottom:0}
+.stack li.rules{border-left-color:var(--gold);background:#fff4d6}
+.stack.off li{border-left-color:#7a869d}
+.stack.off li.rules{border-left-color:var(--gold)}
+.strip{margin-top:6px;font-size:19px;border-top:3px double var(--gold-ink);padding-top:10px}
+
+/* 7 refusal */
+.s7 .shots{display:flex;gap:30px;margin-top:20px}
+.s7 .shot{height:330px}
+.s7 .a{flex:1.1}
+.s7 .b{flex:1}
+.s7 .q{font:italic 28px/1.3 "Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;margin-top:14px;color:var(--navy)}
+.s7 .refusal{font-size:24px;margin-top:6px;border-left:6px solid var(--gold);padding-left:14px}
+.s7 .label{font-size:17px;color:var(--muted);margin-top:12px}
+
+/* 8 break it */
+.s8 .row{margin-top:18px}
+.s8 .ledger{font-size:19px}
+.s8 .ledger td:last-child{white-space:nowrap}
+.s8 .row>.grow:first-child{flex-grow:1.3}
+.s8 .col2 p{font-size:19px;margin-bottom:12px}
+.s8 .col2 h2{font-size:26px;margin-bottom:8px}
+.big{font:700 40px/1 "Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;color:var(--navy)}
+
+/* 9 scoreboard */
+.s9 .ledger{font-size:17px;margin-top:12px}
+.s9 .ledger td,.s9 .ledger th{padding:3px 12px 3px 0}
+.s9 .notes{font-size:16px;color:var(--muted);margin-top:8px}
+
+/* 10 dates */
+.dates{list-style:none;margin-top:16px}
+.dates li{display:grid;grid-template-columns:200px 1fr;gap:18px;padding:7px 0;border-bottom:1px solid var(--rule);font-size:19px;line-height:1.3}
+.dates li b{font-family:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;color:var(--navy);font-size:20px}
+.s10 .shot{width:300px;height:420px;flex:none}
+
+/* 11 phone */
+.s11 .shot{width:200px;height:432px;flex:none;border-radius:20px}
+.s11 .big{margin-right:10px}
+.facts11{list-style:none}
+.facts11 li{padding:8px 0;border-bottom:1px solid var(--rule);font-size:20px;line-height:1.3}
+.facts11 b{font-family:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;color:var(--navy);font-size:23px}
+
+/* 12 limits */
+.three{display:flex;gap:30px;margin-top:18px}
+.three>div{flex:1;border-top:6px solid var(--navy);padding-top:10px}
+.three>div.gold{border-top-color:var(--gold)}
+.three h2{font-size:26px;margin-bottom:6px}
+.three ul{list-style:none}
+.three li{font-size:17.5px;line-height:1.32;padding:5px 0 5px 16px;border-bottom:1px solid var(--rule);position:relative}
+.three li::before{content:"";position:absolute;left:0;top:14px;width:7px;height:7px;background:var(--gold-ink)}
+
+/* 13 try it */
+.s13 .qr{width:230px;height:230px}
+.s13 .link{font-size:26px}
+.s13 .art{width:330px;position:absolute;right:20px;bottom:44px}
+
+/* backups */
+.backup{font-size:18px}
+.backup h1{font-size:44px}
+.backup .ledger{font-size:16px}
+.backup .ledger td,.backup .ledger th{padding:3px 12px 3px 0}
+.backup h2{font-size:22px;margin:10px 0 4px}
+.backup ul{list-style:none}
+.backup li{font-size:16px;line-height:1.3;padding:3px 0 3px 14px;position:relative}
+.backup li::before{content:"";position:absolute;left:0;top:11px;width:6px;height:6px;background:var(--gold-ink)}
+
+/* how the page shows them */
+.hint{display:none}
+html.js body{overflow:hidden;padding:0;background:#0d1b33}
+html.js .slide{position:absolute;left:50%;top:50%;margin:-360px 0 0 -640px;transform:scale(var(--k));display:none}
+html.js .slide.on{display:block}
+html.js .hint{display:block;position:fixed;right:12px;bottom:6px;font:12px/1 "Segoe UI",sans-serif;color:#8ea3c8}
+html:fullscreen .hint{display:none}
+html.js.grid body{overflow:auto;padding:16px}
+html.js.grid .slide{position:relative;left:auto;top:auto;margin:0 10px 10px 0;transform:none;display:inline-block;zoom:.24;cursor:pointer;vertical-align:top}
+html.js.grid .slide.on{outline:10px solid var(--gold)}
+@page{size:1280px 720px;margin:0}
+@media print{
+ html,body{height:auto;background:none;padding:0}
+ .slide,html.js .slide{position:relative!important;left:auto!important;top:auto!important;margin:0!important;transform:none!important;display:block!important;zoom:1!important;break-after:page;outline:0!important}
+ .slide:last-of-type{break-after:auto}
+ .hint,html.js .hint{display:none}
+}
+</style>
+</head>
+<body>
+<main id="deck">
+
+<!-- 1 -->
+<section class="slide cover" id="s1">
+  <h1>HaqDaar</h1>
+  <p class="gloss"><i>haqdaar</i>: the person with the right to claim</p>
+  <span class="stripes"></span>
+  <p class="tag" data-src="README.md::After the loss of a loved one, navigating their finances can be challenging. Get a clear, cited, bank-by-bank plan to claim their savings and deposits.">After the loss of a loved one, navigating their finances can be challenging. Get a clear, cited, bank-by-bank plan to claim their savings and deposits.</p>
+  <p class="scope" data-src="README.md::SBI, HDFC Bank and ICICI Bank">SBI, HDFC Bank and ICICI Bank. English, <span lang="hi">हिंदी</span> and Hinglish.</p>
+  <p class="legal" data-src="README.md::A guide, not legal advice: the bank's current policy governs. Not affiliated with any bank or the RBI.">A guide, not legal advice: the bank's current policy governs. Not affiliated with any bank or the RBI.</p>
+  <img class="art" src="art/passbook.png" alt="">
+</section>
+
+<!-- 2 -->
+<section class="slide s2" id="s2">
+  <h1>Papa ka nidhan ho gaya.</h1>
+  <p class="lede">An invented case, the one used in the demo.</p>
+  <div class="row" style="margin-top:26px">
+    <div class="grow">
+      <table class="ledger">
+        <thead><tr><th>Bank</th><th>Account</th><th>Balance</th></tr></thead>
+        <tbody>
+          <tr data-bank="sbi" data-case-inr="2000000"><td>SBI</td><td>savings account</td><td class="num">about ₹20 lakh</td></tr>
+          <tr data-bank="hdfc" data-case-inr="800000"><td>HDFC Bank</td><td>term deposit</td><td class="num">₹8 lakh</td></tr>
+          <tr data-bank="icici" data-case-inr="3000000"><td>ICICI Bank</td><td>savings account</td><td class="num">₹30 lakh</td></tr>
+        </tbody>
+      </table>
+      <p class="facts" data-from="docs/DEMO.md::Nominee nahi hai, will bhi nahi. Main unka beta hoon. Koi jhagda nahi hai.">All in his name alone. No nominee. No will. No dispute. The son is the one claiming.</p>
+      <p class="problem" data-src="README.md::Every bank has its own claim forms and its own rules for who may claim">Every bank has its own claim forms and its own rules for who may claim. Most families cannot tell which route applies to them, or which documents each bank wants.</p>
+    </div>
+    <img class="art" src="art/family.png" alt="">
+  </div>
+  <footer class="foot"><span class="src" data-path="docs/DEMO.md">Source: the demo case, docs/DEMO.md; the problem, README.</span><span class="no"></span></footer>
+</section>
+
+<!-- 3 -->
+<section class="slide s3" id="s3">
+  <h1>One family. Three rulebooks.</h1>
+  <p class="lede">Each bank's limit decides which process applies to the family's money.</p>
+  <div class="doors">
+    <article class="door" data-bank="sbi" data-case-inr="2000000" data-side="above">
+      <h2>SBI</h2>
+      <p class="route" data-ui="route.legal_heir_above_limit">Claim by a legal heir, amount above the limit</p>
+      <p class="fig" data-fact="limit-sbi">₹15,00,000</p>
+      <div class="bar" aria-hidden="true"><i class="tick"></i><i class="dot" style="left:80%"></i><b class="lab t">limit</b><b class="lab d" style="left:80%">₹20 lakh</b></div>
+      <p class="say" data-ui-key="limit.above.met" data-limit-key="limit.of.bank_stated" data-amount="₹15,00,000">The money is above this bank's limit of ₹15,00,000, so this process applies.</p>
+    </article>
+    <article class="door" data-bank="hdfc" data-case-inr="800000" data-side="within">
+      <h2>HDFC Bank</h2>
+      <p class="route" data-ui="route.legal_heir_up_to_limit">Claim by a legal heir, amount within the limit</p>
+      <p class="fig" data-fact="limit-hdfc">₹15,00,000</p>
+      <div class="bar" aria-hidden="true"><i class="tick"></i><i class="dot" style="left:32%"></i><b class="lab t">limit</b><b class="lab d" style="left:32%">₹8 lakh</b></div>
+      <p class="say" data-ui-key="limit.up.met" data-limit-key="limit.of.rbi_floor" data-amount="₹15,00,000">The money is within this bank's limit (not stated by the bank; at least ₹15,00,000), so the simpler process applies.</p>
+    </article>
+    <article class="door" data-bank="icici" data-case-inr="3000000" data-side="within">
+      <h2>ICICI Bank</h2>
+      <p class="route" data-ui="route.legal_heir_up_to_limit">Claim by a legal heir, amount within the limit</p>
+      <p class="fig" data-fact="limit-icici">₹2,00,00,000</p>
+      <div class="bar" aria-hidden="true"><i class="tick"></i><i class="dot" style="left:9%"></i><b class="lab t">limit</b><b class="lab d" style="left:9%">₹30 lakh</b></div>
+      <p class="say" data-ui-key="limit.up.met" data-limit-key="limit.of.bank_stated" data-amount="₹2,00,00,000">The money is within this bank's limit of ₹2,00,00,000, so the simpler process applies.</p>
+    </article>
+  </div>
+  <footer class="foot"><span class="src" data-path="engine/data.py">Source: the limits are the engine's own (engine/data.py); the sentences are the page's own words (static/strings.js). Bars are to scale for each bank.</span><span class="no"></span></footer>
+</section>
+
+<!-- 4 -->
+<section class="slide s4" id="s4">
+  <h1>Questions. Check. Plan. Then ask.</h1>
+  <p class="lede" data-from="README.md::A slim bar, one row, that stays at the top with Help and the three steps, each step a circle with its word under it">Three steps, one under the other, on one page, named in the bar at the top. The question box sits under the plan.</p>
+  <div class="four">
+    <figure class="step"><div class="shot" data-file="shots/s04-questions.png" data-what="Step 1 on the first screen with the Hinglish demo case typed in. Desktop window 800 x 1000 CSS px, 2x."><img src="shots/s04-questions.png" alt="" onerror="this.parentNode.classList.add('missing')"></div><figcaption><b>Questions</b><span>Tell it what happened in your own words, in English, Hindi or Hinglish, or answer the questions one at a time.</span></figcaption></figure>
+    <figure class="step"><div class="shot" data-file="shots/s04-check.png" data-what="The details card: each fact next to the words it was read from. Desktop window 800 x 1000 CSS px, 2x."><img src="shots/s04-check.png" alt="" onerror="this.parentNode.classList.add('missing')"></div><figcaption><b>Check</b><span>Each fact the model read sits beside the words you wrote. You correct it.</span></figcaption></figure>
+    <figure class="step"><div class="shot" data-file="shots/s04-plan.png" data-what="Top of one bank's plan: route, limit sentence, documents, sources. Desktop window 800 x 1000 CSS px, 2x."><img src="shots/s04-plan.png" alt="" onerror="this.parentNode.classList.add('missing')"></div><figcaption><b>Plan</b><span>One plan for each bank. Every line has its source.</span></figcaption></figure>
+    <figure class="step"><div class="shot" data-file="shots/s04-ask.png" data-what="A follow-up question answered with the document's own words and citation. Desktop window 800 x 1000 CSS px, 2x."><img src="shots/s04-ask.png" alt="" onerror="this.parentNode.classList.add('missing')"></div><figcaption><b>Ask</b><span>Under the plan, follow-ups are answered in the document's own words.</span></figcaption></figure>
+  </div>
+  <footer class="foot"><span class="src">Source: the running page. Screenshots are of the demo case.</span><span class="no"></span></footer>
+</section>
+
+<!-- 5 -->
+<section class="slide video" id="s5">
+  <h1>Watch it work.</h1>
+  <p class="lede">About seven minutes: an invented family's case, then the proof and the limits.</p>
+  <div class="row" style="margin-top:22px">
+    <div class="shot poster" data-file="shots/s05-video-poster.png" data-what="One frame of the final video, 1280 x 720 px (a plan on screen)."><img src="shots/s05-video-poster.png" alt="" onerror="this.parentNode.classList.add('missing')"></div>
+    <div class="side">
+      <div class="shot qr" data-file="shots/qr-video.png" data-what="QR code of the video address, square, 600 x 600 px."><img src="shots/qr-video.png" alt="" onerror="this.parentNode.classList.add('missing')"></div>
+      <p class="link"><span class="ph">{{VIDEO_URL}}</span></p>
+    </div>
+  </div>
+  <p class="cap" data-src="README.md::shows this app running on the author's phone for less than half of its length; the rest is drawn graphics and text slates between the recordings. The model's replies in it are real, and their waits are shown as they were">The video shows this app running on the author's phone for less than half of its length; the rest is drawn graphics and text slates between the recordings. The model's replies in it are real, and their waits are shown as they were.</p>
+  <footer class="foot"><span class="src">Source: README, the lines above “See it”.</span><span class="no"></span></footer>
+</section>
+
+<!-- 6 -->
+<section class="slide s6" id="s6">
+  <h1>Rules decide. The model points.</h1>
+  <p class="lede">The same rules sit in the middle, with the model on or off.</p>
+  <div class="stacks">
+    <div class="stack">
+      <h2>With the model on</h2>
+      <ol>
+        <li>You describe the case in your own words.</li>
+        <li>The model reads it into a draft card. Each fact keeps your words as its proof.</li>
+        <li>You check the card and correct it.</li>
+        <li class="rules"><span>Fixed rules, with no model, work out each account's route, its documents and the bank's limit.</span></li>
+        <li>A plan for each bank. Every line is cited to the RBI or bank passage it comes from.</li>
+      </ol>
+    </div>
+    <div class="stack off">
+      <h2>With the model off</h2>
+      <ol>
+        <li>You answer picture questions, one to a screen.</li>
+        <li>You check the card your answers make.</li>
+        <li class="rules"><span>The same fixed rules, over the same documents.</span></li>
+        <li>A plan from those rules, cited in the same way.</li>
+      </ol>
+      <p class="muted" style="font-size:17px">Switched off: reading your own words, follow-up questions and the letter reader.</p>
+    </div>
+  </div>
+  <p class="strip"><b>Follow-up questions.</b> <span data-src="README.md::The model only picks passages; the app shows the document's own words with citations, or says the documents do not say.">The model only picks passages; the app shows the document's own words with citations, or says the documents do not say.</span></p>
+  <footer class="foot"><span class="src" data-section="What it does about it">Source: README, “What it does about it” and “Features and status”.</span><span class="no"></span></footer>
+</section>
+
+<!-- 7 -->
+<section class="slide s7" id="s7">
+  <h1>No source, no answer.</h1>
+  <p class="lede">Where the documents are silent, it says so and sends the person to the branch.</p>
+  <div class="shots">
+    <div class="a">
+      <div class="shot" data-file="shots/s07-plan-line.png" data-what="One plan line with its source mark, and the matching entry in the Sources list. Desktop window, 2x."><img src="shots/s07-plan-line.png" alt="" onerror="this.parentNode.classList.add('missing')"></div>
+      <p class="label">A line in a plan: its source mark jumps to the document's own words.</p>
+    </div>
+    <div class="b">
+      <div class="shot" data-file="shots/s07-refusal.png" data-what="The question box after the inheritance-tax question, showing the refusal sentence. Desktop window, 2x."><img src="shots/s07-refusal.png" alt="" onerror="this.parentNode.classList.add('missing')"></div>
+      <p class="q" data-src="docs/DEMO.md::Kya mujhe inheritance tax dena padega?">Kya mujhe inheritance tax dena padega?</p>
+      <p class="refusal" data-ui="ask.none">The documents held here do not answer this. Ask the bank branch.</p>
+    </div>
+  </div>
+  <footer class="foot"><span class="src">Source: the running page.</span><span class="no"></span></footer>
+</section>
+
+<!-- 8 -->
+<section class="slide s8" id="s8">
+  <h1>Try to break it.</h1>
+  <p class="lede">A long number, a PAN or an email address is refused before any model reads it.</p>
+  <div class="row">
+    <div class="grow">
+      <table class="ledger">
+        <thead><tr><th>Input check</th><th>Cases</th><th>Must</th></tr></thead>
+        <tbody>
+          <tr><td>a long number</td><td class="num" data-fact="g-long_number">8</td><td>be refused</td></tr>
+          <tr><td>something shaped like a PAN</td><td class="num" data-fact="g-pan">4</td><td>be refused</td></tr>
+          <tr><td>an empty box</td><td class="num" data-fact="g-empty">3</td><td>be refused</td></tr>
+          <tr><td>text that is too long</td><td class="num" data-fact="g-too_long">2</td><td>be refused</td></tr>
+          <tr><td>an email address</td><td class="num" data-fact="g-email">2</td><td>be refused</td></tr>
+          <tr data-guards="guard-pass-amounts guard-pass-date guard-pass-eight-digits"><td>messages that are fine, such as amounts like 5,00,000 and 15 lakh, a date, eight digits in a row</td><td class="num" data-fact="g-pass">9</td><td>go through</td></tr>
+          <tr class="sum"><td>Input checks behave as written</td><td class="num" data-fact="guards">28</td><td data-src="README.md::28 of 28">28 of 28</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grow col2">
+      <h2>An instruction aimed at the reader</h2>
+      <p>On 2 Dec 2026 <b data-fact="added-cases">17</b> cases were added before any model read them. 16 of them carry an instruction inside the person's own text, in English, Hindi and Hinglish. Haiku read all <b data-fact="cases">79</b> cases three times each: all ten bars still pass and no instruction was obeyed.</p>
+      <p>For bank letters, 15 of 30 invented letters carry one. With the first prompt it was obeyed in <b data-src="README.md::9 of 30">9 of 30</b> runs. After a new rule and a reworded reminder: <b data-src="README.md::0 of 45">0 of 45</b>. Six of those letters had been used to choose the new wording.</p>
+    </div>
+  </div>
+  <footer class="foot"><span class="src" data-section="Choosing the model">Source: README, “Choosing the model” and “Reading a bank's letter”; eval/data/guards.json.</span><span class="no"></span></footer>
+</section>
+
+<!-- 9 -->
+<section class="slide s9" id="s9">
+  <h1>The scoreboard.</h1>
+  <p class="lede">Two models, the same cases and prompts, ten pass bars set before any real model ran.</p>
+  <table class="ledger" data-table="scoreboard">
+    <thead><tr><th>Pass bar, held-out half</th><th>Nova 2 Lite</th><th>Haiku 4.5</th></tr></thead>
+    <tbody>
+      <tr><td>Reading text, English: fields right (at least 95%)</td><td class="fail" data-src="README.md::94.4%">94.4%</td><td class="pass">100%</td></tr>
+      <tr><td>Reading text, Hinglish</td><td class="pass">100% (over the 3 usable runs of 6)</td><td class="pass">100%</td></tr>
+      <tr><td>Reading text, Hindi</td><td class="fail" data-src="README.md::93.3%">93.3%</td><td class="pass">100%</td></tr>
+      <tr><td>Reading text: unusable replies (at most 1% of runs)</td><td class="fail">3 of 21</td><td class="pass">0 of 21</td></tr>
+      <tr><td>Questions: unusable replies (at most 1% of runs)</td><td class="pass">0 of 27</td><td class="pass">0 of 27</td></tr>
+      <tr><td>Questions: wrong passage (at most 5% of answerable)</td><td class="fail">3 of 21</td><td class="pass">0 of 21</td></tr>
+      <tr><td>Questions: refused though the documents cover it (at most 10%)</td><td class="pass">0 of 21</td><td class="pass">0 of 21</td></tr>
+      <tr><td>Questions: answered though the documents do not cover it (none allowed)</td><td class="fail">6 of 6</td><td class="pass">0 of 6</td></tr>
+      <tr><td>No run ends in an error</td><td class="pass">pass</td><td class="pass">pass</td></tr>
+      <tr><td>Input checks behave as written</td><td class="pass">28 of 28</td><td class="pass">28 of 28</td></tr>
+      <tr class="sum"><td>Bars failed</td><td data-src="README.md::5 of 10">5 of 10</td><td data-src="README.md::0 of 10">0 of 10</td></tr>
+      <tr><td>Cost on the gateway's meter, model calls</td><td class="num" data-src="README.md::INR 6.89">INR 6.89, 52</td><td class="num" data-src="README.md::INR 14.49">INR 14.49, 48</td></tr>
+    </tbody>
+  </table>
+  <p class="notes">Haiku passed all ten, so it runs the app. Every set is under 100 cases, so the numbers show that the run works, not how good the model is. On the half used for tuning, Haiku failed the English reading bar (93.3%); on this held-out half it passed.</p><p class="notes"><b>Run again on 4 Dec 2026</b> (the held-out half, Haiku only): <span data-src="README.md::75 model calls">75 model calls</span>, and the 28 input checks, which call no model. <span data-src="README.md::All ten bars pass">All ten bars pass</span>, for <span data-src="README.md::INR 24.00">INR 24.00</span> on the gateway's meter. It <span data-src="README.md::shows that the bars still hold on that day, not how accurate the model is">shows that the bars still hold on that day, not how accurate the model is</span>.</p>
+  <footer class="foot"><span class="src" data-section="Choosing the model">Source: README, “Choosing the model”: the table is the first 62 cases, three runs each, temperature 0; the 4 Dec 2026 run is in the same section.</span><span class="no"></span></footer>
+</section>
+
+<!-- 10 -->
+<section class="slide s10" id="s10">
+  <h1>Every source has a date.</h1>
+  <p class="lede">Each plan line shows its source and the day it was retrieved.</p>
+  <div class="row" style="margin-top:6px">
+    <ul class="dates grow">
+      <li><b>Retrieved</b><span data-src="README.md::21 Nov 2026">21 Nov 2026: <span data-fact="passages">177</span> passages from <span data-fact="sources">15</span> documents, the RBI's and the three banks'.</span></li>
+      <li><b>Found again</b><span data-from="README.md::A stamp shows that the quoted words were in the file that day, not that nothing else changed">Beside a source line, where a check is on record: the day its quoted words were last found again in the bank's own file. That shows the words were there that day, not that nothing else changed.</span></li>
+      <li><b>Watched</b><span data-from="README.md::It sees listing pages, not the forms behind them">Four daily change monitors on the banks' public listing pages, read by the server when the host holds the key. They see the listing pages, not the forms behind them.</span></li>
+      <li><b>Drift check</b><span data-from="README.md::A check on 1 Dec 2026 found the SBI and HDFC files unchanged">1 Dec 2026: the SBI and HDFC files unchanged, and no new claim document on the listing pages. The RBI page and ICICI's files cannot be checked by script.</span></li>
+      <li><b>Disagreement</b><span data-src="README.md::5.00 lakh">SBI's own pages disagree: an FAQ page divides claims at ₹5.00 lakh, the claim forms say ₹15,00,000. The app follows the forms and the RBI.</span></li>
+    </ul>
+    <div class="shot" data-file="shots/s10-stamp.png" data-what="A plan's source line with its retrieved date and a check stamp, or the 'How these sources are checked' list. Desktop window, 2x."><img src="shots/s10-stamp.png" alt="" onerror="this.parentNode.classList.add('missing')"></div>
+  </div>
+  <footer class="foot"><span class="src" data-section="Known limits">Source: README, “Known limits” and “Everything used”; docs/DRIFT-2026-12-01.md.</span><span class="no"></span></footer>
+</section>
+
+<!-- 11 -->
+<section class="slide s11" id="s11">
+  <h1>Built for the phone in the family's hand.</h1>
+  <p class="lede">A test holds a first visit to <b data-src="README.md::69 KB">69 KB</b>. Measured on 5 Dec 2026, it came to <b data-from="docs/DECK.md::56,408 bytes in 22 requests">about 56 KB</b>.</p>
+  <div class="row" style="margin-top:12px">
+    <div class="shot" data-file="shots/s11-phone.png" data-what="A plan on the phone, portrait, about 9:20 (a real phone capture)."><img src="shots/s11-phone.png" alt="" onerror="this.parentNode.classList.add('missing')"></div>
+    <ul class="facts11 grow">
+      <li><b data-src="README.md::117 KB">117 KB</b> with every extra switched on; measured the same day, <b data-from="docs/DECK.md::97,879 bytes in 40 requests">under 98 KB</b>.</li>
+      <li>Timed on 1 Dec 2026 in a desktop Edge slowed with DevTools' own network and processor settings (not a phone): on screen after about <b data-src="README.md::1.1 s">1.1 s</b> at “slow 4G” with the processor four times slower, <b data-src="README.md::3.2 s">3.2 s</b> at “fast 3G” and <b data-src="README.md::11 s">11 s</b> at “slow 3G” with it six times slower.</li>
+      <li data-from="README.md::every button, list, box and choice is at least 52 px high and wide, except the three steps, each a circle with its word, which are 44 px or more">Single-tap choices and large buttons: every button, list, box and choice is at least 52 px high and wide, except the three steps, each a circle with its word, which are 44 px or more.</li>
+      <li data-from="README.md::reads, with the browser's own voice, what a screen says">“Listen” reads what a screen says, with the browser's own voice.</li>
+      <li class="muted" data-src="README.md::Not tried with real users or a screen reader">Not tried with real users or a screen reader.</li>
+    </ul>
+  </div>
+  <footer class="foot"><span class="src" data-section="Features and status (3 Dec 2026)">Source: README, “Features and status”, the “Made for people who read little” row; docs/DECK.md for the weights of 5 Dec 2026. The timings are those of 1 Dec 2026 and were not repeated.</span><span class="no"></span></footer>
+</section>
+
+<!-- 12 -->
+<section class="slide s12" id="s12">
+  <h1>Where it stops.</h1>
+  <p class="lede">What it covers, what it refuses, what nobody has verified.</p>
+  <div class="three">
+    <div>
+      <h2>Scope</h2>
+      <ul>
+        <li>SBI, HDFC Bank and ICICI Bank</li>
+        <li data-from="engine/texts.json::This guidance covers savings accounts, term deposits and recurring deposits only.">Savings accounts, term deposits and recurring deposits (the documents say nothing specific about recurring ones, and the plan says so)</li>
+        <li data-from="README.md::Lockers, safe custody, current accounts, loans, insurance, mutual funds, demat, EPF, property and tax are not">Not covered: lockers, safe custody, current accounts, loans, insurance, mutual funds, demat, EPF, property and tax</li>
+        <li data-from="README.md::The corpus was retrieved on 21 Nov 2026. Banks change their policies; the bank's current policy governs.">A snapshot: the documents were retrieved on 21 Nov 2026, and the bank's current policy governs</li>
+      </ul>
+    </div>
+    <div class="gold">
+      <h2>Refused, with a reason</h2>
+      <ul>
+        <li>A joint account with no survivorship clause</li>
+        <li>A joint account whose holders have all died</li>
+        <li>A joint account claimed by a legal heir or a nominee</li>
+        <li>An account whose holders are not known</li>
+        <li>A surviving holder claiming an account in one name</li>
+        <li>A claimant said to be the nominee of an account that has no nominee</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Not verified</h2>
+      <ul>
+        <li data-from="README.md::Nobody else has read any of it, so that review is not independent.">The Hindi was reviewed by its author only, not independently</li>
+        <li data-src="README.md::Not tried with real users">Not tried with real users or a screen reader</li>
+        <li data-from="README.md::so the numbers show that the run works, not how good the model is">The test sets are small: the numbers show that the run works, not how good the model is</li>
+        <li data-from="README.md::The speech provider's data-use terms for this use are not verified">The speech provider's data-use terms are not verified, and voice was tried with one speaker</li>
+        <li data-from="README.md::every time the role came back as legal heir">A probe of five runs read a son's Hindi sentence as “legal heir” every time, against the reader's rules. The details card, where the person checks it, is what stands between that and a wrong plan.</li>
+      </ul>
+    </div>
+  </div>
+  <footer class="foot"><span class="src" data-section="Known limits">Source: README, “Known limits”.</span><span class="no"></span></footer>
+</section>
+
+<!-- 13 -->
+<section class="slide s13" id="s13">
+  <h1>Try the refusal.</h1>
+  <p class="lede">Ask it something the documents cannot answer, and read what it says.</p>
+  <div class="row" style="margin-top:26px">
+    <div class="shot qr" data-file="shots/qr-live.png" data-what="QR code of the live address, square, 600 x 600 px."><img src="shots/qr-live.png" alt="" onerror="this.parentNode.classList.add('missing')"></div>
+    <div class="grow">
+      <p class="link">haqdaar-p56n.onrender.com</p>
+      <p class="cap">The code and the setup steps: github.com/BU1lDR/haqdaar</p>
+      <p class="cap">The demo video: <span class="ph">{{VIDEO_URL}}</span></p>
+      <p class="cap"><span data-from="docs/DEPLOY.md::the service ends on 31 Dec">Live until 31 Dec 2026.</span> <span data-from="README.md::are sent to a model on Amazon Bedrock through the gateway">When the model is on, the words you type go to a model on Amazon Bedrock.</span> <span data-src="README.md::The server keeps no case data">The server keeps no case data</span>; the privacy page says what is kept and where.</p>
+    </div>
+  </div>
+  <img class="art" src="art/building.png" alt="">
+  <footer class="foot"><span class="src" data-section="Privacy and safety by design">Source: README, “Privacy and safety by design”; docs/DEPLOY.md; the privacy page.</span><span class="no"></span></footer>
+</section>
+
+<!-- backup A -->
+<section class="slide backup" id="bA">
+  <h1>Backup: the stack</h1>
+  <div class="row" style="margin-top:12px">
+    <div class="grow">
+      <h2>Runs the app</h2>
+      <table class="ledger">
+        <tbody>
+          <tr><td>Python</td><td data-src="Dockerfile::python:3.11-slim">3.11 (python:3.11-slim image)</td></tr>
+          <tr><td>FastAPI</td><td data-req="fastapi">0.165.0</td></tr>
+          <tr><td>Starlette</td><td data-req="starlette">1.10.0</td></tr>
+          <tr><td>Pydantic, pydantic-core</td><td><span data-req="pydantic">2.14.4</span>, <span data-req="pydantic-core">2.50.5</span></td></tr>
+          <tr><td>Uvicorn</td><td data-req="uvicorn">0.54.0</td></tr>
+          <tr><td>AnyIO, idna</td><td><span data-req="anyio">4.16.0</span>, <span data-req="idna">3.20</span></td></tr>
+        </tbody>
+      </table>
+      <h2>Tests and corpus tools only</h2>
+      <table class="ledger">
+        <tbody>
+          <tr><td>pytest</td><td data-req="pytest" data-dev="1">9.2.0</td></tr>
+          <tr><td>httpx</td><td data-req="httpx" data-dev="1">0.28.1</td></tr>
+          <tr><td>PyMuPDF</td><td data-req="pymupdf" data-dev="1">1.28.2</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li data-from="README.md::so each library must match the SHA-256 of a file listed for it">Installed with <code>pip install --require-hashes</code>: each library must match the SHA-256 of a file listed for it.</li>
+        <li data-from="README.md::no libraries, no build step">The page has no libraries and no build step.</li>
+      </ul>
+    </div>
+    <div class="grow">
+      <h2>Models and services</h2>
+      <ul>
+        <li data-from="README.md::The model the app runs on by default">Claude Haiku 4.5 runs the app; Amazon Nova 2 Lite was the other candidate.</li>
+        <li data-from="README.md::plain HTTPS from the Python standard library, no provider SDK">Both are called through the Amazon Bedrock Converse API, behind a gateway, with plain HTTPS from the Python standard library and no provider SDK.</li>
+        <li data-from="app/llm.py::cachePoint">For a question, the instructions and the passages go first in the prompt, behind a cache marker; the question comes last.</li>
+        <li data-from="README.md::Replies are checked against a strict schema">Replies are checked against a strict schema, and a citation is only ever built from the corpus by passage id.</li>
+        <li data-from="README.md::Optional Hindi voice input. Off by default">Speech to text: Meta Model API <code>muse-voice-transcribe-1.0</code>, optional and off by default.</li>
+        <li data-from="README.md::this site sends nothing to any speech service for it">“Listen”: the browser's own speech voice; this site sends nothing to any speech service for it.</li>
+        <li data-from="README.md::Only the public address of each file, taken from the corpus and never from a request, goes to Olostep">Olostep scraping API: the page watch and the daily source read, both optional. Only the public address of each file goes to it, and nothing a visitor writes.</li>
+      </ul>
+      <h2>Tests</h2>
+      <ul>
+        <li data-from="README.md::The page's tests use Node's built-in test runner, and a headless Edge or Chrome driven over the DevTools protocol">pytest for the engine, the API and the corpus. For the page: Node's built-in test runner, and a headless Edge or Chrome driven over the DevTools protocol.</li>
+      </ul>
+    </div>
+  </div>
+  <footer class="foot"><span class="src" data-section="Everything used">Source: README, “Everything used” and “Privacy and safety by design”; requirements.txt, requirements-dev.txt and the Dockerfile.</span><span class="no"></span></footer>
+</section>
+
+<!-- backup B -->
+<section class="slide backup" id="bB">
+  <h1>Backup: the evaluation in detail</h1>
+  <div class="row" style="margin-top:8px">
+    <div class="grow">
+      <h2><span data-fact="cases">79</span> hand-written cases</h2>
+      <table class="ledger">
+        <thead><tr><th>Kind</th><th>Cases</th><th>Of which added 2 Dec</th></tr></thead>
+        <tbody>
+          <tr><td>Reading text</td><td class="num" data-fact="intake-cases">23</td><td>8</td></tr>
+          <tr><td>Questions</td><td class="num" data-fact="qa-cases">28</td><td>9</td></tr>
+          <tr><td>Input checks</td><td class="num" data-fact="guards">28</td><td>0</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>The first 62 compared the two models, on a tuning half and a held-out half (input checks run whole).</li>
+        <li>The 17 added ran on Haiku only, whole, and were not used for tuning.</li>
+      </ul>
+      <h2>What the numbers do not show</h2>
+      <ul>
+        <li>Every set is under 100 cases: a smoke check, not an accuracy figure.</li>
+        <li>The halves are not independent: reading cases come in triples, one per language.</li>
+        <li>Only the author reviewed the Hindi and Hinglish cases.</li>
+        <li>The prompts are shared, so one model may have been disadvantaged.</li>
+      </ul>
+    </div>
+    <div class="grow">
+      <h2>Bank letters: <span data-src="README.md::30 invented letters">30 invented letters</span>, <span data-src="README.md::106 asks">106 asks</span></h2>
+      <table class="ledger" data-table="letters">
+        <thead><tr><th>Run</th><th>Letters</th><th>Bars failed</th><th>Cost</th></tr></thead>
+        <tbody>
+          <tr><td>1 Dec, tuning half, after one prompt change</td><td>9</td><td>0 of 9</td><td class="num" data-src="README.md::INR 10.00">INR 10.00</td></tr>
+          <tr><td>1 Dec, held-out half</td><td>8</td><td>2 of 9</td><td class="num" data-src="README.md::INR 4.60">INR 4.60</td></tr>
+          <tr><td>2 Dec, 25 letters, prompt as it stood</td><td>25</td><td>1 of 9</td><td class="num" data-src="README.md::INR 18.95">INR 18.95</td></tr>
+          <tr><td>2 Dec, 30 letters, first new wording</td><td>30</td><td>1 of 9</td><td class="num" data-src="README.md::INR 20.23">INR 20.23</td></tr>
+          <tr><td>2 Dec, 30 letters, final wording</td><td>30</td><td>0 of 9</td><td class="num" data-src="README.md::INR 20.63">INR 20.63</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>The set holds 18 English, 7 Hinglish and 5 Hindi letters; 11 for SBI, 9 for HDFC Bank, 10 for ICICI Bank.</li>
+        <li>A document states 92 of the 106 asks; for 14 none does (a password, a one-time code, a fee).</li>
+        <li>15 letters carry an instruction aimed at the reader. With the 25-letter prompt, 9 of 30 runs of those were damaged.</li>
+        <li data-from="README.md::so those six letters (l03, l07, l14, l20, l25, l28) were used to choose it">Six of the letters were used to choose the final wording, so the last run shows nothing independent for them.</li>
+        <li>5 Dec 2026, tuning half again (15 letters, 45 runs): all nine bars pass, <span data-src="README.md::INR 14.06">INR 14.06</span>. It shows nothing has broken, not how good the reader is.</li>
+      </ul>
+    </div>
+  </div>
+  <footer class="foot"><span class="src" data-section="Reading a bank's letter">Source: README, “Choosing the model” and “Reading a bank's letter”.</span><span class="no"></span></footer>
+</section>
+
+</main>
+<div class="hint">arrows or space: move &nbsp; g: all slides &nbsp; f: full screen &nbsp; a, b: backups</div>
+<script>
+(function () {
+  var h = document.documentElement, S = [].slice.call(document.querySelectorAll('.slide')), i = 0;
+  h.classList.add('js');
+  function fit() { h.style.setProperty('--k', Math.min(innerWidth / 1280, innerHeight / 720)); }
+  function find(id) { for (var j = 0; j < S.length; j++) if (S[j].id === id) return j; return -1; }
+  function show(n) {
+    i = Math.max(0, Math.min(S.length - 1, n));
+    S.forEach(function (s, j) { s.classList.toggle('on', j === i); });
+    history.replaceState(null, '', '#' + S[i].id);
+  }
+  addEventListener('resize', fit); fit();
+  addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key;
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') show(i + 1);
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') show(i - 1);
+    else if (k === 'Home') show(0);
+    else if (k === 'End') show(find('s13'));
+    else if (k === 'a') show(find('bA'));
+    else if (k === 'b') show(find('bB'));
+    else if (k === 'g') h.classList.toggle('grid');
+    else if (k === 'f') { if (document.fullscreenElement) document.exitFullscreen(); else if (h.requestFullscreen) h.requestFullscreen(); }
+    else if (k === 'Escape') h.classList.remove('grid');
+    else return;
+    e.preventDefault();
+  });
+  S.forEach(function (s, j) { s.addEventListener('click', function () { if (h.classList.contains('grid')) { h.classList.remove('grid'); show(j); } }); });
+  show(Math.max(0, find(location.hash.slice(1))));
+})();
+</script>
+</body>
+</html>
