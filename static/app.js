@@ -27,15 +27,13 @@ import { resultView } from './view.js';
 // ticked is the reader's own note of the documents they have ready ("account id/document key", see render.js). It is never sent; it is kept in the tab until the tab is closed (keep.js),
 // kept through a language switch and a changed answer, and emptied when the card is filled in anew.
 // flow is the picture questions (flow-view.js) while they are answered, null otherwise; the page shows them in place of the rest, and the answers become the card (values) after the last.
-// chat: the Chat view's data (chat.js), null until it is first opened; while chat.open it is shown in place of the rest.
-// letter: the same for the Letter view (letter.js). The chat and the letter page are never both open: opening one closes the other.
+// letter: the letter box's data (letter.js), null until the fold under the questions is first opened; while letter.open the box is open there. It is no screen of its own: the page around it is drawn as it is.
 const state = { lang: startLang(location.search), features: {}, docInfo: {}, text: '', values: null, evidence: {}, notices: [], sample: false, result: null, case: null, problem: null, working: false, reading: false,
-  question: '', answer: null, asking: false, typing: false, offline: false, ticked: new Set(), flow: null, chat: null, letter: null,
+  question: '', answer: null, asking: false, typing: false, offline: false, ticked: new Set(), flow: null, letter: null,
   fresh: null }; // fresh: what the server's page watch said about each bank (GET /api/freshness, asked once at boot), null while unanswered or when there is no watch
 
-// The extras on the page (see extras.js). The three that work from the plan are made once and moved with the page each time it is drawn, so what they hold (an open
-// list, a question being written) survives a redraw; the voice control is made afresh by each drawing, as it starts afresh whenever it is put on a page.
-// ponytail: a redraw (a language switch, opening the chat or going back from it) while the copilot waits for a reply cancels the wait and it says so; the question can be asked again.
+// The extras on the page (see extras.js). The two that work from the plan, the counter sheet link and the gathering list, are made once and moved with the page each time it is drawn, so what they hold
+// (an open list) survives a redraw; the voice control is made afresh by each drawing, as it starts afresh whenever it is put on a page.
 let extras = {};
 
 // Counts the times the words or the card were sent and the times the card was changed or replaced. An answer that comes back after either is for
@@ -98,10 +96,10 @@ function endPictures(values) {
   document.getElementById('card-h').focus();
 }
 
-// The phone's Back button. The page draws its screens itself, so it makes the browser's steps itself: one for each screen the reader comes to (a question, the box for the words, the card, and the Chat or
-// the letter page over any of them), and none for what happens on a screen (a language, a plan, an answer changed on the card). A step holds only which screen it is for (history.state), never an answer.
+// The phone's Back button. The page draws its screens itself, so it makes the browser's steps itself: one for each screen the reader comes to (a question, the box for the words, the card),
+// and none for what happens on a screen (a language, a plan, an answer changed on the card, the letter box opened or closed). A step holds only which screen it is for (history.state), never an answer.
 // Back and Forward only say which screen the reader is to be on: the page is drawn again here, from what it holds, and the Back buttons on the page's own screens press the browser's.
-const at = () => (covered() ? 'side' : state.flow ? `q:${state.flow.at}` : state.values ? 'card' : state.typing ? 'typing' : 'start');
+const at = () => (state.flow ? `q:${state.flow.at}` : state.values ? 'card' : state.typing ? 'typing' : 'start');
 // The questions as they were when the card was made from them, for the Back from the card.
 let lastFlow = null;
 // True while the page is first drawn and while it answers a Back or Forward: the screen drawn is then the step the reader is on, not a new one.
@@ -116,8 +114,8 @@ const goBack = () => history.back();
 const sayLang = () => history.replaceState(history.state, '', `${location.pathname}?lang=${state.lang}`);
 history.scrollRestoration = 'manual'; // the page puts the reader where they were (the question, the button) itself
 
-// The screen to go to, drawn again from what the page holds: the questions as they were left (with what was changed on the card), the box for the words (with the words) or the first screen. A card or the
-// Chat is not drawn by a Forward: the step is only taken as the screen the reader is on. A reading or a plan still being asked for is let go of (the reader left the screen it was for), so is a message
+// The screen to go to, drawn again from what the page holds: the questions as they were left (with what was changed on the card), the box for the words (with the words) or the first screen. A card
+// is not drawn by a Forward: the step is only taken as the screen the reader is on. A reading or a plan still being asked for is let go of (the reader left the screen it was for), so is a message
 // about the words (they could not be read, they were turned back), and the example's words are not left in the box for the reader's own.
 function popTo(to) {
   const q = to.startsWith('q:') ? to.slice(2) : null;
@@ -142,70 +140,36 @@ addEventListener('popstate', (e) => {
   const to = e.state?.at;
   if (!to || to === at()) return; // a step with no screen, or the screen the reader is on
   quiet = true;
-  if (inChat()) closeChat(); // a page under the Chat or the letter page is as it was, even if a reading came meanwhile
-  else if (inLetter()) closeLetter();
-  else popTo(to);
+  popTo(to);
   mark();
   sayLang();
   quiet = false;
 });
 
-// "Chat": the questions about the documents on a page of their own (chat-view.js, fetched only now, as the picture questions are), each kept with its answer, in this page's memory only. The same
-// /api/ask and the same allowance as the question box. The page behind it is not drawn while it is open, and is drawn as it was (state, and pageAt for where they were) when the reader goes back.
-let chatView = null;
-let pageAt = 0;
-async function openChat() {
-  if (!chatView) {
-    try {
-      chatView = await import('./chat-view.js');
-      await chatView.styled;
-    } catch {
-      return show({ ok: false, status: 0, slug: 'network' }); // said as any other file the page could not get
-    }
-  }
-  state.chat ??= chatView.start();
-  if (!state.chat.open) { // a second press while the code was coming must not take the chat's place for the page's
-    if (!covered()) pageAt = scrollY; // from the letter page the page is not on the screen: its place is the one kept already
-    takeCard();
-    if (state.letter) state.letter.open = false;
-    state.chat.open = true;
-    draw();
-  }
-  document.getElementById('chat').scrollIntoView({ block: 'start' });
-  document.getElementById('chat-h').focus({ preventScroll: true });
-}
-
-function closeChat() {
-  state.chat.open = false;
-  draw();
-  scrollTo(0, pageAt);
-  document.getElementById('bar-chat').focus({ preventScroll: true });
-}
-
-// The answer is logged under the question; a refusal or a failure is said under the log, and the question stays in its box.
-async function sendChat() {
-  const chat = state.chat;
-  if (chat.asking) return; // marked busy, not disabled, so a second press gets here
-  if (!agreed()) return unagreed('chat');
-  const question = chatView.sending(chat);
-  chatView.patch(chat, state.lang);
-  if (question === null) { // nothing written: said here, and nothing is asked, as the server counts every request against the allowance, a refused one too
-    document.getElementById('chat-error-h').focus();
-    return;
-  }
-  const res = await post(fetch, '/api/ask', { question });
-  chatView.answered(chat, question, res);
-  chatView.patch(chat, state.lang);
-  stampAnswers();
-  if (!chat.open) return; // the reader went back meanwhile: the answer is in the log when they come again
-  document.getElementById(res.ok ? `chat-a-${chat.log.length}-h` : 'chat-error-h').focus();
-  buzz();
-}
-
-// "Letter": a bank's letter read for what it asks the family for, on a page of its own like the chat (letter-view.js, fetched only now, with its style sheet). The page behind it is not drawn while it
-// is open, and is drawn as it was when the reader goes back. A letter goes to /api/decode and counts against the same allowance as a question.
+// "Read a letter from the bank": a fold at the end of the page, under the questions. Closed it is only its line, and nothing of its code has been asked for; the first time it is opened the page fetches the
+// form's code (letter-view.js, with its style sheet, as it does for the picture questions) and draws the form in it. The form is drawn from state.letter, which keeps the bank, the words and the reading through
+// a close, a language switch and any other drawing of the page. The page opens and closes the fold itself (a press on its line is not left to the browser), as the code must be there before there is a form to show.
+// A letter goes to /api/decode and counts against the same allowance as a question; the box has no tick of its own, the one under the question stands for it.
 let letterView = null;
-async function openLetter() {
+function letterBox(lang) {
+  const letter = state.letter;
+  return h('details', { id: 'letter-box', open: letter?.open === true },
+    h('summary', { id: 'letter-h', onclick: toggleLetter }, icon('nav.letter'), t('letter.heading', lang)),
+    letter?.open && letterView.view(letter, { lang, docInfo: state.docInfo, send: sendLetter }));
+}
+
+// The fold drawn again in its own place, so nothing else on the page is (an answer half changed on the card, the question being written), and the reader put back on its line.
+function drawLetter() {
+  document.getElementById('letter-box').replaceWith(letterBox(state.lang));
+  document.getElementById('letter-h').focus({ preventScroll: true });
+}
+
+async function toggleLetter(e) {
+  e.preventDefault();
+  if (state.letter?.open) {
+    state.letter.open = false;
+    return drawLetter();
+  }
   if (!letterView) {
     try {
       letterView = await import('./letter-view.js');
@@ -215,29 +179,18 @@ async function openLetter() {
     }
   }
   state.letter ??= letterView.start();
-  if (!state.letter.open) { // a second press while the code was coming must not take the letter page's place for the page's
-    if (!covered()) pageAt = scrollY; // from the chat the page is not on the screen: its place is the one kept already
-    takeCard();
-    if (state.chat) state.chat.open = false;
-    state.letter.open = true;
-    draw();
-  }
-  document.getElementById('letter').scrollIntoView({ block: 'start' });
-  document.getElementById('letter-h').focus({ preventScroll: true });
+  if (state.letter.open) return; // a second press while the code was coming
+  state.letter.open = true;
+  drawLetter();
+  document.getElementById('letter-h').scrollIntoView({ block: 'start' }); // the form is under its line: the reader sees it, not the end of the page
 }
 
-function closeLetter() {
-  state.letter.open = false;
-  draw();
-  scrollTo(0, pageAt);
-  document.getElementById('bar-letter').focus({ preventScroll: true });
-}
-
-// The reading is drawn under the form; a refusal or a failure is said there, and the letter and the bank stay as they were.
+// The reading is drawn under the form; a refusal or a failure is said there, and the letter and the bank stay as they were. A reading that comes back after the fold was closed is kept in state, not drawn,
+// and nothing buzzes for what is not on the screen.
 async function sendLetter() {
   const letter = state.letter;
   if (letter.reading) return; // marked busy, not disabled, so a second press gets here
-  if (!agreed()) return unagreed('letter');
+  if (!agreed()) return unagreed('question'); // the page's one tick, under the question
   const body = letterView.sending(letter);
   letterView.patch(letter, { lang: state.lang, docInfo: state.docInfo });
   if (body === null) { // no bank or nothing written: said here, and nothing is sent, as the server counts every request against the allowance, a refused one too
@@ -248,7 +201,7 @@ async function sendLetter() {
   letterView.answered(letter, res);
   letterView.patch(letter, { lang: state.lang, docInfo: state.docInfo });
   stampAnswers();
-  if (!letter.open) return; // the reader went back meanwhile: the reading is on the page when they come again
+  if (state.letter !== letter || !letter.open) return; // the box was closed (or cleared) meanwhile: the reading is in it when the reader opens it again
   document.getElementById(res.ok ? 'letter-result-h' : 'letter-error-h').focus();
   buzz();
 }
@@ -280,7 +233,7 @@ async function markSources(plan) {
   } catch { /* no stamps */ }
 }
 
-// The same stamps under the passages an answer quotes, wherever one stands (the question box, the chat, the letter page): from the one ask the plan's stamps use. With no passage on the page nothing
+// The same stamps under the passages an answer quotes, wherever one stands (the question box, the letter box): from the one ask the plan's stamps use. With no passage on the page nothing
 // is loaded or asked; the language is taken when the stamps are written, as the page may have been drawn again meanwhile.
 // "How it works" ends with the list of every source and the day it was last checked, put there when the summary is pressed to open it (not before: a first visit that does not open
 // it asks for nothing and loads nothing). On a server without checks, or when the checks cannot be had, it stays as it was.
@@ -301,12 +254,12 @@ async function stampAnswers() {
   } catch { /* no stamps */ }
 }
 
-// Where the reader is, as the four drawings of the steps in the bar: the steps behind them are done, theirs is marked (to a screen reader as well), the rest are ahead. The words
-// box is the first step, a card the second, a plan the third, and a question about the plan the last. A changed answer takes the plan away, and the reader is back at the card.
+// Where the reader is, as the three drawings of the steps in the bar: the steps behind them are done, theirs is marked (to a screen reader as well), the rest are ahead. The words
+// box is the first step, a card the second, a plan the third. A changed answer takes the plan away, and the reader is back at the card. A question about the documents is no step: its box is under the plan, and asking moves nobody.
 // A step whose heading is on the page is a button that takes the reader to it (back to an earlier step, or on to a later one); a step not on the page yet is only a drawing.
-const STEP_HEADS = ['intake-h', 'card-h', 'result-h', 'ask-h'];
+const STEP_HEADS = ['intake-h', 'card-h', 'result-h'];
 function drawSteps() {
-  const now = state.result && state.question.trim() ? 3 : state.result ? 2 : state.values ? 1 : 0;
+  const now = state.result ? 2 : state.values ? 1 : 0;
   fill(document.getElementById('steps'), STEPS.map((name, i) => {
     const named = { 'aria-label': t(STEP_HEADINGS[i], state.lang), 'aria-current': i === now && 'step' };
     const dot = h('span', { class: 'dot' }, icon(name));
@@ -358,14 +311,16 @@ function heard(e) {
   box.focus();
 }
 
-// ponytail: words heard while a question is looked up are dropped (the box can not change meanwhile, and the answer empties it).
-function heardInChat(e) {
+// What the voice control beside the question heard goes into the question box as typing does: after what is there, with a single space (a question is a line, not paragraphs), an answer on the page is taken away
+// (and a question still being looked up is let go of), and the reader is taken to the box to check it. Nothing is sent until they press Ask.
+function heardInQuestion(e) {
   const said = spoken(e);
-  const chat = state.chat;
-  if (!said || chat.asking) return;
-  chat.draft = chatView.heard(chat.draft, said);
-  chatView.patch(chat, state.lang);
-  document.getElementById('chat-input').focus();
+  if (!said) return;
+  state.question = state.question.trim() ? `${state.question.trimEnd()} ${said}` : said;
+  const box = document.getElementById('question');
+  box.value = state.question;
+  forgetAnswer();
+  box.focus();
 }
 
 // While a plan is asked for the page says so, and the button asks for nothing more. It is marked busy, not disabled, so it keeps the focus the
@@ -397,7 +352,7 @@ function forget() {
   drawOutcome();
 }
 
-// The card as the reader has it now, what they changed on it included, goes into state before the page is drawn without it or anew (another language; the Chat or the letter page over it): drawn again,
+// The card as the reader has it now, what they changed on it included, goes into state before the page is drawn anew (another language): drawn again,
 // it has their answers. The words written behind an answer that was changed are dropped for good (see setLanguage). A page with no card on it leaves state as it is.
 function takeCard() {
   const form = document.getElementById('card');
@@ -418,15 +373,9 @@ function unagreed(where) {
   needed(where, state.lang);
 }
 
-// The page's code runs on while the chat or the letter page is open: a reading, plan or answer that comes back meanwhile is kept in state, not drawn over it, and no buzz for what is not on the screen.
-const inChat = () => state.chat?.open === true;
-const inLetter = () => state.letter?.open === true;
-const covered = () => inChat() || inLetter();
-
 // What went wrong is said where the plan would go. The phone buzzes when a wait ended in it (waited); what the page says on the spot (an amount that is not a number) buzzes nothing.
 function show(problem, waited = true) {
   Object.assign(state, { problem, result: null });
-  if (covered()) return;
   drawOutcome();
   document.getElementById('problem-h').focus();
   if (waited) buzz();
@@ -449,7 +398,6 @@ async function read() {
   const { draft } = res.data;
   Object.assign(state, { values: draftToValues(draft), evidence: draft.evidence, notices: draft.notices, sample: false, result: null, problem: null });
   state.ticked.clear();
-  if (covered()) return;
   draw();
   document.getElementById('card-h').focus();
   buzz();
@@ -485,10 +433,10 @@ function sure(opener, question, yes) {
   return modal(opener, dialog).then((answer) => answer === 'yes');
 }
 
-// "Help": what the page is for and its four steps, in the page's own words, and how to begin again. It explains this page and sends the reader nowhere: the documents
+// "Help": what the page is for and its three steps, in the page's own words, and how to begin again. It explains this page and sends the reader nowhere: the documents
 // the page rests on name no helpline, so none is given. The reader starts at its heading, and closing it (button or Escape) puts them back on the button they pressed.
 // ponytail: a browser without <dialog> is told the same words in its own box.
-const STEP_HEADINGS = ['intake.heading', 'card.heading', 'result.heading', 'ask.heading'];
+const STEP_HEADINGS = ['intake.heading', 'card.heading', 'result.heading'];
 function help(e) {
   const say = (key, vars) => t(key, state.lang, vars);
   const [privacy, again] = [`${say('app.notice.privacy')} ${say('app.nosave')}`, say('help.again', { button: say('bar.home') })];
@@ -506,19 +454,14 @@ function help(e) {
   document.getElementById('help-h').focus();
 }
 
-// "Start again" in the bar. A page with something on it that the reader wrote or answered asks first, as the card's own "Clear everything and start again" does (so does a chat with questions
-// in it, or one being written, and a letter page with a letter written or read in it);
-// a page with nothing on it has nothing to lose, so nothing is asked and the reader is only taken to the top.
+// "Start again" in the bar. A page with something on it that the reader wrote or answered asks first, as the card's own "Clear everything and start again" does (so does a letter box with a letter written or read in it);
+// a page with nothing on it has nothing to lose, so nothing is asked and the reader is only taken to the top (a letter box open with nothing in it but a bank is closed, and the bank forgotten with it).
 function home(e) {
   const answered = state.flow && Object.keys(state.flow.answered).length > 0;
-  const chatted = state.chat && (state.chat.log.length > 0 || state.chat.draft.trim());
   const lettered = state.letter && (state.letter.draft.trim() || state.letter.result); // the bank chosen alone is nothing to lose
-  if (state.text.trim() || state.values || state.question.trim() || answered || chatted || lettered) return startAgain(e);
-  if (state.flow || state.typing || covered()) { // nothing answered, nothing to lose
-    state.flow = null;
-    state.typing = false;
-    if (state.chat) state.chat.open = false;
-    if (state.letter) state.letter.open = false;
+  if (state.text.trim() || state.values || state.question.trim() || answered || lettered) return startAgain(e);
+  if (state.flow || state.typing || state.letter) { // nothing answered, nothing to lose
+    Object.assign(state, { flow: null, typing: false, letter: null });
     quiet = true; // nothing was lost: the first screen takes the place of the step the reader is on
     draw();
     quiet = false;
@@ -528,7 +471,7 @@ function home(e) {
 }
 
 // "Listen", for a reader who reads little: the page's own fixed texts read aloud in the browser's own voice (speechSynthesis). Nothing is asked of the server for it. A button in the bar reads the
-// screen's own words (keysFor in listen.js; a question with its answers, the Chat and a letter have theirs), one on each question reads the same, and one under the title of each account of a plan
+// screen's own words (keysFor in listen.js; a question with its answers has its own; the letter box has none, being a box to write in), one on each question reads the same, and one under the title of each account of a plan
 // reads that account alone: its route and the names of its documents (planLines). What the reader wrote, an answer, a source, a note and a condition are never read. An account comes from the
 // reader's own case, and an online voice may send its words to its maker's speech service (the privacy page says so), so an account is read only by a voice kept on the device, and has no button where there is none.
 // A button is there only while the browser has a voice that will read it (and, for Hindi, once the Hindi has been reviewed); a browser with none gets the page as it was. While a reading is on, its button says Stop.
@@ -562,8 +505,6 @@ function linesFor(who) {
     const i = Number(who.slice(5));
     return planLines(resultView(state.result, state.lang, state.docInfo).plans[i], i + 1, state.lang);
   }
-  if (inChat()) return chatView.lines(state.lang);
-  if (inLetter()) return letterView.lines(state.lang);
   if (state.flow) return flowView.lines(state.flow, state.lang);
   return keysFor(state.values ? 'card' : state.typing ? 'typing' : 'first', { words: Boolean(state.features.intake), sample: state.sample, folded: Boolean(state.result) }).map((key) => t(key, state.lang));
 }
@@ -650,7 +591,7 @@ function drawAnswer() {
   const line = document.getElementById('asking');
   if (line) line.textContent = state.asking ? t('ask.working', state.lang) : '';
   document.getElementById('answer-slot')?.replaceChildren(...(state.answer ? [renderAnswer(state.answer, state.lang)] : []));
-  stampAnswers(); // every drawing of the page ends here, so the chat's and the letter's answers drawn again (another language) are stamped too
+  stampAnswers(); // every drawing of the page ends here, so the letter box's answers drawn again (another language) are stamped too
 }
 
 // An answer is only for the question it was found for, so changing the question takes it away, and lets go of one still being looked up.
@@ -672,7 +613,6 @@ async function ask() {
   if (mine !== askRun) return;
   Object.assign(state, { asking: false, answer: res });
   drawAnswer();
-  if (covered()) return;
   document.getElementById('answer-h')?.focus();
   buzz();
 }
@@ -700,7 +640,6 @@ async function askPlan(draft, again = false) {
     if (mine !== run) return;
     if (!step.ok) return show(step);
     Object.assign(state, { result: step.data, case: made, problem: null });
-    if (covered()) return;
     drawOutcome();
     const fold = document.getElementById('answers');
     if (fold) fold.open = false; // the card folds to its line, so the plan starts at the top
@@ -736,7 +675,7 @@ function draw() {
   const switchedOff = (key) => say(state.offline ? 'error.network' : key); // the words for a part that is not there: with no connection, that is the reason, not a switch
   const situation = h('textarea', { id: 'situation', rows: 6, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'situation-hint situation-ai', oninput: (e) => { state.text = e.target.value; } });
   situation.value = state.text;
-  const question = h('textarea', { id: 'question', rows: 3, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'question-hint question-ai', oninput: (e) => { state.question = e.target.value; forgetAnswer(); drawSteps(); } });
+  const question = h('textarea', { id: 'question', rows: 3, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'question-hint question-ai', oninput: (e) => { state.question = e.target.value; forgetAnswer(); } });
   question.value = state.question;
   document.documentElement.lang = lang;
   document.title = say('app.title');
@@ -748,20 +687,16 @@ function draw() {
       h('label', { for: 'lang' }, say('lang.label')),
       h('select', { id: 'lang', onchange: switchLanguage }, LANGS.map((code) => h('option', { value: code, lang: code, selected: code === lang }, LANG_NAMES[code])))));
 
-  // The bar under the heading (index.html has its place): buttons, each a drawing and its words, in reach from every part of the page (Chat after Help and Letter after Chat, when the
-  // server answers questions and reads letters, and not over the picture questions; Listen after those, when the browser has a voice: syncListen, at the end of drawOutcome), and the four steps as drawings (drawSteps).
+  // The bar under the heading (index.html has its place): buttons, each a drawing and its words, in reach from every part of the page (Start again and Help; Listen after those, when the browser has
+  // a voice: syncListen, at the end of drawOutcome), and the three steps as drawings (drawSteps).
   const bar = document.getElementById('bar');
   bar.setAttribute('aria-label', say('bar.label'));
   fill(bar,
     h('button', { type: 'button', id: 'bar-home', onclick: home }, icon('nav.home'), say('bar.home')),
     h('button', { type: 'button', id: 'bar-help', onclick: help }, icon('nav.help'), say('bar.help')),
-    features.ask && !state.flow && h('button', { type: 'button', id: 'bar-chat', onclick: openChat }, icon('nav.chat'), say('bar.chat')),
-    features.decode && !state.flow && h('button', { type: 'button', id: 'bar-letter', onclick: openLetter }, icon('nav.letter'), say('bar.letter')),
     h('ol', { id: 'steps', role: 'list', 'aria-label': say('steps.label') }));
 
-  if (inChat()) fill(document.getElementById('main'), chatView.view(state.chat, { lang, voice: features.voice, send: sendChat, back: goBack, heard: heardInChat }));
-  else if (inLetter()) fill(document.getElementById('main'), letterView.view(state.letter, { lang, docInfo: state.docInfo, send: sendLetter, back: goBack }));
-  else if (state.flow) fill(document.getElementById('main'), flowView.view(state.flow, { lang, moved: () => flowMoved(true), finished: endPictures, back: goBack }));
+  if (state.flow) fill(document.getElementById('main'), flowView.view(state.flow, { lang, moved: () => flowMoved(true), finished: endPictures, back: goBack }));
   else fill(document.getElementById('main'),
     !state.values && (state.typing ? typingScreen(lang, features, situation) : firstScreen(lang, features)),
     state.values && h('section', { 'aria-labelledby': 'card-h' },
@@ -779,16 +714,18 @@ function draw() {
     h('div', { id: 'outcome' }),
     Object.keys(extras).length > 0 && h('div', { id: 'extras' }, Object.values(extras)),
     h('section', { 'aria-labelledby': 'ask-h' },
-      h('h2', { id: 'ask-h', class: 'step', tabindex: -1 }, icon('step.ask'), say('ask.heading')),
+      h('h2', { id: 'ask-h', tabindex: -1 }, say('ask.heading')),
       features.ask
         ? [h('label', { for: 'question' }, say('ask.label')),
           h('p', { id: 'question-hint', class: 'hint' }, say('ask.hint')),
           question,
           h('p', { id: 'question-ai', class: 'hint' }, say('ask.ai')),
           consentBox(lang, 'question', 'question-ai'),
+          features.voice && h('voice-input', { id: 'ask-voice', lang, 'onvoice-transcript': heardInQuestion }),
           h('div', { class: 'actions' }, h('button', { type: 'button', id: 'ask-send', class: 'primary', onclick: ask }, say('ask.send'))),
           h('p', { id: 'asking', role: 'status', class: 'working' }),
-          h('div', { id: 'answer-slot' })]
+          h('div', { id: 'answer-slot' }),
+          features.decode && letterBox(lang)]
         : h('p', null, switchedOff('error.ask_unavailable'))));
   drawOutcome();
   drawWorking();
@@ -841,7 +778,7 @@ function typingScreen(lang, features, situation) {
 // What the tab keeps (keep.js): the reader's answers and their ticks, so that a tab a phone loads again (after a trip to another app) comes back to where it was. One note, in one of three shapes with the same
 // five parts: the questions as they stand ('q'), the card ('card'), the card with a plan ('plan': the plan is asked for again from the answers, it is not kept). The questions, the card and the ticks pass the
 // cleaners of flow.js, card.js and keep.js on the way in and on the way out, so no word of the reader's (an amount box with a sentence in it) is in the note, and a note put there by hand comes back as no more
-// than the card can hold. Never in it: the words typed to describe the case, the quotes read from them, a question, the Chat, a letter, and the example (it is nobody's case).
+// than the card can hold. Never in it: the words typed to describe the case, the quotes read from them, a question, a letter, and the example (it is nobody's case).
 function snapshot() {
   if (state.sample) return null;
   const ticked = [...state.ticked];
@@ -850,7 +787,7 @@ function snapshot() {
     return flow && Object.keys(flow.answered).length > 0 ? { at: 'q', flow, values: null, notices: [], ticked } : null; // nothing answered is nothing to come back to
   }
   if (!state.values) return null; // the first screen and the box for the words
-  const form = document.getElementById('card'); // the Chat or the letter page over the card leaves none on the page: state has the card then
+  const form = document.getElementById('card'); // the card as it stands on the page; with none drawn, the card in state
   return { at: state.result || state.working ? 'plan' : 'card', flow: lastFlow && flowView.revive(lastFlow), notices: state.notices.map((n) => n.kind), ticked,
     values: cleanValues(form ? valuesFromFormData(new FormData(form)) : state.values) };
 }
@@ -892,7 +829,7 @@ async function boot() {
   // The page watch (app/watch.py) takes a few seconds when the server has to ask for a fresh reading, so it is asked for once now, and not waited for: a plan is not held up by it.
   // ponytail: a plan drawn before the answer arrives has no line until it is drawn again (a new language, a new plan); no redraw on arrival, which would take the focus from the reader.
   if (state.features.freshness) get(fetch, '/api/freshness', 8000).then((res) => { state.fresh = res.ok ? res.data.banks ?? null : null; });
-  extras = Object.fromEntries(['counter_sheet', 'gather', 'copilot'].filter((name) => state.features[name]).map((name) => [name, document.createElement(TAG[name])]));
+  extras = Object.fromEntries(['counter_sheet', 'gather'].filter((name) => state.features[name]).map((name) => [name, document.createElement(TAG[name])]));
   if (extras.gather) extras.gather.icon = icon; // the list draws each document with the page's own drawings
   const plan = await restore(); // what the tab kept, back in state; null, or the draft of the plan to be asked for again
   if (plan) askPlan(plan, true); // before the first drawing, so that the note it makes says there is a plan

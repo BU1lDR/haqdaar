@@ -215,10 +215,9 @@ def test_the_page_in_a_real_browser(tmp_path):
             "EXTRAS_URL": create_app(client=intake_client, qa_client=qa_client, decode_client=decode_client, environ={**loose, **every_extra(tmp_path, "a")}, transcriber=FakeTranscriber(), copilot_model=Asks()),
             "NO_MODEL_URL": create_app(environ={**loose, **every_extra(tmp_path, "b")}, transcriber=FakeTranscriber()),
             # An allowance of one call to the model, for a minute and for a day: the second call from the scene is turned away with a 429 of each kind.
-            # The chat's and the letter's scenes have apps of their own: every scene comes from one address, so a scene that needs its first call answered cannot share an allowance.
+            # The letter's scenes have apps of their own: every scene comes from one address, so a scene that needs its first call answered cannot share an allowance.
             **{name: create_app(client=intake_client, qa_client=qa_client, decode_client=decode_client, environ={**loose, cap: "1"})
                for name, cap in [("MINUTE_CAP_URL", "MODEL_PER_IP_PER_MIN"), ("DAY_CAP_URL", "MODEL_PER_IP_PER_DAY"),
-                                 ("CHAT_MINUTE_CAP_URL", "MODEL_PER_IP_PER_MIN"), ("CHAT_DAY_CAP_URL", "MODEL_PER_IP_PER_DAY"),
                                  ("LETTER_MINUTE_CAP_URL", "MODEL_PER_IP_PER_MIN"), ("LETTER_DAY_CAP_URL", "MODEL_PER_IP_PER_DAY")]},
             "UPDATE_URL": create_app(client=intake_client, qa_client=qa_client, environ=loose, static_dir=changeable),
         }.items()}

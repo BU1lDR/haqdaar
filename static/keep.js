@@ -1,5 +1,5 @@
 // What a browser tab keeps of the reader's work until the tab is closed: their answers and their ticks, as one note under one key in the tab's own session storage, and nothing else. A tab that is
-// reloaded (a phone does it after a trip to another app) finds its answers again, and a closed tab loses them. The words they typed, the quotes and notices read from them, a question, the Chat and
+// reloaded (a phone does it after a trip to another app) finds its answers again, and a closed tab loses them. The words they typed, the quotes and notices read from them, a question and
 // a letter are never put here, and the plan is not either: it is asked for again from the answers. The page reads the note back only through its own cleaners (card.js, flow.js and cleanTicks below),
 // so what is put here by hand comes back as no more than the card could hold. A browser that refuses (a blocked or a full store) just keeps nothing. Only this file may name the store (web_tests/safety.test.mjs).
 export const KEY = 'haqdaar';

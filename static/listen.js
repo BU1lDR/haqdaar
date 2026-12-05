@@ -3,7 +3,7 @@
 // the documents of a plan, by the names the page itself gives them. Never what a person wrote, an answer to a question, a source, a note or a condition: those are for the eyes.
 import { t } from './strings.js';
 
-// The fixed texts of each screen that is not a question, the Chat or a letter, in the order the screen shows them. The first: what the page is for, that it is a guide, the way in by
+// The fixed texts of each screen that is not a question, in the order the screen shows them. The first: what the page is for, that it is a guide, the way in by
 // questions and, when the page has that button, the way in by words. The box for words: its heading, the notices that nothing is kept and that the words go to an AI service, the box's
 // label and hint, and the tick under it. The card: its heading and hint (not the hint under a plan: the card is folded to one line there, and the hint is not on the screen) and, when it is the made-up example, the note that says so.
 // A change here is a change to what the page says aloud: the Hindi of each line has to be reviewed first (voiceFor holds Hindi back until strings.js says it has been).

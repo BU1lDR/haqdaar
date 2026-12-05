@@ -139,12 +139,11 @@ const MEANING = [
   ['intake.ai', ...AI_NOTICE],
   ['ask.ai', ...AI_NOTICE],
   ['hindi.fallback', [/\bonly\b/], [/केवल/]],
-  ['help.circles', [/press its circle/, /at the top/], [/गोल बटन/, /ऊपर/]], // the four step circles are buttons, and nothing else on the page says so
+  ['help.circles', [/press its circle/, /at the top/], [/गोल बटन/, /ऊपर/]], // the three step circles are buttons, and nothing else on the page says so
+  ['help.steps', [/three steps/, /one under the other/], [/तीन चरण/, /एक के नीचे एक/]], // Questions, Check, Plan: the question box under the plan is no step
   ['app.nosave', [/stay in this tab until you close it/, /never saved in your browser/], [/इस टैब में तब तक रहते हैं/, /टैब बंद नहीं करते/, /कभी नहीं सहेजे जाते/]], // the tab keeps the answers (static/keep.js) and never the words
   ['bar.home', [/start again/i], [/फिर से शुरू/]],
   ['bar.listen', [/^listen$/i], [/सुनें/]],
-  ['bar.chat', [/^chat$/i], [/चैट/]], // the button that opens the separate chat view; "chat" is the word a phone user already knows, in Devanagari
-  ['bar.letter', [/^letter$/i], [/पत्र/]], // the button that opens the letter page
   ['letter.ai', ...AI_NOTICE],
   ['letter.hides', [/hides long numbers/, /PANs/, /email addresses/, /before the letter goes to the AI service/, /Names and short numbers are not hidden/], [/लंबी संख्याएँ/, /PAN/, /ईमेल पते/, /छिपा देती है/, /नाम और छोटी संख्याएँ नहीं छिपाई जातीं/]], // what intake.core.redact does and does not hide: names and short numbers stay
   ['letter.nopassage', [/do not mention/, /may still ask/, /Ask the bank branch/], [/ज़िक्र नहीं/, /माँग सकता है/, /शाखा से पूछें/]], // no passage is not "not required": the bank may still ask, and the page does not say it is wrong
@@ -310,12 +309,22 @@ test('every text the picture questions show has its own line', () => {
   need(['flow.start', 'flow.progress', 'flow.another', 'flow.back', 'flow.next'], 'picture questions');
 });
 
-test('the button that opens the chat has its own line, and its view uses the lines the page already has for a question', () => {
-  need(['bar.chat', 'ask.heading', 'ask.label', 'ask.hint', 'ask.send', 'ask.working', 'ask.ai', 'reject.empty'], 'chat');
+test('the question box has its own lines, and the bar has none for a Chat or a letter button, which it no longer has', () => {
+  need(['ask.heading', 'ask.label', 'ask.hint', 'ask.send', 'ask.working', 'ask.ai', 'reject.empty'], 'question box');
+  assert.deepEqual(['bar.chat', 'bar.letter'].filter((key) => key in STRINGS), [], 'a text for a button the page does not have');
 });
 
-test('the button that opens the letter page, the page itself and each way a letter can be refused or fail have their own lines', () => {
-  need(['bar.letter', 'letter.heading', 'letter.hint', 'letter.bank', 'letter.label', 'letter.ai', 'letter.hides', 'letter.send', 'letter.working', 'letter.asks', 'letter.says', 'letter.doc',
+// The page has no Chat any more: the questions about the documents are asked in the box under the plan. A sentence that still says "chat" (the privacy page's, on what the browser never keeps)
+// would tell a reader about something that is not there.
+test('no line of the page, privacy page included, names a Chat, which the page no longer has', () => {
+  for (const [key, line] of Object.entries(STRINGS)) {
+    assert.doesNotMatch(String(line.en), /\bchat\b/i, `${key} names a Chat in English`);
+    assert.doesNotMatch(String(line.hi), /चैट/, `${key} names a Chat in Hindi`);
+  }
+});
+
+test('the fold that opens the letter box, the box itself and each way a letter can be refused or fail have their own lines', () => {
+  need(['letter.heading', 'letter.hint', 'letter.bank', 'letter.label', 'letter.ai', 'letter.hides', 'letter.send', 'letter.working', 'letter.asks', 'letter.says', 'letter.doc',
     'letter.nopassage', 'letter.empty', 'letter.hidden', 'letter.reply', 'letter.reply.hint'], 'letter page');
   need(['opt.sbi', 'opt.hdfc', 'opt.icici', 'flow.back', 'ask.found', 'ask.source', 'hindi.fallback'], 'what the letter page takes from the lines the page already has');
   need(['reject.empty', 'reject.too_long', 'reject.no_bank', 'error.decode_unavailable', 'error.decode_failed'], 'letter refusals and failures');
@@ -374,8 +383,10 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
 // letters. The author has read the rest of those lines.
 // Two more wait since 5 Dec 2026: the words "lakh" and "crore", which the page puts after an amount it says back under the boxes (static/card.js, echoRupees). Each is a word the author has
 // read in the engine's longer lines.
-test("the lines of the page that wait for the author's review are the title of the folded card, the three lines that hold the project's name and the two words an amount is said back in", () => {
-  assert.deepEqual([...UNREVIEWED], ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body', 'amount.lakh', 'amount.crore']);
+// One more waits since 5 Dec 2026: Help's count of the steps, which says "three" where it said "four" (the question box is under the plan and is no step): one word changed in a line the author had read.
+// And one more: the privacy page's sentence on what the site keeps, where "to chat" became "to ask a question" ("चैट करने" became "सवाल पूछने"), as the page has no Chat: one phrase changed in a line the author had read.
+test("the lines of the page that wait for the author's review are the title of the folded card, the three lines that hold the project's name, the two words an amount is said back in, Help's count of the steps and the privacy page's sentence on what the site keeps", () => {
+  assert.deepEqual([...UNREVIEWED], ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body', 'amount.lakh', 'amount.crore', 'help.steps', 'privacy.keeps.nothing']);
   need(['amount.lakh', 'amount.crore'], 'the units an amount is said back in');
 });
 

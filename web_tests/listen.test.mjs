@@ -63,7 +63,7 @@ test('for what comes from the case (a plan) only a voice on this device will do:
   assert.equal(voiceFor('hi', [voice('Hindi', 'hi-IN')], true, true)?.name, 'Hindi');
 });
 
-// What the bar's Listen reads on a screen that is not a question, the Chat or a letter: the fixed texts that screen shows, in the order it shows them, and nothing a person writes. A change to
+// What the bar's Listen reads on a screen that is not a question: the fixed texts that screen shows, in the order it shows them, and nothing a person writes. A change to
 // a list is a change to what the page says aloud: the Hindi of each line has to be reviewed before it is read (voiceFor, above). The browser scenes check each against what the screen shows.
 test('what is read on each screen is the page\'s own fixed text, in the order that screen shows it, and each is a text the page has', () => {
   assert.deepEqual(keysFor('first'), ['start.line', 'app.notice.guide', 'flow.start']);

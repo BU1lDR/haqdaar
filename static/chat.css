@@ -1,9 +1,0 @@
-/* The Chat view (chat-view.js), fetched with it: the questions asked, each with its answer, one under the other, then the box for the next. The reader's question is a tinted block
-   with a bar in the page's blue, so it is told from the documents' words below it (a rule, a serif, an outline) by more than its place. */
-#chat { margin-top: 1rem; }
-#chat-log { display: flex; flex-direction: column; gap: 1.5rem; }
-.turn .you { margin: 0; padding: .5rem 1rem; background: #eaf1f9; border-left: 4px solid var(--blue); overflow-wrap: anywhere; }
-.turn .who { display: block; color: var(--muted); font-size: 1rem; }
-.turn q { font-weight: 600; }
-.turn h3 { margin-top: 1rem; }
-#chat-input { min-height: 5.5rem; }

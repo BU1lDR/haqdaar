@@ -45,15 +45,14 @@ a { color: var(--blue); }
 
 .lang { display: flex; align-items: baseline; gap: .5rem; font-size: 1rem; }
 
-/* The bar under the heading (app.js, draw): "Start again", "Help", "Chat" and "Letter", each a drawing and its words, in reach from every part of the page, and the four steps (in a narrow window
+/* The bar under the heading (app.js, draw): "Start again" and "Help", each a drawing and its words (and "Listen", when the browser has a voice), in reach from every part of the page, and the three steps (in a narrow window
    they wrap under the buttons). In a window tall enough to spare the room it stays at the top as the page is scrolled, and the page keeps clear of it, so what Tab or a link or a
    step takes the reader to is never under it: the bar is as tall as it wraps, and app.js (keepClearOfBar) says how tall in --bar-height. */
 #bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; max-width: 44rem; margin: .75rem auto 0; padding: .5rem 1rem; background: #fff; border-bottom: 1px solid var(--line); }
 #bar:empty { display: none; }
 #bar button { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .75rem; }
-/* Under 33 rem (528 px: every phone) the four buttons with their drawings beside their words do not fit one row (they need a window of 517 px, 504 in Hindi) and the last would get a row of its
-   own with the steps: so the drawing goes over the words, and the four share the first row, Listen and the steps the second. Under 23 rem (368 px: 360, the commonest phone, and 320, the narrowest)
-   the four fit only with less at the sides of each (they need 353 px as they are, 345 in Hindi, and 320 has 288 inside the bar): each is still 44 px wide, as the steps are. */
+/* Under 33 rem (528 px: every phone) the drawing of a button goes over its words, so that the buttons and the steps take less room. Under 23 rem (368 px: 360, the commonest phone, and 320, the
+   narrowest) there is less at the sides of each as well: each is still 44 px wide, as the steps are. (These sizes were set when the bar had four buttons; the buttons that are left keep them.) */
 @media (max-width: 33rem) {
   #bar > button { flex-direction: column; justify-content: center; gap: .1rem; padding: .25rem .6rem; line-height: 1.25; }
   #bar > button .ico { width: 1.5rem; height: 1.5rem; }
@@ -62,7 +61,7 @@ a { color: var(--blue); }
   #bar > button { padding-inline: .25rem; min-width: 2.75rem; }
 }
 /* The steps, in the bar after the buttons (app.js, drawSteps): each a box of 44 px (a button when its step is on the page, a drawing when it is not) round a circle of 28 px. The
-   boxes touch, and the list takes back the bar's gap with a margin of the same size (a circle has 8 px of its box round it anyway), so that four fit beside the Listen button at
+   boxes touch, and the list takes back the bar's gap with a margin of the same size (a circle has 8 px of its box round it anyway), so that three fit beside the buttons at
    320 px (the scenes at 320, 360 and 430 px hold the bar to two rows): a much wider font there, and they wrap to a row of their own, which the bar's height (--bar-height) allows for. A step done is filled, the reader's step
    has a heavy ring and a tint, the steps ahead are dashed and plain: the three differ in more than colour. */
 #steps { display: flex; flex-wrap: wrap; list-style: none; margin: 0 0 0 -.5rem; padding: 0; }
@@ -141,7 +140,7 @@ dialog p { margin-top: 0; }
 .passage { margin: 1rem 0; }
 .passage blockquote { margin: 0; padding: .25rem 1rem; border-left: 4px solid var(--line); font-family: var(--serif); white-space: pre-line; }
 .passage figcaption { color: var(--muted); font-size: 1rem; margin: .35rem 0 0 1rem; }
-section.error { background: var(--error-bg); border-left: 4px solid var(--error-ink); padding: .25rem 1rem 1rem; margin: 1.5rem 0; } /* the answer's refusal, under the question and in the chat */
+section.error { background: var(--error-bg); border-left: 4px solid var(--error-ink); padding: .25rem 1rem 1rem; margin: 1.5rem 0; } /* the answer's refusal, under the question and in the letter box */
 section.error h3 { color: var(--error-ink); font-size: 1.25rem; margin: .75rem 0 .5rem; }
 section.error p { margin: .5rem 0; }
 
@@ -221,8 +220,10 @@ label.tick input { width: 1.75rem; height: 1.75rem; }
 #tiles button { flex: 1; font-size: 1.3rem; font-weight: 700; }
 #tiles button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
 #words { width: 100%; margin-bottom: 1rem; font-weight: 700; }
-#more { border: 2px solid var(--line); border-radius: 10px; padding: 0 1rem; margin: 1rem 0; }
-#more > summary { padding: .9rem 0; min-height: 3.5rem; color: var(--navy); font-weight: 600; cursor: pointer; }
+/* The letter box (5 Dec 2026) is a fold of the same look at the end of the questions (app.js, letterBox): "Read a letter from the bank", with its drawing before the words. Its form comes with letter.css, on the first opening. */
+#more, #letter-box { border: 2px solid var(--line); border-radius: 10px; padding: 0 1rem; margin: 1rem 0; }
+#more > summary, #letter-box > summary { padding: .9rem 0; min-height: 3.5rem; color: var(--navy); font-weight: 600; cursor: pointer; }
+#letter-box > summary .ico { width: 1.5rem; height: 1.5rem; margin-right: .5rem; vertical-align: middle; }
 /* The card under a plan (4 Dec 2026) is folded to one line, "Your answers (change)", so the plan starts at the top (app.js). The line is there only with a plan under it, and without one the card is open as it
    was, so the line alone has the frame. Like the line of "How it works" it keeps its marker (no display:flex on it). */
 #answers > summary { margin: 1rem 0; padding: .9rem 1rem; min-height: 3.5rem; border: 2px solid var(--line); border-radius: 10px; color: var(--navy); font-weight: 600; cursor: pointer; }

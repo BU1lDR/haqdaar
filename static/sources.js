@@ -127,7 +127,7 @@ export async function standing(host, langNow) {
   host.append(closedList(checks, named, langNow()));
 }
 
-// The same stamp under each passage an answer quotes (static/answer.js names the file and the passage on the caption), wherever one stands under `root`: the question box, the chat, the letter page.
+// The same stamp under each passage an answer quotes (static/answer.js names the file and the passage on the caption), wherever one stands under `root`: the question box and the letter box.
 // The page can be drawn again while the checks come (another language, the next answer), so the passages and the language are taken when the checks are in, not when this was asked for, and a
 // caption that has its stamp is left as it is.
 export async function stamp(root, langNow) {
