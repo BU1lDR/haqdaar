@@ -361,12 +361,12 @@ test('every route, document need, condition status, limit basis, note group and 
 // --- the Hindi ----------------------------------------------------------------------------------------------------------------
 
 // The author, who reads Hindi, went through every line on 28 Nov 2026, the lines added since for the low-literacy polish on 30 Nov 2026 and the 46 lines written from 1 to 3 Dec 2026
-// on 3 Dec 2026, and the last 31 (six of them changed) on 4 Dec 2026, then the three lines of that day's later slices (two cut down, one new; not an independent review). When no line waits, "Listen" may read its Hindi (the page shows no notice about its Hindi either way: the user, 4 Dec 2026). A Hindi line added or changed without that review goes on the UNREVIEWED list, which
+// on 3 Dec 2026, the last 31 (six of them changed) and three more on 4 Dec 2026, and the 19 lines that were new or changed on 4 and 5 Dec 2026 on 5 Dec 2026 (not an independent review, and a language review does not check a bank's rule). When no line waits, "Listen" may read its Hindi (the page shows no notice about its Hindi either way: the user, 4 Dec 2026). A Hindi line added or changed without that review goes on the UNREVIEWED list, which
 // keeps the flag false ("Listen" then stays silent in Hindi) until the author has seen the line and the list is emptied.
 // The gathering list and the stamps on the sources (static/sources.js) keep their own tables and their own lists of lines that wait; the flag is the page's, so it waits for all three.
 // The rule engine's own Hindi (engine/texts.json) has no such list, so a line of it that waits is named here. The author read the 13 written on 2 Dec 2026 (the will routes and the route for a
-// surviving holder of a joint account) on 4 Dec 2026. One line has waited since: the note on what the branch gives (written on 4 Dec 2026). A line of it shows on the plan page, so the flag waits for it too.
-const ENGINE_WAITING = ['note.at_the_counter'];
+// surviving holder of a joint account) on 4 Dec 2026, and the note on what the branch gives (written on 4 Dec 2026) on 5 Dec 2026. No line of the engine waits now. A line of it shows on the plan page, so the flag waits for it when one does.
+const ENGINE_WAITING = [];
 test('the Hindi is marked as reviewed exactly when no line waits for the author, and every line that waits is in the table', () => {
   assert.ok(Array.isArray(UNREVIEWED), 'strings.js has no UNREVIEWED list');
   need(UNREVIEWED, 'lines waiting for review');
@@ -385,19 +385,15 @@ test('the Hindi is marked as reviewed exactly when no line waits for the author,
 // were reviewed on 4 Dec 2026, and six of them changed. A Hindi line added or changed later goes on its list and into this test, and the flag stays false until the author has seen it.
 // Three lines waited later on 4 Dec 2026: the fold's title and the last question, each cut down from a line the author had read (by deleting words and adding none) when the page stopped saying what it
 // does not cover, and the count of documents ready ("{n} of {total} documents ready"), new. The author read all three that day and said they are fine (not an independent review).
-// One line is new since, and waits: the title of the card once it is folded under a plan, "Your answers (change)".
-// Three more wait since 4 Dec 2026, because the name in them changed: the page's title in Hindi, the way back from the privacy page and the privacy page's first paragraph now say HaqDaar, in Latin
-// letters. The author has read the rest of those lines.
-// Two more wait since 5 Dec 2026: the words "lakh" and "crore", which the page puts after an amount it says back under the boxes (static/card.js, echoRupees). Each is a word the author has
-// read in the engine's longer lines.
-// One more waits since 5 Dec 2026: Help's count of the steps, which says "three" where it said "four" (the question box is under the plan and is no step): one word changed in a line the author had read.
-// And one more: the privacy page's sentence on what the site keeps, where "to chat" became "to ask a question" ("चैट करने" became "सवाल पूछने"), as the page has no Chat: one phrase changed in a line the author had read.
-// Four more wait since 5 Dec 2026, because the bar changed: its label (it named "Start again" and Help; it names Help and the steps) and the word under each step's circle (सवाल, जाँच, योजना: Questions, Check, Plan).
-// Each is made of words the author has read, in a combination that is new to the page.
-// Three more wait since 5 Dec 2026, because the amount's question changed: the two answers about a bank's limit ("{limit} से कम" and "{limit} से अधिक": Less than and More than, the limit put in as "₹15 लाख") and the heading
-// over the two boxes ("मुझे सही रकम पता है।": I know the exact amount, the author's own wording of 5 Dec 2026). "अधिक" is the word of the author's own "अधिक से अधिक"; the rest are words and phrases the author has read, in combinations that are new.
-test("the lines of the page that wait for the author's review are the title of the folded card, the three lines that hold the project's name, the two words an amount is said back in, Help's count of the steps, the privacy page's sentence on what the site keeps, and the bar's label and the three words under the steps' circles, and the three lines of the amount's question", () => {
-  assert.deepEqual([...UNREVIEWED], ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body', 'amount.lakh', 'amount.crore', 'help.steps', 'privacy.keeps.nothing', 'bar.label', 'steps.intake', 'steps.card', 'steps.result', 'amount.less', 'amount.more', 'amount.know']);
+// Nineteen lines were new or changed from 4 to 5 Dec 2026 and waited for the author, who read them on 5 Dec 2026 (not an independent review; one of them, the heading over the amount's two boxes, is the author's own
+// wording, with the full stop): the title of the card once it is folded under a plan ("Your answers (change)"); the three lines that hold the project's name (the page's title, the way back from the privacy page and the
+// privacy page's first paragraph, which now say HaqDaar in Latin letters); the words "lakh" and "crore", which the page puts after an amount it says back under the boxes (static/card.js, echoRupees); the three lines of
+// the gathering list's share button; the engine's note on what the branch gives; Help's count of the steps ("three", the question box being under the plan and no step); the privacy page's sentence on what the site keeps
+// ("to ask a question", as the page has no Chat); the bar's label and the word under each step's circle (सवाल, जाँच, योजना: Questions, Check, Plan); and the amount's question (the two answers about a bank's limit,
+// "{limit} से कम" and "{limit} से अधिक", with the limit put in as "₹15 लाख", and the heading over the two boxes, "मुझे सही रकम पता है।").
+test("no line of the page waits for the author's review: the list is empty and the flag says the Hindi was read", () => {
+  assert.deepEqual([...UNREVIEWED], []);
+  assert.equal(HINDI_REVIEWED, true);
   need(['amount.lakh', 'amount.crore'], 'the units an amount is said back in');
   need(['amount.less', 'amount.more', 'amount.know'], "the answers about a bank's limit and the heading over the two boxes");
 });

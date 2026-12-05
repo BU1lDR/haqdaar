@@ -5,22 +5,13 @@
 export const LANGS = ["en", "hi"];
 export const LANG_NAMES = {en: "English", hi: "हिंदी"}; // each in its own script, so a Hindi reader finds it
 
-// The author, who reads Hindi, has read every Hindi line below but those in UNREVIEWED: all of it on 28 Nov 2026 and, for the lines added since, on 30 Nov, 3 Dec and 4 Dec 2026 (the last 31, six of them changed, and then the three
-// of that day's later slices: two cut down and one new; not an independent review, and a language review does not check a bank's rule). A Hindi line added or changed without that review goes in UNREVIEWED:
+// The author, who reads Hindi, has read every Hindi line below: all of it on 28 Nov 2026 and, for the lines added since, on 30 Nov, 3 Dec, 4 Dec and 5 Dec 2026 (the 19 lines that were new or changed on 4 and 5 Dec were read on 5 Dec; one of them,
+// the heading over the amount's two boxes, is the author's own wording; not an independent review, and a language review does not check a bank's rule). A Hindi line added or changed without that review goes in UNREVIEWED:
 // while one waits the flag is false and "Listen" stays silent in Hindi. The page itself says nothing of the review (the user, 4 Dec 2026). When the author has seen it, take it out of the list.
 // The gathering list and the stamps on the sources keep their own UNREVIEWED (static/extras/gather/strings.js, static/sources.js), and a line of the rule engine's Hindi
 // (engine/texts.json) that waits is named in web_tests/strings.test.mjs (ENGINE_WAITING): the flag is true only when all of them are empty, and that test ties the flag to them.
-// Waiting since 4 Dec 2026: the title of the card once it is folded under a plan ("Your answers (change)"), a line the author has not seen; and three lines whose wording changed, because the name in them is
-// now HaqDaar, in Latin letters in both languages: the title in Hindi, the way back from the privacy page and the privacy page's first paragraph.
-// Waiting since 5 Dec 2026: the words "lakh" and "crore", which the page puts after an amount it says back under the boxes (words the author has read in longer lines), and Help's count of the
-// steps, "three" ("तीन") where the line the author had read said "four": the question box moved under the plan and is no step; and the privacy page's sentence on what the site keeps, where "to chat" ("चैट करने")
-// became "to ask a question" ("सवाल पूछने"): the page has no Chat.
-// Waiting since 5 Dec 2026 as well (the bar is one slim row): its label, "Help and steps" ("मदद और चरण"), and the word under each step's circle, "Questions", "Check" and "Plan" ("सवाल", "जाँच", "योजना"): words the author
-// has read in other lines, put together in a way that is new.
-// Waiting since 5 Dec 2026 as well (the amount's question): the two answers about a bank's limit, "Less than {limit}" and "More than {limit}" ("{limit} से कम", "{limit} से अधिक"; the page puts the limit in, as "₹15 लाख"),
-// and the heading over the two boxes, "I know the exact amount" ("मुझे सही रकम पता है।", the author's own wording of 5 Dec 2026): "से कम" and "अधिक" are words the author has read in other lines, put together in a way that is new.
-export const UNREVIEWED = ['card.answers', 'app.title', 'privacy.home', 'privacy.what.body', 'amount.lakh', 'amount.crore', 'help.steps', 'privacy.keeps.nothing', 'bar.label', 'steps.intake', 'steps.card', 'steps.result', 'amount.less', 'amount.more', 'amount.know'];
-export const HINDI_REVIEWED = false;
+export const UNREVIEWED = [];
+export const HINDI_REVIEWED = true;
 
 // A Hindi line keeps SBI, HDFC, ICICI, Bank, RBI, PAN and AI in Latin, plus the passbook's own words "Either or Survivor",
 // and nothing else (the test enforces it).
