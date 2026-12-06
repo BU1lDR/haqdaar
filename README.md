@@ -2,8 +2,6 @@
 
 *After the loss of a loved one, navigating their finances can be challenging. Get a clear, cited, bank-by-bank plan to claim their savings and deposits.*
 
-> **Draft.** The demo video link is added when it is ready.
-
 **When someone dies, tell it which banks held their savings or deposits. It shows, bank by bank, which claim route applies and which documents to bring, with every line tied to an RBI or bank document. Where those documents are silent, it says so instead of guessing.**
 
 English, हिंदी and Hinglish (Hindi in Roman letters). SBI, HDFC Bank and ICICI Bank. Savings accounts and term deposits.
@@ -12,9 +10,9 @@ A guide, not legal advice: the bank's current policy governs. Not affiliated wit
 | | |
 |---|---|
 | Live app | [haqdaar-p56n.onrender.com](https://haqdaar-p56n.onrender.com): a demo instance on a free host. It sleeps when nobody has visited for a while (the first visit then takes about a minute), may restart at any time, and is shut down on 31 Dec 2026. See [Known limits](#known-limits). |
-| Demo video | not recorded yet |
+| Demo video | [youtu.be/6NW6VL_q-qE](https://youtu.be/6NW6VL_q-qE) |
 
-The demo video (about seven minutes, with the author's own voice-over) shows this app running on the author's phone for less than half of its length; the rest is drawn graphics and text slates between the recordings. The model's replies in it are real, and their waits are shown as they were. One spoken Hindi description of the case is a recording, captioned as one. [docs/DEMO.md](docs/DEMO.md) says what is real in the video, chapter by chapter, and how to repeat it yourself. [docs/DECK.md](docs/DECK.md) outlines the slides.
+The demo video (9 minutes 25 seconds, with the author's own voice-over) shows a screen recording of this app on a phone for about 59 % of its length; the rest is drawn graphics and text slates between the recordings. The model's replies in it are real, and their waits are shown as they were. One spoken Hindi description of the case is a recording, captioned as one. [docs/DEMO.md](docs/DEMO.md) says what is real in the video, chapter by chapter, and how to repeat it yourself. [docs/DECK.md](docs/DECK.md) outlines the slides.
 
 ## See it
 
