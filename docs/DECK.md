@@ -26,7 +26,7 @@ Every figure and quoted sentence on a slide comes from a file in this repository
 
 ## 5. Watch it work.
 
-- **On the slide:** one frame of the demo video, its address and a QR code of it, and the README's sentences about it: the video shows the app running on the author's phone for less than half of its length, the rest is drawn graphics and text slates between the recordings, and the model's replies in it are real, with their waits shown as they were. The line under the title says the video runs about seven minutes: an invented family's case, then the proof and the limits.
+- **On the slide:** one frame of the demo video, its address and a QR code of it, and the README's sentences about it: the video shows a screen recording of this app on a phone for about 59 % of its length, the rest is drawn graphics and text slates between the recordings, and the model's replies in it are real, with their waits shown as they were. The line under the title says the video runs 9 minutes 25 seconds: an invented family's case, then the proof and the limits.
 - **Say:** those sentences, then play the video or point at the code.
 
 ## 6. Rules decide. The model points.
@@ -82,7 +82,7 @@ Every figure and quoted sentence on a slide comes from a file in this repository
 
 ## Screenshots to take
 
-Take them from the frozen app, after the last change to the page, with the demo case from `docs/DEMO.md` typed in. "Desktop window" means a browser window of 800 x 1000 CSS px at 2x (DevTools device mode, or any capture that gives these sizes). Put each file in the shots folder next to the page. Until a file exists, its slot shows a hatched placeholder with the name and what to show.
+Take them from the frozen app, after the last change to the page, with the demo case from `docs/DEMO.md` typed in. "Desktop window" means a browser window of 800 x 1000 CSS px at 2x (DevTools device mode, or any capture that gives these sizes). Put each file in the shots folder next to the page. Until a file exists, its slot shows a hatched placeholder with the name and what to show. The shots now in the folder are cropped frames of the phone's screen recordings of the app (1080 px wide), and the poster is a frame of the final video.
 
 | File | Slide | What to show |
 |---|---|---|

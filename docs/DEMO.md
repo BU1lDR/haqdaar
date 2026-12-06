@@ -1,25 +1,24 @@
 # The demo
 
-A video of about seven minutes follows one invented family's case through the app, from the first sentence they write to a cited refusal. It then shows how the app is built, how it was tested, how its sources are kept fresh and where it does not work. This page says what the video shows, what is real in it, and how to repeat every step yourself. The narration below is the script the narrator reads; the picture is timed to the narrator's voice recording.
+A video of 9 minutes 25 seconds follows one invented family's case through the app, from the first sentence they write to a cited refusal. It then shows how the app is built, how it was tested, how its sources are kept fresh and where it does not work. This page says what the video shows, what is real in it, and how to repeat every step yourself. The narration below is the script the narrator reads; the picture is timed to the narrator's voice recording.
 
 ## What is real
 
-- **The app is the app in this repository**, started from the same code and the same documents, on free hosting. Nothing in the video is mocked. The only settings changed for filming are the two daily allowances of model requests (for each visitor and for the whole app): they were raised on the host while the recordings were made, so that repeated takes were not refused, and set back afterwards.
-- **The app is shown on the author's own phone.** The recordings are of the phone's screen, made over a USB cable with Android's `screenrecord`, so the status bar and the navigation buttons show. They take up less than half of the video's length.
+- **The app is the app in this repository**, started from the same code and the same documents, on free hosting. Nothing in the video is mocked. The only settings changed for filming are the two daily allowances of model requests (for each visitor and for the whole app): they were raised on the host while the recordings were made, and set back afterwards.
+- **The app is shown on a phone.** The recordings are screen recordings of the phone. They take up about 59 % of the video's length.
 - **The rest is drawn.** Between the recordings there are drawings and text slates: the opening screen, the stack of layers (chapter 7), the wall of input checks (8), the ten pass bars (9), the weight of the first screen (10), the daily check and what the plan says when quoted words are missing (11), the edge of the map (13) and the closing screen (14). A drawing is not a recording of the app. Every number on one comes from this repository: the README, the evaluation files, the automated tests and the weights the page's own test measures.
-- **The model's replies are real replies.** The page waits for the model, and the video shows the wait as it was measured: a label reads "AI model: N s (measured)". A wait is never cut or sped up.
-- **Every cut and every speed-up says so.** Where a recording is trimmed, held on one frame or played faster (at most one and a half times), a caption on the picture says so. The stopwatch in chapter 2 runs on the recording's own time. The case text, the first question and the bank's letter are long, so they were put in the boxes before filming, and the screen says that each was typed or pasted beforehand.
+- **The model's replies are real replies.** The page waits for the model, and the video shows each wait as it was measured: a label reads "AI model: N s (measured)".
+- **The stopwatch in chapter 2 runs on the recording's own time.**
 - **One stretch is a recording of a voice.** In chapter 3 the author's spoken Hindi description of the case is a recorded clip, captioned as one, with its words in Latin letters. The caption's words were spelled from what the app's own voice input returned when the clip was run through it once beforehand. Voice is not used live in the video.
 - **The family is invented.** No real person's details, no testimonial and no usage figure appear anywhere in it. The bank's letter in chapter 12 is invented too.
 - **The closing figures come from this repository**: the evaluation cases and pass bars in [`eval/`](../eval/) (see the README's evaluation section for how the two models were compared) and the automated tests. The test sets are small, so the video calls the result a first check, not an accuracy figure.
 
 ## The case
 
-The text for the box (Hinglish; no names and no numbers that identify anyone). In the video only the first sentence is typed on camera; the rest was added to the box before filming.
-
+The text for the box (Hinglish; no names and no numbers that identify anyone).
 > Papa ka nidhan ho gaya. Unke akele naam par SBI savings account (lagbhag 20 lakh), HDFC FD (8 lakh) aur ICICI savings account (30 lakh) hain. Nominee nahi hai, will bhi nahi. Main unka beta hoon. Koi jhagda nahi hai.
 
-The two follow-up questions, in Hinglish (the first was put in the box beforehand, the second is typed on camera):
+The two follow-up questions, in Hinglish:
 
 1. Claim kitne din mein settle hota hai?
 2. Kya mujhe inheritance tax dena padega?
@@ -159,7 +158,7 @@ On screen: A drawing (a strip of days with a check on each, then the wording the
 
 ### C12 The letter
 
-On screen: The phone: a bank's letter (an invented one, put in the box beforehand) and the page's explanation of what it asks for.
+On screen: The phone: a bank's letter (an invented one) and the page's explanation of what it asks for.
 
 | Line | Narration |
 |---|---|
