@@ -102,7 +102,7 @@ No QR generator is part of this repository. `shots/qr-live.png` and `shots/qr-vi
 
 ## The three addresses
 
-Slide 13 shows the live address (`haqdaar-p56n.onrender.com`), the address of the code (`github.com/BU1lDR/haqdaar`) and the video's address (`youtu.be/6NW6VL_q-qE`, also on slide 5), each written without `https://`: the deck test refuses any web address in the page, so the deck stays one self-contained file. Nothing on the page is a link.
+Slide 13 shows the live address (`haqdaar-p56n.onrender.com`), the address of the code (`github.com/BU1lDR/haqdaar`) and the video's address (`youtu.be/uTlazxxwl50`, also on slide 5), each written without `https://`: the deck test refuses any web address in the page, so the deck stays one self-contained file. Nothing on the page is a link.
 
 ## Exporting the PDF
 
