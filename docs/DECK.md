@@ -26,7 +26,7 @@ Every figure and quoted sentence on a slide comes from a file in this repository
 
 ## 5. Watch it work.
 
-- **On the slide:** one frame of the demo video, its address and a QR code of it, and the README's sentences about it: the video shows the app running on the author's phone for less than half of its length, the rest is drawn graphics and text slates between the recordings, and the model's replies in it are real, with their waits shown as they were. The line under the title says the video runs about seven minutes: an invented family's case, then the proof and the limits.
+- **On the slide:** one frame of the demo video, its address and a QR code of it, and the README's sentences about it: the video shows a screen recording of this app on a phone for about 59 % of its length, the rest is drawn graphics and text slates between the recordings, and the model's replies in it are real, with their waits shown as they were. The line under the title says the video runs 9 minutes 25 seconds: an invented family's case, then the proof and the limits.
 - **Say:** those sentences, then play the video or point at the code.
 
 ## 6. Rules decide. The model points.
@@ -67,7 +67,7 @@ Every figure and quoted sentence on a slide comes from a file in this repository
 
 ## 13. Try the refusal.
 
-- **On the slide:** a QR code and the address of the live app, the address of the code and the setup steps, the address of the demo video, and: live until 31 Dec 2026; when the model is on, the words you type go to a model on Amazon Bedrock; the server keeps no case data, and the privacy page says what is kept and where.
+- **On the slide:** a QR code and the address of the live app, with "Best used on a mobile phone." beside it, the address of the code and the setup steps, the address of the demo video, and: live until 31 Dec 2026; when the model is on, the words you type go to a model on Amazon Bedrock; the server keeps no case data, and the privacy page says what is kept and where.
 - **Say:** ask it something the documents cannot answer, and read what it says. The inheritance-tax question from slide 7 works.
 
 ## A. Backup: the stack
@@ -82,7 +82,7 @@ Every figure and quoted sentence on a slide comes from a file in this repository
 
 ## Screenshots to take
 
-Take them from the frozen app, after the last change to the page, with the demo case from `docs/DEMO.md` typed in. "Desktop window" means a browser window of 800 x 1000 CSS px at 2x (DevTools device mode, or any capture that gives these sizes). Put each file in the shots folder next to the page. Until a file exists, its slot shows a hatched placeholder with the name and what to show.
+Take them from the frozen app, after the last change to the page, with the demo case from `docs/DEMO.md` typed in. "Desktop window" means a browser window of 800 x 1000 CSS px at 2x (DevTools device mode, or any capture that gives these sizes). Put each file in the shots folder next to the page. Until a file exists, its slot shows a hatched placeholder with the name and what to show. The shots now in the folder are cropped frames of the phone's screen recordings of the app (1080 px wide), and the poster is a frame of the final video.
 
 | File | Slide | What to show |
 |---|---|---|
@@ -98,11 +98,11 @@ Take them from the frozen app, after the last change to the page, with the demo 
 | `shots/s11-phone.png` | 11 | A plan on a phone, portrait, about 9:20. From a screen recording. |
 | `shots/qr-live.png` | 13 | A QR code of the live address, square, 600 x 600. |
 
-No QR generator is part of this repository. `shots/qr-live.png` was made from the live address (byte mode, error level M, black on white) with a small maker kept outside the repository, and a separate checker read the picture back to the same address. That shows the picture is consistent, not that a phone reads it: scan it once with a phone before it goes on a slide. Make `shots/qr-video.png` from the video address, with the same maker or any tool, and scan it the same way.
+No QR generator is part of this repository. `shots/qr-live.png` and `shots/qr-video.png` were made from the live address and the video's address (byte mode, error level M, black on white) with a small maker kept outside the repository, and a separate checker read each picture back to its address. That shows the pictures are consistent, not that a phone reads them: scan each once with a phone before presenting.
 
 ## The three addresses
 
-Slide 13 shows the live address (`haqdaar-p56n.onrender.com`) and the address of the code (`github.com/BU1lDR/haqdaar`), each written without `https://`: the deck test refuses any web address in the page, so the deck stays one self-contained file. Nothing on the page is a link. The video's address is still the marked placeholder {{VIDEO_URL}} on slides 5 and 13: once the video is uploaded, replace both with its address written the same way.
+Slide 13 shows the live address (`haqdaar-p56n.onrender.com`), the address of the code (`github.com/BU1lDR/haqdaar`) and the video's address (`youtu.be/uTlazxxwl50`, also on slide 5), each written without `https://`: the deck test refuses any web address in the page, so the deck stays one self-contained file. Nothing on the page is a link.
 
 ## Exporting the PDF
 
