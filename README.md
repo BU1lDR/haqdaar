@@ -2,6 +2,8 @@
 
 *After the loss of a loved one, navigating their finances can be challenging. Get a clear, cited, bank-by-bank plan to claim their savings and deposits.*
 
+<p align="center"><img src="docs/img/readme-banner.svg" width="100%" alt="HaqDaar. No source, no answer. Three claim-plan cards, for an SBI savings account, an HDFC Bank term deposit and an ICICI Bank savings account, come up in turn; each document on them gets a tick and a source mark. English, Hindi and Hinglish. Best used on a mobile phone."></p>
+
 **When someone dies, tell it which banks held their savings or deposits. It shows, bank by bank, which claim route applies and which documents to bring, with every line tied to an RBI or bank document. Where those documents are silent, it says so instead of guessing.**
 
 English, हिंदी and Hinglish (Hindi in Roman letters). SBI, HDFC Bank and ICICI Bank. Savings accounts and term deposits.
@@ -10,11 +12,14 @@ A guide, not legal advice: the bank's current policy governs. Not affiliated wit
 | | |
 |---|---|
 | Live app | [haqdaar-p56n.onrender.com](https://haqdaar-p56n.onrender.com): a demo instance on a free host. It sleeps when nobody has visited for a while (the first visit then takes about a minute), may restart at any time, and is shut down on 31 Dec 2026. See [Known limits](#known-limits). |
+| Device | Best used on a mobile phone; it also opens in a computer's browser. |
 | Demo video | [youtu.be/6NW6VL_q-qE](https://youtu.be/6NW6VL_q-qE) |
 
 The demo video (9 minutes 25 seconds, with the author's own voice-over) shows a screen recording of this app on a phone for about 59 % of its length; the rest is drawn graphics and text slates between the recordings. The model's replies in it are real, and their waits are shown as they were. One spoken Hindi description of the case is a recording, captioned as one. [docs/DEMO.md](docs/DEMO.md) says what is real in the video, chapter by chapter, and how to repeat it yourself. [docs/DECK.md](docs/DECK.md) outlines the slides.
 
 ## See it
+
+<p align="center"><img src="docs/img/phone-recording.gif" width="300" alt="A phone screen: the start page, then eleven questions, one at a time, a page to check the answers, and the claim plan, which opens with a passage from the RBI and its source mark."><br><sub>Screen recording on a phone, 5 Dec 2026: the eleven questions, then the claim plan.</sub></p>
 
 Screenshots of the running page on 5 Dec 2026, with the model on. The case was typed in Hinglish: a father's savings accounts at SBI and ICICI Bank and a term deposit at HDFC Bank, all in his name alone, with no nominee, no will and no dispute. The page shows what the model read, for the person to check, and then one plan per bank. One answer the rules still need, whether a court order stops the payment, is left open, and the plans mark it "Not known yet". Each screenshot is one window of the page as a browser shows it, unedited. The [Quick start](#quick-start) runs the app on your own computer.
 

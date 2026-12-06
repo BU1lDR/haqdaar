@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-labelledby="t d">
+<title id="t">HaqDaar. No source, no answer.</title>
+<desc id="d">Three claim-plan cards, for an SBI savings account, an HDFC Bank term deposit and an ICICI Bank savings account, come up in turn; each document on them gets a tick and a source mark. English, Hindi and Hinglish. Best used on a mobile phone.</desc>
+<style>
+.serif{font-family:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,"Times New Roman",serif}
+.sans{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
+.title{font-size:96px;font-weight:700;fill:#16243b}
+.ital{font-size:44px;font-style:italic;fill:#16243b}
+.chiptext{font-size:22px;font-weight:600;fill:#16243b;text-anchor:middle}
+.chip{fill:none;stroke:#c9bb97;stroke-width:2}
+.phone{font-size:24px;fill:#5b6678}
+.bank{font-size:28px;font-weight:700;fill:#16243b}
+.sub{font-size:20px;fill:#5b6678}
+.mark{font-size:18px;font-weight:600;fill:#b45309;text-anchor:middle}
+.tick{fill:none;stroke:#0b5cad;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:0}
+.rule{fill:none;stroke:#b45309;stroke-width:5;stroke-linecap:round;stroke-dasharray:1 1;stroke-dashoffset:0}
+.card,.tick,.mark{animation-duration:12s;animation-iteration-count:infinite;animation-timing-function:ease-out;animation-fill-mode:both}
+.chip{animation:chip 9s infinite}
+.rule{animation:rule 1s ease-out 0.2s 1 both}
+@keyframes chip{0%,33%{fill:#fde8c4;stroke:#b45309}34%,100%{fill:none;stroke:#c9bb97}}
+@keyframes rule{0%{stroke-dashoffset:1;opacity:0}10%{opacity:1}100%{stroke-dashoffset:0;opacity:1}}
+@keyframes c1{0%,4.167%{opacity:0;transform:translateY(16px)}8.333%{opacity:1;transform:translateY(0)}86.667%{opacity:1;transform:translateY(0)}92.500%{opacity:0;transform:translateY(0)}100%{opacity:0;transform:translateY(16px)}}
+@keyframes t11{0%,10.000%{stroke-dashoffset:1;opacity:0}12.917%{stroke-dashoffset:0;opacity:1}92.500%{stroke-dashoffset:0;opacity:1}92.583%,100%{stroke-dashoffset:1;opacity:0}}
+@keyframes m11{0%,12.500%{opacity:0}15.833%{opacity:1}92.500%{opacity:1}92.583%,100%{opacity:0}}
+@keyframes t12{0%,13.333%{stroke-dashoffset:1;opacity:0}16.250%{stroke-dashoffset:0;opacity:1}92.500%{stroke-dashoffset:0;opacity:1}92.583%,100%{stroke-dashoffset:1;opacity:0}}
+@keyframes m12{0%,15.833%{opacity:0}19.167%{opacity:1}92.500%{opacity:1}92.583%,100%{opacity:0}}
+@keyframes t13{0%,16.667%{stroke-dashoffset:1;opacity:0}19.583%{stroke-dashoffset:0;opacity:1}92.500%{stroke-dashoffset:0;opacity:1}92.583%,100%{stroke-dashoffset:1;opacity:0}}
+@keyframes m13{0%,19.167%{opacity:0}22.500%{opacity:1}92.500%{opacity:1}92.583%,100%{opacity:0}}
+@keyframes c2{0%,20.000%{opacity:0;transform:translateY(16px)}24.167%{opacity:1;transform:translateY(0)}86.667%{opacity:1;transform:translateY(0)}92.500%{opacity:0;transform:translateY(0)}100%{opacity:0;transform:translateY(16px)}}
+@keyframes t21{0%,25.833%{stroke-dashoffset:1;opacity:0}28.750%{stroke-dashoffset:0;opacity:1}92.500%{stroke-dashoffset:0;opacity:1}92.583%,100%{stroke-dashoffset:1;opacity:0}}
+@keyframes m21{0%,28.333%{opacity:0}31.667%{opacity:1}92.500%{opacity:1}92.583%,100%{opacity:0}}
+@keyframes t22{0%,29.167%{stroke-dashoffset:1;opacity:0}32.083%{stroke-dashoffset:0;opacity:1}92.500%{stroke-dashoffset:0;opacity:1}92.583%,100%{stroke-dashoffset:1;opacity:0}}
+@keyframes m22{0%,31.667%{opacity:0}35.000%{opacity:1}92.500%{opacity:1}92.583%,100%{opacity:0}}
+@keyframes t23{0%,32.500%{stroke-dashoffset:1;opacity:0}35.417%{stroke-dashoffset:0;opacity:1}92.500%{stroke-dashoffset:0;opacity:1}92.583%,100%{stroke-dashoffset:1;opacity:0}}
+@keyframes m23{0%,35.000%{opacity:0}38.333%{opacity:1}92.500%{opacity:1}92.583%,100%{opacity:0}}
+@keyframes c3{0%,35.833%{opacity:0;transform:translateY(16px)}40.000%{opacity:1;transform:translateY(0)}86.667%{opacity:1;transform:translateY(0)}92.500%{opacity:0;transform:translateY(0)}100%{opacity:0;transform:translateY(16px)}}
+@keyframes t31{0%,41.667%{stroke-dashoffset:1;opacity:0}44.583%{stroke-dashoffset:0;opacity:1}92.500%{stroke-dashoffset:0;opacity:1}92.583%,100%{stroke-dashoffset:1;opacity:0}}
+@keyframes m31{0%,44.167%{opacity:0}47.500%{opacity:1}92.500%{opacity:1}92.583%,100%{opacity:0}}
+@keyframes t32{0%,45.000%{stroke-dashoffset:1;opacity:0}47.917%{stroke-dashoffset:0;opacity:1}92.500%{stroke-dashoffset:0;opacity:1}92.583%,100%{stroke-dashoffset:1;opacity:0}}
+@keyframes m32{0%,47.500%{opacity:0}50.833%{opacity:1}92.500%{opacity:1}92.583%,100%{opacity:0}}
+@keyframes t33{0%,48.333%{stroke-dashoffset:1;opacity:0}51.250%{stroke-dashoffset:0;opacity:1}92.500%{stroke-dashoffset:0;opacity:1}92.583%,100%{stroke-dashoffset:1;opacity:0}}
+@keyframes m33{0%,50.833%{opacity:0}54.167%{opacity:1}92.500%{opacity:1}92.583%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.card,.tick,.mark,.chip,.rule{animation:none!important}}
+</style>
+<rect x="1" y="1" width="1198" height="358" rx="22" fill="#fbf7ee" stroke="#e4d9bd" stroke-width="2"/>
+<text x="64" y="128" class="serif title">HaqDaar</text>
+<path class="rule" pathLength="1" d="M66 152 H352"/>
+<text x="64" y="210" class="serif ital">No source, no answer.</text>
+<rect class="chip" style="animation-delay:0.0s" x="64" y="240" width="122" height="42" rx="21"/>
+<text class="sans chiptext" x="125" y="268">English</text>
+<rect class="chip" style="animation-delay:3.0s" x="200" y="240" width="100" height="42" rx="21"/>
+<text class="sans chiptext" x="250" y="268">Hindi</text>
+<rect class="chip" style="animation-delay:6.0s" x="314" y="240" width="134" height="42" rx="21"/>
+<text class="sans chiptext" x="381" y="268">Hinglish</text>
+<rect x="64" y="304" width="17" height="30" rx="4" fill="none" stroke="#5b6678" stroke-width="2.5"/>
+<circle cx="72.5" cy="327" r="1.8" fill="#5b6678"/>
+<text x="96" y="327" class="sans phone">Best used on a mobile phone</text>
+<g class="card" style="animation-name:c1">
+<rect x="650" y="36" width="490" height="88" rx="16" fill="#ffffff" stroke="#e4d9bd" stroke-width="2"/>
+<text x="678" y="76" class="sans bank">SBI</text>
+<text x="678" y="105" class="sans sub">savings account</text>
+<circle cx="930" cy="72" r="18" fill="#eaf2fb" stroke="#0b5cad" stroke-width="2"/>
+<path class="tick" style="animation-name:t11" pathLength="1" d="M922 73 l6 7 l11 -15"/>
+<text class="sans mark" style="animation-name:m11" x="930" y="112">[1]</text>
+<circle cx="1010" cy="72" r="18" fill="#eaf2fb" stroke="#0b5cad" stroke-width="2"/>
+<path class="tick" style="animation-name:t12" pathLength="1" d="M1002 73 l6 7 l11 -15"/>
+<text class="sans mark" style="animation-name:m12" x="1010" y="112">[2]</text>
+<circle cx="1090" cy="72" r="18" fill="#eaf2fb" stroke="#0b5cad" stroke-width="2"/>
+<path class="tick" style="animation-name:t13" pathLength="1" d="M1082 73 l6 7 l11 -15"/>
+<text class="sans mark" style="animation-name:m13" x="1090" y="112">[3]</text>
+</g>
+<g class="card" style="animation-name:c2">
+<rect x="650" y="136" width="490" height="88" rx="16" fill="#ffffff" stroke="#e4d9bd" stroke-width="2"/>
+<text x="678" y="176" class="sans bank">HDFC Bank</text>
+<text x="678" y="205" class="sans sub">term deposit</text>
+<circle cx="930" cy="172" r="18" fill="#eaf2fb" stroke="#0b5cad" stroke-width="2"/>
+<path class="tick" style="animation-name:t21" pathLength="1" d="M922 173 l6 7 l11 -15"/>
+<text class="sans mark" style="animation-name:m21" x="930" y="212">[1]</text>
+<circle cx="1010" cy="172" r="18" fill="#eaf2fb" stroke="#0b5cad" stroke-width="2"/>
+<path class="tick" style="animation-name:t22" pathLength="1" d="M1002 173 l6 7 l11 -15"/>
+<text class="sans mark" style="animation-name:m22" x="1010" y="212">[2]</text>
+<circle cx="1090" cy="172" r="18" fill="#eaf2fb" stroke="#0b5cad" stroke-width="2"/>
+<path class="tick" style="animation-name:t23" pathLength="1" d="M1082 173 l6 7 l11 -15"/>
+<text class="sans mark" style="animation-name:m23" x="1090" y="212">[3]</text>
+</g>
+<g class="card" style="animation-name:c3">
+<rect x="650" y="236" width="490" height="88" rx="16" fill="#ffffff" stroke="#e4d9bd" stroke-width="2"/>
+<text x="678" y="276" class="sans bank">ICICI Bank</text>
+<text x="678" y="305" class="sans sub">savings account</text>
+<circle cx="930" cy="272" r="18" fill="#eaf2fb" stroke="#0b5cad" stroke-width="2"/>
+<path class="tick" style="animation-name:t31" pathLength="1" d="M922 273 l6 7 l11 -15"/>
+<text class="sans mark" style="animation-name:m31" x="930" y="312">[1]</text>
+<circle cx="1010" cy="272" r="18" fill="#eaf2fb" stroke="#0b5cad" stroke-width="2"/>
+<path class="tick" style="animation-name:t32" pathLength="1" d="M1002 273 l6 7 l11 -15"/>
+<text class="sans mark" style="animation-name:m32" x="1010" y="312">[2]</text>
+<circle cx="1090" cy="272" r="18" fill="#eaf2fb" stroke="#0b5cad" stroke-width="2"/>
+<path class="tick" style="animation-name:t33" pathLength="1" d="M1082 273 l6 7 l11 -15"/>
+<text class="sans mark" style="animation-name:m33" x="1090" y="312">[3]</text>
+</g>
+</svg>
