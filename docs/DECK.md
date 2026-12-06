@@ -98,11 +98,11 @@ Take them from the frozen app, after the last change to the page, with the demo 
 | `shots/s11-phone.png` | 11 | A plan on a phone, portrait, about 9:20. From a screen recording. |
 | `shots/qr-live.png` | 13 | A QR code of the live address, square, 600 x 600. |
 
-No QR generator is part of this repository. `shots/qr-live.png` was made from the live address (byte mode, error level M, black on white) with a small maker kept outside the repository, and a separate checker read the picture back to the same address. That shows the picture is consistent, not that a phone reads it: scan it once with a phone before it goes on a slide. Make `shots/qr-video.png` from the video address, with the same maker or any tool, and scan it the same way.
+No QR generator is part of this repository. `shots/qr-live.png` and `shots/qr-video.png` were made from the live address and the video's address (byte mode, error level M, black on white) with a small maker kept outside the repository, and a separate checker read each picture back to its address. That shows the pictures are consistent, not that a phone reads them: scan each once with a phone before presenting.
 
 ## The three addresses
 
-Slide 13 shows the live address (`haqdaar-p56n.onrender.com`) and the address of the code (`github.com/BU1lDR/haqdaar`), each written without `https://`: the deck test refuses any web address in the page, so the deck stays one self-contained file. Nothing on the page is a link. The video's address is still the marked placeholder {{VIDEO_URL}} on slides 5 and 13: once the video is uploaded, replace both with its address written the same way.
+Slide 13 shows the live address (`haqdaar-p56n.onrender.com`), the address of the code (`github.com/BU1lDR/haqdaar`) and the video's address (`youtu.be/6NW6VL_q-qE`, also on slide 5), each written without `https://`: the deck test refuses any web address in the page, so the deck stays one self-contained file. Nothing on the page is a link.
 
 ## Exporting the PDF
 
