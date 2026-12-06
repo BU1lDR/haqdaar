@@ -67,7 +67,7 @@ Every figure and quoted sentence on a slide comes from a file in this repository
 
 ## 13. Try the refusal.
 
-- **On the slide:** a QR code and the address of the live app, the address of the code and the setup steps, the address of the demo video, and: live until 31 Dec 2026; when the model is on, the words you type go to a model on Amazon Bedrock; the server keeps no case data, and the privacy page says what is kept and where.
+- **On the slide:** a QR code and the address of the live app, with "Best used on a mobile phone." beside it, the address of the code and the setup steps, the address of the demo video, and: live until 31 Dec 2026; when the model is on, the words you type go to a model on Amazon Bedrock; the server keeps no case data, and the privacy page says what is kept and where.
 - **Say:** ask it something the documents cannot answer, and read what it says. The inheritance-tax question from slide 7 works.
 
 ## A. Backup: the stack
