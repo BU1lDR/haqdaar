@@ -13,7 +13,7 @@ A guide, not legal advice: the bank's current policy governs. Not affiliated wit
 |---|---|
 | Live app | [haqdaar-p56n.onrender.com](https://haqdaar-p56n.onrender.com): a demo instance on a free host. It sleeps when nobody has visited for a while (the first visit then takes about a minute), may restart at any time, and is shut down on 31 Dec 2026. See [Known limits](#known-limits). |
 | Device | Best used on a mobile phone; it also opens in a computer's browser. |
-| Demo video | [youtu.be/6NW6VL_q-qE](https://youtu.be/6NW6VL_q-qE) |
+| Demo video | [youtu.be/uTlazxxwl50](https://youtu.be/uTlazxxwl50) |
 
 The demo video (9 minutes 25 seconds, with the author's own voice-over) shows a screen recording of this app on a phone for about 59 % of its length; the rest is drawn graphics and text slates between the recordings. The model's replies in it are real, and their waits are shown as they were. One spoken Hindi description of the case is a recording, captioned as one. [docs/DEMO.md](docs/DEMO.md) says what is real in the video, chapter by chapter, and how to repeat it yourself. [docs/DECK.md](docs/DECK.md) outlines the slides.
 
