@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="1200" height="540" role="img" aria-labelledby="t d">
+<title id="t">How a claim plan is made</title>
+<desc id="d">Top row, a case: your words, the model reads them into a draft card with your quotes, you check every answer, fixed rules with no model decide, and you get a plan with a citation on every line. Bottom row, a follow-up question: the model picks passage ids and nothing else, then the page quotes the documents' own words with the source, or says the documents do not say. Both rows draw on 177 passages from 15 documents.</desc>
+<style>
+.sans{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
+.lane{font-size:21px;font-weight:700;fill:#5b6678}
+.ttl{font-size:23px;font-weight:700;fill:#16243b}
+.cylt{font-size:24px;font-weight:700;fill:#16243b}
+.sub{font-size:18px;fill:#5b6678}
+.st,.cyl,.dot{animation-duration:12s;animation-iteration-count:infinite;animation-timing-function:ease-out;animation-fill-mode:both}
+.cyl{animation-name:cyl}
+.dot{opacity:0}
+@keyframes s0{0%,3.333%{fill:#fff;stroke:#e4d9bd;stroke-width:2}6.250%{fill:#eef1f6;stroke:#5b6678;stroke-width:3}91.667%{fill:#eef1f6;stroke:#5b6678;stroke-width:3}97.500%,100%{fill:#fff;stroke:#e4d9bd;stroke-width:2}}
+@keyframes s1{0%,14.167%{fill:#fff;stroke:#e4d9bd;stroke-width:2}17.083%{fill:#eaf2fb;stroke:#0b5cad;stroke-width:3}91.667%{fill:#eaf2fb;stroke:#0b5cad;stroke-width:3}97.500%,100%{fill:#fff;stroke:#e4d9bd;stroke-width:2}}
+@keyframes s2{0%,27.500%{fill:#fff;stroke:#e4d9bd;stroke-width:2}30.417%{fill:#eef1f6;stroke:#5b6678;stroke-width:3}91.667%{fill:#eef1f6;stroke:#5b6678;stroke-width:3}97.500%,100%{fill:#fff;stroke:#e4d9bd;stroke-width:2}}
+@keyframes s3{0%,40.833%{fill:#fff;stroke:#e4d9bd;stroke-width:2}43.750%{fill:#fde8c4;stroke:#b45309;stroke-width:3}91.667%{fill:#fde8c4;stroke:#b45309;stroke-width:3}97.500%,100%{fill:#fff;stroke:#e4d9bd;stroke-width:2}}
+@keyframes s4{0%,55.833%{fill:#fff;stroke:#e4d9bd;stroke-width:2}58.750%{fill:#fde8c4;stroke:#b45309;stroke-width:3}91.667%{fill:#fde8c4;stroke:#b45309;stroke-width:3}97.500%,100%{fill:#fff;stroke:#e4d9bd;stroke-width:2}}
+@keyframes s5{0%,60.000%{fill:#fff;stroke:#e4d9bd;stroke-width:2}62.917%{fill:#eef1f6;stroke:#5b6678;stroke-width:3}91.667%{fill:#eef1f6;stroke:#5b6678;stroke-width:3}97.500%,100%{fill:#fff;stroke:#e4d9bd;stroke-width:2}}
+@keyframes s6{0%,70.833%{fill:#fff;stroke:#e4d9bd;stroke-width:2}73.750%{fill:#eaf2fb;stroke:#0b5cad;stroke-width:3}91.667%{fill:#eaf2fb;stroke:#0b5cad;stroke-width:3}97.500%,100%{fill:#fff;stroke:#e4d9bd;stroke-width:2}}
+@keyframes s7{0%,83.333%{fill:#fff;stroke:#e4d9bd;stroke-width:2}86.250%{fill:#fde8c4;stroke:#b45309;stroke-width:3}91.667%{fill:#fde8c4;stroke:#b45309;stroke-width:3}97.500%,100%{fill:#fff;stroke:#e4d9bd;stroke-width:2}}
+@keyframes s8{0%,83.333%{fill:#fff;stroke:#e4d9bd;stroke-width:2}86.250%{fill:#fde8c4;stroke:#b45309;stroke-width:3}91.667%{fill:#fde8c4;stroke:#b45309;stroke-width:3}97.500%,100%{fill:#fff;stroke:#e4d9bd;stroke-width:2}}
+@keyframes d0{0%,8.333%{opacity:0;transform:translate(0,0)}9.000%{opacity:1}12.500%{opacity:1;transform:translate(16px,0px)}13.167%,100%{opacity:0;transform:translate(16px,0px)}}
+@keyframes d1{0%,21.667%{opacity:0;transform:translate(0,0)}22.333%{opacity:1}25.833%{opacity:1;transform:translate(16px,0px)}26.500%,100%{opacity:0;transform:translate(16px,0px)}}
+@keyframes d2{0%,35.000%{opacity:0;transform:translate(0,0)}35.667%{opacity:1}39.167%{opacity:1;transform:translate(16px,0px)}39.833%,100%{opacity:0;transform:translate(16px,0px)}}
+@keyframes d3{0%,50.833%{opacity:0;transform:translate(0,0)}51.500%{opacity:1}55.000%{opacity:1;transform:translate(16px,0px)}55.667%,100%{opacity:0;transform:translate(16px,0px)}}
+@keyframes d4{0%,65.000%{opacity:0;transform:translate(0,0)}65.667%{opacity:1}69.167%{opacity:1;transform:translate(16px,0px)}69.833%,100%{opacity:0;transform:translate(16px,0px)}}
+@keyframes d5{0%,75.833%{opacity:0;transform:translate(0,0)}76.500%{opacity:1}80.000%{opacity:1;transform:translate(16px,0px)}80.667%,100%{opacity:0;transform:translate(16px,0px)}}
+@keyframes d6{0%,44.167%{opacity:0;transform:translate(0,0)}44.833%{opacity:1}48.333%{opacity:1;transform:translate(0px,-22px)}49.000%,100%{opacity:0;transform:translate(0px,-22px)}}
+@keyframes d7{0%,77.500%{opacity:0;transform:translate(0,0)}78.167%{opacity:1}81.667%{opacity:1;transform:translate(0px,46px)}82.333%,100%{opacity:0;transform:translate(0px,46px)}}
+@keyframes cyl{0%,44.167%{fill:#fff;stroke:#16243b}47.500%{fill:#f4efe0;stroke:#16243b}91.667%{fill:#f4efe0;stroke:#16243b}97.500%,100%{fill:#fff;stroke:#16243b}}
+@media (prefers-reduced-motion:reduce){.st,.cyl,.dot{animation:none!important}}
+</style>
+<rect x="1" y="1" width="1198" height="538" rx="22" fill="#fbf7ee" stroke="#e4d9bd" stroke-width="2"/>
+<text x="30" y="36" class="sans lane">Describe a case</text>
+<text x="30" y="376" class="sans lane">Ask a follow-up question</text>
+<path class="cyl" d="M510 230 V310 A210 16 0 0 0 930 310 V230 A210 16 0 0 0 510 230 Z" fill="#fff" stroke="#16243b" stroke-width="2.5"/><ellipse cx="720" cy="230" rx="210" ry="16" fill="#f4efe0" stroke="#16243b" stroke-width="2.5"/><text x="720" y="266" class="sans cylt" text-anchor="middle">177 passages</text><text x="720" y="291" class="sans sub" text-anchor="middle">15 documents: the RBI and three banks</text>
+<rect class="st" style="animation-name:s0" x="30" y="52" width="204" height="120" rx="16" fill="#fff" stroke="#e4d9bd" stroke-width="2"/>
+<rect x="46" y="62" width="38" height="5" rx="2.5" fill="#5b6678"/>
+<text x="46" y="92" class="sans ttl">Your words</text>
+<text x="46" y="119" class="sans sub">English, Hindi</text>
+<text x="46" y="141" class="sans sub">or Hinglish</text>
+<rect class="st" style="animation-name:s1" x="264" y="52" width="204" height="120" rx="16" fill="#fff" stroke="#e4d9bd" stroke-width="2"/>
+<rect x="280" y="62" width="38" height="5" rx="2.5" fill="#0b5cad"/>
+<text x="280" y="92" class="sans ttl">Model reads</text>
+<text x="280" y="119" class="sans sub">a draft card</text>
+<text x="280" y="141" class="sans sub">and your quotes</text>
+<rect class="st" style="animation-name:s2" x="498" y="52" width="204" height="120" rx="16" fill="#fff" stroke="#e4d9bd" stroke-width="2"/>
+<rect x="514" y="62" width="38" height="5" rx="2.5" fill="#5b6678"/>
+<text x="514" y="92" class="sans ttl">You check</text>
+<text x="514" y="119" class="sans sub">each answer,</text>
+<text x="514" y="141" class="sans sub">fix any error</text>
+<rect class="st" style="animation-name:s3" x="732" y="52" width="204" height="120" rx="16" fill="#fff" stroke="#e4d9bd" stroke-width="2"/>
+<rect x="748" y="62" width="38" height="5" rx="2.5" fill="#b45309"/>
+<text x="748" y="92" class="sans ttl">Rules decide</text>
+<text x="748" y="119" class="sans sub">fixed rules,</text>
+<text x="748" y="141" class="sans sub">no model</text>
+<rect class="st" style="animation-name:s4" x="966" y="52" width="204" height="120" rx="16" fill="#fff" stroke="#e4d9bd" stroke-width="2"/>
+<rect x="982" y="62" width="38" height="5" rx="2.5" fill="#b45309"/>
+<text x="982" y="92" class="sans ttl">Your plan</text>
+<text x="982" y="119" class="sans sub">a citation on</text>
+<text x="982" y="141" class="sans sub">every line</text>
+<rect class="st" style="animation-name:s5" x="30" y="392" width="204" height="120" rx="16" fill="#fff" stroke="#e4d9bd" stroke-width="2"/>
+<rect x="46" y="402" width="38" height="5" rx="2.5" fill="#5b6678"/>
+<text x="46" y="432" class="sans ttl">A question</text>
+<text x="46" y="459" class="sans sub">English, Hindi</text>
+<text x="46" y="481" class="sans sub">or Hinglish</text>
+<rect class="st" style="animation-name:s6" x="264" y="392" width="204" height="120" rx="16" fill="#fff" stroke="#e4d9bd" stroke-width="2"/>
+<rect x="280" y="402" width="38" height="5" rx="2.5" fill="#0b5cad"/>
+<text x="280" y="432" class="sans ttl">Model picks</text>
+<text x="280" y="459" class="sans sub">passage ids,</text>
+<text x="280" y="481" class="sans sub">nothing else</text>
+<rect class="st" style="animation-name:s7" x="498" y="392" width="204" height="120" rx="16" fill="#fff" stroke="#e4d9bd" stroke-width="2"/>
+<rect x="514" y="402" width="38" height="5" rx="2.5" fill="#b45309"/>
+<text x="514" y="432" class="sans ttl">Quoted</text>
+<text x="514" y="459" class="sans sub">the document's</text>
+<text x="514" y="481" class="sans sub">own words,</text>
+<text x="514" y="503" class="sans sub">with source</text>
+<rect class="st" style="animation-name:s8" x="732" y="392" width="204" height="120" rx="16" fill="#fff" stroke="#e4d9bd" stroke-width="2" stroke-dasharray="7 6"/>
+<rect x="748" y="402" width="38" height="5" rx="2.5" fill="#b45309"/>
+<text x="748" y="432" class="sans ttl">No passage?</text>
+<text x="748" y="459" class="sans sub">the page says</text>
+<text x="748" y="481" class="sans sub">the documents</text>
+<text x="748" y="503" class="sans sub">do not say</text>
+<path d="M237 112 L252 112" fill="none" stroke="#5b6678" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M261 112 L252 118 L252 106 Z" fill="#5b6678"/>
+<circle class="dot" style="animation-name:d0" cx="237" cy="112" r="7" fill="#b45309" stroke="#fff" stroke-width="2"/>
+<path d="M471 112 L486 112" fill="none" stroke="#5b6678" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M495 112 L486 118 L486 106 Z" fill="#5b6678"/>
+<circle class="dot" style="animation-name:d1" cx="471" cy="112" r="7" fill="#b45309" stroke="#fff" stroke-width="2"/>
+<path d="M705 112 L720 112" fill="none" stroke="#5b6678" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M729 112 L720 118 L720 106 Z" fill="#5b6678"/>
+<circle class="dot" style="animation-name:d2" cx="705" cy="112" r="7" fill="#b45309" stroke="#fff" stroke-width="2"/>
+<path d="M939 112 L954 112" fill="none" stroke="#5b6678" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M963 112 L954 118 L954 106 Z" fill="#5b6678"/>
+<circle class="dot" style="animation-name:d3" cx="939" cy="112" r="7" fill="#b45309" stroke="#fff" stroke-width="2"/>
+<path d="M237 452 L252 452" fill="none" stroke="#5b6678" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M261 452 L252 458 L252 446 Z" fill="#5b6678"/>
+<circle class="dot" style="animation-name:d4" cx="237" cy="452" r="7" fill="#b45309" stroke="#fff" stroke-width="2"/>
+<path d="M471 452 L486 452" fill="none" stroke="#5b6678" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M495 452 L486 458 L486 446 Z" fill="#5b6678"/>
+<circle class="dot" style="animation-name:d5" cx="471" cy="452" r="7" fill="#b45309" stroke="#fff" stroke-width="2"/>
+<path d="M834 208 L834 187" fill="none" stroke="#5b6678" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M834 178 L840 187 L828 187 Z" fill="#5b6678"/>
+<circle class="dot" style="animation-name:d6" cx="834" cy="208" r="7" fill="#b45309" stroke="#fff" stroke-width="2"/>
+<path d="M600 332 L600 377" fill="none" stroke="#5b6678" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M600 386 L594 377 L606 377 Z" fill="#5b6678"/>
+<circle class="dot" style="animation-name:d7" cx="600" cy="332" r="7" fill="#b45309" stroke="#fff" stroke-width="2"/>
+<text x="717" y="459" text-anchor="middle" style="font-family:Georgia,serif;font-style:italic;font-size:20px;fill:#5b6678">or</text>
+<rect x="966" y="415" width="30" height="8" rx="4" fill="#0b5cad"/>
+<text x="1008" y="424" class="sans sub">the model</text>
+<rect x="966" y="453" width="30" height="8" rx="4" fill="#b45309"/>
+<text x="1008" y="462" class="sans sub">app, no model</text>
+<rect x="966" y="491" width="30" height="8" rx="4" fill="#5b6678"/>
+<text x="1008" y="500" class="sans sub">you</text>
+</svg>

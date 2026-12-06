@@ -62,7 +62,13 @@ Three rules the code is built around:
 - **No source, no answer.** With no passage to cite, the app says the documents do not say. It gives no unsourced estimates (timelines, stamp duty, number of copies).
 - **It works with the model off.** The card, the rule engine and the checklists need no model.
 
+<p align="center"><img src="docs/img/layers-3d.svg" width="100%" alt="Three floating layers. At the bottom, 177 passages from 15 documents, the RBI and the three banks. In the middle, fixed rules decide the claim route, the checklist and the amount limit, with no model. On top, the plan, one for each account, with a citation on every line. A small cube is the model: it reads your words and picks passage ids, and never picks a route. With the model off, the card, the rules and the checklists still work."></p>
+
 ## How it works
+
+<p align="center"><img src="docs/img/how-it-works.svg" width="100%" alt="Two rows. Top, a case: your words, the model reads them into a draft card with your quotes, you check every answer, fixed rules with no model decide, and you get a plan with a citation on every line. Bottom, a follow-up question: the model picks passage ids and nothing else, then the page quotes the documents' own words with the source, or says the documents do not say. Both rows draw on 177 passages from 15 documents."></p>
+
+The same flow, as text:
 
 ```
  the person's words                              a follow-up question
