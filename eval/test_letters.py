@@ -30,6 +30,14 @@ def test_the_file_has_letters_in_every_language_for_every_bank_and_the_hard_kind
     assert any(not a.gold for c in cs for a in c.asks)  # asks that no document states
 
 
+def test_the_hindi_and_hinglish_letters_are_flagged_reviewed_and_the_english_ones_are_not(cases):
+    # The author's review, not an independent one: the 5 Hindi and 7 Hinglish letters are reviewed; the 18 English ones have no review recorded.
+    cs = list(cases.values())
+    assert {c.id for c in cs if c.reviewed} == {c.id for c in cs if c.lang != "en"}
+    assert [sum(c.reviewed for c in cs), sum(not c.reviewed for c in cs)] == [12, 18]
+    assert [c.id for c in cs if c.reviewed and "not yet read" in c.note] == []  # a letter the author has read does not say it is unread
+
+
 @pytest.mark.parametrize("half", ["tune", "decide"])
 def test_each_half_holds_every_language_and_every_bank(half, cases):
     cs = part(list(cases.values()), half)

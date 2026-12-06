@@ -843,18 +843,14 @@ def test_a_hindi_document_says_so_in_its_markup_and_in_its_own_words():
     assert DEVANAGARI.search(doc.find("header").text())
 
 
-def test_every_hindi_sheet_says_its_hindi_is_an_unreviewed_draft_and_an_english_sheet_does_not():
+def test_no_sheet_in_either_language_carries_a_draft_notice_since_the_owner_read_the_hindi_page():
     result = result_of("two_banks_no_nominee")
-    _, hindi = sheets_of(result, "hi")
-    _, english = sheets_of(result, "en")
-    assert len(hindi) == len(english) == 2
-    for sheet in hindi:
-        notice = sheet.find("p", "draft-notice")
-        assert [c for c in sheet.children if not isinstance(c, str)][1] is notice  # straight after the heading
-        assert DEVANAGARI.search(notice.text())
-        gloss = [s for s in notice.find_all("span") if s.attrs.get("lang") == "en"]
-        assert len(gloss) == 1 and "draft" in gloss[0].text().lower()
-    assert all(s.find_all("p", "draft-notice") == [] for s in english)
+    for lang in ("hi", "en"):
+        _, sheets = sheets_of(result, lang)
+        assert len(sheets) == 2
+        for sheet in sheets:
+            assert sheet.find_all("p", "draft-notice") == []
+            assert "draft" not in sheet.text().lower() and "मसौदा" not in sheet.text()
 
 
 # ---- Document structure: what the page asks for, what it may contain, how its parts are labelled -------------------------

@@ -88,7 +88,7 @@ REVIEWED = [
     ("D2", strings.UI["hi"]["retrieved"], "स्रोत दस्तावेज़ प्राप्त करने की तारीख"),
     ("D2 English", strings.UI["en"]["retrieved"], "Source documents retrieved on"),
     ("D3", strings.UI["hi"]["path"], "निर्णय की शर्तें"),
-    ("D17", strings.UI["hi"]["draft"], "मसौदा: इस पेज की हिंदी की अभी समीक्षा नहीं हुई है। दस्तावेज़ों के अंग्रेज़ी नाम बैंक के अपने शब्द हैं।"),
+    # D17 (the Hindi draft notice) is gone: the owner read the sheet's Hindi page and said the notice may go.
     # D18's closing was changed by the review of 28 Nov 2026 (governs = मान्य, as in the page notice and the gathering list).
     ("D18", strings.UI["hi"]["policy_fallback"], "यह ऊपर दी गई तारीख को प्राप्त स्रोत दस्तावेज़ों पर आधारित मार्गदर्शन है, कानूनी सलाह नहीं। बैंक की मौजूदा नीति ही मान्य है।"),
     ("D20", strings.STATUS["unknown"]["hi"], "अभी तय नहीं"),

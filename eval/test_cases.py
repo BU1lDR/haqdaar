@@ -351,10 +351,14 @@ def test_the_seed_guard_cases_have_every_way_to_refuse_and_some_that_must_pass()
     assert sum(c.expect == "pass" for c in cases) >= 4
 
 
-def test_the_cases_flagged_reviewed_are_the_22_hindi_and_hinglish_ones_on_the_sheet_the_author_returned_on_30_nov_2026():
-    # The review is the author's, not an independent one. The English cases were not on that sheet, and neither were the cases written
-    # on 2 Dec 2026 (ids that start with x and a digit, 17 of them), so those stay flagged: 12 + 11 English and 6 Hindi or Hinglish.
+def test_the_cases_flagged_reviewed_are_the_28_hindi_and_hinglish_ones_and_none_of_the_english_ones():
+    # The review is the author's, not an independent one. 22 of the 28 were on the sheet the author returned on 30 Nov 2026. The other 6
+    # were written on 2 Dec 2026 (ids that start with x and a digit) and the author reviewed them later; the README records no date.
+    # The 23 English cases have no review recorded, so they stay flagged false.
     cases = load_intake() + load_qa()
-    on_the_sheet = {c.id for c in cases if c.lang != "en" and not re.fullmatch(r"x\d", c.id.split("-")[1])}
-    assert {c.id for c in cases if c.reviewed} == on_the_sheet
-    assert sum(c.reviewed for c in cases) == 22 and sum(not c.reviewed for c in cases) == 29
+    hindi_or_hinglish = {c.id for c in cases if c.lang != "en"}
+    later = {i for i in hindi_or_hinglish if re.fullmatch(r"x\d", i.split("-")[1])}
+    assert len(hindi_or_hinglish - later) == 22 and len(later) == 6
+    assert {c.id for c in cases if c.reviewed} == hindi_or_hinglish
+    assert sum(c.reviewed for c in cases) == 28 and sum(not c.reviewed for c in cases) == 23
+    assert [c.id for c in cases if c.reviewed and "not yet read" in c.note] == []  # a case the author has read does not say it is unread

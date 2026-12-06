@@ -23,7 +23,7 @@ DATA = set(strings.STATUS) | set(strings.NEED) | set(strings.BASIS) | set(get_ar
 STYLED = {
     "acct-id", "any-list", "based-on", "basis", "bank_may_ask", "box", "branch", "branch-more", "checklist", "cite-checked",
     "cite-head", "cite-no", "cite-text", "cites", "clause", "clause-list", "clauses", "condition", "conditions", "details",
-    "doc-head", "doc-name", "draft-notice", "item", "need", "no-hi", "note", "notes", "notice-policy", "package", "package-list",
+    "doc-head", "doc-name", "item", "need", "no-hi", "note", "notes", "notice-policy", "package", "package-list",
     "package-name", "rbi_floor", "required", "sheet", "sr-only", "status", "threshold", "unknown",
 }
 # Classes the page carries on purpose with no rule: they mark the structure for tests and for anyone restyling the page.

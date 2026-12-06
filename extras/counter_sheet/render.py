@@ -166,17 +166,9 @@ class _Page:
         title = escape(strings.ROUTE_TITLES[b.route][self.lang])
         return f'<article class="branch-more">\n<h3>{title}</h3>\n{based_on}{path}{notes}</article>\n'
 
-    def draft_notice(self):
-        """Until someone who reads Hindi has checked this page's Hindi, every Hindi sheet says so, once, at the top."""
-        if self.lang == "en":
-            return ""
-        english = escape(strings.UI["en"]["draft"])
-        return f'<p class="draft-notice">{escape(self.ui["draft"])} <span lang="en">{english}</span></p>\n'
-
     def sheet(self, n, plan):
         self.cited = {}
         title = f"{self.en(strings.BANKS[plan.bank])} · {escape(strings.KINDS[plan.kind][self.lang])}"
-        draft = self.draft_notice()
         limit = self.threshold(plan.threshold)
         # Page one is what a family takes to the counter. The account's own notes stay on it (a claim on hold, no route
         # found, how the limit was compared): they decide whether and which route applies.
@@ -193,7 +185,7 @@ class _Page:
         return (
             f'<section class="sheet" aria-labelledby="sheet-{n}">\n'
             f'<h2 id="sheet-{n}">{title} <span class="acct-id">({escape(plan.account_id)})</span></h2>\n'
-            f"{draft}{limit}{plan_notes}{branches}"
+            f"{limit}{plan_notes}{branches}"
             # The notice says the guidance is drawn from the documents retrieved on the date shown: the date is on this page too.
             f'<footer class="notice-policy">{self.retrieved()}<p>{self.policy_notice()}</p></footer>\n'
             f"{after}</section>\n"

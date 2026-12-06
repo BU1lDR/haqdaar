@@ -1,7 +1,7 @@
 """The sheet's own words: headings, labels and fixed notices, in English and in Hindi.
 
 The project owner, a first-language Hindi speaker, reviewed this Hindi on 25 November 2026; that is not an independent review.
-The sheet still says on the page that its Hindi is a draft whenever it is printed in Hindi: that notice is not behind a flag, and the owner has not said it may go.
+The owner has since also read the sheet's Hindi page (not an independent review), and said its draft notice may go, so a Hindi sheet carries no such notice.
 The engine's Hindi text, which the sheet also shows, was reviewed on 28 November 2026 (not an independent review).
 Nothing in this file is a rule or a figure: those come only from the engine's result."""
 
@@ -77,7 +77,6 @@ UI = {
         "asof": "as of {date}",
         "undated": "no date on the document; retrieved on {date}",
         "no_hi": "(Hindi not available)",
-        "draft": "Draft: the Hindi on this page has not been reviewed. Document names are the bank's own English words.",
         "policy_fallback": (
             "This is guidance drawn from the documents retrieved on the date shown. It is not legal advice, "
             "and the bank's current policy governs."
@@ -100,7 +99,6 @@ UI = {
         "asof": "{date} की स्थिति के अनुसार",
         "undated": "दस्तावेज़ पर तारीख नहीं; {date} को प्राप्त",
         "no_hi": "(हिंदी उपलब्ध नहीं)",
-        "draft": "मसौदा: इस पेज की हिंदी की अभी समीक्षा नहीं हुई है। दस्तावेज़ों के अंग्रेज़ी नाम बैंक के अपने शब्द हैं।",
         "policy_fallback": (
             "यह ऊपर दी गई तारीख को प्राप्त स्रोत दस्तावेज़ों पर आधारित मार्गदर्शन है, कानूनी सलाह नहीं। "
             "बैंक की मौजूदा नीति ही मान्य है।"

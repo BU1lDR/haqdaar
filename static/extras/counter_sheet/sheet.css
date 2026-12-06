@@ -43,7 +43,6 @@ ul.any-list { margin: 1mm 0 0 7mm; list-style: disc; }
 li { margin: 0 0 0.8mm; }
 
 /* Words that say whose figure a limit is, whether a condition is settled, and how sure a document is. */
-.draft-notice { margin: 0 0 2mm; padding: 1mm 3mm; border: 0.5mm dashed #000; font-weight: 700; }
 .no-hi { font-size: 0.85em; font-style: italic; }
 
 .threshold { margin: 1.5mm 0; padding: 1mm 3mm; border-left: 1mm solid #000; break-inside: avoid; }

@@ -103,7 +103,7 @@ With its details that is 2 to 5 pages per account sheet. With every clause carry
 
 ### Languages
 
-The page text for a Hindi sheet is the engine's `hi` text where it has one. Where it has none, the English is shown with a note that the Hindi is not available. The page's own words (headings, labels, notices) are in `extras/counter_sheet/strings.py`. The project owner, a first-language Hindi speaker, reviewed the Hindi there and in the link on 25 November 2026; that is not an independent review. The engine's Hindi text, which the sheet also shows, was reviewed by the project owner on 28 November 2026 (not an independent review). Every Hindi sheet still says at the top that its Hindi is a draft: that notice is not behind a flag, and the owner has not said it may go. English-only words (a bank's name, a form name) are marked `lang="en"` on a Hindi page.
+The page text for a Hindi sheet is the engine's `hi` text where it has one. Where it has none, the English is shown with a note that the Hindi is not available. The page's own words (headings, labels, notices) are in `extras/counter_sheet/strings.py`. The project owner, a first-language Hindi speaker, reviewed the Hindi there and in the link on 25 November 2026; that is not an independent review. The engine's Hindi text, which the sheet also shows, was reviewed by the project owner on 28 November 2026 (not an independent review). The owner has since also read the sheet's Hindi page, again with no second reader, and a Hindi sheet carries no draft notice. English-only words (a bank's name, a form name) are marked `lang="en"` on a Hindi page.
 
 ### Evidence
 
@@ -152,7 +152,7 @@ Honest framing: the escaping, vocabulary, `lang` and structure tests were writte
 - There is no print button: the person uses the browser's own print.
 - `GET /api/sheet/style.css` has no per-client limit.
 - If the engine errors for a reason other than "no route", the sheet route answers `500 sheet_failed`; the error opens in the new tab as JSON, not as a styled page.
-- The Hindi of the sheet's own words and of the link was reviewed by the project owner on 25 November 2026 (not an independent review). The engine's Hindi text on the sheet was reviewed on 28 November 2026 (not an independent review). The same review changed the sheet's closing sentence to end "बैंक की मौजूदा नीति ही मान्य है", as the gathering list's does, and wrote the RBI line with "RBI" in Latin letters. Every Hindi sheet still keeps its draft notice, which is not behind a flag, until the owner says it may go.
+- The Hindi of the sheet's own words and of the link was reviewed by the project owner on 25 November 2026 (not an independent review). The engine's Hindi text on the sheet was reviewed on 28 November 2026 (not an independent review). The same review changed the sheet's closing sentence to end "बैंक की मौजूदा नीति ही मान्य है", as the gathering list's does, and wrote the RBI line with "RBI" in Latin letters. The owner has since also read the sheet's Hindi page, again with no second reader, and the draft notice the Hindi sheet used to carry has been taken off.
 - The real-engine check covers only the cases the engine currently answers.
 
 ### Files
