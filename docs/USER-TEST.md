@@ -20,7 +20,7 @@ Plan on about 30 minutes a person (an estimate, not measured), and half an hour 
 
 ## Before each session
 
-1. Open the app in the phone's browser, at its first page. Use the live link once there is one: it also tests a real connection. Until then, the one way tried is the author's own phone on a USB cable: start the app on the computer (README, Quick start), run `adb reverse tcp:8000 tcp:8000`, and open `http://localhost:8000` on the phone. Other ways of reaching it have not been tried.
+1. Open the app in the phone's browser, at its first page, with the live link in the README's first table: it also tests a real connection.
 2. Print or copy out the story card and one notes sheet for the person.
 3. On the phone: screen timeout at least 2 minutes, notifications off, battery charged.
 4. Have a stopwatch and a pen. Nothing is recorded: no audio, no video, no screen recording, no photographs of the person.
